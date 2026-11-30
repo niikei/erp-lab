@@ -71,6 +71,12 @@ class PracticumTests(unittest.TestCase):
         self.submit("\n".join(lines))
         self.assert_score(100)
 
+    def test_negative_reversal_corrects_the_same_duplicate(self):
+        self.submit(
+            self.solution.replace("reverse FEE-82", "negative-reverse FEE-82 DUPLICATE")
+        )
+        self.assert_score(100)
+
     def test_model_solution(self):
         self.submit(self.solution)
         self.assert_score(100)

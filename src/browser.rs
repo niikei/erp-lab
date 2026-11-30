@@ -61,6 +61,11 @@ impl BrowserLedger {
         self.upgraded
     }
 
+    pub fn replay(&mut self, events: &str) -> Result<String, JsValue> {
+        let (posted, existing) = store::replay(&mut self.db, events, "events").map_err(js_error)?;
+        Ok(format!("posted {posted}, already posted {existing}"))
+    }
+
     pub fn query(&mut self, route: &str, query: &str) -> Result<String, JsValue> {
         let tx = self.db.transaction().map_err(js_error)?;
         api::read(&tx, route, query)

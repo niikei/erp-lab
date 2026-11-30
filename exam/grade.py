@@ -27,6 +27,9 @@ def require(condition, reason):
 
 
 def erp(binary, action, db_path, *args):
+    # In the browser the same rubric calls the WebAssembly build of the CLI engine.
+    if callable(binary):
+        return binary(action, db_path, *args)
     reply = subprocess.run(
         [str(binary), action, str(db_path), *map(str, args)],
         text=True,
@@ -135,7 +138,7 @@ class Submission:
         reversals = list(
             self.db.execute("""
             SELECT d.id FROM reversals r JOIN documents d ON d.id=r.doc
-            WHERE d.kind='reverse' AND d.day='2026-10-02' AND r.original='FEE-82'""")
+            WHERE d.kind IN ('reverse','negative-reverse') AND d.day='2026-10-02' AND r.original='FEE-82'""")
         )
         require(
             len(reversals) == 1,
@@ -287,7 +290,11 @@ class Submission:
             ("08", "pay"),
             ("31", "close"),
         ]
-        actual = Counter((day, kind) for day, _, kind, _ in docs if day > SEP)
+        actual = Counter(
+            (day, "reverse" if kind == "negative-reverse" else kind)
+            for day, _, kind, _ in docs
+            if day > SEP
+        )
         require(
             actual == Counter(("2026-10-" + day, kind) for day, kind in expected),
             "C-31 の証憑綴りに対応しない取引または日付がある。",

@@ -19,6 +19,7 @@ async function serve(dir = path.join(root, "target/reading")) {
 	const types = {
 		".html": "text/html",
 		".js": "text/javascript",
+		".mjs": "text/javascript",
 		".css": "text/css",
 		".wasm": "application/wasm",
 		".json": "application/json",
@@ -110,6 +111,18 @@ async function sameLedger(context, page, site) {
 	await other.close();
 }
 
+async function markExam(page, points) {
+	await page.getByRole("button", { name: "月次試験を採点" }).click();
+	const panel = page.locator("#exam-marks");
+	await panel
+		.locator("strong")
+		.waitFor({ timeout: 60000 })
+		.catch(async (e) => {
+			throw new Error((await panel.innerText()) + " / " + e.message);
+		});
+	assert.equal(await panel.locator("strong").innerText(), points + " / 100");
+	assert.equal(await panel.locator("li").count(), 7);
+}
 async function exchangeLedger(page, folder) {
 	const file = path.join(folder, "from-native.db");
 	execFileSync(binary, ["init", file]);
@@ -197,7 +210,12 @@ async function main() {
 			network = [];
 		context.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
 		context.on("request", (r) => {
-			if (new URL(r.url()).pathname.includes("/api/")) network.push(r.url());
+			const u = new URL(r.url());
+			if (
+				u.pathname.includes("/api/") ||
+				(u.protocol.startsWith("http") && u.origin !== new URL(site).origin)
+			)
+				network.push(r.url());
 		});
 		const page = await context.newPage();
 		await openCase(
@@ -271,7 +289,9 @@ async function main() {
 			.locator("#exam-evidence dd")
 			.filter({ hasText: "INV-427" })
 			.waitFor();
+		await markExam(page, 15);
 		await sitExam(page, null);
+		await markExam(page, 100);
 		const download = page.waitForEvent("download");
 		await page.getByRole("button", { name: "SQLite 帳簿を保存" }).click();
 		const result = await download;

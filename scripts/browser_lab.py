@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import urllib.request
 
@@ -155,7 +156,53 @@ def notices(out):
             + "\n"
             + "\n".join(p.read_text() for p in files)
         )
+        # The independent exam runtime is loaded only after requesting a grade.
+    sections.extend(
+        [
+            "Pyodide 314.0.8 — https://github.com/pyodide/pyodide/tree/314.0.8",
+            (ROOT / "licenses/Pyodide-MPL-2.0.txt").read_text(),
+            "CPython 3.14.2 — https://github.com/python/cpython/tree/v3.14.2",
+            (ROOT / "licenses/CPython-3.14.2.txt").read_text(),
+        ]
+    )
     (out / "third-party.txt").write_text("\n\n".join(sections))
+
+
+def stage_exam(out):
+    version = "314.0.8"
+    archive = TOOLCACHE / f"pyodide-core-{version}.tar.bz2"
+    digest = "ff3e5f9d9bc8e98ff30b99515535fc24d375994f47a978c61975d653e162ca37"
+    TOOLCACHE.mkdir(parents=True, exist_ok=True)
+    if (
+        not archive.exists()
+        or hashlib.sha256(archive.read_bytes()).hexdigest() != digest
+    ):
+        url = f"https://github.com/pyodide/pyodide/releases/download/{version}/{archive.name}"
+        with urllib.request.urlopen(url, timeout=120) as reply:
+            data = reply.read()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("unexpected Pyodide core release digest")
+        archive.write_bytes(data)
+    directory = out / "python"
+    directory.mkdir(exist_ok=True)
+    with tarfile.open(archive, "r:bz2") as bundle:
+        for name in [
+            "pyodide.mjs",
+            "pyodide.asm.mjs",
+            "pyodide.asm.wasm",
+            "pyodide-lock.json",
+            "python_stdlib.zip",
+        ]:
+            with (
+                bundle.extractfile("pyodide/" + name) as src,
+                (directory / name).open("wb") as dest,
+            ):
+                shutil.copyfileobj(src, dest)
+    for name in ["CPython-3.14.2.txt", "Pyodide-MPL-2.0.txt"]:
+        shutil.copyfile(ROOT / "licenses" / name, directory / name)
+    for name in ["grade.py", "starter.erp"]:
+        shutil.copyfile(ROOT / "exam" / name, out / name)
+    shutil.copyfile(ROOT / "browser/grade-worker.js", out / "grade-worker.js")
 
 
 def case_catalog():
@@ -182,6 +229,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     build(out)
     notices(out)
+    stage_exam(out)
     for source in [
         ROOT / "ui/ui.js",
         ROOT / "ui/style.css",
@@ -205,6 +253,7 @@ def main():
       <label class="open-file">SQLite 帳簿を開く<input type="file" id="import-ledger" accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3"></label>
       <button type="button" id="export-ledger">SQLite 帳簿を保存</button>
       <span>転記はこのブラウザに保存されます。</span></section>
+      <section id="exam-marking" hidden><button type="button" id="grade-exam">月次試験を採点</button><div id="exam-marks" role="status" aria-live="polite"></div></section>
       <details id="exam-evidence" hidden><summary>月次試験の証憑綴り（9件）</summary><dl></dl></details>"""
     (out / "index.html").write_text(
         html.replace('<div class="layout">', controls + '<div class="layout">').replace(

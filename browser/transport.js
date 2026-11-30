@@ -139,3 +139,55 @@ document.querySelector("#export-ledger").onclick = async () => {
 		showError(error);
 	}
 };
+
+const grading = document.querySelector("#grade-exam");
+ready
+	.then(() => {
+		document.querySelector("#exam-marking").hidden =
+			selected !== "monthly-exam" && !catalog[selected].imported;
+	})
+	.catch(showError);
+grading.onclick = async () => {
+	const panel = document.querySelector("#exam-marks");
+	grading.disabled = true;
+	panel.textContent = "帳簿の写しを採点しています…";
+	let grader;
+	try {
+		const bytes = await call({
+			key: selected,
+			seed: catalog[selected].events,
+			route: "snapshot",
+			query: "",
+		});
+		grader = new Worker(new URL("./grade-worker.js", import.meta.url), {
+			type: "module",
+		});
+		const marks = await new Promise((resolve, reject) => {
+			grader.onerror = (e) =>
+				reject(new Error(e.message || "採点器を読み込めませんでした。"));
+			grader.onmessage = ({ data }) =>
+				data.error ? reject(new Error(data.error)) : resolve(data.marks);
+			grader.postMessage(bytes, [bytes.buffer]);
+		});
+		const score = document.createElement("strong"),
+			rows = document.createElement("ul");
+		score.textContent = marks.reduce((sum, m) => sum + m.points, 0) + " / 100";
+		for (const mark of marks) {
+			const li = document.createElement("li");
+			li.textContent =
+				mark.points +
+				" / " +
+				mark.maximum +
+				"　" +
+				mark.label +
+				(mark.reason ? "　" + mark.reason : "");
+			rows.append(li);
+		}
+		panel.replaceChildren(score, rows);
+	} catch (error) {
+		panel.textContent = error.message || String(error);
+	} finally {
+		grader?.terminate();
+		grading.disabled = false;
+	}
+};

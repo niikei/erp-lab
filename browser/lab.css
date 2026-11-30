@@ -72,3 +72,21 @@ footer {
 #exam-evidence dd {
 	margin: 0.2rem 0 0.5rem;
 }
+#exam-marking {
+	margin: 0.75rem 4vw;
+}
+#exam-marking button {
+	border-radius: 4px;
+	border: 1px solid #8aa69c;
+	background: #e6f0eb;
+	padding: 0.55rem 0.85rem;
+}
+#exam-marks:empty {
+	display: none;
+}
+#exam-marks {
+	margin: 0.7rem 0;
+}
+#exam-marks strong {
+	font-size: 1.3rem;
+}
