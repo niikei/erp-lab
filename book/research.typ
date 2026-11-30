@@ -50,7 +50,7 @@ invoice ごとの未収額は $F_i - sum_j x_(i j)$、payment ごとの未充当
 
 フレームキットを 1 組、車輪を 2 個使って自転車を 1 台組み立てる。必要数量を列 $b=(1,2)$、部品単価を列 $p=(12000,3000)$ と書く。単価の単位は順に「円／組」「円／個」である。$b$ の各成分に対応する単価を掛けてから足した $p dot b = 18000$ は一台当たりの材料費を与える。フレーム 1 組と車輪 2 個をそのまま足した数 3 には、この原価計算で用いる単位はない。
 
-McCarthy の resource–event–agent model は economic resource（経済的資源）、economic event（経済事象）、economic agent（経済主体）の三種類とその関係を共有データに表現する。goods receipt（入庫）を例にとれば、何が何個届き、どの supplier（仕入先）から受け取ったかという問いと、それを何円で認識したかという問いが同じ受領を指す。この視点を製造に移すと、goods issue（出庫）の通貨額だけから「車輪を一個余計に使ったか」を推測する不都合が分かる。数量・品目・production order（製造指図）と posting を結び付けておけば、材料差異を現物から調べられる。この対応は本書の設計上の読み方である。#link("https://doi.org/10.2308/TAR-4487748")[McCarthy, “The REA Accounting Model,” The Accounting Review 57 (1982), 554–578]
+McCarthy の resource–event–agent model は economic resource（経済的資源）、economic event（経済事象）、economic agent（経済主体）の三種類とその関係を共有データに表現する。goods receipt（入庫）を例にとれば、何が何個届き、どの supplier（仕入先）から受け取ったかという問いと、それを何円で認識したかという問いが同じ受領を指す。この視点を製造に移すと、goods issue（出庫）の通貨額だけから「車輪を一個余計に使ったか」を推測する不都合が分かる。数量・品目・production order（製造指図）と posting を結び付けておけば、材料差異を現物から調べられる。この対応は本書の設計上の読み方である。#link("https://doi.org/10.2308/TAR-4487748")[McCarthy, “The REA Accounting Model,” The Accounting Review 57 (1982), 554–578]　／　#link("https://home.business.utah.edu/actme/7410/McCarthy-82.pdf")[論文全文]
 
 投入台数を $s$、完成台数を $f$、販売台数を $q$ とし、$0 <= q <= f <= s$ とする。期首在庫はなく、仕損も生じないものとする。本例では、材料費 18,000 円と組立賃金 2,000 円を投入した時点で、対象各台に等額の原価 $u=20000$ が集計される。完成認定は別の時点に行う。したがって認定待ちの自転車にも全額の原価が載っている。
 

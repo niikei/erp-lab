@@ -20,8 +20,12 @@ async function main() {
 	let total = 0;
 	try {
 		const context = await browser.newContext({
-			offline: true,
 			viewport: { width: 390, height: 844 },
+		});
+		const requests = [];
+		await context.route(/^https?:/, (route) => {
+			requests.push(route.request().url());
+			return route.abort("internetdisconnected");
 		});
 		for (const [group, filter, prefix] of groups) {
 			const list = corpus[group];
@@ -84,6 +88,7 @@ async function main() {
 				await page.close();
 			}
 		}
+		assert.deepEqual(requests, []);
 		console.log(
 			browser.browserType().name() +
 				": " +
