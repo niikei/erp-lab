@@ -134,7 +134,14 @@ async function postVoucher(page, address, voucher) {
 	await form.getByLabel(/Posting date/).fill(date);
 	await form.getByLabel(/Document ID/).fill(id);
 	const fields = form.locator(".fields").nth(1).locator("input,select");
-	for (const [i, value] of args.entries()) await fields.nth(i).fill(value);
+	const count = await fields.count();
+	for (let i = 0; i < Math.min(count, args.length); i++) {
+		const field = fields.nth(i),
+			value = i === count - 1 ? args.slice(i).join(" ") : args[i];
+		if (await field.evaluate((n) => n.tagName === "SELECT"))
+			await field.selectOption(value);
+		else await field.fill(value);
+	}
 	await form.getByRole("button", { name: "転記をシミュレート" }).click();
 	await form.getByText("シミュレーション結果", { exact: true }).waitFor();
 	const afterPreview = await query(page, address, "/api/documents", {
@@ -310,7 +317,13 @@ async function main() {
 		rmSync(folder, { recursive: true, force: true });
 	}
 }
-module.exports = { query, sitExam, receiveBankFile, allocatePlantCosts };
+module.exports = {
+	query,
+	postVoucher,
+	sitExam,
+	receiveBankFile,
+	allocatePlantCosts,
+};
 if (require.main === module)
 	main().catch((error) => {
 		console.error(error);

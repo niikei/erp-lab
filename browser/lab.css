@@ -90,3 +90,14 @@ footer {
 #exam-marks strong {
 	font-size: 1.3rem;
 }
+#exam-marking [hidden] {
+	display: none;
+}
+#exam-marking label {
+	max-width: 24rem;
+	margin: 0.45rem 0;
+}
+#exam-marking input {
+	margin-left: 0.4em;
+	max-width: 10rem;
+}

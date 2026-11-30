@@ -6,7 +6,7 @@
 
 ## 最初に試す
 
-公開演習はインストール不要で、Rust と SQLite がブラウザ内で動く。四月末の仕掛品から伝票をたどることも、自分で転記することもできる。記録はブラウザの演習帳簿ごとに残る。「SQLite 帳簿を保存」で手元に取り出せる。「SQLite 帳簿を開く」で端末の ERP Lab 帳簿を選ぶと、ブラウザに演習用の写しを作る。同一ファイルを開き直せば、加筆した写しから再開できる。[工場の配賦図](https://niikei.github.io/erp-lab/lab/?case=plant-services&report=distribution) · [月次試験の引継帳簿](https://niikei.github.io/erp-lab/lab/?case=monthly-exam)
+公開演習はインストール不要で、Rust と SQLite がブラウザ内で動く。四月末の仕掛品から伝票をたどることも、自分で転記することもできる。記録はブラウザの演習帳簿ごとに残る。「SQLite 帳簿を保存」で手元に取り出せる。「SQLite 帳簿を開く」で端末の ERP Lab 帳簿を選ぶと、ブラウザに演習用の写しを作る。同一ファイルを開き直せば、加筆した写しから再開できる。[工場の配賦図](https://niikei.github.io/erp-lab/lab/?case=plant-services&report=distribution) · [月次試験の引継帳簿](https://niikei.github.io/erp-lab/lab/?case=monthly-exam) · [年度決算の初見試験](https://niikei.github.io/erp-lab/lab/?case=year-end-17821)
 
 手元の端末では、mise と rustup があれば次の一回で二か月分のローカル帳簿が開く。二回目は記録済みの伝票を識別し、同じ帳簿のまま再開できる。
 
@@ -37,6 +37,8 @@ mise run workbench
 | SAP 実機へ移る | [照会・訂正の実務編](book/field-guide.typ)の引継票に沿って、利用可能な SAP 練習環境で同じ問いを解く | 使ったアプリ ID、会社コード、元帳、権限、元伝票、処理結果を第三者に示す手順 |
 
 [取消後の取引高](https://niikei.github.io/erp-lab/lab/?case=negative-posting&day=2027-01-31&report=posting-figures)では、二千四百円ずつの重複入力を二つの方法で取り消した。通常の取消とマイナス転記が、同じ期末残高と異なる借方・貸方取引高を生む理由を明細で調べられる。
+
+年度決算では、各自の演習番号から、入荷金額、償却月数、外貨の期末・決済レート、電力費の見積りと実額を定める。「別の年度決算に挑戦」で新たな証憑と独立した帳簿が開く。十二月と一月の転記を終えたら「年度決算を採点」で六項目の結果を確認できる。
 
 ## 四月を記帳する
 

@@ -668,6 +668,7 @@ const groups = [
 			"expense",
 			"distribute",
 			"reverse",
+			"negative-reverse",
 			"adjust",
 			"reverse-adjust",
 		],
@@ -743,6 +744,11 @@ function choices(options) {
 	return field;
 }
 function postingField(field, kind, day) {
+	if (kind === "negative-reverse" && field.startsWith("取消理由"))
+		return choices([
+			["DUPLICATE", "DUPLICATE · 重複入力"],
+			["WRONG-ACCOUNT", "WRONG-ACCOUNT · 勘定誤り"],
+		]);
 	if (field.startsWith("税の取扱い")) {
 		const c = kind === "ar-invoice" ? "O" : "I";
 		return choices([

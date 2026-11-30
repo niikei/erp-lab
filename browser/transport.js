@@ -42,17 +42,47 @@ function showError(error) {
 	document.querySelector("#notice").textContent =
 		error.message || String(error);
 }
+async function examination(payload, transfers = []) {
+	const examiner = new Worker(new URL("./grade-worker.js", import.meta.url), {
+		type: "module",
+	});
+	try {
+		return await new Promise((resolve, reject) => {
+			examiner.onerror = (e) =>
+				reject(new Error(e.message || "採点器を読み込めませんでした。"));
+			examiner.onmessage = ({ data }) =>
+				data.error ? reject(new Error(data.error)) : resolve(data.value);
+			examiner.postMessage(payload, transfers);
+		});
+	} finally {
+		examiner.terminate();
+	}
+}
+function yearSeed(key) {
+	const match = /^year-end-([1-9][0-9]{0,9})(?:\.db)?$/.exec(key);
+	if (!match) return 0;
+	const n = Number(match[1]);
+	return n <= 2147483647 ? n : 0;
+}
 async function start() {
-	const [builtins, files] = await Promise.all([
+	const [builtins, files, years] = await Promise.all([
 		fetch(new URL("./cases.json", import.meta.url)).then((r) => {
 			if (!r.ok) throw new Error("演習一覧を読み込めませんでした。");
 			return r.json();
 		}),
 		call({ op: "files" }),
+		call({ op: "years" }),
 	]);
 	catalog = builtins;
 	for (const file of files)
 		catalog[file.key] = { title: file.title, events: "", imported: true };
+	for (const entry of years) catalog[entry.key] = entry;
+	const seed = yearSeed(selected);
+	if (seed && !Object.hasOwn(catalog, selected)) {
+		const entry = await examination({ op: "generate", seed });
+		await call({ op: "remember-year", key: selected, entry });
+		catalog[selected] = entry;
+	}
 	if (!Object.hasOwn(catalog, selected)) {
 		if (selected.startsWith("file-"))
 			throw new Error(
@@ -74,10 +104,15 @@ async function start() {
 	if (evidence) {
 		const section = document.querySelector("#exam-evidence");
 		section.hidden = false;
+		if (catalog[selected].year_seed)
+			section.querySelector("summary").textContent =
+				"年度決算の証憑綴り（" + evidence.length + "件）";
 		for (const row of evidence) {
 			const dt = document.createElement("dt"),
 				dd = document.createElement("dd");
-			dt.textContent = [row.date, row.reference, row.issuer].join(" · ");
+			dt.textContent = [row.date, row.reference, row.issuer]
+				.filter(Boolean)
+				.join(" · ");
 			dd.textContent = row.note;
 			section.querySelector("dl").append(dt, dd);
 		}
@@ -141,34 +176,49 @@ document.querySelector("#export-ledger").onclick = async () => {
 };
 
 const grading = document.querySelector("#grade-exam");
+const seedInput = document.querySelector("#exam-seed");
 ready
 	.then(() => {
+		const entry = catalog[selected];
 		document.querySelector("#exam-marking").hidden =
-			selected !== "monthly-exam" && !catalog[selected].imported;
+			selected !== "monthly-exam" && !entry.year_seed && !entry.imported;
+		document.querySelector("#new-year-exam").hidden = !entry.year_seed;
+		document.querySelector("#imported-exam-seed").hidden = !entry.imported;
+		if (entry.imported && yearSeed(entry.title))
+			seedInput.value = yearSeed(entry.title);
+		function buttonLabel() {
+			grading.textContent =
+				entry.year_seed || seedInput.value
+					? "年度決算を採点"
+					: "月次試験を採点";
+		}
+		buttonLabel();
+		seedInput.oninput = buttonLabel;
 	})
 	.catch(showError);
+document.querySelector("#new-year-exam").onclick = () => {
+	const random = crypto.getRandomValues(new Uint32Array(1))[0];
+	selectLedger("year-end-" + (1 + (random % 2147483646)));
+};
 grading.onclick = async () => {
 	const panel = document.querySelector("#exam-marks");
 	grading.disabled = true;
 	panel.textContent = "帳簿の写しを採点しています…";
-	let grader;
 	try {
+		if (!seedInput.validity.valid)
+			throw new Error(
+				"年度決算の演習番号は 1 から 2147483647 の整数を指定してください。",
+			);
 		const bytes = await call({
 			key: selected,
 			seed: catalog[selected].events,
 			route: "snapshot",
 			query: "",
 		});
-		grader = new Worker(new URL("./grade-worker.js", import.meta.url), {
-			type: "module",
-		});
-		const marks = await new Promise((resolve, reject) => {
-			grader.onerror = (e) =>
-				reject(new Error(e.message || "採点器を読み込めませんでした。"));
-			grader.onmessage = ({ data }) =>
-				data.error ? reject(new Error(data.error)) : resolve(data.marks);
-			grader.postMessage(bytes, [bytes.buffer]);
-		});
+		const seed = catalog[selected].year_seed || Number(seedInput.value) || 0;
+		const marks = await examination({ op: "grade", seed, bytes }, [
+			bytes.buffer,
+		]);
 		const score = document.createElement("strong"),
 			rows = document.createElement("ul");
 		score.textContent = marks.reduce((sum, m) => sum + m.points, 0) + " / 100";
@@ -187,7 +237,6 @@ grading.onclick = async () => {
 	} catch (error) {
 		panel.textContent = error.message || String(error);
 	} finally {
-		grader?.terminate();
 		grading.disabled = false;
 	}
 };

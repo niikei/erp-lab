@@ -28,15 +28,25 @@ async function load(key) {
 	});
 }
 
-async function files() {
+async function metadata(prefix) {
 	const db = await storage();
 	return new Promise((resolve, reject) => {
 		const req = db
 			.transaction("ledgers")
 			.objectStore("ledgers")
-			.getAll(IDBKeyRange.bound("file-meta/", "file-meta/\uffff"));
+			.getAll(IDBKeyRange.bound(prefix, prefix + "\uffff"));
 		req.onsuccess = () => resolve(req.result);
 		req.onerror = () => reject(req.error);
+	});
+}
+
+async function rememberYear(key, entry) {
+	const db = await storage();
+	return new Promise((resolve, reject) => {
+		const tx = db.transaction("ledgers", "readwrite");
+		tx.objectStore("ledgers").put({ key, ...entry }, "year-meta/" + key);
+		tx.oncomplete = () => resolve(true);
+		tx.onabort = () => reject(tx.error);
 	});
 }
 
@@ -151,7 +161,13 @@ self.onmessage = ({ data }) => {
 			let value;
 			switch (data.op) {
 				case "files":
-					value = await files();
+					value = await metadata("file-meta/");
+					break;
+				case "years":
+					value = await metadata("year-meta/");
+					break;
+				case "remember-year":
+					value = await rememberYear(data.key, data.entry);
 					break;
 				case "import":
 					value = await fromFile(data.bytes, data.name);

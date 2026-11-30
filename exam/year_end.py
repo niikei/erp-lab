@@ -96,24 +96,85 @@ class Case:
             f"{JAN} JAN-END close",
         ]
 
+    def evidence_rows(self):
+        return [
+            dict(
+                date="12/03、12/05",
+                issuer="発注書 PO、荷受票 DOCK",
+                note=f"車輪十個を単価 {self.price:,} 円で発注。六個を受領した。標準単価は 3,000 円。税抜請求価格が発注額を 5% 超過したとき支払を保留する。",
+            ),
+            dict(
+                date="12/08",
+                issuer="資産台帳 EQUIP",
+                note=f"管理部の測定器 GAGE は取得 {self.cost:,} 円、残存 {self.salvage:,} 円、耐用 {self.life} か月。十二月使用開始、各月末に定額償却する。累計額の円未満を切り捨てる。",
+            ),
+            dict(
+                date="12/10",
+                issuer="得意先請求 EXPORT",
+                note=f"点検役務 {self.usd:,} USD、請求時 140 JPY/USD。",
+            ),
+            dict(
+                date="12/20",
+                issuer="RIMS の納品請求書",
+                note=f"DOCK のうち四個に対し、本体 {self.invoice_net:,} 円。控除可能な税は 7.5% で、税抜の伝票合計に一度適用し一円単位に四捨五入する。支払期日 1/10。発注価格との差について購買に照会中。",
+            ),
+            dict(
+                date="12/31",
+                issuer="GRID の検針票 DEC-POWER",
+                note=f"十二月に消費した電力を {self.power_estimate:,} 円と見積もる。戻入予定日は 1/1。税の対象から除く設例。",
+            ),
+            dict(
+                date="12/31",
+                issuer="為替レート表・締め指示",
+                note=f"EXPORT は全額が未回収。期末レートは {self.closing_rate} JPY/USD。測定器の初月償却と未払費用の認識を済ませ、十二月を締めよ。",
+            ),
+            dict(
+                date="1/01、1/04",
+                issuer="GRID 請求 E-04",
+                note=f"見積りを予定日に戻す。一月四日に受領した十二月三十一日付請求は {self.power_bill:,} 円、期日 1/20。確定請求と検針票を一月四日に照合する。",
+            ),
+            dict(
+                date="1/08、1/10",
+                issuer="購買承認 R-08・出金票",
+                note="RIMS の価格修正を承認した。理由コード R-08 で解除する。期日に税込全額を送金した。",
+            ),
+            dict(
+                date="1/15",
+                issuer="銀行の外貨入金通知",
+                note=f"CROWN が全額を USD で支払った。決済レート {self.payment_rate} JPY/USD。手数料は零。",
+            ),
+            dict(
+                date="1/19、1/20",
+                issuer="出金票",
+                note="それぞれ TOOLS の設備代金、GRID の確定請求を支払った。",
+            ),
+            dict(
+                date="1/31",
+                issuer="経理主任の締め指示",
+                note="GAGE の二か月目の償却後、一月を締めよ。未入荷四個と入荷済み未請求二個は翌月への引継ぎとする。",
+            ),
+        ]
+
+    def worksheet(self):
+        return dict(
+            title=f"年度決算の実技試験・演習 {self.seed}",
+            year_seed=self.seed,
+            events="\n".join(self.starter()),
+            evidence=self.evidence_rows(),
+        )
+
     def evidence(self):
+        rows = "\n".join(
+            f"| {r['date']} | {r['issuer']} | {r['note']} |"
+            for r in self.evidence_rows()
+        )
         return f"""# 年度決算の証憑綴り
 
 演習番号 {self.seed}。会社 L001 の会計年度は暦年、会社コード通貨は JPY とする。十二月十日までの記録を引き継いだ。得意先・仕入先・資産の明細を照会し、次の原本に従って翌年一月末まで処理せよ。文中の日付は指定した転記日または照合日である。
 
 | 日付 | 発行者・証拠 | 記載事項 |
 | --- | --- | --- |
-| 12/03、12/05 | 発注書 PO、荷受票 DOCK | 車輪十個を単価 {self.price:,} 円で発注。六個を受領した。標準単価は 3,000 円。税抜請求価格が発注額を 5% 超過したとき支払を保留する。 |
-| 12/08 | 資産台帳 EQUIP | 管理部の測定器 GAGE は取得 {self.cost:,} 円、残存 {self.salvage:,} 円、耐用 {self.life} か月。十二月使用開始、各月末に定額償却する。累計額の円未満を切り捨てる。 |
-| 12/10 | 得意先請求 EXPORT | 点検役務 {self.usd:,} USD、請求時 140 JPY/USD。 |
-| 12/20 | RIMS の納品請求書 | DOCK のうち四個に対し、本体 {self.invoice_net:,} 円。控除可能な税は 7.5% で、税抜の伝票合計に一度適用し一円単位に四捨五入する。支払期日 1/10。発注価格との差について購買に照会中。 |
-| 12/31 | GRID の検針票 DEC-POWER | 十二月に消費した電力を {self.power_estimate:,} 円と見積もる。戻入予定日は 1/1。税の対象から除く設例。 |
-| 12/31 | 為替レート表・締め指示 | EXPORT は全額が未回収。期末レートは {self.closing_rate} JPY/USD。測定器の初月償却と未払費用の認識を済ませ、十二月を締めよ。 |
-| 1/01、1/04 | GRID 請求 E-04 | 見積りを予定日に戻す。一月四日に受領した十二月三十一日付請求は {self.power_bill:,} 円、期日 1/20。確定請求と検針票を一月四日に照合する。 |
-| 1/08、1/10 | 購買承認 R-08・出金票 | RIMS の価格修正を承認した。理由コード R-08 で解除する。期日に税込全額を送金した。 |
-| 1/15 | 銀行の外貨入金通知 | CROWN が全額を USD で支払った。決済レート {self.payment_rate} JPY/USD。手数料は零。 |
-| 1/19、1/20 | 出金票 | それぞれ TOOLS の設備代金、GRID の確定請求を支払った。 |
-| 1/31 | 経理主任の締め指示 | GAGE の二か月目の償却後、一月を締めよ。未入荷四個と入荷済み未請求二個は翌月への引継ぎとする。 |
+{rows}
 
 伝票番号は自分で付ける。十二月の profit、翌年度の繰越利益、一月の profit、両月末の Bank を紙に算出してから帳簿と比較せよ。提出物は ledger.db である。
 """

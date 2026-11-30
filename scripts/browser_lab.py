@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import urllib.request
@@ -200,7 +201,7 @@ def stage_exam(out):
                 shutil.copyfileobj(src, dest)
     for name in ["CPython-3.14.2.txt", "Pyodide-MPL-2.0.txt"]:
         shutil.copyfile(ROOT / "licenses" / name, directory / name)
-    for name in ["grade.py", "starter.erp"]:
+    for name in ["grade.py", "starter.erp", "year_end.py", "browser_adapter.py"]:
         shutil.copyfile(ROOT / "exam" / name, out / name)
     shutil.copyfile(ROOT / "browser/grade-worker.js", out / "grade-worker.js")
 
@@ -219,6 +220,11 @@ def case_catalog():
     }
     with (ROOT / "exam/evidence.csv").open(encoding="utf-8", newline="") as source:
         cases["monthly-exam"]["evidence"] = list(csv.DictReader(source))
+    sys.path.insert(0, str(ROOT / "exam"))
+    from year_end import Case
+
+    initial = Case.generate(17821)
+    cases[f"year-end-{initial.seed}"] = initial.worksheet()
     cases["empty"] = {"title": "空の帳簿から始める", "events": ""}
     return cases
 
@@ -253,7 +259,9 @@ def main():
       <label class="open-file">SQLite 帳簿を開く<input type="file" id="import-ledger" accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3"></label>
       <button type="button" id="export-ledger">SQLite 帳簿を保存</button>
       <span>転記はこのブラウザに保存されます。</span></section>
-      <section id="exam-marking" hidden><button type="button" id="grade-exam">月次試験を採点</button><div id="exam-marks" role="status" aria-live="polite"></div></section>
+      <section id="exam-marking" hidden><button type="button" id="grade-exam">月次試験を採点</button><button type="button" id="new-year-exam" hidden>別の年度決算に挑戦</button>
+      <label id="imported-exam-seed" hidden>年度決算の演習番号（空欄は月次試験）<input id="exam-seed" type="number" min="1" max="2147483647"></label>
+      <div id="exam-marks" role="status" aria-live="polite"></div></section>
       <details id="exam-evidence" hidden><summary>月次試験の証憑綴り（9件）</summary><dl></dl></details>"""
     (out / "index.html").write_text(
         html.replace('<div class="layout">', controls + '<div class="layout">').replace(

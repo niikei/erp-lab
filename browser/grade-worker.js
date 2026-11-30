@@ -8,17 +8,32 @@ async function source(name) {
 }
 self.onmessage = async ({ data }) => {
 	try {
-		const [py, , code, starter] = await Promise.all([
+		const files = [
+			"grade.py",
+			"starter.erp",
+			"year_end.py",
+			"browser_adapter.py",
+		];
+		const [py, sources] = await Promise.all([
 			loadPyodide({ indexURL: new URL("./python/", import.meta.url).href }),
-			init(),
-			source("./grade.py"),
-			source("./starter.erp"),
+			Promise.all(files.map((name) => source("./" + name))),
 		]);
 		const fs = py.FS;
 		fs.mkdir("/exam");
-		fs.writeFile("/exam/grade.py", code);
-		fs.writeFile("/exam/starter.erp", starter);
-		fs.writeFile("/exam/submission.db", data);
+		for (const [i, name] of files.entries())
+			fs.writeFile("/exam/" + name, sources[i]);
+		py.globals.set("exam_seed", data.seed || 0);
+		py.runPython(
+			'import sys; sys.path.insert(0, "/exam"); import browser_adapter',
+		);
+		if (data.op === "generate") {
+			self.postMessage({
+				value: JSON.parse(py.runPython("browser_adapter.worksheet(exam_seed)")),
+			});
+			return;
+		}
+		await init();
+		fs.writeFile("/exam/submission.db", data.bytes);
 		// The Python grader owns the temporary SQLite copies and the independent
 		// table comparisons. Its CLI calls use the same Rust engine as posting.
 		py.registerJsModule("local_erp", {
@@ -56,23 +71,8 @@ self.onmessage = async ({ data }) => {
 				}
 			},
 		});
-		const marks = await py.runPythonAsync(`
-import json, sys
-from pathlib import Path
-sys.path.insert(0, "/exam")
-import grade
-from local_erp import execute
-def wasm_erp(action, path, *args):
-    fields = [str(a) for a in args] + ["", ""]
-    try:
-        return execute(action, str(path), fields[0], fields[1])
-    except Exception as error:
-        raise grade.EvidenceError(str(error)) from error
-result = grade.grade(Path("/exam/submission.db"), wasm_erp)
-json.dumps([dict(points=p, maximum=r[0], label=label, reason=reason)
-            for (p,label,reason),r in zip(result,grade.RUBRIC)], ensure_ascii=False)
-`);
-		self.postMessage({ marks: JSON.parse(marks) });
+		const marks = py.runPython("browser_adapter.assess_snapshot(exam_seed)");
+		self.postMessage({ value: JSON.parse(marks) });
 	} catch (error) {
 		self.postMessage({ error: error.message || String(error) });
 	}

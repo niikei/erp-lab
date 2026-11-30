@@ -1,13 +1,14 @@
 const assert = require("node:assert/strict");
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const { once } = require("node:events");
 const fs = require("node:fs");
 const http = require("node:http");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
-const { chromium } = require("playwright-core");
+const { chromium, firefox, webkit } = require("playwright-core");
 const {
 	query,
+	postVoucher,
 	sitExam,
 	receiveBankFile,
 	allocatePlantCosts,
@@ -111,8 +112,10 @@ async function sameLedger(context, page, site) {
 	await other.close();
 }
 
-async function markExam(page, points) {
-	await page.getByRole("button", { name: "月次試験を採点" }).click();
+async function markExam(page, points, annual = false) {
+	await page
+		.getByRole("button", { name: annual ? "年度決算を採点" : "月次試験を採点" })
+		.click();
 	const panel = page.locator("#exam-marks");
 	await panel
 		.locator("strong")
@@ -121,7 +124,78 @@ async function markExam(page, points) {
 			throw new Error((await panel.innerText()) + " / " + e.message);
 		});
 	assert.equal(await panel.locator("strong").innerText(), points + " / 100");
-	assert.equal(await panel.locator("li").count(), 7);
+	assert.equal(await panel.locator("li").count(), annual ? 6 : 7);
+}
+async function annualExam(page, site, folder) {
+	await openCase(page, site, "year-end-17821");
+	await page.getByRole("button", { name: "別の年度決算に挑戦" }).click();
+	await page.waitForURL((u) => u.searchParams.get("case") !== "year-end-17821");
+	await page
+		.locator("#menu button:enabled")
+		.first()
+		.waitFor({ timeout: 60000 });
+	const key = new URL(page.url()).searchParams.get("case");
+	assert.match(key, /^year-end-[1-9][0-9]*$/);
+	const seed = key.slice("year-end-".length);
+	const native = path.join(folder, "annual");
+	execFileSync(
+		"python3",
+		["exam/year_end.py", "start", native, "--seed", seed, "--erp", binary],
+		{ cwd: root },
+	);
+	const solution = execFileSync(
+		"python3",
+		["exam/year_end.py", "answer", native, "--erp", binary],
+		{ cwd: root, encoding: "utf8" },
+	)
+		.trim()
+		.split("\n");
+	await page.locator("#exam-evidence summary").click();
+	const first = await page.locator("#exam-evidence dd").first().textContent();
+	assert.ok(
+		fs.readFileSync(path.join(native, "evidence.md"), "utf8").includes(first),
+	);
+	const baseline = spawnSync(
+		"python3",
+		["exam/year_end.py", "grade", native, "--erp", binary],
+		{ cwd: root, encoding: "utf8" },
+	);
+	assert.equal(baseline.status, 1);
+	const partial = Number(baseline.stdout.match(/^(\d+)\/100$/m)[1]);
+	await markExam(page, partial, true);
+	await page.getByRole("button", { name: "伝票を転記", exact: true }).click();
+	for (const [i, voucher] of solution.entries()) {
+		await postVoucher(page, null, voucher);
+		if (i === 0)
+			assert.equal(
+				(
+					await query(page, null, "/api/documents", {
+						day: "2026-12-20",
+						q: "PART",
+					})
+				).count,
+				1,
+			);
+	}
+	await markExam(page, 100, true);
+	const next = page.waitForEvent("download");
+	await page.getByRole("button", { name: "SQLite 帳簿を保存" }).click();
+	const result = await next;
+	assert.equal(result.suggestedFilename(), key + ".db");
+	await result.saveAs(path.join(native, "ledger.db"));
+	assert.match(
+		execFileSync(
+			"python3",
+			["exam/year_end.py", "grade", native, "--erp", binary],
+			{ cwd: root, encoding: "utf8" },
+		),
+		/^100\/100$/m,
+	);
+	await page.locator("#exercise").selectOption("empty");
+	await page.waitForURL("**/?case=empty");
+	await page.locator("#exercise").selectOption(key);
+	await page.waitForURL((u) => u.searchParams.get("case") === key);
+	await markExam(page, 100, true);
 }
 async function exchangeLedger(page, folder) {
 	const file = path.join(folder, "from-native.db");
@@ -196,10 +270,17 @@ async function main() {
 	const site =
 		process.env.ERP_LAB_SITE ||
 		"http://127.0.0.1:" + server.address().port + "/erp-lab/";
-	const browser = await chromium.launch(
+	const engine = { chromium, firefox, webkit }[
+		process.env.ERP_LAB_ENGINE || "chromium"
+	];
+	assert.ok(engine, "expected chromium, firefox or webkit");
+	const browser = await engine.launch(
 		process.env.ERP_LAB_BROWSER
 			? { executablePath: process.env.ERP_LAB_BROWSER, headless: true }
-			: { channel: "chrome", headless: true },
+			: {
+					...(engine === chromium ? { channel: "chrome" } : {}),
+					headless: true,
+				},
 	);
 	try {
 		const context = await browser.newContext({
@@ -236,6 +317,13 @@ async function main() {
 			.filter({ hasText: "Operating expenses" });
 		assert.match(await figures.innerText(), /-2,400/);
 		await page.getByRole("button", { name: "閉じる" }).click();
+		await page.getByRole("button", { name: "伝票を転記", exact: true }).click();
+		await postVoucher(page, null, "2027-02-01 DUP-WEB expense 7");
+		await postVoucher(
+			page,
+			null,
+			"2027-02-01 NEG-WEB negative-reverse DUP-WEB DUPLICATE",
+		);
 		await openCase(page, site, "cash-matching", "cash-matches", "2026-08-03");
 		const graph = page.locator(".match-graph");
 		await page.getByLabel("得意先と入金額").selectOption("AO · ¥64,000");
@@ -314,10 +402,11 @@ async function main() {
 			4,
 		);
 		await exchangeLedger(page, folder);
+		await annualExam(page, site, folder);
 		assert.deepEqual(errors, []);
 		assert.deepEqual(network, []);
 		console.log(
-			"Static workbench: cost distribution, concurrent tabs, conflict recovery, case isolation, bank file, version-17 native import, retained file edits, evidence and persistent browser postings and native examination of the downloaded SQLite ledger (100/100).",
+			"Static workbench: cost distribution, concurrent tabs, conflict recovery, case isolation, bank file, version-17 native import, retained file edits, evidence and monthly and seeded annual exams completed through the forms and graded in-browser and from downloaded SQLite ledgers (100/100 each).",
 		);
 	} finally {
 		await browser.close();
