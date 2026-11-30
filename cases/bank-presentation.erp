@@ -1,0 +1,7 @@
+# The bank facility permits an overdraft. The bank is represented by one G/L account.
+2026-12-01 CAPITAL capital 100000
+2026-12-28 RENT expense 120000
+2026-12-31 DEC close
+2027-01-03 BUYER ar-invoice CLUB SER-17 2027-01-03 2027-01-31 50000
+2027-01-04 IN cash CLUB 50000 BUYER
+2027-01-04 CLEAR clear BUYER IN

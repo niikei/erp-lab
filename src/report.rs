@@ -283,6 +283,13 @@ fn audit(db: &Connection, day: &str) -> Result<String> {
 
 pub fn run_in(db: &Connection, day: &str, name: &str, ledger: Ledger) -> Result<String> {
     match name {
+        "fsv" | "fsv-map" => crate::statement::render(
+            db,
+            day,
+            ledger,
+            crate::statement::INDUSTRIAL,
+            name == "fsv-map",
+        ),
         "fiscal" | "carryforward" => {
             crate::year_end::fiscal(db, day, name == "carryforward", ledger)
         }

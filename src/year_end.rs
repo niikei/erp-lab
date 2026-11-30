@@ -64,12 +64,34 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
     }
 }
 
-pub fn fiscal(
+pub struct FiscalBalance {
+    pub code: String,
+    pub name: String,
+    pub class: String,
+    pub prior: i128,
+    pub debit: i128,
+    pub credit: i128,
+}
+
+impl FiscalBalance {
+    pub fn nominal(&self) -> bool {
+        matches!(self.class.as_str(), "revenue" | "expense")
+    }
+
+    pub fn opening(&self) -> i128 {
+        if self.nominal() { 0 } else { self.prior }
+    }
+
+    pub fn closing(&self) -> i128 {
+        self.opening() + self.debit - self.credit
+    }
+}
+
+pub fn fiscal_balances(
     db: &Connection,
     day: &str,
-    mapping: bool,
     ledger: crate::ledger::Ledger,
-) -> Result<String> {
+) -> Result<Vec<FiscalBalance>> {
     let start = format!("{}-01-01", &day[..4]);
     let mut stmt=db.prepare(&format!("SELECT a.code,a.name,a.class,
         coalesce(sum(CASE WHEN d.day<?1 THEN l.amount ELSE 0 END),0),
@@ -77,7 +99,25 @@ pub fn fiscal(
         coalesce(sum(CASE WHEN d.day>=?1 AND l.amount<0 THEN -l.amount ELSE 0 END),0)
         FROM accounts a LEFT JOIN ({} l JOIN documents d ON d.id=l.doc AND d.day<=?2) ON l.account=a.code
         GROUP BY a.code ORDER BY a.code",ledger.lines()))?;
-    let mut rows = stmt.query([&start, day])?;
+    let rows = stmt.query_map([&start, day], |r| {
+        Ok(FiscalBalance {
+            code: r.get(0)?,
+            name: r.get(1)?,
+            class: r.get(2)?,
+            prior: i128::from(r.get::<_, i64>(3)?),
+            debit: i128::from(r.get::<_, i64>(4)?),
+            credit: i128::from(r.get::<_, i64>(5)?),
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn fiscal(
+    db: &Connection,
+    day: &str,
+    mapping: bool,
+    ledger: crate::ledger::Ledger,
+) -> Result<String> {
     let mut text = if mapping {
         String::from("source_code\taccount\tdestination\topening_signed_JPY\n")
     } else {
@@ -87,28 +127,24 @@ pub fn fiscal(
     };
     let mut retained = 0_i128;
     let mut totals = [0_i128; 4];
-    while let Some(r) = rows.next()? {
-        let (code, name, class): (String, String, String) = (r.get(0)?, r.get(1)?, r.get(2)?);
-        let prior = i128::from(r.get::<_, i64>(3)?);
-        let debit = i128::from(r.get::<_, i64>(4)?);
-        let credit = i128::from(r.get::<_, i64>(5)?);
-        let nominal = matches!(class.as_str(), "revenue" | "expense");
+    for balance in fiscal_balances(db, day, ledger)? {
+        let (code, name) = (&balance.code, &balance.name);
+        let (prior, debit, credit) = (balance.prior, balance.debit, balance.credit);
+        let nominal = balance.nominal();
         if mapping {
             if prior != 0 {
                 writeln!(
                     text,
                     "{code}\t{name}\t{}\t{prior}",
-                    if nominal { "RE-BF" } else { &code }
+                    if nominal { "RE-BF" } else { code }
                 )?;
             }
         } else {
-            let opening = if nominal {
+            if nominal {
                 retained += prior;
-                0
-            } else {
-                prior
-            };
-            let closing = opening + debit - credit;
+            }
+            let opening = balance.opening();
+            let closing = balance.closing();
             writeln!(
                 text,
                 "{code}\t{name}\t{opening}\t{debit}\t{credit}\t{closing}"

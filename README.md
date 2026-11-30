@@ -100,6 +100,8 @@ mise run erp trace desk.db MATCH-02
 [基礎元帳と管理調整](cases/management-ledger.erp)では、同じ販売について 0L と MG の損益を比較する。
 `report DB DATE income MG` は基礎元帳と管理調整の双方を含む。差額だけを `ledger-bridge` で確かめられる。
 
+[銀行残高と財務諸表項目](cases/bank-presentation.erp)では、同じ勘定 1000 の貸方残20,000円が銀行借越に、翌月の借方残30,000円が預金に表示される。`fsv` で財務諸表、`fsv-map` で勘定別の割当てを確認できる。自分用に複製した[財務諸表バージョン](config/industrial-fsv.json)を変更し、帳簿を維持したまま表示を比較できる。
+
 月末は先に `mise run erp report cycle.db 2026-04-30 close-review` を読む。未処理の WIP は `close` の前に評価する。未着請求、支払保留、未照合の銀行明細、外貨評価や償却の漏れは、証憑・期日・対象期間を確かめる事項として表示する。[月末 WIP の反例](cases/month-end-wip.erp)では四台の未完成品の評価額を算定する。
 
 ## 初見の証憑で実技を試す
@@ -117,16 +119,16 @@ python3 exam/year_end.py grade .lab/winter
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、121語、8症例、15件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、124語、9症例、18件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
-121項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+124項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese FROM lookup('PP')"
 ```
 
-「支払済みなのに督促された」など八つの症状から、調べる証憑・判断の分岐・関連する用語も引ける。
+「支払済みなのに督促された」など九つの症状から、調べる証憑・判断の分岐・関連する用語も引ける。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT symptom_ja, evidence_ja, decision_ja FROM lookup_case('督促')"

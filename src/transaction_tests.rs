@@ -551,3 +551,79 @@ fn residual_inherits_dunning_block_and_unrelated_customers_do_not_stop_notices()
         1
     );
 }
+
+#[test]
+fn statement_version_uses_closing_balance_and_reclassifies_without_posting() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/bank-presentation.erp"));
+    let dec = report::run(&db, "2026-12-31", "fsv").unwrap();
+    assert!(dec.contains("L.OD\tBank overdraft\t20000\n"));
+    assert!(dec.contains("SYS.PL\tProfit for the current fiscal year\t-120000\n"));
+    assert!(dec.contains("SYS.A\tAssets\t0\n"));
+    let jan = report::run(&db, "2027-01-04", "fsv").unwrap();
+    assert!(jan.contains("A.CASH\tCash at bank\t30000\n"));
+    assert!(jan.contains("L.OD\tBank overdraft\t0\n"));
+    assert!(jan.contains("SYS.BF\tRetained earnings brought forward\t-120000\n"));
+    assert!(jan.contains("SYS.PL\tProfit for the current fiscal year\t50000\n"));
+    assert!(jan.contains("SYS.C\tLiabilities and equity\t30000\n"));
+    let mapping = report::run(&db, "2026-12-31", "fsv-map").unwrap();
+    assert!(mapping.contains("1000\tBank\t-20000\tA.CASH\tL.OD\tL.OD\n"));
+
+    // A missing credit-side assignment is an error even when today's balance is debit.
+    let mut version: serde_json::Value =
+        serde_json::from_str(crate::statement::INDUSTRIAL).unwrap();
+    version["items"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|row| row["id"] != "L.OD");
+    let incomplete = version.to_string();
+    let read = |map| {
+        crate::statement::render(
+            &db,
+            "2027-01-04",
+            crate::ledger::Ledger::Base,
+            &incomplete,
+            map,
+        )
+    };
+    assert!(read(false).unwrap_err().to_string().contains("1000"));
+    assert!(
+        read(true)
+            .unwrap()
+            .contains("1000\tBank\t30000\tA.CASH\tUNASSIGNED\tA.CASH")
+    );
+    version["items"][0]["both"] = serde_json::json!(["1000"]);
+    assert!(
+        crate::statement::render(
+            &db,
+            "2027-01-04",
+            crate::ledger::Ledger::Base,
+            &version.to_string(),
+            true
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("multiple debit assignments")
+    );
+}
+
+#[test]
+fn selecting_an_extension_ledger_keeps_the_same_presentation_rules() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/management-ledger.erp"));
+    let last = "2026-11-30";
+    for ledger in [
+        crate::ledger::Ledger::Base,
+        crate::ledger::Ledger::Management,
+    ] {
+        let rows = report::run_in(&db, last, "fsv", ledger).unwrap();
+        let expected = if ledger == crate::ledger::Ledger::Base {
+            40000
+        } else {
+            32500
+        };
+        assert!(rows.contains(&format!(
+            "SYS.PL\tProfit for the current fiscal year\t{expected}\n"
+        )));
+    }
+}

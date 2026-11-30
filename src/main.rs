@@ -10,6 +10,7 @@ mod ledger;
 mod practice;
 mod procurement;
 mod report;
+mod statement;
 mod store;
 mod taxes;
 mod web;
@@ -22,8 +23,9 @@ erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|dunning|dunning-history|terms|paylist|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|dunning|dunning-history|terms|paylist|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
+erp statement DB AS_OF VERSION.json [summary|map] [0L|MG]   apply a financial statement version
 erp serve DB [PORT]                     open local browser workbench (default 8765)
 erp trace DB DOCUMENT_ID [AS_OF]                sources, entries and subsequent documents
 
@@ -128,10 +130,29 @@ fn run(args: &[&str]) -> Result<()> {
                 }
             );
         }
-        [action @ ("report" | "trace" | "account"), path, args @ ..] => {
+        [
+            action @ ("report" | "trace" | "account" | "statement"),
+            path,
+            args @ ..,
+        ] => {
             let mut db = store::database(Path::new(path), false, true)?;
             let snapshot = db.transaction()?;
             let text = match (*action, args) {
+                ("statement", [day, layout, rest @ ..]) if rest.len() <= 2 => {
+                    store::date(day)?;
+                    let map = match rest.first().copied().unwrap_or("summary") {
+                        "summary" => false,
+                        "map" => true,
+                        _ => bail!("choose summary or map"),
+                    };
+                    statement::render(
+                        &snapshot,
+                        day,
+                        ledger::Ledger::parse(rest.get(1).unwrap_or(&"0L"))?,
+                        &fs::read_to_string(layout)?,
+                        map,
+                    )?
+                }
                 ("report", [day, rest @ ..]) if rest.len() <= 2 => {
                     store::date(day)?;
                     let ledger = ledger::Ledger::parse(rest.get(1).unwrap_or(&"0L"))?;

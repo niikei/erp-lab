@@ -59,6 +59,7 @@
 #include "closing-labs.typ"
 #include "taxes.typ"
 #include "year-end.typ"
+#include "statements.typ"
 #include "research.typ"
 #include "sap.typ"
 #include "fi-reference.typ"

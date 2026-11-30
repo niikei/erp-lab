@@ -148,3 +148,17 @@ theorem carry_idempotent (v : Balances) : carry (carry v) = carry v := by
 theorem carry_forgets_composition :
     carry ⟨120, 0, -180, 60⟩ = carry ⟨120, 0, -320, 200⟩ := by decide
 end FiscalYear
+
+namespace StatementPresentation
+
+def debitPart (x : Int) : Int := if 0 ≤ x then x else 0
+def creditPart (x : Int) : Int := if x < 0 then -x else 0
+
+theorem presented_net (x : Int) : debitPart x - creditPart x = x := by
+  unfold debitPart creditPart
+  split <;> split <;> omega
+
+theorem grouping_changes_gross :
+    debitPart (120 + (-100)) ≠ debitPart 120 + debitPart (-100) := by decide
+
+end StatementPresentation

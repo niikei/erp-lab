@@ -40,6 +40,8 @@ const sections = {
 			"income",
 			"cash-bridge",
 			"fiscal",
+			"fsv",
+			"fsv-map",
 			"carryforward",
 			"ledger-bridge",
 		],
@@ -72,6 +74,8 @@ const sections = {
 };
 const reports = {
 	"ledger-bridge": "元帳間の差額",
+	fsv: "財務諸表 · LAB1",
+	"fsv-map": "財務諸表項目と勘定の対応",
 	fiscal: "年度試算表",
 	carryforward: "期首残高の内訳",
 	accruals: "未払費用の台帳",
@@ -233,6 +237,14 @@ function grid(data, mode = "") {
 			const text = number ? money(value) : value;
 			if (mode === "preview") {
 				td.textContent = text;
+			} else if (
+				mode === "fsv" &&
+				key === "node" &&
+				!value.startsWith("SYS.")
+			) {
+				td.append(button(text, () => inspect("node", value)));
+			} else if (mode === "fsv-map" && key === "code") {
+				td.append(button(text, () => inspect("account", value)));
 			} else if (mode === "trial" && code !== "TOTAL" && (i <= 1 || number)) {
 				td.append(button(text, () => inspect("account", code)));
 			} else if (
@@ -269,9 +281,13 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 		dialog.showModal();
 	}
 	if (remember) history.push([type, id, ledger]);
-	$("detail-type").textContent =
-		type === "account" ? "Account line items · " + ledger : "Document flow";
-	$("detail-title").textContent = (type === "account" ? "科目 " : "伝票 ") + id;
+	const titles = {
+		account: ["Account line items · " + ledger, "科目 "],
+		node: ["Financial statement item · " + ledger, "財務諸表項目 "],
+		document: ["Document flow", "伝票 "],
+	};
+	$("detail-type").textContent = titles[type][0];
+	$("detail-title").textContent = titles[type][1] + id;
 	pane.replaceChildren();
 	if (history.length > 1)
 		pane.append(
@@ -285,7 +301,17 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 			),
 		);
 	try {
-		if (type === "account") {
+		if (type === "node") {
+			const data = await api("/api/report", {
+				day: day(),
+				name: "fsv-map",
+				ledger,
+			});
+			const column = data.columns.indexOf("selected_node");
+			data.rows = data.rows.filter((row) => row[column] === id);
+			if (run === detailRevision)
+				pane.append(block("基準日に割り当てられた勘定", grid(data, "fsv-map")));
+		} else if (type === "account") {
 			const data = await api("/api/account", { day: day(), code: id, ledger });
 			if (run === detailRevision)
 				pane.append(block("総勘定元帳明細", grid(data, "account")));
