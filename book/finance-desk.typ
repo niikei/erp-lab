@@ -155,3 +155,5 @@ mise run erp report letters.db 2026-05-11 dunning-history
 SAP の *My Dunning Proposals*（F2435）では担当者に割り当てられた取引先について提案を作成し、通知の保留を確認して送付へ進む。画面でフィルタした後も、送付対象には提案内の保留されていない通知全体が含まれうる。本例のしきい値と一請求ごとの段階は演習会社の約定である。実機では dunning procedure の段階・日数・金額の設定、取引先のマスタ、提案の対象を記録してから判定する。#link("https://learning.sap.com/courses/closing-activities-in-receivables-management/executing-the-dunning-process_d355e4f8-e5cc-485e-b887-3a3ad51ca0a1")[SAP Learning, Executing the Dunning Process] ／ #link("https://learning.sap.com/courses/configuring-additional-settings-in-financial-accounting-in-sap-s-4hana/configuring-the-dunning-program")[SAP Learning, Configuring the Dunning Program]
 
 #include "payment-run.typ"
+
+#include "bank-statement.typ"

@@ -1,6 +1,7 @@
 use crate::{report, store};
 use anyhow::{Result, anyhow, bail, ensure};
 use rusqlite::{Connection, params};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -9,6 +10,14 @@ use std::{
     path::Path,
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BankFileRequest {
+    day: String,
+    xml: String,
+    commit: bool,
+}
 
 fn grid(text: &str) -> Value {
     let mut lines = text.lines();
@@ -160,8 +169,11 @@ fn dispatch(req: &mut Request, path: &Path, address: &str) -> Result<Reply> {
             return Ok(Reply::json(200, read_api(&snapshot, route, query)?));
         }
     }
-    if req.method() == &Method::Post && matches!(route, "/api/post" | "/api/simulate") {
+    if req.method() == &Method::Post
+        && matches!(route, "/api/post" | "/api/simulate" | "/api/bank-file")
+    {
         let simulation = route == "/api/simulate";
+        let bank_file = route == "/api/bank-file";
         if header(req, "Origin") != Some(format!("http://{address}").as_str()) {
             return Ok(Reply::json(
                 403,
@@ -174,10 +186,19 @@ fn dispatch(req: &mut Request, path: &Path, address: &str) -> Result<Reply> {
             "expected application/json"
         );
         let mut data = Vec::new();
-        req.as_reader().take(16385).read_to_end(&mut data)?;
-        ensure!(data.len() <= 16384, "posting exceeds 16 KiB");
-        let tokens: Vec<String> = serde_json::from_slice(&data)?;
+        let limit = if bank_file { 2 * 1024 * 1024 } else { 16384 };
+        req.as_reader().take(limit + 1).read_to_end(&mut data)?;
+        ensure!(data.len() as u64 <= limit, "request exceeds {limit} bytes");
         let mut db = store::database(path, false, false)?;
+        if bank_file {
+            let input: BankFileRequest = serde_json::from_slice(&data)?;
+            let result = crate::bank_file::import(&mut db, &input.day, &input.xml, input.commit)?;
+            return Ok(Reply::json(
+                200,
+                json!({"status":result.status,"document":result.document,"entries":grid(&result.detail)}),
+            ));
+        }
+        let tokens: Vec<String> = serde_json::from_slice(&data)?;
         let input: Vec<_> = tokens.iter().map(String::as_str).collect();
         if simulation {
             let preview = store::simulate(&mut db, &input)?;

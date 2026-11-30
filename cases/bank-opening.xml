@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>LAB-MAIL-62</MsgId><CreDtTm>2026-06-01T19:30:00+09:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>LAB-STATEMENT-62</Id><ElctrncSeqNb>62</ElctrncSeqNb>
+      <Acct><Id><Othr><Id>L001-JPY</Id></Othr></Id><Ccy>JPY</Ccy></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="JPY">0</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-05-31</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="JPY">100000</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-06-01</Dt></Dt></Bal>
+      <Ntry><Amt Ccy="JPY">100000</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-06-01</Dt></BookgDt><AcctSvcrRef>REF-CAP-601</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>LAB-TRANSFER</Cd><Issr>ERP Lab</Issr></Prtry></BkTxCd>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

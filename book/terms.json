@@ -509,6 +509,24 @@
       "publisher": "SAP Help Portal",
       "title": "Posting Logic During Migration",
       "url": "https://help.sap.com/docs/DATAMIG_S4HANA/0a51c1b7a2e14c1ab54ff8115ff110a1/af8751b510ca4550aeb1ed503eafa50e.html"
+    },
+    {
+      "id": "camt-mdr",
+      "publisher": "ISO 20022",
+      "title": "Bank-to-Customer Cash Management, MDR Part 2 (2018–2019)",
+      "url": "https://www.iso20022.org/sites/default/files/documents/messages/mdr_part_2/ISO20022_MDRPart2_BankToCustomerCashManagement_2018_2019_v1_0.pdf"
+    },
+    {
+      "id": "camt-format",
+      "publisher": "SAP Help Portal",
+      "title": "Bank Integration with File Interface – camt.053 Format (2608)",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/bank-integration-with-file-interface-1eg-de/camt-053-format?version=2608"
+    },
+    {
+      "id": "camt-map",
+      "publisher": "SAP Help Portal",
+      "title": "How to Create a Format Mapping",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/5481c611480e4c23bf49e3af651d8e4d.html"
     }
   ],
   "terms": [
@@ -739,6 +757,29 @@
       ]
     },
     {
+      "key": "bank-statement",
+      "english": "bank statement",
+      "japanese": "銀行取引明細表",
+      "reading": "ぎんこうとりひきめいさいひょう",
+      "domain": "銀行",
+      "areas": [
+        "FI-BL",
+        "FI-GL"
+      ],
+      "aliases": [
+        "camt.053",
+        "口座明細表"
+      ],
+      "definition": "A statement from an account servicer reporting booked entries and balances for a bank account.",
+      "definition_ja": "銀行等の口座管理者が口座の記帳済み取引と残高を報告する明細表。",
+      "example_en": "Statement 63 reports one ¥30,000 credit and one ¥300 debit for account L001-JPY.",
+      "example_ja": "明細表63番には L001-JPY 口座の30,000円の入金と300円の出金が一件ずつ載る。",
+      "sources": [
+        "camt-mdr",
+        "camt-format"
+      ]
+    },
+    {
       "key": "baseline-date",
       "english": "baseline date",
       "japanese": "起算日",
@@ -803,6 +844,29 @@
       "example_ja": "一枚の請求伝票から対応する会計伝票をたどれる。入金の記録は後に成立する。",
       "sources": [
         "bill"
+      ]
+    },
+    {
+      "key": "booking-date",
+      "english": "booking date",
+      "japanese": "銀行記帳日",
+      "reading": "ぎんこうきちょうび",
+      "domain": "銀行",
+      "areas": [
+        "FI-BL",
+        "FI-GL"
+      ],
+      "aliases": [
+        "BookgDt",
+        "entry date (bank)"
+      ],
+      "definition": "The date on which the account servicer records an entry on the account.",
+      "definition_ja": "銀行等の口座管理者が当該口座の明細を記帳した日。",
+      "example_en": "The bank booked the ¥30,000 credit on June 2. Finance received the statement on June 4.",
+      "example_ja": "銀行が30,000円の入金を記帳したのは六月二日、経理が明細を受け取ったのは六月四日である。",
+      "sources": [
+        "camt-mdr",
+        "camt-format"
       ]
     },
     {
@@ -964,6 +1028,28 @@
       "example_ja": "一件の入金で二件の請求を消し込めば、三明細に共通の消込参照が付く。",
       "sources": [
         "clearing"
+      ]
+    },
+    {
+      "key": "closing-booked-balance",
+      "english": "closing booked balance",
+      "japanese": "期末記帳残高",
+      "reading": "きまつきちょうざんだか",
+      "domain": "銀行",
+      "areas": [
+        "FI-BL",
+        "FI-GL"
+      ],
+      "aliases": [
+        "CLBD"
+      ],
+      "definition": "The booked account balance at the end of the reporting period of a bank statement.",
+      "definition_ja": "銀行明細表の対象期間の終わりにおける記帳済み残高。",
+      "example_en": "A net credit of ¥29,700 takes the closing booked balance from the ¥100,000 opening figure to ¥129,700.",
+      "example_ja": "差引29,700円の入金があり、期首100,000円に対して期末記帳残高は129,700円となる。",
+      "sources": [
+        "camt-mdr",
+        "camt-format"
       ]
     },
     {
@@ -2378,6 +2464,28 @@
       ]
     },
     {
+      "key": "opening-booked-balance",
+      "english": "opening booked balance",
+      "japanese": "期首記帳残高",
+      "reading": "きしゅきちょうざんだか",
+      "domain": "銀行",
+      "areas": [
+        "FI-BL",
+        "FI-GL"
+      ],
+      "aliases": [
+        "OPBD"
+      ],
+      "definition": "The booked account balance at the beginning of the reporting period of a bank statement.",
+      "definition_ja": "銀行明細表の対象期間が始まる時点の記帳済み残高。",
+      "example_en": "Statement 63 opens at ¥100,000, the closing booked balance on statement 62.",
+      "example_ja": "明細表63番の期首記帳残高100,000円は62番の期末記帳残高に一致する。",
+      "sources": [
+        "camt-mdr",
+        "camt-format"
+      ]
+    },
+    {
       "key": "outbound-delivery",
       "english": "outbound delivery",
       "japanese": "出荷伝票",
@@ -3413,6 +3521,29 @@
       ]
     },
     {
+      "key": "value-date",
+      "english": "value date",
+      "japanese": "起算日",
+      "reading": "きさんび",
+      "domain": "銀行",
+      "areas": [
+        "FI-BL",
+        "FI-GL"
+      ],
+      "aliases": [
+        "ValDt",
+        "利息起算日"
+      ],
+      "definition": "The date on which a credit becomes available to the account owner, or a debit ceases to be available, for value purposes.",
+      "definition_ja": "入金または出金が口座名義人に対して価値上効力をもつ日。預金利息の計算等に用いる。",
+      "example_en": "The receipt was booked on June 2 with a value date of June 3.",
+      "example_ja": "この入金の銀行記帳日は六月二日、起算日は六月三日である。",
+      "sources": [
+        "camt-mdr",
+        "camt-format"
+      ]
+    },
+    {
       "key": "value-mapping",
       "english": "value mapping",
       "japanese": "値の対応付け",
@@ -3779,6 +3910,38 @@
         "migration-ar",
         "migration-ap"
       ]
+    },
+    {
+      "key": "statement-import",
+      "english": "A bank entry is missing from the reconciliation",
+      "symptom_ja": "銀行には記帳済みの入金が照合票にない",
+      "keywords": [
+        "銀行明細",
+        "camt.053",
+        "明細未着",
+        "起算日",
+        "bank import",
+        "明細表番号"
+      ],
+      "evidence_ja": [
+        "口座、通貨、明細表番号、取込日、銀行記帳日をそろえる。",
+        "銀行参照番号、期首・期末記帳残高、明細の件数と金額を原ファイルで確認する。"
+      ],
+      "decision_ja": "当時ファイルが到着済みだったかを確かめ、取込済みなら銀行参照番号から照合状況を追う。資金の移動や売掛消込の有無は、それぞれ別の伝票で確認する。",
+      "term_keys": [
+        "booking-date",
+        "value-date",
+        "bank-statement",
+        "opening-booked-balance",
+        "closing-booked-balance",
+        "bank-reconciliation",
+        "posting-date"
+      ],
+      "sources": [
+        "camt-mdr",
+        "camt-format",
+        "camt-map"
+      ]
     }
   ],
   "apps": [
@@ -3917,6 +4080,54 @@
       ],
       "sources": [
         "help-f0843"
+      ]
+    },
+    {
+      "key": "f1564",
+      "english": "Manage Bank Statements",
+      "japanese": "銀行明細表から処理状況をたどる",
+      "area": "FI-BL",
+      "evidence_ja": "口座と明細表番号を選び、銀行の残高・明細と、後続の処理状況を確かめる。",
+      "lab_ja": "bank-files と bank の同一基準日の照会を比べる。",
+      "term_keys": [
+        "booking-date",
+        "value-date",
+        "bank-statement",
+        "opening-booked-balance",
+        "closing-booked-balance",
+        "bank-reconciliation",
+        "posting-date"
+      ],
+      "case_keys": [
+        "statement-import"
+      ],
+      "sources": [
+        "camt-format",
+        "camt-map"
+      ]
+    },
+    {
+      "key": "f1680",
+      "english": "Manage Incoming Payment Files",
+      "japanese": "銀行ファイルの取込結果を確かめる",
+      "area": "FI-BL",
+      "evidence_ja": "受信ファイルの種別、形式、処理結果、メッセージと取込件数を確認する。",
+      "lab_ja": "bank-day.xml をプレビューし、二つの銀行明細を一括で記録する。",
+      "term_keys": [
+        "booking-date",
+        "value-date",
+        "bank-statement",
+        "opening-booked-balance",
+        "closing-booked-balance",
+        "bank-reconciliation",
+        "posting-date"
+      ],
+      "case_keys": [
+        "statement-import"
+      ],
+      "sources": [
+        "camt-format",
+        "camt-map"
       ]
     },
     {
@@ -5394,6 +5605,60 @@
         "migration-posting",
         "migration-ar",
         "migration-ap"
+      ]
+    },
+    {
+      "key": "bank-booking-date",
+      "english": "Which date did the bank actually book?",
+      "japanese": "銀行に記帳された日を確かめる",
+      "keywords": [
+        "statement 63",
+        "銀行記帳日",
+        "取込台帳",
+        "camt.053",
+        "value date"
+      ],
+      "turns": [
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "Statement 63 shows the credit on June 2. Why is it absent from the June 3 import register?",
+          "ja": "明細表63番では入金が六月二日に記帳されています。なぜ三日現在の取込台帳に見当たらないのですか。"
+        },
+        {
+          "role_en": "Cash accountant",
+          "role_ja": "出納担当",
+          "en": "We received the file on June 4. The booking date is June 2 and the value date is June 3. Here is the bank reference for the ¥30,000 credit.",
+          "ja": "ファイルが届いたのは四日です。銀行記帳日は二日、起算日は三日です。30,000円の入金の銀行参照番号を送ります。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "It matches RECEIPT. With the ¥300 charge, the statement closes at ¥129,700. I will link the two entries to the books without recording the cash again.",
+          "ja": "RECEIPT に一致しました。300円の手数料を含めると期末残高は129,700円です。入金を二重に起こさず、二明細と帳簿を照合します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "booking-date",
+        "value-date",
+        "bank-statement",
+        "opening-booked-balance",
+        "closing-booked-balance",
+        "bank-reconciliation",
+        "posting-date"
+      ],
+      "case_keys": [
+        "statement-import"
+      ],
+      "app_keys": [
+        "f1680",
+        "f1564"
+      ],
+      "sources": [
+        "camt-mdr",
+        "camt-format",
+        "camt-map"
       ]
     }
   ]

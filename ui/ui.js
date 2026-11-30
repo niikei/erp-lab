@@ -72,6 +72,7 @@ const sections = {
 			"close-review",
 			"audit",
 			"bank",
+			"bank-files",
 			"assets",
 			"tax-summary",
 			"tax",
@@ -110,6 +111,7 @@ const reports = {
 	grir: "GR/IR · 請求未着の入荷",
 	"close-review": "月末確認事項",
 	audit: "統制勘定の照合",
+	"bank-files": "銀行明細ファイル",
 	bank: "銀行の未照合明細",
 	assets: "固定資産台帳",
 };
@@ -142,6 +144,12 @@ const headings = {
 	next_run: "次回支払日",
 	payment: "支払伝票",
 	terms_doc: "条件の伝票",
+	statement: "取込伝票",
+	sequence: "明細表番号",
+	statement_id: "銀行の明細表 ID",
+	imported: "取込日",
+	booking_day: "銀行記帳日",
+	value_day: "起算日",
 	proposed_cash_JPY: "予定支払額 JPY",
 	offered_discount_JPY: "当日割引額 JPY",
 	block_doc: "保留伝票",
@@ -187,6 +195,7 @@ const docColumns = new Set([
 	"notice",
 	"payment",
 	"terms_doc",
+	"statement",
 	"previous_notice",
 	"block_doc",
 ]);
@@ -851,6 +860,66 @@ function posting() {
 	};
 	return [block("伝票入力", form)];
 }
+function bankFileForm() {
+	const form = el("form", undefined, "form");
+	const date = input("date", ctx.next || day()),
+		file = input("file");
+	date.required = file.required = true;
+	file.accept = ".xml,application/xml,text/xml";
+	const fields = el("div", undefined, "fields");
+	fields.append(label("取込日", date), label("camt.053.001.08 ファイル", file));
+	const actions = el("div", undefined, "filters");
+	const preview = el("button", "明細をプレビュー", "secondary"),
+		post = el("button", "銀行明細を取り込む");
+	preview.type = post.type = "submit";
+	actions.append(preview, post);
+	const message = el("div");
+	message.setAttribute("role", "status");
+	form.append(fields, actions, message);
+	form.oninput = () => message.replaceChildren();
+	form.onsubmit = async (event) => {
+		event.preventDefault();
+		const commit = event.submitter === post,
+			current = revision;
+		const importDay = date.value;
+		post.disabled = preview.disabled = date.disabled = file.disabled = true;
+		message.replaceChildren();
+		try {
+			const xml = await file.files[0].text();
+			const result = await api("/api/bank-file", null, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ day: importDay, xml, commit }),
+			});
+			if (current !== revision) return;
+			if (commit) {
+				$("day").value = importDay;
+				ctx = await api("/api/context");
+				if (current !== revision) return;
+				await render();
+				$("notice").textContent =
+					result.status === "already imported"
+						? "同じ銀行明細を確認しました。 " + result.document
+						: "取り込みました。 " + result.document;
+			} else {
+				message.append(
+					el(
+						"p",
+						result.status === "already imported"
+							? "取込済みの銀行明細です。"
+							: "プレビュー · 帳簿保存前",
+					),
+					grid(result.entries, "preview"),
+				);
+			}
+		} catch (err) {
+			message.replaceChildren(el("p", err.message, "error"));
+		} finally {
+			post.disabled = preview.disabled = date.disabled = file.disabled = false;
+		}
+	};
+	return block("電子銀行明細の取込", form);
+}
 async function render() {
 	const run = ++revision,
 		pane = $("content");
@@ -888,6 +957,7 @@ async function render() {
 			}
 			const result = await readReport(reportName);
 			nodes = [bar, block(reports[reportName], grid(result, reportName))];
+			if (reportName === "bank-files") nodes.push(bankFileForm());
 		}
 		if (revision === run) pane.replaceChildren(...nodes);
 	} catch (e) {

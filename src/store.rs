@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 const APP_ID: i64 = 1163022412;
 
-const SCHEMA_VERSION: i64 = 15;
+const SCHEMA_VERSION: i64 = 16;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -45,6 +45,7 @@ pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connect
             include_str!("extension.sql"),
             include_str!("dunning.sql"),
             include_str!("payment_runs.sql"),
+            include_str!("bank_files.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -226,6 +227,7 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
         "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
             crate::practice::apply(&p, kind, args)?
         }
+        "bank-statement" => crate::bank_file::post_statement(tx, &p, args)?,
         "pay-propose" | "pay-run" => crate::payments::apply(tx, &p, kind, args)?,
         "adjust" | "reverse-adjust" => crate::ledger::apply(&p, kind, args)?,
         "dun-block" | "dun-release" | "dun-propose" | "dun-notice" => {

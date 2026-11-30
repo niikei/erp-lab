@@ -129,6 +129,19 @@ mise run erp report payment.db 2026-04-10 payment-history
 mise run erp trace payment.db RUN 2026-04-10
 ```
 
+## 電子銀行明細を取り込む
+
+[明細表62番](cases/bank-opening.xml)と[63番](cases/bank-day.xml)は camt.053.001.08 の JPY 標本。二通とも XML Schema で検証済みである。口座は L001-JPY、各ファイルの明細表は一つ。二通目の 30,000 円の入金と 300 円の手数料は元帳側にすでにある。ブラウザの「決算レビュー」→「銀行明細ファイル」、または端末から照合できる。
+
+```sh
+mise run erp init feed.db
+mise run erp run feed.db cases/bank-file-books.erp
+mise run erp bank-file feed.db 2026-06-03 cases/bank-opening.xml post
+mise run erp bank-file feed.db 2026-06-04 cases/bank-day.xml preview
+mise run erp bank-file feed.db 2026-06-04 cases/bank-day.xml post
+mise run erp report feed.db 2026-06-04 bank-files
+```
+
 ## 移行を受け入れる前に
 
 [三月末の旧帳簿](migration/legacy.json)と Rust の基準日抽出を DuckDB で照合する。六つの open items のうち、同じ得意先の同額請求二件を入れ替えた。G/L と取引先別件数・金額の一致を確かめた後で、どの請求の期日と証憑が違うかを調べる。第一の対応表は差異を報告して終了値1、原票に基づく第二の対応表は終了値0を返す。
@@ -142,18 +155,18 @@ mise exec -- python3 migration/reconcile.py cutover.db migration/legacy.json mig
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、129語、10症例、23組の英日会話、19件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、134語、11症例、24組の英日会話、21件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
-[入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全23組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
+[入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全24組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
 
-129項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+134項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, example_en, example_ja FROM lookup('residual item') LIMIT 1"
 ```
 
-「支払済みなのに督促された」など十の症状から、調べる証憑・判断の分岐・関連する用語も引ける。
+「支払済みなのに督促された」など十一の症状から、調べる証憑・判断の分岐・関連する用語も引ける。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT symptom_ja, evidence_ja, decision_ja FROM lookup_case('督促')"

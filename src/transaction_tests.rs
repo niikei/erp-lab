@@ -751,3 +751,129 @@ fn proposal_retains_automatic_invoice_block_and_accepts_a_long_run_id() {
     let trace = report::trace(&db, &id, "2026-08-02").unwrap();
     assert!(trace.contains("AP-71") && trace.contains("PAY."));
 }
+
+#[test]
+fn booked_bank_file_is_dated_evidence_with_exact_yen_and_idempotent_delivery() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/bank-file-books.erp"));
+    let opening = include_str!("../cases/bank-opening.xml");
+    let current = include_str!("../cases/bank-day.xml");
+    let start = crate::bank_file::import(&mut db, "2026-06-03", opening, true).unwrap();
+    assert!(start.detail.contains("REF-CAP-601"));
+    let balance = report::run(&db, "2026-06-04", "balance").unwrap();
+    let preview = crate::bank_file::import(&mut db, "2026-06-04", current, false).unwrap();
+    assert_eq!(preview.status, "preview");
+    assert!(
+        preview
+            .detail
+            .contains("2026-06-02\t2026-06-03\tREF-RECEIPT-610\t30000")
+    );
+    assert!(report::trace(&db, &preview.document, "2026-06-04").is_err());
+    assert_eq!(
+        crate::bank_file::import(&mut db, "2026-06-04", current, true)
+            .unwrap()
+            .status,
+        "imported"
+    );
+    assert_eq!(balance, report::run(&db, "2026-06-04", "balance").unwrap());
+    assert!(
+        !report::run(&db, "2026-06-03", "bank-files")
+            .unwrap()
+            .contains("REF-RECEIPT-610")
+    );
+    for line in [
+        "2026-06-04 M1 reconcile BS-2026-06-01-62.1 OPEN",
+        "2026-06-04 M2 reconcile BS-2026-06-03-63.1 RECEIPT",
+        "2026-06-04 M3 reconcile BS-2026-06-03-63.2 FEE",
+        "2026-06-30 JUN close",
+    ] {
+        post(&mut db, line).unwrap();
+    }
+    assert_eq!(
+        report::run(&db, "2026-06-30", "bank")
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+    let rewrapped = current.replace("LAB-MAIL-63", "REDELIVERY");
+    assert_eq!(
+        crate::bank_file::import(&mut db, "2026-07-01", &rewrapped, true)
+            .unwrap()
+            .status,
+        "already imported"
+    );
+    assert!(
+        crate::bank_file::import(
+            &mut db,
+            "2026-07-01",
+            &current.replace("REF-FEE-611", "CHANGED"),
+            true
+        )
+        .is_err()
+    );
+    let mut stm = db
+        .prepare("SELECT day,id,kind,arguments FROM documents ORDER BY seq")
+        .unwrap();
+    let export = stm
+        .query_map([], |r| {
+            Ok(format!(
+                "{} {} {} {}",
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, String>(3)?
+            ))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap();
+    let mut restored = fresh();
+    replay(&mut restored, &export.join("\n"));
+    assert_eq!(
+        report::run(&db, "2026-06-30", "bank-files").unwrap(),
+        report::run(&restored, "2026-06-30", "bank-files").unwrap()
+    );
+}
+
+#[test]
+fn bank_statement_gaps_bad_balances_or_duplicate_refs_leave_no_rows() {
+    let mut db = fresh();
+    crate::bank_file::import(
+        &mut db,
+        "2026-06-03",
+        include_str!("../cases/bank-opening.xml"),
+        true,
+    )
+    .unwrap();
+    let file = include_str!("../cases/bank-day.xml");
+    for (from, to) in [
+        (">63<", ">65<"),
+        (">129700<", ">129800<"),
+        ("L001-JPY", "L002-JPY"),
+        ("30000.00", "30000.50"),
+        ("REF-FEE-611", "REF-RECEIPT-610"),
+        ("Ccy=\"JPY\"", "Ccy=\"USD\""),
+        ("<Cd>BOOK</Cd>", "<Cd>PDNG</Cd>"),
+        ("camt.053.001.08", "camt.053.001.02"),
+    ] {
+        assert!(
+            crate::bank_file::import(&mut db, "2026-06-04", &file.replace(from, to), true).is_err(),
+            "{from}"
+        );
+    }
+    let broken = file
+        .replace(">100000<", ">100100<")
+        .replace(">129700<", ">129800<");
+    assert!(crate::bank_file::import(&mut db, "2026-06-04", &broken, true).is_err());
+    // The colliding reference is the *second* entry. Its failure must undo the first entry too.
+    post(&mut db, "2026-06-04 MANUAL bank-line REF-FEE-611 OUT 300").unwrap();
+    assert!(crate::bank_file::import(&mut db, "2026-06-04", file, true).is_err());
+    assert!(report::trace(&db, "BS-2026-06-03-63.1", "2026-06-04").is_err());
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM bank_statements", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+}

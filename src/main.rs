@@ -1,5 +1,6 @@
 mod assets;
 mod bank;
+mod bank_file;
 mod closing;
 mod cutover;
 mod discounts;
@@ -25,8 +26,9 @@ erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|dunning|dunning-history|terms|paylist|payment-history|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|dunning|dunning-history|terms|paylist|payment-history|bank|bank-files|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
+erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
 erp cutover-export DB AS_OF                 export G/L balances and open-item evidence as JSON
 erp statement DB AS_OF VERSION.json [summary|map] [0L|MG]   apply a financial statement version
 erp serve DB [PORT]                     open local browser workbench (default 8765)
@@ -72,6 +74,13 @@ fn run(args: &[&str]) -> Result<()> {
         [] | ["help" | "--help" | "-h"] => print!("{HELP}"),
         ["serve", path, rest @ ..] if rest.len() <= 1 => {
             web::serve(Path::new(path), rest.first().unwrap_or(&"8765").parse()?)?;
+        }
+        ["bank-file", path, day, file, mode @ ("preview" | "post")] => {
+            let xml = fs::read_to_string(file)?;
+            let mut db = store::database(Path::new(path), false, false)?;
+            let result = bank_file::import(&mut db, day, &xml, *mode == "post")?;
+            println!("{}", result.summary);
+            print!("{}", result.detail);
         }
         ["cutover-export", path, day] => {
             let mut db = store::database(Path::new(path), false, true)?;

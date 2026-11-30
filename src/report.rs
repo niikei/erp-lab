@@ -339,6 +339,7 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
         "payment-history" => crate::payments::history(db,day),
         "dunning" => crate::dunning::current(db,day),
         "dunning-history" => crate::dunning::history(db,day),
+        "bank-files" => crate::bank_file::register(db,day),
         "bank" => table(db,&crate::bank::unmatched(),[day]),
         "fx" => table(db,crate::fx::EXPOSURE,[day]),
         "assets" => table(db,crate::assets::REGISTER,[day]),

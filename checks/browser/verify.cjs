@@ -171,6 +171,34 @@ async function paySupplier(page, address) {
 	);
 }
 
+async function receiveBankFile(page, address) {
+	await page.getByRole("button", { name: "決算レビュー", exact: true }).click();
+	await page.getByLabel("帳票").selectOption("bank-files");
+	let form = page.locator("form.form");
+	await form.getByLabel("取込日").fill("2026-06-04");
+	await form
+		.getByLabel("camt.053.001.08 ファイル")
+		.setInputFiles(path.join(root, "cases/bank-day.xml"));
+	await form.getByRole("button", { name: "明細をプレビュー" }).click();
+	await form.getByText("プレビュー · 帳簿保存前").waitFor();
+	await form.getByText("REF-FEE-611", { exact: true }).waitFor();
+	const prior = await page.request.get(address + "/api/report", {
+		params: { day: "2026-06-04", name: "bank-files" },
+	});
+	assert.equal((await prior.json()).rows.length, 0);
+	await form.getByRole("button", { name: "銀行明細を取り込む" }).click();
+	await page
+		.getByText("取り込みました。 BS-2026-06-03-63", { exact: true })
+		.waitFor();
+	await page
+		.getByRole("button", { name: "BS-2026-06-03-63.1", exact: true })
+		.click();
+	await page
+		.getByRole("dialog")
+		.getByRole("button", { name: "BS-2026-06-03-63", exact: true })
+		.waitFor();
+}
+
 async function main() {
 	const folder = mkdtempSync(path.join(tmpdir(), "erp-browser-"));
 	const browser = await chromium.launch(
@@ -190,6 +218,12 @@ async function main() {
 			path.join(folder, "payment.db"),
 			["cases/payment-run.erp"],
 			paySupplier,
+		);
+		await workbench(
+			browser,
+			path.join(folder, "camt.db"),
+			["cases/bank-file-books.erp"],
+			receiveBankFile,
 		);
 		const db = path.join(folder, "exam.db");
 		await workbench(browser, db, ["exam/starter.erp"], sitExam);
