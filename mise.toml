@@ -23,6 +23,7 @@ run = [
   "cargo test --locked",
   "cargo build --locked --bin erp",
   "python3 exam/test_grade.py",
+  "python3 checks/longitudinal.py target/debug/erp --months 4",
   "mise run proof",
   "duckdb -readonly -bail book/dictionary.duckdb < book/check-dictionary.sql",
 ]
@@ -35,3 +36,14 @@ run = "python3 scripts/book.py"
 
 [tasks.dictionary]
 run = "duckdb -bail book/dictionary.duckdb < book/dictionary.sql"
+
+[tasks.workshop]
+description = "Open or resume the two-month manufacturing ledger in .lab/cycle.db"
+run = [
+  "mkdir -p .lab",
+  "cargo build --locked --bin erp",
+  "target/debug/erp init .lab/cycle.db",
+  "target/debug/erp run .lab/cycle.db cases/month-one.erp",
+  "target/debug/erp run .lab/cycle.db cases/month-two.erp",
+  "target/debug/erp report .lab/cycle.db 2026-04-30 cash-bridge",
+]

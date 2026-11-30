@@ -1,0 +1,12 @@
+# Independent domestic services invoices, gross method, no tax.
+2026-09-01 CAP capital 200000
+2026-09-01 BILL ap-invoice SUPPLIER M-1 2026-09-01 2026-10-01 100000
+2026-09-01 OFFER terms BILL 2026-09-01 10 200 20 100
+2026-09-03 CREDIT credit-note BILL RED-4 2026-09-03 10000
+# 90,000 JPY outstanding after price-only credit. Day 10 inclusive, 2%.
+2026-09-11 PAY discount-pay BILL 88200 CREDIT
+2026-09-12 AR ar-invoice BUYER S-1 2026-09-12 2026-10-12 50000
+2026-09-12 TERMS-AR terms AR 2026-09-12 10 200 20 100
+# Day 11: only the second tier applies.
+2026-09-23 BANK discount-receive AR 49500
+2026-09-30 SEP close

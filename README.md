@@ -4,6 +4,19 @@
 
 **[教科書を読む（日本語 PDF）](output/pdf/erp-lab.pdf)** · [オフライン検索辞典（HTML）](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
 
+## 最初に試す
+
+mise と rustup があれば、次の一回で二か月分のローカル帳簿が開く。二回目は記録済みの伝票を識別し、同じ帳簿のまま再開できる。
+
+```sh
+mise trust
+mise install
+mise run workshop
+mise run erp trace .lab/cycle.db PAY-K
+```
+
+`PAY-K` は五月の支払である。照会の元伝票をたどると四月の発注 PK と入荷 GRK に至る。以下は自分で空の帳簿から始める場合の手順である。
+
 ## 四月を記帳する
 
 mise、rustup と C コンパイラを用意する。SQLite は Rust のビルドに含まれる。リポジトリの先頭で以下を実行する。
@@ -62,7 +75,7 @@ mise run erp trace desk.db MATCH-02
 
 従来の帳簿は `mise run erp init DB` でその場でスキーマを更新できる。
 
-[製造差異](cases/production-variance.erp)、[USD 建て債権](cases/foreign-currency.erp)、[固定資産](cases/equipment.erp)にも独立した帳簿がある。同じ `init` と `run` で記帳し、`orders`、`fx`、`assets` で時点を変えて調べる。それぞれの金額、仕訳、手計算は[三つの評価実験](book/closing-labs.typ)にある。
+[貸方票と早期支払割引](cases/payment-differences.erp)、[製造差異](cases/production-variance.erp)、[USD 建て債権](cases/foreign-currency.erp)、[固定資産](cases/equipment.erp)にも独立した帳簿がある。同じ `init` と `run` で記帳し、`orders`、`fx`、`assets` で時点を変えて調べる。それぞれの金額、仕訳、手計算は[三つの評価実験](book/closing-labs.typ)にある。
 
 月末は先に `mise run erp report cycle.db 2026-04-30 close-review` を読む。未処理の WIP は `close` の前に評価する。未着請求、支払保留、未照合の銀行明細、外貨評価や償却の漏れは、証憑・期日・対象期間を確かめる事項として表示する。[月末 WIP の反例](cases/month-end-wip.erp)では四台の未完成品の評価額を算定する。
 
@@ -72,9 +85,9 @@ mise run erp trace desk.db MATCH-02
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、104語と7症例をローカルで検索できる。各項から元の証拠資料と教科書の該当ページに移動できる。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、106語と7症例をローカルで検索できる。各項から元の証拠資料と教科書の該当ページに移動できる。
 
-104項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+106項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"

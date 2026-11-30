@@ -380,3 +380,85 @@ fn month_to_date_cash_bridge_uses_changes_instead_of_end_balances() {
     assert!(may.contains("change\tExplained bank movement\t-97200\n"));
     assert!(may.contains("check\tUnexplained\t0\n"));
 }
+
+#[test]
+fn price_credit_and_payment_discounts_are_distinct_and_dated() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/payment-differences.erp"));
+    assert!(
+        report::run(&db, "2026-09-03", "paylist")
+            .unwrap()
+            .contains("90000\tnot due\t\t100000\t10000")
+    );
+    assert!(
+        report::run(&db, "2026-09-02", "paylist")
+            .unwrap()
+            .contains("100000\tnot due")
+    );
+    assert_eq!(
+        report::run(&db, "2026-09-30", "open")
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+    assert!(
+        report::run(&db, "2026-09-30", "balance")
+            .unwrap()
+            .contains("Bank\t161300")
+    );
+    assert!(
+        report::run(&db, "2026-09-30", "income")
+            .unwrap()
+            .contains("Operating expenses\t88200")
+    );
+    assert!(
+        report::run(&db, "2026-09-30", "income")
+            .unwrap()
+            .contains("Sales revenue\t49500")
+    );
+    assert!(report::trace(&db, "PAY").unwrap().contains("OFFER"));
+}
+
+#[test]
+fn settlement_rejects_wrong_discount_window_or_unlisted_credit() {
+    let mut db = fresh();
+    replay(
+        &mut db,
+        include_str!("../cases/payment-differences.erp")
+            .split("2026-09-11")
+            .next()
+            .unwrap(),
+    );
+    for line in [
+        "2026-09-11 PAY pay BILL",
+        "2026-09-11 BAD discount-pay BILL 88200",
+        "2026-09-12 BAD discount-pay BILL 88200 CREDIT",
+        "2026-09-22 BAD discount-pay BILL 89100 CREDIT",
+        "2026-09-22 TOO credit-note BILL X 2026-09-20 90001",
+    ] {
+        assert!(post(&mut db, line).is_err(), "{line}");
+    }
+    post(
+        &mut db,
+        "2026-09-22 FULL credit-note BILL X 2026-09-20 90000",
+    )
+    .unwrap();
+    post(&mut db, "2026-09-22 OFFSET pay BILL CREDIT FULL").unwrap();
+    assert!(
+        report::run(&db, "2026-09-22", "balance")
+            .unwrap()
+            .contains("Bank\t200000")
+    );
+    assert_eq!(open_report(&db, "2026-09-22").lines().count(), 1);
+}
+
+#[test]
+fn a_referenced_partial_payment_cannot_be_received_twice_with_a_discount() {
+    let mut db = fresh();
+    replay(
+        &mut db,
+        "2026-02-01 AR ar-invoice A AB 2026-02-01 2026-03-01 5000\n2026-02-01 T terms AR 2026-02-01 10 200\n2026-02-02 RC cash A 1000 AR",
+    );
+    assert!(post(&mut db, "2026-02-02 BAD discount-receive AR 4900").is_err());
+}

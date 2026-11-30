@@ -1,6 +1,7 @@
 mod assets;
 mod bank;
 mod closing;
+mod discounts;
 mod factory;
 mod finance;
 mod fx;
@@ -14,14 +15,14 @@ const HELP: &str = r#"ERP Lab · L001 · JPY
 erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|balance|income|cash-bridge|open|aging|paylist|bank|fx|assets|stock|orders|costing|grir|close-review|journal|audit]
+erp report DB AS_OF [all|trial|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|grir|close-review|journal|audit]
 erp account DB AS_OF CODE               drill from an account to its journal
 erp trace DB DOCUMENT_ID                sources, entries and subsequent documents
 
 Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   capital AMOUNT                   expense AMOUNT
   po VENDOR KIT|WHEEL QTY          receive PO QTY
-  bill RECEIPT TOTAL_JPY [DUE]           pay BILL
+  bill RECEIPT TOTAL_JPY [DUE]           pay BILL [CREDIT_NOTE...]
   order QTY                        issue ORDER QTY
   labor ORDER QTY [ACTUAL_JPY]     finish ORDER QTY
   wip-value ORDER                  settle-order ORDER
@@ -30,6 +31,10 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   residual INVOICE PAYMENT [PAYMENT...]    reset CLEARING
   ar-invoice CUSTOMER REF DOC_DATE DUE AMOUNT   ap-invoice VENDOR REF DOC_DATE DUE AMOUNT
   journal REF DOC_DATE ACCOUNT D|C AMOUNT [ACCOUNT D|C AMOUNT...]
+  credit-note INVOICE REF DOC_DATE AMOUNT
+  terms INVOICE BASELINE DAYS BPS [DAYS BPS]
+  discount-pay BILL ACTUAL_CASH [CREDIT_NOTE...]
+  discount-receive INVOICE ACTUAL_CASH [CREDIT_NOTE...]
   fx-invoice CUSTOMER REF DOC_DATE DUE USD_CENTS JPY_PER_USD
   fx-value INVOICE JPY_PER_USD     fx-receipt INVOICE JPY_PER_USD
   acquire TAG VENDOR REF DOC_DATE DUE COST SALVAGE LIFE_MONTHS START_YYYY-MM

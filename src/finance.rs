@@ -156,21 +156,6 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
         ("clear" | "residual", ids) => settle(p, kind, ids),
         ("reset", [clearing]) => reset(p, clearing),
         ("reverse", [original]) => reverse(p, original),
-        ("pay", [bill]) => {
-            let (acct, party, amount) = open(p.db, p.day, bill)?;
-            ensure!(
-                acct == "2000" && amount < 0,
-                "expected an open supplier bill"
-            );
-            ensure!(
-                !crate::practice::blocked(p, bill)?,
-                "invoice is blocked for payment"
-            );
-            p.pair("2000", "1000", -amount)?;
-            item(p, "2000", &party, -amount)?;
-            consume(p, bill)?;
-            consume(p, p.id)
-        }
         _ => bail!("wrong arguments for {kind}; run erp help"),
     }
 }

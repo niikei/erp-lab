@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 const APP_ID: i64 = 1163022412;
 
-const SCHEMA_VERSION: i64 = 8;
+const SCHEMA_VERSION: i64 = 9;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -38,6 +38,7 @@ pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connect
             include_str!("fx.sql"),
             include_str!("assets.sql"),
             include_str!("wip.sql"),
+            include_str!("credit_terms.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -162,7 +163,7 @@ pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
     )?;
     let p = Posting { db: &tx, id, day };
     match *kind {
-        "capital" | "expense" | "cash" | "clear" | "residual" | "reset" | "reverse" | "pay" => {
+        "capital" | "expense" | "cash" | "clear" | "residual" | "reset" | "reverse" => {
             finance::apply(&p, kind, args)?
         }
         "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
@@ -171,6 +172,9 @@ pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
         "bank-line" | "reconcile" | "unmatch" => crate::bank::apply(&p, kind, args)?,
         "fx-invoice" | "fx-value" | "fx-receipt" => crate::fx::apply(&p, kind, args)?,
         "acquire" | "depreciate" | "dispose" => crate::assets::apply(&p, kind, args)?,
+        "credit-note" | "terms" | "pay" | "discount-pay" | "discount-receive" => {
+            crate::discounts::apply(&p, kind, args)?
+        }
         "close" => {
             ensure!(
                 args.is_empty()

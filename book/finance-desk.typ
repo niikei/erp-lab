@@ -57,3 +57,28 @@ BANK-FEE の journal voucher は `5100 D 300 1000 C 300` と入力する。一�
 本書で手入力できる勘定は Bank、Share capital、Sales revenue、Operating expenses である。たとえば Trade receivables に直接 debit すれば、取引先と invoice を欠いたまま統制勘定の残高だけが増える。したがって `journal` 経由の転記を禁止し、`ar-invoice` で得意先明細と G/L 明細を同時に作る。#term("reconciliation-account") に対するこの制約は、どの入力順で照合の等式が壊れ得るかを調べると理解しやすい。
 
 *検算*　六月末の bank は $300000+30000-300-48000=281700$ 円、当月の profit は $30000-300-48000=-18300$ 円。修理業者の未払いと CORAL の未回収はともに零である。証憑 FX-82 の代金を六月十二日に振り込んだと記録することは、残高の式だけなら可能である。ところが当時の支払承認という条件に反する。金額の整合と手続の整合をそれぞれ検査する必要がある。
+
+== 値引きの証憑と早期支払の条件
+
+仕入先の請求額は 100,000 円であった。後日、役務の価格に 10,000 円の訂正が入り、#term("credit-memo") RED-4 が届いた。支払条件は、九月一日を baseline date とし、十日以内に支払えば 2%、二十日以内なら 1%、それ以降は割引なしである。期日と率は契約で決まる。請求額を減らす文書と、期日前の支払を条件とする割引とは、出所が異なる。
+
+```sh
+mise run erp init terms.db
+mise run erp run terms.db cases/payment-differences.erp
+mise run erp report terms.db 2026-09-03 paylist
+mise run erp report terms.db 2026-09-03 terms
+mise run erp trace terms.db PAY
+```
+
+RED-4 を受けた時点で、仕入先への正味の債務は $100000-10000=90000$ 円である。九月十一日は起算日の十日後で、第一段階の最終日を含む。支払額は $90000 - 90000 times 0.02 = 88200$ 円となる。九月十二日に同じ invoice を支払う場合、第二段階に移るので 89,100 円である。九月二十二日なら 90,000 円の全額を要する。日数は契約の暦日を加算し、営業日への繰延は行わない。
+
+`terms` の率の単位は basis point であり、100 basis points が 1% に当たる。一段階または二段階を指定できる。割引額の算定は未決済の対象 credit を差し引いた基礎額に率を掛けて一度だけ円単位に四捨五入する。ここでは総額で請求を計上し、割引を決済時に認識する。役務の購入では費用を、役務の販売では収益を減額する。SAP の割引専用勘定への自動転記、税額の補正、純額法の転記先とは区別して照合する。
+
+*問*　別の得意先に 50,000 円を請求し、起算日が九月十二日で同じ二段階の条件を約した。九月二十三日の入金 49,500 円で元の請求を消し込めるか。割引条件を取り交わしていなければどうか。
+
+*解*　十一日目なので第二段階の 1% が適用され、差額 500 円は割引として説明できる。bank に 49,500 円、売上の控除に 500 円を debit、Trade receivables に 50,000 円を credit する。条件の証憑がないときは 500 円を残す partial payment もありうる。金額が条件に当てはまるという観察だけで契約の存在は証明できない。
+
+自転車の受入後に請求書の単価のみが訂正された場合、本書の `credit-note` は standard price による在庫数量・単価を保ち、対応する部分を Purchase price variance で処理する。SAP の発注参照で類似する処理は #term("subsequent-credit") である。数量を伴う返品には別の物流上の証憑と goods movement が要る。
+#link(
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/e170b6531de6b64ce10000000a174cb4.html?version=2608",
+)[SAP Help · Subsequent Debits / Subsequent Credits]

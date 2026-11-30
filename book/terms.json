@@ -275,6 +275,12 @@
       "publisher": "SAP Help",
       "title": "Special Periods",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/5a06325798d8682be10000000a441470.html"
+    },
+    {
+      "id": "subseq",
+      "publisher": "SAP Help",
+      "title": "Subsequent Debits / Subsequent Credits",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/e170b6531de6b64ce10000000a174cb4.html?version=2608"
     }
   ],
   "terms": [
@@ -816,6 +822,29 @@
       "example_ja": "買掛金の発生と預金の減少はともに credit である。",
       "sources": [
         "journal"
+      ]
+    },
+    {
+      "key": "credit-memo",
+      "english": "credit memo",
+      "japanese": "貸方票",
+      "reading": "かしかたひょう",
+      "domain": "会計",
+      "areas": [
+        "FI-AR",
+        "FI-AP",
+        "MM",
+        "SD"
+      ],
+      "aliases": [
+        "credit note",
+        "クレジットメモ"
+      ],
+      "definition": "A commercial document crediting a customer with an amount, for example for a price correction to an earlier invoice.",
+      "definition_ja": "売手が買手に対して金額を貸記する文書。請求済み価格の訂正や返品など、発行の原因と元の取引を識別する。",
+      "example_ja": "仕入先から10,000円の価格訂正を受けると、100,000円の元請求と併せた買手の正味債務は90,000円となる。",
+      "sources": [
+        "subseq"
       ]
     },
     {
@@ -2388,6 +2417,27 @@
       "example_ja": "得意先元帳から一社の未回収分を求め、その合計を売掛金勘定と照合する。",
       "sources": [
         "master"
+      ]
+    },
+    {
+      "key": "subsequent-credit",
+      "english": "subsequent credit",
+      "japanese": "事後貸方計上",
+      "reading": "じごかしかたけいじょう",
+      "domain": "SAP",
+      "areas": [
+        "MM",
+        "FI-AP"
+      ],
+      "aliases": [
+        "事後貸方",
+        "後続貸方"
+      ],
+      "definition": "In supplier invoice verification, a reduction of the value already invoiced for a purchase order item that leaves its invoiced quantity unchanged.",
+      "definition_ja": "SAP の仕入請求書照合で、請求済み発注明細の数量を保ったまま金額を減らす処理。発注履歴に記録される。",
+      "example_ja": "車輪を返品せず契約価格だけを訂正した。受入数量と請求済み数量を保ち、金額差を処理する。",
+      "sources": [
+        "subseq"
       ]
     },
     {

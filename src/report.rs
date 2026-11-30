@@ -273,10 +273,12 @@ pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
           o.amount AS signed_open_JPY FROM ({OPEN}) o LEFT JOIN maturities m ON o.doc=m.doc
           ORDER BY o.account,o.party,m.due NULLS LAST,o.doc"),[day]),
         "paylist" => table(db,&format!("WITH latest AS (SELECT c.*,row_number() OVER (PARTITION BY item ORDER BY d.seq DESC) AS rn
-          FROM payment_controls c JOIN documents d ON d.id=c.doc WHERE d.day<=?1)
-          SELECT o.doc,o.party,m.due,-o.amount AS payable_JPY,
+          FROM payment_controls c JOIN documents d ON d.id=c.doc WHERE d.day<=?1), outstanding AS ({OPEN}),
+          credits AS (SELECT n.invoice,sum(i.amount) AS credited FROM credit_notes n JOIN outstanding i ON i.doc=n.doc GROUP BY n.invoice)
+          SELECT o.doc,o.party,m.due,-o.amount-coalesce(n.credited,0) AS payable_JPY,
           CASE WHEN c.blocked=1 THEN 'blocked' WHEN m.due<=?1 THEN 'due' ELSE 'not due' END AS status,
-          coalesce(c.reason,'') AS last_reason FROM ({OPEN}) o JOIN maturities m ON m.doc=o.doc
+          coalesce(c.reason,'') AS last_reason,-o.amount AS face_JPY,coalesce(n.credited,0) AS credit_JPY
+          FROM outstanding o LEFT JOIN credits n ON n.invoice=o.doc JOIN maturities m ON m.doc=o.doc
           LEFT JOIN latest c ON c.item=o.doc AND c.rn=1 WHERE o.account='2000' AND o.amount<0 ORDER BY m.due,o.doc"),[day]),
         "bank" => table(db,&crate::bank::unmatched(),[day]),
         "fx" => table(db,crate::fx::EXPOSURE,[day]),
@@ -289,6 +291,9 @@ pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
             Ok(s)
         }
         "close-review" => crate::closing::review(db,day),
+        "terms" => table(db,&format!("SELECT o.party,o.doc,t.baseline,b.last_day,b.basis_points,m.due
+           FROM ({OPEN}) o JOIN discount_terms t ON t.invoice=o.doc JOIN documents td ON td.id=t.doc AND td.day<=?1
+           JOIN discount_tiers b ON b.terms=t.doc JOIN maturities m ON m.doc=o.doc ORDER BY o.party,o.doc,b.last_day"),[day]),
         "grir" => table(db, GRIR, [day]),
         "journal" => table(
             db,
