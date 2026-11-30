@@ -83,6 +83,23 @@ async function readManufacturing(page, address) {
 		await page.locator("article .example-ja").textContent(),
 		/借方40/,
 	);
+	await page
+		.getByRole("link", { name: "会話 · 一部入金後、どの明細を残すか" })
+		.click();
+	await page
+		.getByRole("heading", { name: "Which item stays open?", exact: true })
+		.waitFor();
+	assert.equal(await page.locator(".turn").count(), 3);
+	await page.locator("#group").selectOption("dialogue");
+	await page.locator("#q").fill("F5903");
+	await page.getByRole("heading", { name: "SAP 表示 · F5 903" }).waitFor();
+	assert.match(await page.locator("#detail").innerText(), /決算担当/);
+	await page
+		.getByRole("link", { name: "F2293　Manage Posting Periods" })
+		.click();
+	await page
+		.getByRole("heading", { name: "Manage Posting Periods", exact: true })
+		.waitFor();
 	await page.locator("#q").fill("借越");
 	assert.ok((await page.locator("#list button").count()) > 0);
 	assert.match(page.url(), /#case-statement-assignment$/);

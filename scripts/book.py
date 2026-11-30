@@ -1,11 +1,13 @@
 """Build the textbook using the same executable and cases the reader uses."""
 
 import csv
+from datetime import date, timedelta
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import tempfile
 import urllib.request
@@ -44,6 +46,61 @@ def run(*cmd):
     return subprocess.check_output(cmd, cwd=ROOT, text=True)
 
 
+def payment_figures(binary, directory):
+    def case_db(name, *fixtures):
+        database = directory / (name + ".db")
+        run(binary, "init", database)
+        for fixture in fixtures:
+            run(binary, "run", database, f"cases/{fixture}.erp")
+        return database
+
+    matching = case_db("matching", "month-one", "wrong-clearing", "reset-clearing")
+    with sqlite3.connect(matching) as connection:
+        connection.row_factory = sqlite3.Row
+        vertices = [
+            dict(row)
+            for row in connection.execute(
+                "SELECT doc, amount FROM items WHERE party='BIRCH' ORDER BY doc"
+            )
+        ]
+        edges = [
+            dict(row)
+            for row in connection.execute(
+                """SELECT d.day, c.clearing, c.item FROM cleared_items c
+               JOIN documents d ON d.id=c.clearing JOIN items i ON i.doc=c.item
+               WHERE i.party='BIRCH' ORDER BY d.seq, c.item"""
+            )
+        ]
+    dates = case_db("dates", "payment-dates")
+    with sqlite3.connect(dates) as connection:
+        docs = dict(connection.execute("SELECT day,id FROM documents ORDER BY seq"))
+    series = []
+    for offset in range(7):
+        day = (date(2026, 5, 31) + timedelta(days=offset)).isoformat()
+
+        def rows(report):
+            return csv.DictReader(
+                io.StringIO(run(binary, "report", dates, day, report)), delimiter="\t"
+            )
+
+        balances = {r["account"]: int(r["as_of_JPY"]) for r in rows("balance")}
+        positive = sum(
+            int(r["amount"])
+            for r in rows("open")
+            if r["party"] == "AO" and int(r["amount"]) > 0
+        )
+        series.append(
+            dict(
+                day=day,
+                event=docs.get(day, ""),
+                cash=balances["Bank"],
+                net=balances["Trade receivables"],
+                debit_open=positive,
+            )
+        )
+    return dict(vertices=vertices, edges=edges, series=series)
+
+
 def snapshots():
     binary = TARGET / "debug" / "erp"
     with tempfile.TemporaryDirectory() as directory:
@@ -73,6 +130,7 @@ def snapshots():
             raise ValueError("historical statements changed after May")
         return {
             "april": april,
+            "payment_figures": payment_figures(binary, Path(directory)),
             "may": {
                 name: report("2026-05-31", name)
                 for name in ("balance", "income", "open", "audit")
@@ -115,6 +173,7 @@ def main():
         expected = {f"glossary-{t['key']}" for t in vocabulary["terms"]}
         expected.update(f"case-{c['key']}" for c in vocabulary["cases"])
         expected.update(f"app-{a['key']}" for a in vocabulary["apps"])
+        expected.update(f"dialogue-{d['key']}" for d in vocabulary["dialogues"])
         if set(pages) != expected:
             raise ValueError("missing PDF destinations in dictionary")
         payload = json.dumps(vocabulary, ensure_ascii=False, separators=(",", ":"))

@@ -28,6 +28,10 @@ FROM case_sources WHERE case_key = 'grir-balance';
 
 SELECT upper(key), english, evidence_ja
 FROM lookup_app('F2223');
+
+SELECT english, japanese FROM lookup_dialogue('F5903');
+SELECT turn_number, role_en, en, ja FROM dialogue_turns
+WHERE dialogue_key = 'wrong-invoice' ORDER BY turn_number;
 ```
 
 == 症状から引く <symptom-index>
@@ -71,6 +75,8 @@ SAP S/4HANA Cloud Public Edition 2608 のアプリを ID 順に掲げる。同�
   ]
 }
 
+#include "dialogues.typ"
+
 == 英語から引く
 
 #let initials = records.map(item => upper(item.english.first())).dedup()
@@ -97,6 +103,14 @@ SAP S/4HANA Cloud Public Edition 2608 のアプリを ID 順に掲げる。同�
           if i > 0 { [・] }
           link(label("dictionary-source-" + id), str(source-number(id)))
         }])
+      #for (i, d) in json("terms.json").dialogues.enumerate() {
+        if item.key in d.term_keys {
+          h(0.2em)
+          box(link(label("dialogue-" + d.key), text(
+            size: 8pt,
+          )[会話#str(i + 1)]))
+        }
+      }
       #for (i, entry) in cases.enumerate() {
         if item.key in entry.term_keys {
           h(0.2em)

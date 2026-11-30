@@ -120,7 +120,9 @@ python3 exam/year_end.py grade .lab/winter
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、124語、9症例、18件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、124語、9症例、22組の英日会話、18件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+
+[入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全22組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
 
 124項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
@@ -134,6 +136,7 @@ mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, example
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT symptom_ja, evidence_ja, decision_ja FROM lookup_case('督促')"
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT upper(key), english, evidence_ja FROM lookup_app('F2223')"
+mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese FROM lookup_dialogue('M8147')"
 ```
 
 ## 実装と SAP を照合する

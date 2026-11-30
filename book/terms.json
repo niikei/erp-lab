@@ -461,6 +461,30 @@
       "publisher": "SAP",
       "title": "2953245 · Financial Statement Version can't be selected in app Balance Sheet/Income Statement",
       "url": "https://userapps.support.sap.com/sap/support/knowledge/en/2953245"
+    },
+    {
+      "id": "kba-3364977",
+      "publisher": "SAP Support",
+      "title": "KBA 3364977 · Posting-period messages in Warehouse Monitor",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3364977"
+    },
+    {
+      "id": "kba-3495311",
+      "publisher": "SAP Support",
+      "title": "KBA 3495311 · Account determination during posting",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3495311"
+    },
+    {
+      "id": "kba-3135711",
+      "publisher": "SAP Support",
+      "title": "KBA 3135711 · Duplicate invoice warning in Public Edition",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3135711"
+    },
+    {
+      "id": "kba-2671294",
+      "publisher": "SAP Support",
+      "title": "KBA 2671294 · Payment method exception in Manage Automatic Payments",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/2671294"
     }
   ],
   "terms": [
@@ -3939,6 +3963,1187 @@
       ],
       "sources": [
         "fsv-multi"
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "key": "wrong-invoice",
+      "english": "We already paid that invoice",
+      "japanese": "同額の別請求を消し込んだ",
+      "keywords": [
+        "already paid",
+        "支払済み",
+        "送金案内",
+        "BIRCH",
+        "BANK-B"
+      ],
+      "turns": [
+        {
+          "role_en": "Customer",
+          "role_ja": "得意先",
+          "en": "We already paid AR-B. Why is it on the reminder? I have attached the remittance advice for ¥64,000.",
+          "ja": "AR-B は支払済みです。なぜ督促状に載っているのでしょうか。64,000円の送金案内を添付します。"
+        },
+        {
+          "role_en": "AR accountant",
+          "role_ja": "売掛担当",
+          "en": "I found BANK-B. The clearing document pairs it with AR-C, also ¥64,000. Could you confirm that AR-C is still outstanding?",
+          "ja": "BANK-B はありました。消込先は同額の AR-C です。AR-C は未払いという認識で合っていますか。"
+        },
+        {
+          "role_en": "Customer",
+          "role_ja": "得意先",
+          "en": "Yes. AR-C is on our next payment run. Please correct the reminder for AR-B.",
+          "ja": "はい。AR-C は次回の支払予定です。AR-B の督促を訂正してください。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "accounts-receivable",
+        "clearing",
+        "clearing-document",
+        "clearing-date",
+        "reset-clearing",
+        "customer",
+        "open-item",
+        "reconciliation-account"
+      ],
+      "case_keys": [
+        "paid-invoice-dunned"
+      ],
+      "app_keys": [
+        "f0711",
+        "f2223"
+      ],
+      "sources": [
+        "clearing",
+        "j59-reset"
+      ]
+    },
+    {
+      "key": "partial-or-residual",
+      "english": "Which item stays open?",
+      "japanese": "一部入金後、どの明細を残すか",
+      "keywords": [
+        "一部入金",
+        "残余明細",
+        "INV-A",
+        "on account"
+      ],
+      "turns": [
+        {
+          "role_en": "AR accountant",
+          "role_ja": "売掛担当",
+          "en": "TOWN sent ¥10,000 against INV-A for ¥30,000. They agree they still owe ¥20,000. Which number should collections follow?",
+          "ja": "TOWN から INV-A の30,000円に対して10,000円入りました。先方も残額20,000円に同意しています。債権管理はどの番号を追いますか。"
+        },
+        {
+          "role_en": "Collections specialist",
+          "role_ja": "債権管理担当",
+          "en": "If we leave the receipt as a partial payment, both items stay open. Our agreement calls for a single new item for the balance.",
+          "ja": "一部入金のままなら二件とも未消込です。今回は合意書どおり残額を新しい一明細にまとめてください。"
+        },
+        {
+          "role_en": "AR accountant",
+          "role_ja": "売掛担当",
+          "en": "REST cleared INV-A and BANK-IN on April 10. I will send you the new item number and its due date.",
+          "ja": "四月十日、REST で INV-A と BANK-IN を消し込みました。残余明細の番号と期日を送ります。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "partial-payment",
+        "residual-item",
+        "payment-difference",
+        "subledger",
+        "payment",
+        "key-date"
+      ],
+      "case_keys": [
+        "paid-invoice-dunned"
+      ],
+      "app_keys": [
+        "f0711"
+      ],
+      "sources": [
+        "difference",
+        "clearing"
+      ]
+    },
+    {
+      "key": "dunning-clock",
+      "english": "Can the second notice go out today?",
+      "japanese": "第二回の督促をいつ発行できるか",
+      "keywords": [
+        "督促間隔",
+        "督促保留",
+        "second notice",
+        "WAIT"
+      ],
+      "turns": [
+        {
+          "role_en": "Collections specialist",
+          "role_ja": "債権管理担当",
+          "en": "Our first notice for REST went out on April 10. It is April 23. Can I send level two?",
+          "ja": "REST の初回督促は四月十日です。今日は四月二十三日ですが、二回目を送れますか。"
+        },
+        {
+          "role_en": "AR accountant",
+          "role_ja": "売掛担当",
+          "en": "Our procedure allows the next level after fourteen days. Run tomorrow’s proposal and keep the disputed INV-B on hold.",
+          "ja": "この手続の間隔は十四日です。明日の督促案を確認し、係争中の INV-B は保留のままにしてください。"
+        },
+        {
+          "role_en": "Collections specialist",
+          "role_ja": "債権管理担当",
+          "en": "The April 24 proposal lists REST only. I have kept the proposal and recorded the notice separately.",
+          "ja": "四月二十四日の案には REST だけが載っています。案を保存し、発行した通知も別に記録しました。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "dunning",
+        "dunning-block",
+        "dunning-level",
+        "dunning-notice",
+        "dunning-procedure",
+        "dunning-proposal",
+        "net-due-date",
+        "baseline-date"
+      ],
+      "case_keys": [
+        "paid-invoice-dunned"
+      ],
+      "app_keys": [
+        "f2435",
+        "f0711"
+      ],
+      "sources": [
+        "dunning",
+        "dunning-settings"
+      ]
+    },
+    {
+      "key": "bank-fee",
+      "english": "The deposit is ¥300 short",
+      "japanese": "銀行明細の入金が三百円少ない",
+      "keywords": [
+        "short deposit",
+        "振込手数料",
+        "B002",
+        "29,700"
+      ],
+      "turns": [
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "B002 shows ¥29,700. The receipt was posted for ¥30,000. Did CORAL short-pay us?",
+          "ja": "B002 の入金額は29,700円ですが、入金伝票は30,000円です。CORAL の振込不足でしょうか。"
+        },
+        {
+          "role_en": "AR accountant",
+          "role_ja": "売掛担当",
+          "en": "The advice shows the full ¥30,000 for FEE. The bank charged us ¥300 on the same deposit.",
+          "ja": "FEE の送金案内は満額30,000円です。同じ入金で銀行が当社に300円の手数料を課しています。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "I can match RECEIVED and BANK-FEE together to B002. The cleared customer invoice stays at ¥30,000.",
+          "ja": "RECEIVED と BANK-FEE を合わせると B002 に一致します。消込済みの得意先請求は30,000円のままです。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "bank-reconciliation",
+        "reconciliation",
+        "account-balance",
+        "debit",
+        "credit",
+        "t-account"
+      ],
+      "case_keys": [
+        "paid-invoice-dunned"
+      ],
+      "app_keys": [
+        "f0711",
+        "f0717a"
+      ],
+      "sources": [
+        "bank",
+        "bankitem"
+      ]
+    },
+    {
+      "key": "duplicate-invoice",
+      "english": "Did my first posting go through?",
+      "japanese": "応答が途切れた請求の二重計上を防ぐ",
+      "keywords": [
+        "duplicate invoice",
+        "二重請求",
+        "タイムアウト",
+        "FX-82"
+      ],
+      "turns": [
+        {
+          "role_en": "AP accountant",
+          "role_ja": "買掛担当",
+          "en": "The screen timed out after I posted FX-82 for REPAIR. Can I enter it again?",
+          "ja": "REPAIR の FX-82 を転記した直後に画面がタイムアウトしました。もう一度入力してよいですか。"
+        },
+        {
+          "role_en": "Application support",
+          "role_ja": "アプリ運用担当",
+          "en": "Please send the company code, supplier reference, amount and timestamp. I will check for an existing entry before we retry.",
+          "ja": "会社コード、先方の請求番号、金額、処理時刻をください。再入力の前に既存伝票を検索します。"
+        },
+        {
+          "role_en": "AP accountant",
+          "role_ja": "買掛担当",
+          "en": "AP82 is already on the supplier account for ¥48,000. The invoice scan matches. I have closed the ticket with that document number.",
+          "ja": "仕入先明細に48,000円の AP82 があり、原票とも一致しました。その伝票番号を添えて問い合わせを閉じました。"
+        }
+      ],
+      "system_messages": [
+        {
+          "code": "F5 117",
+          "en": "Check whether document has already been entered under number CCCC XXXXXXXXXX YYYY",
+          "ja": "番号 CCCC XXXXXXXXXX YYYY ですでに伝票が入力されていないか確認してください。",
+          "source": "kba-3135711"
+        }
+      ],
+      "term_keys": [
+        "invoice",
+        "supplier",
+        "accounts-payable",
+        "business-partner",
+        "idempotency",
+        "atomic-commit",
+        "journal-entry-type"
+      ],
+      "case_keys": [
+        "payment-excluded"
+      ],
+      "app_keys": [
+        "f0712",
+        "f0717a"
+      ],
+      "sources": [
+        "request",
+        "atomic",
+        "kba-3135711"
+      ]
+    },
+    {
+      "key": "payment-exception",
+      "english": "Why was the supplier skipped?",
+      "japanese": "支払案から漏れた仕入先",
+      "keywords": [
+        "exception 006",
+        "006",
+        "payment method",
+        "支払方法",
+        "支払対象外"
+      ],
+      "turns": [
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "The supplier is past due but did not make the payment run. Is an invoice block the only reason?",
+          "ja": "期日を過ぎた仕入先が支払対象に入っていません。請求の支払保留が原因でしょうか。"
+        },
+        {
+          "role_en": "AP accountant",
+          "role_ja": "買掛担当",
+          "en": "This proposal has exception 006. Please send the run date, ID and payment-method log for that supplier.",
+          "ja": "今回の案には例外006が出ています。実行日、実行 ID と、当該仕入先の支払方法のログをください。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "The method in the run was not available for this supplier. We will verify the master data, then review the next proposal before releasing payment.",
+          "ja": "指定した支払方法がこの仕入先には使えませんでした。マスタを確認し、次の支払案で対象を点検してから支払います。"
+        }
+      ],
+      "system_messages": [
+        {
+          "code": "F0770 exception 006",
+          "en": "No valid payment method found",
+          "ja": "有効な支払方法が見つかりません。",
+          "source": "kba-2671294"
+        }
+      ],
+      "term_keys": [
+        "payment-block",
+        "payment-proposal",
+        "terms-of-payment",
+        "accounts-payable",
+        "supplier"
+      ],
+      "case_keys": [
+        "payment-excluded"
+      ],
+      "app_keys": [
+        "f0770",
+        "f6782",
+        "f0712"
+      ],
+      "sources": [
+        "automatic",
+        "help-f6782",
+        "kba-2671294"
+      ]
+    },
+    {
+      "key": "period-queue",
+      "english": "The delivery is stuck at month end",
+      "japanese": "月替わりに出庫連携が止まった",
+      "keywords": [
+        "stuck queue",
+        "期間クローズ",
+        "月またぎ",
+        "warehouse monitor"
+      ],
+      "turns": [
+        {
+          "role_en": "Receiving clerk",
+          "role_ja": "入荷担当",
+          "en": "The goods left before midnight. The warehouse monitor still shows the delivery in the queue. Can you check it?",
+          "ja": "現品は日付が変わる前に出庫しました。倉庫モニタに出荷のキューが残っています。確認をお願いします。"
+        },
+        {
+          "role_en": "System administrator",
+          "role_ja": "システム管理担当",
+          "en": "I have the queue entry and message F5 903. Which posting date and ledger should I give the close team?",
+          "ja": "キューの記録と F5 903 を確認しました。決算担当にはどの転記日と元帳を伝えればよいですか。"
+        },
+        {
+          "role_en": "Close lead",
+          "role_ja": "決算責任者",
+          "en": "Send the date in the payload and its company code, ledger and period variant. We will agree on the accounting date before you reprocess it.",
+          "ja": "連携データの転記日と会社コード、元帳、期間バリアントを送ってください。会計上の日付を決めてから再処理を依頼します。"
+        }
+      ],
+      "system_messages": [
+        {
+          "code": "F5 903",
+          "en": "Posting period &1 &2 not open for variant &4 and ledger &3",
+          "ja": "期間 &1 &2 はバリアント &4・元帳 &3 で開いていません。",
+          "source": "kba-3364977"
+        }
+      ],
+      "term_keys": [
+        "posting-date",
+        "posting-period",
+        "posting-period-variant",
+        "company-code",
+        "fiscal-year-variant",
+        "journal-entry-date",
+        "goods-issue"
+      ],
+      "case_keys": [
+        "posting-period"
+      ],
+      "app_keys": [
+        "f2293",
+        "f0717a"
+      ],
+      "sources": [
+        "period",
+        "help-f2293",
+        "kba-3364977"
+      ]
+    },
+    {
+      "key": "missing-account",
+      "english": "Which account did the goods movement need?",
+      "japanese": "在庫取引で勘定が決まらない",
+      "keywords": [
+        "account determination",
+        "valuation class",
+        "勘定設定",
+        "評価クラス"
+      ],
+      "turns": [
+        {
+          "role_en": "Receiving clerk",
+          "role_ja": "入荷担当",
+          "en": "Goods receipt failed for this wheel. The same purchase order worked for a different material yesterday.",
+          "ja": "この車輪だけ入庫できません。同じ発注の別品目は昨日入庫できました。"
+        },
+        {
+          "role_en": "Materials accountant",
+          "role_ja": "在庫会計担当",
+          "en": "Send the full M8 147 message, plant and valuation class. We need the actual transaction key and account-determination combination.",
+          "ja": "M8 147 の全文、プラント、評価クラスをください。取引キーと勘定設定の組合せを特定します。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "I will compare the combination with the approved account mapping and test the receipt with MM. Please keep the original message with the ticket.",
+          "ja": "承認済みの勘定対応表と照らし、在庫担当と入庫をテストします。問い合わせには元のメッセージを残してください。"
+        }
+      ],
+      "system_messages": [
+        {
+          "code": "M8 147",
+          "en": "Account determination for entry & not possible",
+          "ja": "項目 & の勘定を決定できません。",
+          "source": "kba-3495311"
+        }
+      ],
+      "term_keys": [
+        "material-valuation",
+        "moving-average-price",
+        "standard-price",
+        "price-difference",
+        "general-ledger-account",
+        "chart-of-accounts",
+        "materials-management",
+        "plant"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "app_keys": [
+        "f0843"
+      ],
+      "sources": [
+        "price",
+        "master",
+        "kba-3495311"
+      ]
+    },
+    {
+      "key": "grir-one-wheel",
+      "english": "One wheel is still uninvoiced",
+      "japanese": "入荷十輪、請求九輪の残高",
+      "keywords": [
+        "GR/IR",
+        "未請求",
+        "DOCK-2",
+        "one wheel"
+      ],
+      "turns": [
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "PO-7 still has a ¥3,200 credit in GR/IR on August 31. Which receipt is it?",
+          "ja": "八月末、PO-7 の GR/IR に貸方3,200円が残っています。どの入荷分ですか。"
+        },
+        {
+          "role_en": "Receiving clerk",
+          "role_ja": "入荷担当",
+          "en": "DOCK-1 was six wheels and DOCK-2 was four. All six on DOCK-1 have now been invoiced.",
+          "ja": "DOCK-1 が六輪、DOCK-2 が四輪です。DOCK-1 の六輪分はすべて請求済みです。"
+        },
+        {
+          "role_en": "AP accountant",
+          "role_ja": "買掛担当",
+          "en": "AP-82 covers three on DOCK-2. One wheel at the order price of ¥3,200 remains. I will ask for the missing invoice.",
+          "ja": "AP-82 は DOCK-2 の三輪分です。発注単価3,200円の一輪分が残るので、未着の請求書を照会します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "purchase-order",
+        "goods-receipt",
+        "invoice-receipt",
+        "three-way-match",
+        "gr-ir-clearing-account",
+        "material-document",
+        "storage-location",
+        "raw-materials"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "app_keys": [
+        "f3303",
+        "f0843"
+      ],
+      "sources": [
+        "grir",
+        "receipt-consumption"
+      ]
+    },
+    {
+      "key": "invoice-tolerance",
+      "english": "May I release the blocked invoice?",
+      "japanese": "価格差のある請求を支払に回せるか",
+      "keywords": [
+        "AP-81",
+        "価格差",
+        "tolerance",
+        "signed amendment"
+      ],
+      "turns": [
+        {
+          "role_en": "AP accountant",
+          "role_ja": "買掛担当",
+          "en": "AP-81 is blocked. For the last two wheels the supplier charged ¥6,750 net. Can you confirm the agreed price?",
+          "ja": "AP-81 が保留です。残り二輪の税抜請求は6,750円です。合意価格を確認できますか。"
+        },
+        {
+          "role_en": "Buyer",
+          "role_ja": "購買担当",
+          "en": "The order says ¥6,400 for two. Even the five-percent ceiling is ¥6,720. Let me get the signed amendment.",
+          "ja": "発注時は二輪6,400円で、五パーセントの上限でも6,720円です。署名済み変更契約を取り寄せます。"
+        },
+        {
+          "role_en": "AP accountant",
+          "role_ja": "買掛担当",
+          "en": "The amendment supports ¥6,750. I have attached it to the release so treasury can include the invoice.",
+          "ja": "署名済み契約で6,750円を確認しました。解除の根拠として添付したので、資金担当は支払対象に入れられます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "invoice-verification",
+        "payment-block",
+        "subsequent-credit",
+        "price-difference",
+        "invoice-receipt",
+        "purchase-order"
+      ],
+      "case_keys": [
+        "payment-excluded",
+        "grir-balance"
+      ],
+      "app_keys": [
+        "f0712",
+        "f3303"
+      ],
+      "sources": [
+        "invoice",
+        "subseq"
+      ]
+    },
+    {
+      "key": "gross-tax",
+      "english": "Is that amount gross or net?",
+      "japanese": "税込額を税抜欄に入力した疑い",
+      "keywords": [
+        "税込",
+        "税抜",
+        "gross or net",
+        "2,150"
+      ],
+      "turns": [
+        {
+          "role_en": "Billing clerk",
+          "role_ja": "請求担当",
+          "en": "The service quote says ¥2,150 including tax. The draft now asks the customer for more. Which amount belongs in the base?",
+          "ja": "検査料の見積は税込2,150円ですが、請求案はそれより高くなっています。課税標準に入る額はいくらですか。"
+        },
+        {
+          "role_en": "Tax accountant",
+          "role_ja": "税務担当",
+          "en": "In this exercise the rate is 7.5 percent. Divide ¥2,150 by 1.075. The base is ¥2,000 and output tax is ¥150.",
+          "ja": "この演習の税率は7.5パーセントです。2,150円を1.075で割ると課税標準は2,000円、売上税は150円です。"
+        },
+        {
+          "role_en": "Billing clerk",
+          "role_ja": "請求担当",
+          "en": "I will simulate again and compare the receivable with the gross quote before posting.",
+          "ja": "もう一度シミュレートし、売掛金が見積の税込総額と一致するのを確かめてから転記します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "input-tax",
+        "output-tax",
+        "tax-base-amount",
+        "tax-code",
+        "journal-entry",
+        "line-item"
+      ],
+      "case_keys": [
+        "tax-gross-net"
+      ],
+      "app_keys": [
+        "f0717a",
+        "f0718"
+      ],
+      "sources": [
+        "sap-tax-sales",
+        "sap-tax-post"
+      ]
+    },
+    {
+      "key": "fx-val",
+      "english": "Did the exchange gain hit the bank?",
+      "japanese": "評価益と入金時の為替差額",
+      "keywords": [
+        "unrealized",
+        "評価替え",
+        "USD",
+        "OCEAN-24"
+      ],
+      "turns": [
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "We billed USD 1,000 at ¥145. August shows a ¥5,000 gain, but I cannot find a bank receipt.",
+          "ja": "1ドル145円で1,000ドルを請求しました。八月に5,000円の利益がありますが、入金が見当たりません。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "The invoice was still open on August 31. At ¥150 its carrying amount had risen to ¥150,000. The ¥5,000 was a valuation entry.",
+          "ja": "八月末は未消込でした。150円で換算した帳簿価額は150,000円です。5,000円は期末評価の仕訳です。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "I found the October receipt at ¥148.50. I will reconcile ¥148,500 to the bank and trace the valuation releases separately.",
+          "ja": "十月の入金レート148円50銭を確認しました。銀行とは148,500円で照合し、評価差額の戻しは元の仕訳から追います。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "foreign-currency-valuation",
+        "company-code-currency",
+        "transaction-currency",
+        "income-statement",
+        "account-balance"
+      ],
+      "case_keys": [
+        "fx-difference"
+      ],
+      "app_keys": [
+        "f1927",
+        "f0711"
+      ],
+      "sources": [
+        "valuation",
+        "currency"
+      ]
+    },
+    {
+      "key": "depreciation-job",
+      "english": "Did the depreciation run post anything?",
+      "japanese": "償却ジョブ終了後に仕訳が見つからない",
+      "keywords": [
+        "test run",
+        "ジョブログ",
+        "テスト実行",
+        "depreciation job"
+      ],
+      "turns": [
+        {
+          "role_en": "Asset accountant",
+          "role_ja": "固定資産担当",
+          "en": "The job says finished, but I cannot see August depreciation for METER. Was this a test run?",
+          "ja": "ジョブは終了していますが、METER の八月償却が見えません。テスト実行でしたか。"
+        },
+        {
+          "role_en": "System administrator",
+          "role_ja": "システム管理担当",
+          "en": "The job log shows a test run. I will send the job ID, parameters and finish time. Which ledger and period are you checking?",
+          "ja": "ログではテスト実行です。ジョブ ID、パラメータ、終了時刻を送ります。照会中の元帳と期間を教えてください。"
+        },
+        {
+          "role_en": "Asset accountant",
+          "role_ja": "固定資産担当",
+          "en": "I am checking the posting area for August. After the scheduled posting run I will match the asset movement to its G/L entry.",
+          "ja": "八月の転記対象償却領域を見ています。本実行後、資産の増減を元帳の仕訳と照合します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "depreciation",
+        "depreciation-area",
+        "fixed-asset",
+        "asset",
+        "posting",
+        "ledger",
+        "period-end-closing"
+      ],
+      "case_keys": [
+        "asset-depreciation"
+      ],
+      "app_keys": [
+        "f1914",
+        "f3425a",
+        "f0717a"
+      ],
+      "sources": [
+        "depreciation",
+        "help-f1914"
+      ]
+    },
+    {
+      "key": "close-estimate",
+      "english": "What belongs in December?",
+      "japanese": "請求未着の費用をどの期に計上するか",
+      "keywords": [
+        "accrual",
+        "未払計上",
+        "見越し",
+        "POWER"
+      ],
+      "turns": [
+        {
+          "role_en": "Close lead",
+          "role_ja": "決算責任者",
+          "en": "December power has been used. The invoice will arrive in January. What estimate can we support?",
+          "ja": "十二月分の電力は使用済みです。請求は一月着ですが、いくらなら根拠を示せますか。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "The meter reading supports ¥12,000. I will post the December accrual, then link the January reversal and actual invoice.",
+          "ja": "検針記録から12,000円です。十二月に見越計上し、一月の戻入と確定請求を関連付けます。"
+        },
+        {
+          "role_en": "Close lead",
+          "role_ja": "決算責任者",
+          "en": "The invoice is ¥12,500. Show me the ¥500 difference in January and the opening liability before the reversal.",
+          "ja": "請求は12,500円でした。一月の差額500円と、戻入前の期首負債を見せてください。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "expense-accrual",
+        "expense",
+        "liability",
+        "reversal",
+        "balance-carryforward",
+        "retained-earnings",
+        "financial-accounting",
+        "period-end-closing"
+      ],
+      "case_keys": [
+        "posting-period"
+      ],
+      "app_keys": [
+        "f1927",
+        "f0717a"
+      ],
+      "sources": [
+        "accrual-reverse",
+        "balance-carry"
+      ]
+    },
+    {
+      "key": "ledger-warranty",
+      "english": "Why do the ledgers show different profits?",
+      "japanese": "元帳を替えると利益が変わる",
+      "keywords": [
+        "MG",
+        "warranty",
+        "保証引当",
+        "management view"
+      ],
+      "turns": [
+        {
+          "role_en": "Controller",
+          "role_ja": "管理会計担当",
+          "en": "My November report shows ¥32,500 profit. Finance sent ¥40,000 for the same company. Which ledger did they use?",
+          "ja": "十一月の利益は32,500円ですが、経理からは同じ会社で40,000円と届きました。どの元帳を使いましたか。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "The base ledger is 0L. MG inherits those postings and adds the ¥7,500 warranty estimate. Both figures are in yen at November 30.",
+          "ja": "基礎元帳は0Lです。MG はその転記を引き継ぎ、保証費用の見積7,500円を加えています。どちらも十一月末の円表示です。"
+        },
+        {
+          "role_en": "Controller",
+          "role_ja": "管理会計担当",
+          "en": "I will label my report MG and attach EST. Next month I will trace the revised estimate to the original.",
+          "ja": "報告書に MG と明記し EST を添付します。翌月の見積改訂も元伝票に結び付けます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "extension-ledger",
+        "underlying-ledger",
+        "non-leading-ledger",
+        "universal-journal",
+        "ledger",
+        "revenue",
+        "income-statement"
+      ],
+      "case_keys": [
+        "statement-assignment"
+      ],
+      "app_keys": [
+        "f0708",
+        "w0161"
+      ],
+      "sources": [
+        "extension-ledger",
+        "uj"
+      ]
+    },
+    {
+      "key": "overdraft",
+      "english": "Where did the bank account move?",
+      "japanese": "銀行勘定が負債の部に移った",
+      "keywords": [
+        "overdraft",
+        "当座借越",
+        "contra node",
+        "表示組替"
+      ],
+      "turns": [
+        {
+          "role_en": "Auditor",
+          "role_ja": "監査担当",
+          "en": "The bank line disappeared from current assets in December. Can you trace the ¥20,000?",
+          "ja": "十二月、流動資産から銀行の行が消えました。20,000円の行方をたどれますか。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "Account 1000 closed with a credit balance. LAB1 places it under overdrafts in current liabilities. The underlying postings are unchanged.",
+          "ja": "勘定1000は貸方残になりました。LAB1 は流動負債の当座借越に表示します。帳簿の転記は元のままです。"
+        },
+        {
+          "role_en": "Auditor",
+          "role_ja": "監査担当",
+          "en": "Please attach both month-end statements and the account detail. I want to see the sign change when the balance returns to debit.",
+          "ja": "両月末の諸表と勘定明細を添付してください。残高が借方へ戻ったときの表示も確かめます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "financial-statement-item",
+        "financial-statement-version",
+        "contra-node",
+        "balance-sheet",
+        "general-ledger",
+        "account",
+        "equity",
+        "accounting-equation"
+      ],
+      "case_keys": [
+        "statement-assignment"
+      ],
+      "app_keys": [
+        "f0708",
+        "f2918",
+        "w0161"
+      ],
+      "sources": [
+        "fsv-node",
+        "fsv-key-date"
+      ]
+    },
+    {
+      "key": "wip-floor",
+      "english": "Where are the other five bicycles?",
+      "japanese": "未出荷の五台はどこにあるか",
+      "keywords": [
+        "仕掛",
+        "ten bicycles",
+        "五台",
+        "工程"
+      ],
+      "turns": [
+        {
+          "role_en": "Production supervisor",
+          "role_ja": "製造責任者",
+          "en": "Ten bicycles were started. Eight passed final assembly and five shipped. Why do the remaining five have two balances?",
+          "ja": "十台着手し、八台が完成、五台を出荷しました。残り五台の金額が二か所に分かれるのはなぜですか。"
+        },
+        {
+          "role_en": "Cost accountant",
+          "role_ja": "原価担当",
+          "en": "Two are still on JOB. Their ¥40,000 is work in process. The other three are finished and remain in stock at ¥60,000.",
+          "ja": "二台は JOB の工程内にあり、40,000円が仕掛品です。残る三台は完成在庫で60,000円です。"
+        },
+        {
+          "role_en": "Production supervisor",
+          "role_ja": "製造責任者",
+          "en": "I will send the completion and shipment documents. The five shipped units should account for ¥100,000 of cost of goods sold.",
+          "ja": "完成伝票と出荷伝票を送ります。出荷した五台に対応する売上原価は100,000円です。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "work-in-process",
+        "finished-goods",
+        "inventory",
+        "goods-issue",
+        "cost-of-goods-sold",
+        "production-order",
+        "production-planning",
+        "confirmation",
+        "cost-object",
+        "manufacturing-overhead"
+      ],
+      "case_keys": [],
+      "app_keys": [
+        "f3498"
+      ],
+      "sources": [
+        "wip",
+        "inventories",
+        "prod"
+      ]
+    },
+    {
+      "key": "labor-variance",
+      "english": "Why is a completed order still carrying cost?",
+      "japanese": "完成後も指図に原価が残る",
+      "keywords": [
+        "wage variance",
+        "賃金差異",
+        "settle order",
+        "JOB"
+      ],
+      "turns": [
+        {
+          "role_en": "Production supervisor",
+          "role_ja": "製造責任者",
+          "en": "All four bicycles are finished. Why does JOB still show ¥2,000?",
+          "ja": "四台とも完成しました。なぜ JOB にまだ2,000円残るのですか。"
+        },
+        {
+          "role_en": "Cost accountant",
+          "role_ja": "原価担当",
+          "en": "Material usage matches the bill of materials. The routing allows ¥8,000 of direct labor for four. WK recorded ¥10,000.",
+          "ja": "材料の払出は部品表どおりです。工程表による四台の標準賃金は8,000円ですが、WK の実績は10,000円です。"
+        },
+        {
+          "role_en": "Production supervisor",
+          "role_ja": "製造責任者",
+          "en": "The overtime sheet explains the difference. I will attach it so you can settle the variance and check the order balance.",
+          "ja": "残業記録で差が説明できます。添付するので、差異を決済して指図残を確認してください。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "bill-of-materials",
+        "routing",
+        "direct-labor",
+        "manufacturing-overhead",
+        "production-variance",
+        "settlement",
+        "standard-price",
+        "production-order",
+        "confirmation"
+      ],
+      "case_keys": [],
+      "app_keys": [
+        "f3498"
+      ],
+      "sources": [
+        "variance",
+        "orderflow",
+        "overhead"
+      ]
+    },
+    {
+      "key": "delivery-billing",
+      "english": "Has the shipment been billed?",
+      "japanese": "出庫済み、請求未確認",
+      "keywords": [
+        "shipment",
+        "請求漏れ",
+        "SH-B",
+        "goods issue"
+      ],
+      "turns": [
+        {
+          "role_en": "Billing clerk",
+          "role_ja": "請求担当",
+          "en": "BIRCH received two bicycles. I have SH-B, but which document created the receivable?",
+          "ja": "BIRCH に二台納品しました。SH-B はありますが、売掛金を計上した伝票はどれですか。"
+        },
+        {
+          "role_en": "AR accountant",
+          "role_ja": "売掛担当",
+          "en": "Trace the delivery to AR-B. SH-B moved inventory to cost of goods sold. AR-B recorded ¥64,000 against the customer.",
+          "ja": "出荷から AR-B を追ってください。SH-B は在庫を売上原価に振り替え、AR-B が得意先への64,000円を計上しました。"
+        },
+        {
+          "role_en": "Billing clerk",
+          "role_ja": "請求担当",
+          "en": "I will send both numbers with the shipment date. We can now tie the delivery quantity to the invoice.",
+          "ja": "二つの番号に出荷日を添えて送ります。これで出荷数量と請求を照合できます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "sales-and-distribution",
+        "sales-order",
+        "outbound-delivery",
+        "billing-document",
+        "revenue",
+        "customer",
+        "inventory"
+      ],
+      "case_keys": [],
+      "app_keys": [
+        "f0711"
+      ],
+      "sources": [
+        "sale",
+        "bill"
+      ]
+    },
+    {
+      "key": "fiori-role",
+      "english": "I can open the app but cannot see L001",
+      "japanese": "画面は開くが担当会社の伝票が見えない",
+      "keywords": [
+        "authorization",
+        "権限",
+        "閲覧範囲",
+        "business catalog"
+      ],
+      "turns": [
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "I can open Manage Journal Entries, but L001 is missing from the company filter. My colleague can see it.",
+          "ja": "仕訳管理は開きますが、会社フィルタに L001 がありません。同僚には見えています。"
+        },
+        {
+          "role_en": "System administrator",
+          "role_ja": "システム管理担当",
+          "en": "Please send the app ID, user, company and time. I will compare the assigned role and company-code restrictions with the approved scope.",
+          "ja": "アプリ ID、利用者、会社、時刻をください。割当ロールと会社コードの制限を承認済み範囲と照合します。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "F0717A, L001, 09:40. I only need display access. After the change I will test one known document in that company.",
+          "ja": "F0717A、L001、9時40分です。照会権限だけで足ります。変更後、その会社の既知の伝票で確認します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "business-role",
+        "company-code",
+        "journal-entry",
+        "journal-entry-type",
+        "posting-key",
+        "line-item"
+      ],
+      "case_keys": [
+        "missing-app"
+      ],
+      "app_keys": [
+        "f0717a",
+        "f0718"
+      ],
+      "sources": [
+        "role",
+        "help-f0717a"
+      ]
+    },
+    {
+      "key": "discount-deadline",
+      "english": "How much do we send on day ten?",
+      "japanese": "値引後の早期支払額",
+      "keywords": [
+        "cash discount",
+        "早期支払",
+        "88,200",
+        "day ten"
+      ],
+      "turns": [
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "The original bill is ¥100,000, and we have a ¥10,000 credit. How much do we send on September 11?",
+          "ja": "元の請求は100,000円で、10,000円の貸方票があります。九月十一日の送金額はいくらですか。"
+        },
+        {
+          "role_en": "AP accountant",
+          "role_ja": "買掛担当",
+          "en": "Our terms start September 1 and include day ten. Two percent of ¥90,000 is ¥1,800. Send ¥88,200.",
+          "ja": "起算日は九月一日で十日目を含みます。90,000円の二パーセントが1,800円です。88,200円を送ってください。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "I will attach the credit and the terms to the settlement. Together, the cash and discount cover the ¥90,000 balance.",
+          "ja": "精算記録に貸方票と条件を添付します。現金と割引を合わせると残額90,000円になります。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "cash-discount",
+        "terms-of-payment",
+        "credit-memo",
+        "baseline-date",
+        "net-due-date",
+        "payment",
+        "accounts-payable"
+      ],
+      "case_keys": [
+        "payment-excluded"
+      ],
+      "app_keys": [
+        "f0712",
+        "f0770"
+      ],
+      "sources": [
+        "payterms",
+        "difference"
+      ]
+    },
+    {
+      "key": "trial-balance",
+      "english": "The trial balance agrees. Is the posting right?",
+      "japanese": "試算表は一致するが勘定を誤った",
+      "keywords": [
+        "balanced entry",
+        "貸借一致",
+        "誤分類",
+        "expense account"
+      ],
+      "turns": [
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "The trial balance agrees, but the tool purchase is on rent expense. What would you check before correcting it?",
+          "ja": "試算表の貸借は合いますが、工具の購入が賃借料に入っています。訂正前に何を確認しますか。"
+        },
+        {
+          "role_en": "Close lead",
+          "role_ja": "決算責任者",
+          "en": "Show me the supplier invoice, the expense policy, and both sides of the entry. Equal debits and credits cannot identify the right account.",
+          "ja": "仕入先の請求書、費用処理の規程、仕訳の借貸両方を見せてください。貸借が等しくても正しい勘定は決まりません。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "I will document the classification and reference the original entry in the correction. Then I will check the expense lines as well as the trial balance.",
+          "ja": "分類の根拠を記録し、訂正伝票に元の番号を付けます。試算表に加えて費用明細も確認します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "double-entry-bookkeeping",
+        "trial-balance",
+        "journal-entry",
+        "account",
+        "debit",
+        "credit",
+        "t-account",
+        "expense",
+        "asset",
+        "accounting-equation",
+        "general-ledger"
+      ],
+      "case_keys": [
+        "statement-assignment"
+      ],
+      "app_keys": [
+        "f0717a",
+        "f0718"
+      ],
+      "sources": [
+        "journal",
+        "trial"
       ]
     }
   ]

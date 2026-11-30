@@ -159,5 +159,53 @@ SELECT * EXCLUDE (rank, q) FROM matches
 WHERE rank < 3 OR contains(lower(concat_ws(' ', evidence_ja, lab_ja)), q)
 ORDER BY rank, key;
 
+CREATE OR REPLACE TABLE dialogues (
+    key VARCHAR PRIMARY KEY,
+    english VARCHAR NOT NULL,
+    japanese VARCHAR NOT NULL,
+    keywords VARCHAR[] NOT NULL,
+    turns STRUCT(role_en VARCHAR, role_ja VARCHAR, en VARCHAR, ja VARCHAR)[] NOT NULL CHECK (len(turns) >= 2),
+    system_messages STRUCT(code VARCHAR, en VARCHAR, ja VARCHAR, source VARCHAR)[] NOT NULL,
+    term_keys VARCHAR[] NOT NULL CHECK (len(term_keys) > 0),
+    case_keys VARCHAR[] NOT NULL,
+    app_keys VARCHAR[] NOT NULL,
+    sources VARCHAR[] NOT NULL CHECK (len(sources) > 0)
+);
+INSERT INTO dialogues BY NAME
+SELECT item.* FROM (SELECT unnest(dialogues) AS item FROM dictionary_input)
+ORDER BY item.key;
+
+CREATE OR REPLACE VIEW dialogue_turns AS
+SELECT key AS dialogue_key, step AS turn_number, turn.role_en, turn.role_ja, turn.en, turn.ja
+FROM dialogues, UNNEST(turns) WITH ORDINALITY AS t(turn, step);
+
+CREATE OR REPLACE VIEW sap_messages AS
+SELECT key AS dialogue_key, m.code, m.en, m.ja, m.source, s.url
+FROM dialogues d, UNNEST(d.system_messages) AS t(m), sources s
+WHERE s.id = m.source;
+
+CREATE OR REPLACE MACRO lookup_dialogue(query_text) AS TABLE
+WITH needle AS (
+    SELECT lower(trim(query_text)) AS q
+), matches AS (
+    SELECT d.*, q, CASE
+        WHEN q IN (lower(d.english), d.key, d.japanese)
+            OR list_contains(list_transform(d.keywords, lambda word: lower(word)), q)
+            OR EXISTS (FROM sap_messages m WHERE m.dialogue_key=d.key
+                AND replace(lower(m.code),' ','')=replace(q,' ','')) THEN 0
+        WHEN contains(lower(concat_ws(' ', d.english, d.japanese, array_to_string(d.keywords, ' '))), q) THEN 1
+        WHEN EXISTS (FROM dialogue_turns t WHERE t.dialogue_key=d.key
+                AND contains(lower(concat_ws(' ', t.en, t.ja, t.role_en, t.role_ja)), q))
+            OR EXISTS (FROM sap_messages m WHERE m.dialogue_key=d.key
+                AND contains(lower(concat_ws(' ', m.code, m.en, m.ja)),q)) THEN 2
+        WHEN EXISTS (FROM terms t WHERE list_contains(d.term_keys,t.key)
+                AND q IN (t.key, lower(t.english), t.japanese, t.reading)) THEN 3
+        ELSE 4
+    END AS rank
+    FROM dialogues d CROSS JOIN needle WHERE q <> ''
+)
+SELECT * EXCLUDE (rank, q), 'dialogue-' || key AS anchor FROM matches
+WHERE rank < 4 ORDER BY rank, key;
+
 DROP TABLE dictionary_input;
 COMMIT;

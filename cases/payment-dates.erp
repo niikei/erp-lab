@@ -1,0 +1,4 @@
+# The bank receipt names the invoice. The clearing document is posted two days later.
+2026-06-01 INV ar-invoice AO S-61 2026-06-01 2026-06-15 10000
+2026-06-03 BANK cash AO 10000 INV
+2026-06-05 APPLY clear INV BANK

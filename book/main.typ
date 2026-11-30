@@ -55,6 +55,7 @@
 #outline(title: [目次], depth: 2)
 #include "foundations.typ"
 #include "casebook.typ"
+#include "payment-figures.typ"
 #include "finance-desk.typ"
 #include "closing-labs.typ"
 #include "taxes.typ"
@@ -74,6 +75,7 @@
     lex.terms.map(t => "glossary-" + t.key)
       + lex.cases.map(c => "case-" + c.key)
       + lex.apps.map(a => "app-" + a.key)
+      + lex.dialogues.map(d => "dialogue-" + d.key)
   )
   [#metadata(
     keys.map(k => (k, counter(page).at(label(k)).first())).to-dict(),

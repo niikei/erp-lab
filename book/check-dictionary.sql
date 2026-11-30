@@ -9,6 +9,12 @@ WITH corpus AS (
     SELECT item.* FROM (SELECT unnest(cases) AS item FROM corpus)
 ), expected_apps AS (
     SELECT item.* FROM (SELECT unnest(apps) AS item FROM corpus)
+), expected_dialogues AS (
+    SELECT item.* FROM (SELECT unnest(dialogues) AS item FROM corpus)
+), dialogue_differences AS (
+    (FROM expected_dialogues EXCEPT ALL FROM dialogues)
+    UNION ALL
+    (FROM dialogues EXCEPT ALL FROM expected_dialogues)
 ), app_differences AS (
     (FROM expected_apps EXCEPT ALL FROM apps)
     UNION ALL
@@ -27,7 +33,7 @@ WITH corpus AS (
     (FROM sources EXCEPT ALL FROM expected_sources)
 )
 SELECT CASE
-    WHEN EXISTS (FROM differences) OR EXISTS (FROM source_differences) OR EXISTS (FROM case_differences) OR EXISTS (FROM app_differences)
+    WHEN EXISTS (FROM dialogue_differences) OR EXISTS (FROM differences) OR EXISTS (FROM source_differences) OR EXISTS (FROM case_differences) OR EXISTS (FROM app_differences)
         THEN error('The published DuckDB dictionary differs from book/terms.json')
     WHEN (SELECT key FROM lookup('売掛金') LIMIT 1) IS DISTINCT FROM 'accounts-receivable'
         OR (SELECT key FROM lookup('WIP') LIMIT 1) IS DISTINCT FROM 'work-in-process'
@@ -58,5 +64,21 @@ SELECT CASE
         OR NOT EXISTS (FROM lookup_app('督促') WHERE key = 'f2435')
         OR EXISTS (FROM lookup_app(' '))
         THEN error('A Fiori application lookup failed')
+    WHEN EXISTS (SELECT unnest(term_keys) FROM dialogues EXCEPT SELECT key FROM terms)
+        OR EXISTS (SELECT unnest(case_keys) FROM dialogues EXCEPT SELECT key FROM diagnostic_cases)
+        OR EXISTS (SELECT unnest(app_keys) FROM dialogues EXCEPT SELECT key FROM apps)
+        OR EXISTS (SELECT unnest(sources) FROM dialogues EXCEPT SELECT id FROM sources)
+        OR EXISTS (SELECT key FROM terms EXCEPT SELECT unnest(term_keys) FROM dialogues)
+        OR (SELECT count(*) FROM sap_messages) <> (SELECT sum(len(system_messages)) FROM dialogues)
+        OR EXISTS (FROM sap_messages m JOIN dialogues d ON d.key=m.dialogue_key WHERE NOT list_contains(d.sources,m.source))
+        OR EXISTS (FROM dialogue_turns WHERE least(coalesce(length(trim(en)),0),coalesce(length(trim(ja)),0),
+                coalesce(length(trim(role_en)),0),coalesce(length(trim(role_ja)),0))=0 OR en=ja)
+        THEN error('A dialogue has a missing link, source, or translation')
+    WHEN (SELECT key FROM lookup_dialogue('F5903') LIMIT 1) IS DISTINCT FROM 'period-queue'
+        OR (SELECT key FROM lookup_dialogue('M8 147') LIMIT 1) IS DISTINCT FROM 'missing-account'
+        OR NOT EXISTS (FROM lookup_dialogue('six wheels') WHERE key='grir-one-wheel')
+        OR NOT EXISTS (FROM lookup_dialogue('署名済み変更契約') WHERE key='invoice-tolerance')
+        OR EXISTS (FROM lookup_dialogue(' '))
+        THEN error('Dialogue search failed')
     ELSE 'Verified the published dictionary and lookup results'
 END AS verification;

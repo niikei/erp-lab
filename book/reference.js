@@ -8,6 +8,11 @@ const entries = [
 		anchor: "glossary-" + t.key,
 	})),
 	...data.cases.map((c) => ({ ...c, type: "case", anchor: "case-" + c.key })),
+	...data.dialogues.map((d) => ({
+		...d,
+		type: "dialogue",
+		anchor: "dialogue-" + d.key,
+	})),
 	...data.apps.map((a) => ({ ...a, type: "app", anchor: "app-" + a.key })),
 ];
 const byKey = new Map(entries.map((e) => [e.anchor, e]));
@@ -28,6 +33,10 @@ function score(e, query) {
 		e.area,
 		...(e.aliases || e.keywords || []),
 		...(e.areas || []),
+		...(e.system_messages || []).flatMap((m) => [
+			m.code,
+			m.code.replaceAll(" ", ""),
+		]),
 	]
 		.filter(Boolean)
 		.map(fold);
@@ -45,6 +54,8 @@ function score(e, query) {
 		e.decision_ja,
 		e.lab_ja,
 		...[e.evidence_ja || []].flat(),
+		...(e.turns || []).flatMap((t) => [t.role_en, t.role_ja, t.en, t.ja]),
+		...(e.system_messages || []).flatMap((m) => [m.en, m.ja]),
 		...linkedNames,
 	]
 		.filter(Boolean)
@@ -93,6 +104,37 @@ function display(e) {
 			example,
 			element("p", e.example_ja, "example-ja"),
 		);
+	} else if (e.type === "dialogue") {
+		detail.append(
+			element("h3", "現場の連絡と会話"),
+			element(
+				"p",
+				"教材用の会話。最初の発言が担当者に届いた依頼です。",
+				"area",
+			),
+		);
+		for (const t of e.turns) {
+			const turn = element("section", undefined, "turn");
+			const english = element("p", t.en);
+			english.lang = "en";
+			turn.append(
+				element("h4", t.role_en + " · " + t.role_ja),
+				english,
+				element("p", t.ja),
+			);
+			detail.append(turn);
+		}
+		for (const m of e.system_messages) {
+			const src = sources.get(m.source);
+			const english = element("p", m.en);
+			english.lang = "en";
+			detail.append(
+				element("h3", "SAP 表示 · " + m.code),
+				english,
+				element("p", "本書訳　" + m.ja),
+				anchor(src.title, src.url),
+			);
+		}
 	} else if (e.type === "app") {
 		detail.append(
 			element(
@@ -118,22 +160,16 @@ function display(e) {
 			element("p", e.decision_ja),
 		);
 	}
-	const related =
-		e.type === "term"
-			? data.cases
-					.filter((c) => c.term_keys.includes(e.key))
-					.map((c) => byKey.get("case-" + c.key))
-			: e.term_keys.map((k) => byKey.get("glossary-" + k));
-	if (e.type === "app")
-		related.push(...e.case_keys.map((k) => byKey.get("case-" + k)));
-	else
-		related.push(
-			...data.apps
-				.filter((a) =>
-					(e.type === "term" ? a.term_keys : a.case_keys).includes(e.key),
-				)
-				.map((a) => byKey.get("app-" + a.key)),
-		);
+	const related = [];
+	for (const [type, prefix, field] of [
+		["term", "glossary-", "term_keys"],
+		["case", "case-", "case_keys"],
+		["app", "app-", "app_keys"],
+	]) {
+		for (const key of e[field] || []) related.push(byKey.get(prefix + key));
+		if (e.type === type)
+			related.push(...entries.filter((entry) => entry[field]?.includes(e.key)));
+	}
 	if (related.length) {
 		detail.append(element("h3", "関連する項目"));
 		const box = element("div", undefined, "related");
@@ -141,7 +177,9 @@ function display(e) {
 			const a = anchor(
 				entry.type === "app"
 					? entry.key.toUpperCase() + "　" + entry.english
-					: entry.symptom_ja || entry.english,
+					: entry.type === "dialogue"
+						? "会話 · " + entry.japanese
+						: entry.symptom_ja || entry.english,
 				"#" + entry.anchor,
 			);
 			a.addEventListener("click", (ev) => {

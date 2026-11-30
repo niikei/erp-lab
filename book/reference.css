@@ -199,3 +199,17 @@ select:focus-visible {
 		padding: 20px 0;
 	}
 }
+
+.turn {
+	border-left: 2px solid var(--line);
+	margin: 16px 0;
+	padding-left: 14px;
+}
+.turn h4 {
+	color: var(--teal);
+	font-size: 14px;
+	margin: 0;
+}
+.turn p {
+	margin: 3px 0;
+}
