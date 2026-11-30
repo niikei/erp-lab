@@ -104,3 +104,14 @@ theorem terminal_charge (depreciable life : Nat) (hlife : 0 < life) :
   exact Nat.mul_div_cancel depreciable hlife
 
 end PeriodClose
+
+namespace PeriodClose
+-- Liabilities and paid-in capital are in positive presentation signs. Retained
+-- earnings have changed by the period profit under the book's assumptions.
+theorem cash_bridge (b₀ b₁ other₀ other₁ l₀ l₁ cap₀ cap₁ e₀ e₁ profit : Int)
+    (opening : b₀ + other₀ = l₀ + cap₀ + e₀)
+    (closing : b₁ + other₁ = l₁ + cap₁ + e₁)
+    (retained : e₁ - e₀ = profit) :
+    b₁ - b₀ = profit + (l₁-l₀) + (cap₁-cap₀) - (other₁-other₀) := by
+  omega
+end PeriodClose

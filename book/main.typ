@@ -53,6 +53,7 @@
 #text(size: 10pt)[日本語版　／　英和会計用語辞典付]
 #pagebreak()
 #outline(title: [目次], depth: 2)
+#include "foundations.typ"
 #include "casebook.typ"
 #include "finance-desk.typ"
 #include "closing-labs.typ"

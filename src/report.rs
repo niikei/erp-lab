@@ -54,6 +54,36 @@ fn balances(db: &Connection, day: &str) -> Result<Vec<Balance>> {
         .collect::<rusqlite::Result<_>>()?)
 }
 
+fn cash_bridge(accounts: &[Balance]) -> String {
+    let mut s = String::from("component\taccount\tJPY\n");
+    let bank = accounts
+        .iter()
+        .find(|a| a.code == "1000")
+        .expect("chart includes bank");
+    let ending = i128::from(bank.debit) - i128::from(bank.credit);
+    let opening = ending - i128::from(bank.mtd);
+    let profit: i128 = accounts
+        .iter()
+        .filter(|a| matches!(a.class.as_str(), "revenue" | "expense"))
+        .map(|a| -i128::from(a.mtd))
+        .sum();
+    writeln!(
+        s,
+        "opening\tBank at start of month\t{opening}\nprofit\tProfit for the month\t{profit}"
+    )
+    .unwrap();
+    let mut explained = profit;
+    for a in accounts.iter().filter(|a| {
+        a.code != "1000" && matches!(a.class.as_str(), "asset" | "liability" | "equity")
+    }) {
+        let effect = -i128::from(a.mtd);
+        writeln!(s, "balance change\t{}\t{effect}", a.name).unwrap();
+        explained += effect;
+    }
+    writeln!(s,"change\tExplained bank movement\t{explained}\nclosing\tBank at key date\t{ending}\ncheck\tUnexplained\t{}",ending-opening-explained).unwrap();
+    s
+}
+
 fn trial(accounts: &[Balance]) -> String {
     let mut s = String::from(
         "code\taccount\tdebit_turnover\tcredit_turnover\tdebit_balance\tcredit_balance\n",
@@ -229,6 +259,7 @@ pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
     match name {
         "trial" => Ok(trial(&balances(db, day)?)),
         "balance" => Ok(balance_sheet(&balances(db, day)?)),
+        "cash-bridge" => Ok(cash_bridge(&balances(db,day)?)),
         "income" => Ok(income(&balances(db, day)?)),
         "open" => table(
             db,

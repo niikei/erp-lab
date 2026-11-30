@@ -24,6 +24,7 @@ mise run erp report cycle.db 2026-05-03 aging
 mise run erp trace cycle.db PAY-K
 mise run erp account cycle.db 2026-04-30 1210
 mise run erp report cycle.db 2026-04-30 audit
+mise run erp report cycle.db 2026-04-30 cash-bridge
 ```
 
 `account` は指定科目の明細、`trace` は指定伝票と参照元・後続伝票、`audit` は統制勘定・在庫・為替評価・固定資産と各補助明細の照合を返す。月次損益は当月初日から指定日まで、貸借対照表は指定日現在、試算表の取引高は設立から指定日までである。全コマンドは `mise run erp help` で確認できる。

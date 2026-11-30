@@ -14,7 +14,7 @@ const HELP: &str = r#"ERP Lab · L001 · JPY
 erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|balance|income|open|aging|paylist|bank|fx|assets|stock|orders|costing|grir|close-review|journal|audit]
+erp report DB AS_OF [all|trial|balance|income|cash-bridge|open|aging|paylist|bank|fx|assets|stock|orders|costing|grir|close-review|journal|audit]
 erp account DB AS_OF CODE               drill from an account to its journal
 erp trace DB DOCUMENT_ID                sources, entries and subsequent documents
 

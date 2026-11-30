@@ -365,3 +365,18 @@ fn closing_review_uses_only_evidence_available_at_key_date() {
     assert!(!later.contains("planned but not posted"));
     assert!(!later.contains("NO-ACCEPTANCE"));
 }
+
+#[test]
+fn month_to_date_cash_bridge_uses_changes_instead_of_end_balances() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/month-one.erp"));
+    replay(&mut db, include_str!("../cases/month-two.erp"));
+    let april = report::run(&db, "2026-04-30", "cash-bridge").unwrap();
+    assert!(april.contains("balance change\tTrade receivables\t-120000"));
+    assert!(april.contains("balance change\tGR/IR clearing\t216000"));
+    assert!(april.contains("change\tExplained bank movement\t310000\n"));
+    let may = report::run(&db, "2026-05-31", "cash-bridge").unwrap();
+    assert!(may.contains("opening\tBank at start of month\t310000\n"));
+    assert!(may.contains("change\tExplained bank movement\t-97200\n"));
+    assert!(may.contains("check\tUnexplained\t0\n"));
+}
