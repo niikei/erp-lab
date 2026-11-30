@@ -22,6 +22,9 @@ WHERE term_key = 'open-item';
 
 SELECT publisher, title, url
 FROM case_sources WHERE case_key = 'grir-balance';
+
+SELECT upper(key), english, evidence_ja
+FROM lookup_app('F2223');
 ```
 
 == 症状から引く <symptom-index>
@@ -41,6 +44,27 @@ FROM case_sources WHERE case_key = 'grir-balance';
     #link(label(
       "case-" + item.key,
     ))[実務編 #context counter(page).at(label("case-" + item.key)).first() 頁]
+  ]
+}
+
+== SAP のアプリから引く
+
+SAP S/4HANA Cloud Public Edition 2608 のアプリを ID 順に掲げる。同じ金額でも照会する会社、元帳、基準日が違えば母集団が異なる。各項の第一文は画面で確かめる証跡、第二文は本書の帳簿で解く対応問題である。表示できる機能は業務ロールとその制限に従う。
+
+#let apps = json("terms.json").apps
+#for item in apps {
+  block(width: 100%, breakable: false, inset: (bottom: 0.6em))[
+    #metadata(item.key)#label("app-" + item.key)
+    *#upper(item.key)　#item.english*　#text(size: 8pt)[#item.area] \
+    #item.japanese。#item.evidence_ja \
+    *演習*　#item.lab_ja \
+    #text(size: 8pt)[#for (i, key) in item.term_keys.enumerate() {
+        if i > 0 { [・] }
+        term(key, bilingual: false)
+      }　#for (i, id) in item.sources.enumerate() {
+        if i > 0 { [・] }
+        link(label("dictionary-source-" + id))[資料#str(sources.position(s => s.id == id) + 1)]
+      }]
   ]
 }
 

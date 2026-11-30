@@ -114,6 +114,7 @@ def main():
         vocabulary["pages"] = pages
         expected = {f"glossary-{t['key']}" for t in vocabulary["terms"]}
         expected.update(f"case-{c['key']}" for c in vocabulary["cases"])
+        expected.update(f"app-{a['key']}" for a in vocabulary["apps"])
         if set(pages) != expected:
             raise ValueError("missing PDF destinations in dictionary")
         payload = json.dumps(vocabulary, ensure_ascii=False, separators=(",", ":"))

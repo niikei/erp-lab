@@ -72,6 +72,7 @@
   let keys = (
     lex.terms.map(t => "glossary-" + t.key)
       + lex.cases.map(c => "case-" + c.key)
+      + lex.apps.map(a => "app-" + a.key)
   )
   [#metadata(
     keys.map(k => (k, counter(page).at(label(k)).first())).to-dict(),

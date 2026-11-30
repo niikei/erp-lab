@@ -7,6 +7,12 @@ WITH corpus AS (
     SELECT item.* FROM (SELECT unnest(sources) AS item FROM corpus)
 ), expected_cases AS (
     SELECT item.* FROM (SELECT unnest(cases) AS item FROM corpus)
+), expected_apps AS (
+    SELECT item.* FROM (SELECT unnest(apps) AS item FROM corpus)
+), app_differences AS (
+    (FROM expected_apps EXCEPT ALL FROM apps)
+    UNION ALL
+    (FROM apps EXCEPT ALL FROM expected_apps)
 ), differences AS (
     (FROM expected_terms EXCEPT ALL FROM terms)
     UNION ALL
@@ -21,7 +27,7 @@ WITH corpus AS (
     (FROM sources EXCEPT ALL FROM expected_sources)
 )
 SELECT CASE
-    WHEN EXISTS (FROM differences) OR EXISTS (FROM source_differences) OR EXISTS (FROM case_differences)
+    WHEN EXISTS (FROM differences) OR EXISTS (FROM source_differences) OR EXISTS (FROM case_differences) OR EXISTS (FROM app_differences)
         THEN error('The published DuckDB dictionary differs from book/terms.json')
     WHEN (SELECT key FROM lookup('売掛金') LIMIT 1) IS DISTINCT FROM 'accounts-receivable'
         OR (SELECT key FROM lookup('WIP') LIMIT 1) IS DISTINCT FROM 'work-in-process'
@@ -41,5 +47,14 @@ SELECT CASE
         OR NOT EXISTS (SELECT 1 FROM case_terms WHERE term_key = 'business-role' AND case_key = 'missing-app')
         OR EXISTS (FROM lookup_case('   '))
         THEN error('A symptom, related term, or guide lookup failed')
+    WHEN EXISTS (SELECT unnest(term_keys) FROM apps EXCEPT SELECT key FROM terms)
+        OR EXISTS (SELECT unnest(case_keys) FROM apps EXCEPT SELECT key FROM diagnostic_cases)
+        OR EXISTS (SELECT unnest(sources) FROM apps EXCEPT SELECT id FROM sources)
+        THEN error('An application references an unknown entry')
+    WHEN (SELECT key FROM lookup_app('F0711') LIMIT 1) IS DISTINCT FROM 'f0711'
+        OR (SELECT key FROM lookup_app('Display Automatic Payments Logs') LIMIT 1) IS DISTINCT FROM 'f6782'
+        OR NOT EXISTS (FROM lookup_app('督促') WHERE key = 'f2435')
+        OR EXISTS (FROM lookup_app(' '))
+        THEN error('A Fiori application lookup failed')
     ELSE 'Verified the published dictionary and lookup results'
 END AS verification;

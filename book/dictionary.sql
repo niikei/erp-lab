@@ -124,5 +124,39 @@ FROM matches
 WHERE rank < 3 OR contains(lower(concat_ws(' ', array_to_string(evidence_ja, ' '), decision_ja)), q)
 ORDER BY rank, key;
 
+CREATE OR REPLACE TABLE apps (
+    key VARCHAR PRIMARY KEY,
+    english VARCHAR NOT NULL,
+    japanese VARCHAR NOT NULL,
+    area VARCHAR NOT NULL,
+    evidence_ja VARCHAR NOT NULL,
+    lab_ja VARCHAR NOT NULL,
+    term_keys VARCHAR[] NOT NULL CHECK (len(term_keys) > 0),
+    case_keys VARCHAR[] NOT NULL,
+    sources VARCHAR[] NOT NULL CHECK (len(sources) > 0)
+);
+INSERT INTO apps BY NAME
+SELECT item.* FROM (SELECT unnest(apps) AS item FROM dictionary_input)
+ORDER BY item.key;
+
+CREATE OR REPLACE MACRO lookup_app(query_text) AS TABLE
+WITH needle AS (
+    SELECT lower(trim(query_text)) AS q
+), matches AS (
+    SELECT a.*, q, CASE
+        WHEN q IN (a.key, lower(a.english), a.japanese) THEN 0
+        WHEN contains(lower(concat_ws(' ', a.key, a.english, a.japanese, a.area)), q) THEN 1
+        WHEN EXISTS (
+            FROM terms t WHERE list_contains(a.term_keys, t.key)
+            AND q IN (t.key, lower(t.english), t.japanese, t.reading)
+        ) THEN 2
+        ELSE 3
+    END AS rank
+    FROM apps a CROSS JOIN needle WHERE q <> ''
+)
+SELECT * EXCLUDE (rank, q) FROM matches
+WHERE rank < 3 OR contains(lower(concat_ws(' ', evidence_ja, lab_ja)), q)
+ORDER BY rank, key;
+
 DROP TABLE dictionary_input;
 COMMIT;

@@ -18,6 +18,16 @@ mise run workbench
 
 端末だけで演習するには `mise run workshop`、続いて `mise run erp trace .lab/cycle.db PAY-K` を実行する。`PAY-K` は五月の支払である。照会の元伝票をたどると四月の発注 PK と入荷 GRK に至る。以下は自分で空の帳簿から始める場合の手順である。
 
+## 学習の道筋
+
+| 到達点 | 課題 | 自分で説明できること |
+| --- | --- | --- |
+| 貸借と残高 | [最初の二伝票](lessons/first-journal.md)を手で記帳し、実行結果と照合する | 借貸が一致していても勘定や相手先を取り違えうる理由 |
+| 製造業の月次 | 四月の十台のうち、未完成・在庫・引渡済みの各数量から WIP・製品・売上原価を算出する | 一台分の材料と賃金がどの伝票で次の勘定へ移るか |
+| 担当者の照会 | [症例辞典](https://niikei.github.io/erp-lab/#case-paid-invoice-dunned)から一件選び、基準日と照会先を記録する | 入金・消込・銀行照合のどこで食い違ったか、次に誰がどの証憑を確認するか |
+| 独力で決算 | 月次試験と年度末試験を異なる証憑で解き、提出した帳簿を採点する | 総額・消込先・未払費用・外貨差額から、成立した処理と未解決の差異を特定する方法 |
+| SAP 実機へ移る | [照会・訂正の実務編](book/field-guide.typ)の引継票に沿って、利用可能な SAP 練習環境で同じ問いを解く | 使ったアプリ ID、会社コード、元帳、権限、元伝票、処理結果を第三者に示す手順 |
+
 ## 四月を記帳する
 
 mise、rustup と C コンパイラを用意する。SQLite は Rust のビルドに含まれる。リポジトリの先頭で以下を実行する。
@@ -105,7 +115,7 @@ python3 exam/year_end.py grade .lab/winter
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、116語と8症例をローカルで検索できる。各項から元の証拠資料と教科書の該当ページに移動できる。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、116語、8症例、15件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
 116項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
@@ -118,6 +128,7 @@ mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanes
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT symptom_ja, evidence_ja, decision_ja FROM lookup_case('督促')"
+mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT upper(key), english, evidence_ja FROM lookup_app('F2223')"
 ```
 
 ## 実装と SAP を照合する

@@ -317,6 +317,102 @@
       "publisher": "SAP Help Portal",
       "title": "Extension Ledger",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/f2a1f5756fa148c8ae8ec338a2653fad.html"
+    },
+    {
+      "id": "help-f0711",
+      "publisher": "SAP",
+      "title": "Manage Customer Line Items · SAP Help Portal",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/37e57e54279c2457e10000000a44176d.html"
+    },
+    {
+      "id": "help-f0712",
+      "publisher": "SAP",
+      "title": "Manage Supplier Line Items · SAP Help Portal",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/fd8427fa19d140c7b66d8457a70473a1/86248754a0cd9d62e10000000a445394.html"
+    },
+    {
+      "id": "help-f0717a",
+      "publisher": "SAP",
+      "title": "Authorizations for Managing Journal Entries",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/0e177f8e71684d73b0abaede8910a809.html"
+    },
+    {
+      "id": "help-f0718",
+      "publisher": "SAP",
+      "title": "Post General Journal Entries · SAP Help Portal",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/950f8054747b053de10000000a441470.html"
+    },
+    {
+      "id": "help-f0770",
+      "publisher": "SAP",
+      "title": "Manage Automatic Payments · SAP Help Portal",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/186460fdc35a4b64a713da9bb00deb1e/45698054f87c033de10000000a441470.html"
+    },
+    {
+      "id": "help-f0843",
+      "publisher": "SAP",
+      "title": "Post Goods Receipt for Purchasing Document · SAP Help Portal",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/32da8359c8ee4e8b8e8c5e15cacba5aa/9ddf815494758c4ce10000000a4450e5.html"
+    },
+    {
+      "id": "help-f1914",
+      "publisher": "SAP",
+      "title": "Manage Depreciation Run (J62)",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/asset-accounting-j62-pe/manage-depreciation-run?version=2608"
+    },
+    {
+      "id": "help-f1927",
+      "publisher": "SAP",
+      "title": "Perform Advanced Foreign Currency Valuation (J58)",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/accounting-and-financial-close-j58-pe/perform-advanced-foreign-currency-valuation?version=2608"
+    },
+    {
+      "id": "help-f2223",
+      "publisher": "SAP",
+      "title": "Clearing Process",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/a21af993466648b994144cdd15ab1a39.html"
+    },
+    {
+      "id": "help-f2293",
+      "publisher": "SAP",
+      "title": "How to Display the Change Log in the Manage Posting Periods App",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/f2cb4b39a1b947808aebda5dcdd05ceb.html"
+    },
+    {
+      "id": "help-f2435",
+      "publisher": "SAP",
+      "title": "Accounts Receivable (J59), Overview Table",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/accounts-receivable-j59-mx/overview-table?version=2608"
+    },
+    {
+      "id": "help-f3303",
+      "publisher": "SAP",
+      "title": "Monitor GR/IR Account Reconciliation · SAP Help Portal",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/8700d78b2faf49f6aff17857bd674f27.html"
+    },
+    {
+      "id": "help-f3425a",
+      "publisher": "SAP",
+      "title": "Manage Fixed Assets · SAP Help Portal",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/3e5fcf2c768746049b5627bd5a42f720/aec7ecb2ee11437bbbc2041572be9612.html"
+    },
+    {
+      "id": "help-f3498",
+      "publisher": "SAP",
+      "title": "Work in Process - Event-Based · SAP Help Portal",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/4032610758dc437089f0c28320eec93f/e73dd5fcb408480cb645916a40bc72a3.html"
+    },
+    {
+      "id": "help-f6782",
+      "publisher": "SAP",
+      "title": "Display Automatic Payments Logs · SAP Help Portal",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/031c345485b84c8c94265be9ef61d3a8/34f4a0f46d684ed78fb36043a5a93a6b.html"
+    },
+    {
+      "id": "j59-reset",
+      "publisher": "SAP",
+      "title": "Reset Cleared Items",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/186460fdc35a4b64a713da9bb00deb1e/ae72996731ab44498e1ad73c31e7e9d6.html"
     }
   ],
   "terms": [
@@ -3125,6 +3221,296 @@
         "sap-tax-sales",
         "sap-tax-post",
         "erpnext-tax"
+      ]
+    }
+  ],
+  "apps": [
+    {
+      "key": "f0711",
+      "english": "Manage Customer Line Items",
+      "japanese": "得意先のどの請求が未回収か",
+      "area": "FI-AR",
+      "evidence_ja": "得意先・会社コード・基準日をそろえ、請求と入金の金額、消込伝票、消込日を突き合わせる。",
+      "lab_ja": "wrong-clearing.erp と reset-clearing.erp の前後で aging を比較する。",
+      "term_keys": [
+        "customer",
+        "open-item",
+        "clearing-date"
+      ],
+      "case_keys": [
+        "paid-invoice-dunned"
+      ],
+      "sources": [
+        "help-f0711"
+      ]
+    },
+    {
+      "key": "f0712",
+      "english": "Manage Supplier Line Items",
+      "japanese": "仕入先の未払額の内訳を調べる",
+      "area": "FI-AP",
+      "evidence_ja": "会社コードと仕入先を選び、請求の期日・支払保留・消込状況を確認する。",
+      "lab_ja": "finance-desk.erp の AP82 を open と paylist で比較する。",
+      "term_keys": [
+        "supplier",
+        "open-item",
+        "payment-block"
+      ],
+      "case_keys": [
+        "payment-excluded"
+      ],
+      "sources": [
+        "help-f0712"
+      ]
+    },
+    {
+      "key": "f0717a",
+      "english": "Manage Journal Entries – New Version",
+      "japanese": "仕訳の明細と取消の可否を調べる",
+      "area": "FI-GL",
+      "evidence_ja": "会社コード・会計年度・伝票番号を控え、元帳ごとの行と原伝票を確かめる。取消の可否を調べるときは割り当てられた権限も照合する。",
+      "lab_ja": "trace で証憑間の参照をたどる。management-ledger.erp では元帳別の金額も比較する。",
+      "term_keys": [
+        "journal-entry",
+        "ledger",
+        "reversal",
+        "business-role"
+      ],
+      "case_keys": [
+        "missing-app",
+        "posting-period"
+      ],
+      "sources": [
+        "help-f0717a"
+      ]
+    },
+    {
+      "key": "f0718",
+      "english": "Post General Journal Entries",
+      "japanese": "総勘定元帳に手入力する",
+      "area": "FI-GL",
+      "evidence_ja": "証憑から転記日・勘定・借貸・通貨を定め、明細と合計を点検してから転記番号を控える。",
+      "lab_ja": "finance-desk.erp の銀行手数料 BANK-FEE を転記画面でシミュレートする。",
+      "term_keys": [
+        "posting-date",
+        "debit",
+        "credit",
+        "journal-entry"
+      ],
+      "case_keys": [
+        "posting-period"
+      ],
+      "sources": [
+        "help-f0718"
+      ]
+    },
+    {
+      "key": "f0770",
+      "english": "Manage Automatic Payments",
+      "japanese": "支払提案と支払実行を識別する",
+      "area": "FI-AP",
+      "evidence_ja": "run date と identification で実行を特定し、会社、対象仕入先、提案の状態と採否を読む。",
+      "lab_ja": "paylist に表示される期日と保留理由を調べる。送金媒体の作成は実機で扱う。",
+      "term_keys": [
+        "payment-proposal",
+        "payment-block",
+        "net-due-date"
+      ],
+      "case_keys": [
+        "payment-excluded"
+      ],
+      "sources": [
+        "help-f0770"
+      ]
+    },
+    {
+      "key": "f0843",
+      "english": "Post Goods Receipt for Purchasing Document",
+      "japanese": "発注明細に対して入庫する",
+      "area": "MM",
+      "evidence_ja": "発注明細、実受入数、単位、転記日を受入票と照合する。評価対象の在庫なら品目伝票から仕訳へ進む。",
+      "lab_ja": "month-one.erp の GRK について、trace から数量と勘定を確かめる。",
+      "term_keys": [
+        "goods-receipt",
+        "purchase-order",
+        "material-document"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "sources": [
+        "help-f0843"
+      ]
+    },
+    {
+      "key": "f1914",
+      "english": "Schedule Asset Accounting Jobs",
+      "japanese": "減価償却のテスト実行と結果を読む",
+      "area": "FI-AA",
+      "evidence_ja": "ジョブテンプレート・会社・年度・期間とテスト実行の指定を控え、ログの対象資産、警告、転記結果を確認する。",
+      "lab_ja": "equipment.erp の各月について assets の取得価額・累計償却額・帳簿価額から検算する。",
+      "term_keys": [
+        "fixed-asset",
+        "depreciation",
+        "depreciation-area"
+      ],
+      "case_keys": [
+        "asset-depreciation"
+      ],
+      "sources": [
+        "help-f1914"
+      ]
+    },
+    {
+      "key": "f1927",
+      "english": "Schedule General Ledger Jobs",
+      "japanese": "外貨評価の対象と転記差額を読む",
+      "area": "FI-GL",
+      "evidence_ja": "ジョブの基準日と元帳を確認し、外貨建明細について当初額・前回評価・今回の換算額からログの差額を検算する。",
+      "lab_ja": "foreign-currency.erp の八月末と九月末について fx の評価差額を比較する。",
+      "term_keys": [
+        "foreign-currency-valuation",
+        "ledger",
+        "transaction-currency"
+      ],
+      "case_keys": [
+        "fx-difference"
+      ],
+      "sources": [
+        "help-f1927"
+      ]
+    },
+    {
+      "key": "f2223",
+      "english": "Reset Cleared Items",
+      "japanese": "誤って結び付けた明細を開き直す",
+      "area": "FI-AR / FI-AP",
+      "evidence_ja": "対象の消込伝票に含まれる全明細を読む。実在する入金の充当先だけが誤ったときと、入金伝票自体に誤りがあるときの処理を区別する。",
+      "lab_ja": "reset-clearing.erp の実行前後で同じ入金の行と再消込先を trace で照合する。",
+      "term_keys": [
+        "reset-clearing",
+        "clearing-document",
+        "reversal"
+      ],
+      "case_keys": [
+        "paid-invoice-dunned"
+      ],
+      "sources": [
+        "help-f2223",
+        "j59-reset"
+      ]
+    },
+    {
+      "key": "f2293",
+      "english": "Manage Posting Periods",
+      "japanese": "転記日が属する期間の開閉を確かめる",
+      "area": "FI-GL",
+      "evidence_ja": "会社が使用する期間バリアントと対象勘定の許可期間を照合する。変更の経緯は change log の更新前後の値から調べる。",
+      "lab_ja": "close-review を読み、close 後に同じ月の日付を指定して転記拒否を確かめる。",
+      "term_keys": [
+        "posting-period-variant",
+        "posting-period",
+        "posting-date"
+      ],
+      "case_keys": [
+        "posting-period"
+      ],
+      "sources": [
+        "help-f2293"
+      ]
+    },
+    {
+      "key": "f2435",
+      "english": "My Dunning Proposals",
+      "japanese": "督促候補に載った請求を調べる",
+      "area": "FI-AR",
+      "evidence_ja": "督促提案の基準日と対象先を控え、その日時点の請求残と入金・消込の証拠を照合する。",
+      "lab_ja": "wrong-clearing.erp の二件の請求を aging で調べる。督促状を送る前に確認する証憑を実務編に掲げた。",
+      "term_keys": [
+        "dunning",
+        "key-date",
+        "open-item"
+      ],
+      "case_keys": [
+        "paid-invoice-dunned"
+      ],
+      "sources": [
+        "help-f2435"
+      ]
+    },
+    {
+      "key": "f3303",
+      "english": "Monitor GR/IR Account Reconciliation",
+      "japanese": "入庫と請求の不一致を発注別に探す",
+      "area": "FI-GL / MM",
+      "evidence_ja": "会社・仕入先などで対象を絞って数量差と金額差を識別し、調査すべき発注明細を選ぶ。",
+      "lab_ja": "partial-invoices.erp で grir の差額を purchases の入庫済数・請求済数に分解する。",
+      "term_keys": [
+        "gr-ir-clearing-account",
+        "invoice-receipt",
+        "three-way-match"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "sources": [
+        "help-f3303"
+      ]
+    },
+    {
+      "key": "f3425a",
+      "english": "Manage Fixed Assets",
+      "japanese": "資産台帳で帳簿価額の変動を調べる",
+      "area": "FI-AA",
+      "evidence_ja": "資産、年度、償却領域をそろえ、取得価額・累計償却額・正味帳簿価額と取引を照合する。",
+      "lab_ja": "equipment.erp の取得後・償却後・処分後に assets を比較する。",
+      "term_keys": [
+        "fixed-asset",
+        "depreciation-area",
+        "depreciation"
+      ],
+      "case_keys": [
+        "asset-depreciation",
+        "missing-app"
+      ],
+      "sources": [
+        "help-f3425a"
+      ]
+    },
+    {
+      "key": "f3498",
+      "english": "Work in Process - Event-Based",
+      "japanese": "製造指図の仕掛額を読む",
+      "area": "CO-PC / PP",
+      "evidence_ja": "イベントベースの指図を選び、元帳と通貨をそろえ、投入原価と完成による振替を当該指図の WIP と照合する。",
+      "lab_ja": "month-end-wip.erp の orders と wip-value の仕訳を比較する。教材では期末評価を個別伝票に記録する。",
+      "term_keys": [
+        "work-in-process",
+        "production-order",
+        "settlement"
+      ],
+      "case_keys": [],
+      "sources": [
+        "help-f3498"
+      ]
+    },
+    {
+      "key": "f6782",
+      "english": "Display Automatic Payments Logs",
+      "japanese": "支払対象から外れた理由をログで読む",
+      "area": "FI-AP",
+      "evidence_ja": "支払実行を特定し、期日の選択、支払方法や銀行の設定に関するメッセージを対象請求と対応させる。",
+      "lab_ja": "finance-desk.erp の paylist から AP82 の不採用理由を説明する。銀行設定は比較章で扱う。",
+      "term_keys": [
+        "payment-proposal",
+        "payment-block",
+        "terms-of-payment"
+      ],
+      "case_keys": [
+        "payment-excluded"
+      ],
+      "sources": [
+        "help-f6782"
       ]
     }
   ]
