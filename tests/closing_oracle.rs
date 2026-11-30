@@ -509,3 +509,58 @@ fn a_failed_group_reversal_returns_every_accrual_to_the_register() {
     assert_eq!(b.amount("2024-02-29", "balance", "Accrued expenses"), 150);
     assert_eq!(b.amount("2024-03-04", "balance", "Accrued expenses"), 0);
 }
+
+#[test]
+fn extension_ledger_adds_only_its_deltas_and_preserves_underlying_postings() {
+    let b = Book::new();
+    b.run(include_str!("../cases/management-ledger.erp"));
+    let nov = "2026-11-30";
+    let dec = "2026-12-31";
+    assert_eq!(b.amount(nov, "income", "Profit for the month"), 40000);
+    assert!(
+        b.ok("report", &[nov, "income", "MG"])
+            .contains("Profit for the month\t32500")
+    );
+    assert!(
+        b.ok("report", &[dec, "income", "MG"])
+            .contains("Profit for the month\t1300")
+    );
+    assert!(
+        b.ok("report", &[dec, "balance", "MG"])
+            .contains("Accumulated earnings\t33800")
+    );
+    assert!(
+        b.ok("report", &[dec, "balance", "MG"])
+            .contains("Warranty provision\t6200")
+    );
+    assert!(
+        b.report(dec, "ledger-bridge")
+            .contains("2400\tWarranty provision\t0\t-6200\t-6200")
+    );
+    assert_eq!(b.ok("account", &[nov, "5120", "0L"]).lines().count(), 1);
+    assert!(b.ok("account", &[nov, "5120", "MG"]).contains("7500\tMG"));
+    assert!(
+        b.ok("trace", &["EST", nov])
+            .contains("Warranty expense\t7500\tMG")
+    );
+    assert!(!b.report(nov, "journal").contains("EST\tadjust"));
+    assert!(
+        b.ok("report", &[nov, "journal", "MG"])
+            .contains("Operating expenses\t10000\t0L")
+    );
+    assert!(
+        b.ok("report", &["2027-01-01", "fiscal", "MG"])
+            .contains("Retained earnings brought forward\t-33800")
+    );
+    assert!(
+        b.report("2027-01-01", "fiscal")
+            .contains("Retained earnings brought forward\t-40000")
+    );
+    b.reject_post("2027-01-02 X reverse-adjust EST");
+    b.reject_post("2027-01-02 X adjust MG SALE MEM 2027-01-02 1100 D 9 2400 C 9");
+    b.reject_post("2027-01-02 X adjust MG SALE MEM 2027-01-02 5120 D 9 2400 C 8");
+    assert_eq!(
+        b.ok("report", &[dec, "cash-bridge", "MG"]).lines().last(),
+        Some("check\tUnexplained\t0")
+    );
+}

@@ -85,6 +85,9 @@ mise run erp trace desk.db MATCH-02
 [年をまたぐ費用と残高繰越](cases/new-year-close.erp)では、十二月末の見積りを一月に戻し、確定請求との差を証憑別に調べる。
 `accruals` は戻入と確定請求への対応、`fiscal` と `carryforward` は当年度の試算表と期首残高の内訳を示す。
 
+[基礎元帳と管理調整](cases/management-ledger.erp)では、同じ販売について 0L と MG の損益を比較する。
+`report DB DATE income MG` は基礎元帳と管理調整の双方を含む。差額だけを `ledger-bridge` で確かめられる。
+
 月末は先に `mise run erp report cycle.db 2026-04-30 close-review` を読む。未処理の WIP は `close` の前に評価する。未着請求、支払保留、未照合の銀行明細、外貨評価や償却の漏れは、証憑・期日・対象期間を確かめる事項として表示する。[月末 WIP の反例](cases/month-end-wip.erp)では四台の未完成品の評価額を算定する。
 
 ## 初見の証憑で実技を試す
@@ -93,9 +96,9 @@ mise run erp trace desk.db MATCH-02
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、113語と8症例をローカルで検索できる。各項から元の証拠資料と教科書の該当ページに移動できる。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、116語と8症例をローカルで検索できる。各項から元の証拠資料と教科書の該当ページに移動できる。
 
-113項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+116項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"

@@ -311,6 +311,12 @@
       "publisher": "SAP Learning",
       "title": "Setting Up the General Ledger to Display Accruals and Deferrals",
       "url": "https://learning.sap.com/courses/local-close-for-the-general-ledger/setting-up-the-general-ledger-to-display-accruals-and-deferrals_b8a9fac8-1d7c-4f05-93a3-5f4d727e7ff8"
+    },
+    {
+      "id": "extension-ledger",
+      "publisher": "SAP Help Portal",
+      "title": "Extension Ledger",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/f2a1f5756fa148c8ae8ec338a2653fad.html"
     }
   ],
   "terms": [
@@ -1116,6 +1122,26 @@
       ]
     },
     {
+      "key": "extension-ledger",
+      "english": "extension ledger",
+      "japanese": "拡張元帳",
+      "reading": "かくちょうもとちょう",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "delta ledger",
+        "管理元帳"
+      ],
+      "definition": "A ledger that stores its own delta postings and includes its underlying ledger’s data when reporting.",
+      "definition_ja": "元帳固有の差額転記を保持し、報告時に基礎元帳の値を合わせて参照する SAP の元帳。",
+      "example_ja": "基礎元帳の利益40,000円に管理用の保証費用7,500円を反映すると、MG の利益は32,500円になる。",
+      "sources": [
+        "extension-ledger"
+      ]
+    },
+    {
       "key": "financial-accounting",
       "english": "Financial Accounting",
       "japanese": "財務会計",
@@ -1788,6 +1814,26 @@
       "sources": [
         "payterms",
         "dunning"
+      ]
+    },
+    {
+      "key": "non-leading-ledger",
+      "english": "non-leading ledger",
+      "japanese": "非主導元帳",
+      "reading": "ひしゅどうもとちょう",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "nonleading ledger",
+        "非先行元帳"
+      ],
+      "definition": "A standard ledger maintained alongside the leading ledger to support a parallel accounting view.",
+      "definition_ja": "主導元帳と並行する会計上の見方を保持する標準元帳。通貨や会計年度を別に設定しうる。",
+      "example_ja": "並行基準のために別の標準元帳を構成する場合は、その会計原則と会社コードの割当を確かめる。",
+      "sources": [
+        "extension-ledger"
       ]
     },
     {
@@ -2761,6 +2807,26 @@
       "example_ja": "売上を二度記帳すると貸借は一致するが、売上高は過大になる。",
       "sources": [
         "trial"
+      ]
+    },
+    {
+      "key": "underlying-ledger",
+      "english": "underlying ledger",
+      "japanese": "基礎元帳",
+      "reading": "きそもとちょう",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "base ledger",
+        "基になる元帳"
+      ],
+      "definition": "The ledger whose configuration and postings are inherited by an extension ledger.",
+      "definition_ja": "拡張元帳が設定と報告対象の転記を引き継ぐ元帳。",
+      "example_ja": "L001 の MG は0Lを基礎とし、0L に記帳した一件の入金を MG でも参照する。",
+      "sources": [
+        "extension-ledger"
       ]
     },
     {

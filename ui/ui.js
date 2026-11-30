@@ -34,7 +34,15 @@ const sections = {
 	trial: [
 		"試算表・財務諸表",
 		"Financial statements",
-		["trial", "balance", "income", "cash-bridge", "fiscal", "carryforward"],
+		[
+			"trial",
+			"balance",
+			"income",
+			"cash-bridge",
+			"fiscal",
+			"carryforward",
+			"ledger-bridge",
+		],
 	],
 	open: [
 		"債権・債務",
@@ -63,6 +71,7 @@ const sections = {
 	post: ["伝票を転記", "Document entry"],
 };
 const reports = {
+	"ledger-bridge": "元帳間の差額",
 	fiscal: "年度試算表",
 	carryforward: "期首残高の内訳",
 	accruals: "未払費用の台帳",
@@ -159,7 +168,11 @@ async function api(path, params, options) {
 	if (!resp.ok) throw new Error(data.error || resp.statusText);
 	return data;
 }
-const readReport = (name) => api("/api/report", { day: day(), name });
+let financialLedger = "0L";
+const selectedLedger = () =>
+	active === "trial" && reportName !== "ledger-bridge" ? financialLedger : "0L";
+const readReport = (name) =>
+	api("/api/report", { day: day(), name, ledger: selectedLedger() });
 function grid(data, mode = "") {
 	if (!data.rows.length) return el("p", "該当する明細はありません。", "empty");
 	const wrap = el("div", undefined, "grid-wrap");
@@ -189,7 +202,15 @@ function grid(data, mode = "") {
 			) {
 				td.append(button(text, () => inspect("document", value)));
 			} else if (key === "account" && /^\d{4}$/.test(value)) {
-				td.append(button(text, () => inspect("account", value)));
+				td.append(
+					button(text, () =>
+						inspect(
+							"account",
+							value,
+							row[data.columns.indexOf("storage_ledger")] || selectedLedger(),
+						),
+					),
+				);
 			} else {
 				td.textContent = text;
 			}
@@ -198,7 +219,7 @@ function grid(data, mode = "") {
 	wrap.append(table);
 	return wrap;
 }
-async function inspect(type, id, remember = true) {
+async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 	const run = ++detailRevision;
 	const dialog = $("detail"),
 		pane = $("detail-content");
@@ -206,9 +227,9 @@ async function inspect(type, id, remember = true) {
 		history = [];
 		dialog.showModal();
 	}
-	if (remember) history.push([type, id]);
+	if (remember) history.push([type, id, ledger]);
 	$("detail-type").textContent =
-		type === "account" ? "Account line items" : "Document flow";
+		type === "account" ? "Account line items · " + ledger : "Document flow";
 	$("detail-title").textContent = (type === "account" ? "科目 " : "伝票 ") + id;
 	pane.replaceChildren();
 	if (history.length > 1)
@@ -224,7 +245,7 @@ async function inspect(type, id, remember = true) {
 		);
 	try {
 		if (type === "account") {
-			const data = await api("/api/account", { day: day(), code: id });
+			const data = await api("/api/account", { day: day(), code: id, ledger });
 			if (run === detailRevision)
 				pane.append(block("総勘定元帳明細", grid(data, "account")));
 		} else {
@@ -264,6 +285,7 @@ for (const [key, [title]] of Object.entries(sections)) {
 	$("menu").append(b);
 }
 function navReport(key, name) {
+	financialLedger = "0L";
 	const btn = Array.from($("menu").children).find((b) => b.dataset.key === key);
 	for (const item of $("menu").children) item.removeAttribute("aria-current");
 	btn.setAttribute("aria-current", "page");
@@ -502,6 +524,17 @@ async function render() {
 			};
 			const bar = el("div", undefined, "filters");
 			bar.append(label("帳票", selector));
+			if (active === "trial" && reportName !== "ledger-bridge") {
+				const book = el("select");
+				book.add(new Option("0L · 基礎元帳", "0L"));
+				book.add(new Option("MG · 管理調整を含む", "MG"));
+				book.value = financialLedger;
+				book.onchange = () => {
+					financialLedger = book.value;
+					render();
+				};
+				bar.append(label("Ledger · 元帳", book));
+			}
 			const result = await readReport(reportName);
 			nodes = [bar, block(reports[reportName], grid(result, reportName))];
 		}

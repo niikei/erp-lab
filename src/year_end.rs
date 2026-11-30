@@ -64,14 +64,19 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
     }
 }
 
-pub fn fiscal(db: &Connection, day: &str, mapping: bool) -> Result<String> {
+pub fn fiscal(
+    db: &Connection,
+    day: &str,
+    mapping: bool,
+    ledger: crate::ledger::Ledger,
+) -> Result<String> {
     let start = format!("{}-01-01", &day[..4]);
-    let mut stmt=db.prepare("SELECT a.code,a.name,a.class,
+    let mut stmt=db.prepare(&format!("SELECT a.code,a.name,a.class,
         coalesce(sum(CASE WHEN d.day<?1 THEN l.amount ELSE 0 END),0),
         coalesce(sum(CASE WHEN d.day>=?1 AND l.amount>0 THEN l.amount ELSE 0 END),0),
         coalesce(sum(CASE WHEN d.day>=?1 AND l.amount<0 THEN -l.amount ELSE 0 END),0)
-        FROM accounts a LEFT JOIN (lines l JOIN documents d ON d.id=l.doc AND d.day<=?2) ON l.account=a.code
-        GROUP BY a.code ORDER BY a.code")?;
+        FROM accounts a LEFT JOIN ({} l JOIN documents d ON d.id=l.doc AND d.day<=?2) ON l.account=a.code
+        GROUP BY a.code ORDER BY a.code",ledger.lines()))?;
     let mut rows = stmt.query([&start, day])?;
     let mut text = if mapping {
         String::from("source_code\taccount\tdestination\topening_signed_JPY\n")

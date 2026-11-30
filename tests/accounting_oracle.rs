@@ -196,6 +196,8 @@ impl Scenario {
             ("1400", 0, 0),
             ("2200", 0, 0),
             ("2300", 0, 0),
+            ("2400", 0, 0),
+            ("5120", 0, 0),
             ("1200", materials, material_used),
             ("1210", material_used + wages, output),
             ("1220", output, cogs),
@@ -245,6 +247,7 @@ impl Scenario {
             ("Deductible input tax", 0),
             ("Output tax", 0),
             ("Accrued expenses", 0),
+            ("Warranty provision", 0),
             ("Raw materials", raw),
             ("Work in process", work_in_process),
             ("Finished goods", finished_goods),
@@ -269,6 +272,7 @@ impl Scenario {
             if settled { 0 } else { sales },
             if settled { 0 } else { cogs },
             if settled { 0 } else { self.expense },
+            0,
             if settled {
                 wheel_variance
             } else {
@@ -285,6 +289,7 @@ impl Scenario {
             "Sales revenue",
             "Cost of goods sold",
             "Operating expenses",
+            "Warranty expense",
             "Purchase price variance",
             "Production variance",
             "Unrealized exchange difference",

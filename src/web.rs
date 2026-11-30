@@ -47,6 +47,7 @@ fn read_api(db: &Connection, route: &str, query: &str) -> Result<Value> {
     }
     let day = field("day")?;
     store::date(day)?;
+    let ledger = crate::ledger::Ledger::parse(q.get("ledger").map(|s| s.as_ref()).unwrap_or("0L"))?;
     match route {
         "/api/overview" => Ok(
             json!({"trial":grid(&report::run(db, day, "trial")?), "income":grid(&report::run(db, day, "income")?), "review":grid(&report::run(db, day, "close-review")?)}),
@@ -54,9 +55,9 @@ fn read_api(db: &Connection, route: &str, query: &str) -> Result<Value> {
         "/api/report" => {
             let name = field("name")?;
             ensure!(name != "all", "select one report");
-            Ok(grid(&report::run(db, day, name)?))
+            Ok(grid(&report::run_in(db, day, name, ledger)?))
         }
-        "/api/account" => Ok(grid(&report::account(db, day, field("code")?)?)),
+        "/api/account" => Ok(grid(&report::account(db, day, field("code")?, ledger)?)),
         "/api/trace" => {
             let tables = report::trace_tables(db, field("id")?, day)?;
             Ok(

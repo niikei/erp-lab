@@ -1,4 +1,4 @@
-use crate::finance::OPEN;
+use crate::{finance::OPEN, ledger::Ledger};
 use anyhow::{Result, ensure};
 use rusqlite::{Connection, Params, types::ValueRef};
 use std::fmt::Write;
@@ -35,11 +35,11 @@ struct Balance {
     mtd: i64,
 }
 
-fn balances(db: &Connection, day: &str) -> Result<Vec<Balance>> {
-    let mut stmt=db.prepare("SELECT a.code,a.name,a.class,coalesce(sum(max(l.amount,0)),0),
+fn balances(db: &Connection, day: &str, ledger: Ledger) -> Result<Vec<Balance>> {
+    let mut stmt=db.prepare(&format!("SELECT a.code,a.name,a.class,coalesce(sum(max(l.amount,0)),0),
         coalesce(sum(max(-l.amount,0)),0),coalesce(sum(CASE WHEN substr(d.day,1,7)=substr(?1,1,7) THEN l.amount ELSE 0 END),0)
-        FROM accounts a LEFT JOIN (lines l JOIN documents d ON l.doc=d.id AND d.day<=?1) ON a.code=l.account
-        GROUP BY a.code ORDER BY a.code")?;
+        FROM accounts a LEFT JOIN ({} l JOIN documents d ON l.doc=d.id AND d.day<=?1) ON a.code=l.account
+        GROUP BY a.code ORDER BY a.code",ledger.lines()))?;
     Ok(stmt
         .query_map([day], |r| {
             Ok(Balance {
@@ -154,9 +154,15 @@ fn balance_sheet(accounts: &[Balance]) -> String {
     s
 }
 
-const JOURNAL: &str =
-    "SELECT d.day,d.id,d.kind,l.ordinal,l.account,a.name,l.amount AS debit_minus_credit
- FROM documents d LEFT JOIN lines l ON l.doc=d.id LEFT JOIN accounts a ON a.code=l.account";
+fn journal_sql(ledger: Ledger) -> String {
+    let storage = if ledger == Ledger::Management {
+        ",l.ledger AS storage_ledger"
+    } else {
+        ""
+    };
+    format!("SELECT d.day,d.id,d.kind,l.ordinal,l.account,a.name,l.amount AS debit_minus_credit{storage}
+       FROM documents d LEFT JOIN {} l ON l.doc=d.id LEFT JOIN accounts a ON a.code=l.account",ledger.lines())
+}
 const STOCK: &str = "SELECT m.sku,coalesce(sum(t.quantity),0) AS on_hand,m.unit_cost AS unit_JPY,
        coalesce(sum(t.quantity),0)*m.unit_cost AS carrying_JPY
        FROM materials m LEFT JOIN (movements t JOIN documents d ON d.id=t.doc AND d.day<=?1)
@@ -275,14 +281,42 @@ fn audit(db: &Connection, day: &str) -> Result<String> {
     Ok(s)
 }
 
-pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
+pub fn run_in(db: &Connection, day: &str, name: &str, ledger: Ledger) -> Result<String> {
     match name {
-        "fiscal" | "carryforward" => crate::year_end::fiscal(db,day,name=="carryforward"),
+        "fiscal" | "carryforward" => {
+            crate::year_end::fiscal(db, day, name == "carryforward", ledger)
+        }
+        "trial" => Ok(trial(&balances(db, day, ledger)?)),
+        "income" => Ok(income(&balances(db, day, ledger)?)),
+        "balance" => Ok(balance_sheet(&balances(db, day, ledger)?)),
+        "cash-bridge" => Ok(cash_bridge(&balances(db, day, ledger)?)),
+        "journal" if ledger == Ledger::Management => table(
+            db,
+            &format!(
+                "{} WHERE d.day<=?1 ORDER BY d.seq,l.ordinal",
+                journal_sql(Ledger::Management)
+            ),
+            [day],
+        ),
+        _ if ledger == Ledger::Base => operating_report(db, day, name),
+        _ => anyhow::bail!("choose a financial statement or journal for ledger MG"),
+    }
+}
+
+pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
+    run_in(db, day, name, Ledger::Base)
+}
+
+fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
+    match name {
+        "ledger-bridge" => table(db,"WITH amounts AS (SELECT l.account,
+         sum(CASE WHEN l.ledger='0L' THEN l.amount ELSE 0 END) AS base,
+         sum(CASE WHEN l.ledger='MG' THEN l.amount ELSE 0 END) AS delta
+         FROM ledger_lines l JOIN documents d ON d.id=l.doc WHERE d.day<=?1 GROUP BY l.account)
+         SELECT a.code,a.name AS account,coalesce(m.base,0) AS base_signed_JPY,
+         coalesce(m.delta,0) AS adjustment_JPY,coalesce(m.base+m.delta,0) AS management_signed_JPY
+         FROM accounts a LEFT JOIN amounts m ON m.account=a.code ORDER BY a.code",[day]),
         "accruals" => table(db,crate::year_end::REGISTER,[day]),
-        "trial" => Ok(trial(&balances(db, day)?)),
-        "balance" => Ok(balance_sheet(&balances(db, day)?)),
-        "cash-bridge" => Ok(cash_bridge(&balances(db,day)?)),
-        "income" => Ok(income(&balances(db, day)?)),
         "open" => table(
             db,
             &format!("SELECT * FROM ({OPEN}) ORDER BY account,party,doc"),
@@ -324,7 +358,7 @@ pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
         "grir" => table(db, GRIR, [day]),
         "journal" => table(
             db,
-            &format!("{JOURNAL} WHERE d.day<=?1 ORDER BY d.seq,l.ordinal"),
+            &format!("{} WHERE d.day<=?1 AND NOT EXISTS(SELECT 1 FROM extension_documents e WHERE e.doc=d.id) ORDER BY d.seq,l.ordinal",journal_sql(Ledger::Base)),
             [day],
         ),
         "audit" => audit(db, day),
@@ -341,16 +375,17 @@ pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
     }
 }
 
-pub fn account(db: &Connection, day: &str, code: &str) -> Result<String> {
+pub fn account(db: &Connection, day: &str, code: &str, ledger: Ledger) -> Result<String> {
     let exists: bool = db.query_row(
         "SELECT EXISTS(SELECT 1 FROM accounts WHERE code=?1)",
         [code],
         |r| r.get(0),
     )?;
     ensure!(exists, "unknown account: {code}");
+    let journal = journal_sql(ledger);
     table(
         db,
-        &format!("{JOURNAL} WHERE d.day<=?1 AND l.account=?2 ORDER BY d.seq,l.ordinal"),
+        &format!("{journal} WHERE d.day<=?1 AND l.account=?2 ORDER BY d.seq,l.ordinal"),
         [day, code],
     )
 }
@@ -362,6 +397,16 @@ pub fn trace_tables(db: &Connection, id: &str, day: &str) -> Result<Vec<String>>
         |r| r.get(0),
     )?;
     ensure!(exists, "unknown document at {day}: {id}");
+    let extension: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM extension_documents WHERE doc=?1)",
+        [id],
+        |r| r.get(0),
+    )?;
+    let journal = if extension {
+        journal_sql(Ledger::Management)
+    } else {
+        journal_sql(Ledger::Base)
+    };
     let mut sections = vec![
         table(
             db,
@@ -370,7 +415,7 @@ pub fn trace_tables(db: &Connection, id: &str, day: &str) -> Result<Vec<String>>
         )?,
         table(
             db,
-            &format!("{JOURNAL} WHERE d.id=?1 ORDER BY l.ordinal"),
+            &format!("{journal} WHERE d.id=?1 ORDER BY l.ordinal"),
             [id],
         )?,
     ];

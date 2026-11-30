@@ -1,3 +1,5 @@
+#import "terms.typ": term
+
 = Finance の発展問題
 
 売掛金の入金額が請求額より少ない。考えられる原因の一つは未払いであり、もう一つは約定どおりの早期支払割引である。また、外貨額が請求どおりでも、本国通貨に直した受取額は請求時の額と一致しないことがある。いずれも差額を生じるが、調べるべき証拠と記入先が異なる。
@@ -172,3 +174,29 @@ SAP の Advanced Foreign Currency Valuation は元の評価対象勘定に差額
 *問*　6月1日に稼働した試験機を720,000円で資産計上する。二つの仮想 ledger $A, B$ の双方で取得価額は等しく、残存価額を零とする。償却開始期を6月、月割りの定額法とし、耐用期間をそれぞれ48か月、60か月とする。6月の depreciation expense（減価償却費）と7月末の net book value を求めよ。
 
 *解*　$A$ の月額は $720000 / 48 = 15000$ 円、$B$ は $720000 / 60 = 12000$ 円である。毎月、各 ledger にその金額だけ depreciation expense の debit と accumulated depreciation の credit が生じる。7月末では二期分が計上済みなので、$A$ は690,000円、$B$ は696,000円となる。6,000円の差は一台に対する二つの測定値の差である。取得・支払・償却を混同すると、この差を架空の現金流出として二重に数えてしまう。
+
+== 二つの報告に共通する明細 <extension-ledger-experiment>
+
+十一月に点検料 50,000 円を請求し、事務所費 10,000 円を支払った。管理会議では、その販売に伴う保証対応費を 7,500 円と見積もった別の報告も求めている。この演習では比較のため、基礎元帳 0L に保証見積りを記入せず、管理用 #term("extension-ledger") MG に保証費用と引当額の一対を置く。特定の会計基準における引当金の認識要件はこの仮定からは導けない。
+
+基準日 $t$ における科目別の符号付き残高を $b(t)$ とし、MG にだけ記帳した明細の残高を $d(t)$ とする。MG の報告値は $m(t)=b(t)+d(t)$ である。二つの基準で同じ取引を比較する差は $m(t)-b(t)=d(t)$ となる。反対に二つの報告を足すと $2b(t)+d(t)$ となり、基礎元帳の転記を二度数える。
+
+#table(
+  columns: (1.5fr, 1fr, 1fr, 1fr),
+  table.header([十一月末・円], [0L], [差額], [MG]),
+  [Revenue], [50,000], [0], [50,000],
+  [Operating expenses], [10,000], [0], [10,000],
+  [Warranty expense], [0], [7,500], [7,500],
+  [Profit], [40,000], [−7,500], [32,500],
+)
+
+#raw(
+  "mise run erp init mg.db\nmise run erp run mg.db cases/management-ledger.erp\nmise run erp report mg.db 2026-11-30 income 0L\nmise run erp report mg.db 2026-11-30 income MG\nmise run erp report mg.db 2026-11-30 ledger-bridge\nmise run erp account mg.db 2026-11-30 5120 MG\nmise run erp trace mg.db EST 2026-11-30",
+  block: true,
+  lang: "sh",
+)
+
+十二月二日、見積りを 6,200 円に改める。MG で以前の伝票を反対仕訳し、6,200 円を改めて転記する。十二月だけを見ると費用は 1,300 円減少し、MG の月次 profit は 1,300 円である。二か月を通した profit は 33,800 円。0L の二か月の profit は 40,000 円である。受領した代金は両方の報告に現れるが、得意先との取引は一回である。十二月末の Bank に二元帳の差があるかを確かめよ。
+
+SAP S/4HANA Cloud Public Edition 2608 では、extension ledger は基礎となる ledger の設定と明細を報告時に引き継ぎ、自身には差分を保存する。基礎元帳の上に複数の extension ledger を設けられる。得意先・仕入先の reconciliation account と open-item-managed G/L account への転記には制約があり、Asset Accounting とも統合されない。別通貨や別 fiscal year variant を独立に持つ non-leading standard ledger との相違は、元データをどこに置き、何を継承するかにある。SAP の手動 journal entry では対象となる ledger group も確かめる。本例は、暦年と JPY を共有し、通常仕訳とその反対仕訳を記録する一層の MG を実装した。
+#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/f2a1f5756fa148c8ae8ec338a2653fad.html")[SAP Help, Extension Ledger] ／ #link("https://learning.sap.com/courses/detailing-configuration-of-r2r-posting-processes/defining-and-using-extension-ledgers_c05ca87b-a24e-44d5-9450-a63549417534")[SAP Learning, Defining and Using Extension Ledgers]
