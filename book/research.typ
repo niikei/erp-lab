@@ -16,7 +16,7 @@
 
 == Posting と reversal
 
-account の有限集合を $A$ とする。journal entry（仕訳伝票）$J$ の各 line item（明細）は、account $a in A$ と符号付き金額 $z in ZZ$ の組である。同じ $J$ に同じ account が数回現れてもよい。$a$ に属する line item だけを足した値を $v_a(J)$、全 account にわたるその列を $v(J) in ZZ^A$ と書く。$sigma(v) = sum_(a in A) v_a$ とすれば、$J$ の debit と credit が釣り合う条件は $sigma(v(J)) = 0$ である。
+account の有限集合を $A$ とする。journal entry（仕訳伝票）$J$ の各 line item（明細）は、account $a in A$ と符号付き金額 $z in ZZ$ の組である。同じ $J$ に同じ account が数回現れてもよい。$a$ に属する line item だけを足した値を $v_a (J)$、全 account にわたるその列を $v(J) in ZZ^A$ と書く。$sigma(v) = sum_(a in A) v_a$ とすれば、$J$ の debit と credit が釣り合う条件は $sigma(v(J)) = 0$ である。
 
 *命題*　debit と credit が釣り合った ledger に同じ条件を満たす journal entry を posting（転記）しても、その釣合いは保たれる。
 
@@ -26,7 +26,7 @@ account の有限集合を $A$ とする。journal entry（仕訳伝票）$J$ �
 
 *命題*　$J$ と $R(J)$ をともに含む期間について、両者が各 account に与える純増減は零である。
 
-*証明*　各 account の対応する line item が $z$ と $-z$ の対をなすので、$v_a(R(J))=-v_a(J)$ がすべての $a$ について成り立つ。任意の期首残高に両者を加えればもとの額に戻る。この等式の導出には $J$ の科目の正しさも、debit と credit の釣合いも仮定していない。実際に記帳する際には、posting の妥当性を別途検査する。□
+*証明*　各 account の対応する line item が $z$ と $-z$ の対をなすので、$v_a (R(J))=-v_a (J)$ がすべての $a$ について成り立つ。任意の期首残高に両者を加えればもとの額に戻る。この等式の導出には $J$ の科目の正しさも、debit と credit の釣合いも仮定していない。実際に記帳する際には、posting の妥当性を別途検査する。□
 
 11 月に posting し 12 月に取り消した取引を考える。11 月 30 日時点の集計には $J$ だけが入り、12 月の増減には $R(J)$ だけが入る。$R(J)$ に $J$ の番号を持たせれば、どちらの期間を照会しても経緯をたどれる。Square の Strzałkowski は決済台帳 Books について、記帳済みの journal entry を保持し、誤りの訂正を追加の記入として保存する一方、利用する balance は取引時に更新すると報告している。この区別から、残高をキャッシュする場合にも、訂正前の事実を読むための line item が必要な理由が分かる。#link("https://developer.squareup.com/blog/books-an-immutable-double-entry-accounting-database-service/")[Strzałkowski, “Books, an immutable double-entry accounting database service” (2019)]
 

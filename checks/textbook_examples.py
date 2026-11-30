@@ -74,6 +74,12 @@ def run_example(args, directory, binary):
             assert result.returncode == 1 and "A-R1\tdue" in result.stdout, result
         else:
             assert result.returncode == 0, result
+    elif args[:2] == ["python3", "exam/recovery.py"]:
+        result = checked(
+            [sys.executable, ROOT / args[1], *args[2:], "--erp", binary], directory
+        )
+        if args[2] == "accept":
+            assert result.count("PASS  ") == 6 and "FAIL" not in result
     elif args[:2] == ["python3", "exam/grade.py"]:
         # Between the starter and grading blocks the learner records the October evidence.
         checked([binary, "run", args[2], ROOT / "exam/answers/solution.erp"], directory)

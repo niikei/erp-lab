@@ -66,6 +66,7 @@
 #include "fi-reference.typ"
 #include "field-guide.typ"
 #include "cutover.typ"
+#include "recovery.typ"
 #include "practicum.typ"
 #include "glossary.typ"
 

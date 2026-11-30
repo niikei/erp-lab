@@ -234,7 +234,7 @@ async function main() {
 		);
 		assert.match(grade, /^100\/100$/m);
 		console.log(
-			"Chromium: manufacturing, financial statement drill-down, dictionary, PDF, supplier payment run and ten monthly exam postings verified (100/100).",
+			"Chromium: manufacturing, financial statement drill-down, dictionary, PDF, supplier payment run, bank statement file and ten monthly exam postings verified (100/100).",
 		);
 	} finally {
 		await browser.close();

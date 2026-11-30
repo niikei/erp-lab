@@ -527,6 +527,24 @@
       "publisher": "SAP Help Portal",
       "title": "How to Create a Format Mapping",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/5481c611480e4c23bf49e3af651d8e4d.html"
+    },
+    {
+      "id": "rpo",
+      "publisher": "NIST",
+      "title": "Recovery Point Objective",
+      "url": "https://csrc.nist.gov/glossary/term/recovery_point_objective"
+    },
+    {
+      "id": "rto",
+      "publisher": "NIST",
+      "title": "Recovery Time Objective",
+      "url": "https://csrc.nist.gov/glossary/term/recovery_time_objective"
+    },
+    {
+      "id": "sap-backup",
+      "publisher": "SAP",
+      "title": "KBA 3396152 · Backup, Recovery and Disaster Recovery Services for S/4HANA Public Cloud Customers",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3396152"
     }
   ],
   "terms": [
@@ -2992,6 +3010,53 @@
       ]
     },
     {
+      "key": "recovery-point-objective",
+      "english": "recovery point objective",
+      "japanese": "目標復旧時点",
+      "reading": "もくひょうふっきゅうじてん",
+      "domain": "運用",
+      "areas": [
+        "BASIS",
+        "FI"
+      ],
+      "aliases": [
+        "RPO",
+        "目標復旧時点",
+        "目標復旧ポイント"
+      ],
+      "definition": "The point in the business data history that recovery must reach following a disruption.",
+      "definition_ja": "業務停止後、少なくともどの時点のデータまで復旧する必要があるかを定める目標。停止前に許容するデータ損失の時間幅で表すこともある。",
+      "example_en": "With a fifteen-minute RPO and an outage at 14:00, the team must be able to recover data at least through 13:45.",
+      "example_ja": "RPO が15分で14時に障害が起きたなら、少なくとも13時45分までのデータを復旧できることが求められる。",
+      "sources": [
+        "rpo",
+        "sap-backup"
+      ]
+    },
+    {
+      "key": "recovery-time-objective",
+      "english": "recovery time objective",
+      "japanese": "目標復旧時間",
+      "reading": "もくひょうふっきゅうじかん",
+      "domain": "運用",
+      "areas": [
+        "BASIS",
+        "FI"
+      ],
+      "aliases": [
+        "RTO",
+        "許容停止時間"
+      ],
+      "definition": "The target maximum duration of disruption before a system or business function is restored to the agreed operating level.",
+      "definition_ja": "障害による中断から、合意した水準でシステム又は業務を再開するまでに許容される時間。",
+      "example_en": "For an outage at 14:00, a two-hour RTO calls for service to resume by 16:00.",
+      "example_ja": "14時の業務停止に対し RTO が2時間なら、16時までに合意した水準のサービスを再開する必要がある。",
+      "sources": [
+        "rto",
+        "sap-backup"
+      ]
+    },
+    {
       "key": "reset-clearing",
       "english": "reset clearing",
       "japanese": "消込の取消",
@@ -3941,6 +4006,37 @@
         "camt-mdr",
         "camt-format",
         "camt-map"
+      ]
+    },
+    {
+      "key": "payment-recovery",
+      "english": "The bank debited a payment missing from the restored ledger",
+      "symptom_ja": "復元した帳簿に銀行引落済みの支払がない",
+      "keywords": [
+        "障害復旧",
+        "restore",
+        "backup",
+        "recovery",
+        "二重送信",
+        "RPO",
+        "RTO"
+      ],
+      "evidence_ja": [
+        "復元点の最終伝票と障害時刻、銀行が受理した参照番号・金額を控える。",
+        "保存した依頼、買掛明細、支払履歴、銀行照合の明細を引き合わせる。"
+      ],
+      "decision_ja": "振込の受理を銀行に確認し、帳簿に欠けている処理を既存の識別子で再現する。銀行への支払指図の再送は別の判断である。",
+      "term_keys": [
+        "recovery-point-objective",
+        "recovery-time-objective",
+        "payment-proposal",
+        "bank-reconciliation",
+        "open-item"
+      ],
+      "sources": [
+        "sap-backup",
+        "rpo",
+        "rto"
       ]
     }
   ],
@@ -5659,6 +5755,59 @@
         "camt-mdr",
         "camt-format",
         "camt-map"
+      ]
+    },
+    {
+      "key": "restored-payment",
+      "english": "Has the bank already acted on this payment?",
+      "japanese": "復元前に銀行が受けた振込を確かめる",
+      "keywords": [
+        "業務再開",
+        "復元点",
+        "引落済み",
+        "replay",
+        "restore",
+        "RIM-10"
+      ],
+      "turns": [
+        {
+          "role_en": "Operations analyst",
+          "role_ja": "運用担当",
+          "en": "The restored ledger ends at proposal PLAN. Was the payment sent before the outage?",
+          "ja": "復元した帳簿の最後は支払提案 PLAN です。障害前に振込を依頼しましたか。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "Yes. Bank reference RIM-10 confirms a single debit of ¥118,200. Please hold any new bank instruction while we recover the book entries.",
+          "ja": "はい。銀行参照 RIM-10 で118,200円が一度引き落とされています。帳簿を復旧する間、新しい振込依頼は止めてください。"
+        },
+        {
+          "role_en": "Accounts payable accountant",
+          "role_ja": "買掛担当",
+          "en": "The two cash payments and the credit offset are back. The three unpaid invoices total ¥66,000. I will attach the bank match and the open-item list to the handover.",
+          "ja": "現金支払二件と貸方票による相殺一件を確認しました。未払は三件、66,000円です。銀行照合と未消込明細表を引継票に添えます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "recovery-point-objective",
+        "recovery-time-objective",
+        "payment-proposal",
+        "open-item",
+        "bank-reconciliation"
+      ],
+      "case_keys": [
+        "payment-recovery"
+      ],
+      "app_keys": [
+        "f0770",
+        "f6782"
+      ],
+      "sources": [
+        "sap-backup",
+        "rpo",
+        "rto"
       ]
     }
   ]
