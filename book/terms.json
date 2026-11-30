@@ -299,6 +299,18 @@
       "publisher": "ERPNext",
       "title": "Tax Inclusive Accounting",
       "url": "https://docs.frappe.io/erpnext/tax-inclusive-accounting"
+    },
+    {
+      "id": "balance-carry",
+      "publisher": "SAP Help Portal",
+      "title": "Balance Carryforward",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/49c2d553088f4308e10000000a174cb4.html"
+    },
+    {
+      "id": "accrual-reverse",
+      "publisher": "SAP Learning",
+      "title": "Setting Up the General Ledger to Display Accruals and Deferrals",
+      "url": "https://learning.sap.com/courses/local-close-for-the-general-ledger/setting-up-the-general-ledger-to-display-accruals-and-deferrals_b8a9fac8-1d7c-4f05-93a3-5f4d727e7ff8"
     }
   ],
   "terms": [
@@ -447,6 +459,28 @@
       "example_ja": "入庫の数量増加と仕訳の記録を同じ取引に含めれば、片方だけが保存される状態を防げる。",
       "sources": [
         "atomic"
+      ]
+    },
+    {
+      "key": "balance-carryforward",
+      "english": "balance carryforward",
+      "japanese": "残高繰越",
+      "reading": "ざんだかくりこし",
+      "domain": "会計",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "balance carryforward",
+        "BCF",
+        "年度繰越",
+        "期首残高"
+      ],
+      "definition": "The transfer of closing balances into the next fiscal year according to the treatment of balance sheet and income statement accounts.",
+      "definition_ja": "貸借対照表勘定と損益勘定の性質に応じて、期末残高を翌年度の期首残高へ引き継ぐ処理。",
+      "example_ja": "利益15,000円を翌期に繰り越すとき、新年度の売上の開始残高は零になる。",
+      "sources": [
+        "balance-carry"
       ]
     },
     {
@@ -1057,6 +1091,28 @@
       "sources": [
         "framework",
         "inventories"
+      ]
+    },
+    {
+      "key": "expense-accrual",
+      "english": "expense accrual",
+      "japanese": "費用の見越計上",
+      "reading": "ひようのみこしけいじょう",
+      "domain": "会計",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "accrued expense",
+        "未払費用",
+        "見越し",
+        "費用見越"
+      ],
+      "definition": "Recognition of an expense already incurred and the corresponding obligation before the related invoice or payment is recorded.",
+      "definition_ja": "すでに生じた費用と対応する債務を、請求書の計上または支払に先立って認識すること。",
+      "example_ja": "十二月中に受けた清掃の確定請求が一月に届くため、十二月末に3,000円を見越す。",
+      "sources": [
+        "accrual-reverse"
       ]
     },
     {
@@ -2283,6 +2339,28 @@
       "example_ja": "請求100に対して入金60なら、消込後には借方40の明細が新たに残る。",
       "sources": [
         "difference"
+      ]
+    },
+    {
+      "key": "retained-earnings",
+      "english": "retained earnings",
+      "japanese": "利益剰余金",
+      "reading": "りえきじょうよきん",
+      "domain": "会計",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "累積利益",
+        "繰越利益",
+        "留保利益"
+      ],
+      "definition": "Accumulated profits and losses retained in the entity after distributions to owners, subject to applicable equity adjustments.",
+      "definition_ja": "所有者への分配等を加減した後に企業に留保された累積の損益。",
+      "example_ja": "配当のない会社で十二月の利益が15,000円なら、翌年の期首にその金額を引き継ぐ。",
+      "sources": [
+        "statements",
+        "balance-carry"
       ]
     },
     {

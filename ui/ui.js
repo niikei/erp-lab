@@ -34,7 +34,7 @@ const sections = {
 	trial: [
 		"試算表・財務諸表",
 		"Financial statements",
-		["trial", "balance", "income", "cash-bridge"],
+		["trial", "balance", "income", "cash-bridge", "fiscal", "carryforward"],
 	],
 	open: [
 		"債権・債務",
@@ -49,12 +49,23 @@ const sections = {
 	close: [
 		"決算レビュー",
 		"Period end",
-		["close-review", "audit", "bank", "assets", "tax-summary", "tax"],
+		[
+			"close-review",
+			"audit",
+			"bank",
+			"assets",
+			"tax-summary",
+			"tax",
+			"accruals",
+		],
 	],
 	documents: ["伝票を探す", "Document search"],
 	post: ["伝票を転記", "Document entry"],
 };
 const reports = {
+	fiscal: "年度試算表",
+	carryforward: "期首残高の内訳",
+	accruals: "未払費用の台帳",
 	purchases: "発注の数量履歴",
 	"invoice-check": "入荷と仕入請求の照合",
 	"tax-summary": "税コード別の月計",

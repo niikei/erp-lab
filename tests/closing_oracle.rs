@@ -460,3 +460,52 @@ fn partial_supplier_bills_release_only_the_order_value_of_units_invoiced() {
             .contains("GR/IR\t-3200\t-3200")
     );
 }
+
+#[test]
+fn january_keeps_december_profit_out_of_current_turnover() {
+    let b = Book::new();
+    b.run(include_str!("../cases/new-year-close.erp"));
+    let dec = "2026-12-31";
+    let jan = "2027-01-31";
+    assert_eq!(b.amount(dec, "income", "Profit for the month"), 15000);
+    assert_eq!(b.amount(jan, "income", "Profit for the month"), -300);
+    assert_eq!(b.amount(jan, "balance", "Accumulated earnings"), 14700);
+    assert_eq!(b.amount(jan, "balance", "Bank"), 114700);
+    let trial = b.report(jan, "fiscal");
+    for row in [
+        "1000\tBank\t100000\t30000\t15300\t114700",
+        "2300\tAccrued expenses\t-15000\t15000\t0\t0",
+        "5100\tOperating expenses\t0\t15300\t15000\t300",
+        "RE-BF\tRetained earnings brought forward\t-15000\t0\t0\t-15000",
+    ] {
+        assert!(trial.contains(row), "{row}: {trial}");
+    }
+    let maps = b.report(jan, "carryforward");
+    assert!(maps.contains("4000\tSales revenue\tRE-BF\t-30000"));
+    assert!(maps.contains("5100\tOperating expenses\tRE-BF\t15000"));
+    let december = b.report(dec, "accruals");
+    assert!(december.contains("DEC-POWER\t12000\t2027-01-01\t\t\t\t12000"));
+    let january = b.report(jan, "accruals");
+    assert!(january.contains("DEC-POWER\t12000\t2027-01-01\tUNDO\tINV-P\t12500\t0"));
+    assert!(
+        b.report(dec, "audit")
+            .contains("Accrued expenses\t-15000\t-15000")
+    );
+}
+
+#[test]
+fn a_failed_group_reversal_returns_every_accrual_to_the_register() {
+    let b = Book::new();
+    b.run("2024-02-29 X accrue V FEB-X 70 2024-03-01\n2024-02-29 Y accrue W FEB-Y 80 2024-03-03");
+    b.reject_post("2024-03-01 BAD reverse-accrual X Y");
+    assert!(
+        b.report("2024-03-01", "close-review")
+            .contains("Accrual reversal\tX\t70")
+    );
+    assert_eq!(b.amount("2024-03-01", "balance", "Accrued expenses"), 150);
+    b.run("2024-03-02 XP reverse-accrual X\n2024-03-03 YP reverse-accrual Y\n2024-03-04 I ap-invoice W REF 2024-02-29 2024-03-15 99");
+    b.reject_post("2024-03-04 TWICE reverse-accrual X");
+    b.reject_post("2024-03-04 FOREIGN match-accrual X I");
+    assert_eq!(b.amount("2024-02-29", "balance", "Accrued expenses"), 150);
+    assert_eq!(b.amount("2024-03-04", "balance", "Accrued expenses"), 0);
+}

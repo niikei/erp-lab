@@ -115,3 +115,36 @@ theorem cash_bridge (b₀ b₁ other₀ other₁ l₀ l₁ cap₀ cap₁ e₀ e�
     b₁ - b₀ = profit + (l₁-l₀) + (cap₁-cap₀) - (other₁-other₀) := by
   omega
 end PeriodClose
+
+namespace PeriodClose
+
+-- A signed balance carried forward to equity replaces all prior revenue and
+-- expense balances. It preserves the sum, independently of the current year.
+theorem carryforward_balances (permanent priorRevenue priorExpense : Int)
+    (balanced : permanent + priorRevenue + priorExpense = 0) :
+    permanent + (priorRevenue + priorExpense) = 0 := by omega
+
+-- Recognition of an estimate, its reversal, and recognition of actual cost
+-- leave precisely the actual cost over the two periods.
+theorem accrual_then_invoice (estimate actual : Int) :
+    estimate + (-estimate + actual) = actual := by omega
+
+end PeriodClose
+
+namespace FiscalYear
+structure Balances where
+  permanent : Int
+  retained : Int
+  revenue : Int
+  expenses : Int
+  deriving DecidableEq
+
+def carry (v : Balances) : Balances :=
+  ⟨v.permanent, v.retained + v.revenue + v.expenses, 0, 0⟩
+
+theorem carry_idempotent (v : Balances) : carry (carry v) = carry v := by
+  simp [carry]
+
+theorem carry_forgets_composition :
+    carry ⟨120, 0, -180, 60⟩ = carry ⟨120, 0, -320, 200⟩ := by decide
+end FiscalYear

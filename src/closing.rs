@@ -41,6 +41,20 @@ pub fn review(db: &Connection, day: &str) -> Result<String> {
             )?;
         }
     }
+    let mut stmt=db.prepare(&format!("SELECT doc,planned_reversal,estimate_JPY FROM ({}) WHERE reversal IS NULL AND planned_reversal<=?1",crate::year_end::REGISTER))?;
+    for item in stmt.query_map([day], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, i64>(2)?,
+        ))
+    })? {
+        let (doc, planned, amount) = item?;
+        writeln!(
+            text,
+            "review\tAccrual reversal\t{doc}\t{amount} JPY still accrued; reversal planned {planned}"
+        )?;
+    }
     if end {
         let mut stmt=db.prepare(&format!("SELECT e.doc FROM ({}) e JOIN documents d ON d.id=e.doc WHERE d.day<>?1
             AND NOT EXISTS (SELECT 1 FROM valuations v JOIN documents vd ON vd.id=v.doc WHERE v.invoice=e.doc AND vd.day=?1)",fx::EXPOSURE))?;

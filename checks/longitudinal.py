@@ -48,6 +48,9 @@ def check(binary, folder, months, interval, seed):
 
             if index == 0:
                 add(1, "CAP", f"capital {capital}")
+            if index % 12 == 0:
+                opening_profit = earnings
+                opening_bank = cash if index > 0 else 0
             profit = 0
             if previous:
                 prev, balance, kit_due, wheel_due, wheel_variance = previous
@@ -101,6 +104,12 @@ def check(binary, folder, months, interval, seed):
             assert all(balances[k]==v for k,v in expected.items()), (end,balances,expected)
             income = report(binary, db, end, "income")
             assert int(income[-1]["month_to_date_JPY"])==profit
+            fiscal = {r["code"]:r for r in report(binary, db, end, "fiscal")}
+            assert int(fiscal["RE-BF"]["opening_signed_JPY"]) == -opening_profit
+            assert int(fiscal["1000"]["opening_signed_JPY"]) == opening_bank
+            assert int(fiscal["1000"]["closing_signed_JPY"]) == cash
+            assert fiscal["TOTAL"]["opening_signed_JPY"] == fiscal["TOTAL"]["closing_signed_JPY"] == "0"
+            assert fiscal["TOTAL"]["debit_turnover"] == fiscal["TOTAL"]["credit_turnover"]
             outstanding = {r["doc"]:int(r["amount"]) for r in report(binary,db,end,"open")}
             assert outstanding == {prefix+"-RES":sales-deposit,prefix+"-B-KIT":-kit_due}
             run(binary, "report", db, end, "audit")

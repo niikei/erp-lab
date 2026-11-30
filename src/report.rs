@@ -185,6 +185,14 @@ fn audit(db: &Connection, day: &str) -> Result<String> {
     let mut s = String::from("control\tgeneral_ledger_JPY\tindependent_detail_JPY\n");
     let detail = [
         (
+            "2300",
+            "Accrued expenses",
+            format!(
+                "SELECT -coalesce(sum(carrying_JPY),0) FROM ({})",
+                crate::year_end::REGISTER
+            ),
+        ),
+        (
             "1400",
             "Deductible input tax",
             format!(
@@ -269,6 +277,8 @@ fn audit(db: &Connection, day: &str) -> Result<String> {
 
 pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
     match name {
+        "fiscal" | "carryforward" => crate::year_end::fiscal(db,day,name=="carryforward"),
+        "accruals" => table(db,crate::year_end::REGISTER,[day]),
         "trial" => Ok(trial(&balances(db, day)?)),
         "balance" => Ok(balance_sheet(&balances(db, day)?)),
         "cash-bridge" => Ok(cash_bridge(&balances(db,day)?)),

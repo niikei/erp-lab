@@ -11,6 +11,7 @@ mod report;
 mod store;
 mod taxes;
 mod web;
+mod year_end;
 use anyhow::{Context, Result, bail};
 use std::{env, fs, path::Path, process::ExitCode};
 
@@ -18,7 +19,7 @@ const HELP: &str = r#"ERP Lab · L001 · JPY
 erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit]
+erp report DB AS_OF [all|trial|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit]
 erp account DB AS_OF CODE               drill from an account to its journal
 erp serve DB [PORT]                     open local browser workbench (default 8765)
 erp trace DB DOCUMENT_ID [AS_OF]                sources, entries and subsequent documents
@@ -46,6 +47,8 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   acquire TAG VENDOR REF DOC_DATE DUE COST SALVAGE LIFE_MONTHS START_YYYY-MM
   depreciate TAG                   dispose TAG PROCEEDS
   block BILL REASON                release BILL REASON
+  accrue VENDOR SERVICE_REF AMOUNT PLANNED_REVERSAL
+  reverse-accrual ACCRUAL [ACCRUAL...]     match-accrual ACCRUAL SUPPLIER_INVOICE
   bank-line REFERENCE IN|OUT AMOUNT
   reconcile STATEMENT DOCUMENT [DOCUMENT...]   unmatch MATCH
   reverse CASH_OR_EXPENSE_OR_CAPITAL_OR_JOURNAL  close
