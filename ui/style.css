@@ -368,3 +368,85 @@ dialog::backdrop {
 		padding: 12px;
 	}
 }
+
+.allocation-body {
+	padding: 0 20px 5px;
+}
+.allocation-body label {
+	max-width: 22rem;
+}
+.center-flow {
+	display: grid;
+	grid-template-columns: minmax(8rem, 1fr) minmax(12rem, 2fr);
+	align-items: center;
+	gap: 1.3rem;
+	padding: 1rem 0;
+}
+.flow-sender {
+	position: relative;
+	display: grid;
+	gap: 0.25rem;
+	border: 1px solid #9bb8b7;
+	border-radius: 0.3rem;
+	padding: 0.8rem;
+	background: #edf5f1;
+}
+.flow-sender::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 100%;
+	width: 1.3rem;
+	border-top: 1px solid #788e8e;
+}
+.flow-label {
+	color: #4b6260;
+	font-size: 0.8rem;
+}
+.flow-receivers {
+	list-style: none;
+	padding: 0 0 0 1rem;
+	margin: 0;
+	display: grid;
+	gap: 0.5rem;
+	border-left: 1px solid #788e8e;
+}
+.flow-receivers li {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.55rem 0.65rem;
+	border: 1px solid #b6c8c4;
+	border-radius: 0.15rem;
+}
+.flow-receivers li::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	right: 100%;
+	width: 1rem;
+	border-top: 1px solid #788e8e;
+}
+.flow-bar {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	height: 3px;
+	background: #427e71;
+}
+@media (max-width: 580px) {
+	.center-flow {
+		grid-template-columns: minmax(5rem, 0.8fr) minmax(8rem, 1.4fr);
+		gap: 0.65rem;
+	}
+	.flow-sender::after {
+		width: 0.65rem;
+	}
+	.flow-receivers li {
+		align-items: flex-start;
+		flex-direction: column;
+		gap: 0.15rem;
+	}
+}

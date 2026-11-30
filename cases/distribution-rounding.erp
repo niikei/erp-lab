@@ -1,0 +1,5 @@
+# Two independent charges under the same tracing factors.
+2026-08-01 FOUR journal E-4 2026-08-01 5100.UTIL D 4 1000 C 4
+2026-08-01 FIVE journal E-5 2026-08-01 5100.UTIL D 5 1000 C 5
+2026-08-02 D4 distribute FOUR 1 ASSY 5 FINISH 3 PACK 1
+2026-08-02 D5 distribute FIVE 1 ASSY 5 FINISH 3 PACK 1

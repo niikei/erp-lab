@@ -1,0 +1,10 @@
+# One plant. The voucher records the service center, a separate packing cost and the payment.
+2026-07-01 CAP capital 100000
+2026-07-03 POWER journal ELEC-71 2026-07-02 5100.UTIL D 10001 5100.PACK D 900 1000 C 10901
+# A legacy expense has no recorded cost center.
+2026-07-05 PARK expense 300
+2026-07-25 EST distribute POWER 1 ASSY 2 FINISH 1
+# The signed meter reading supersedes the estimate, with one packing unit.
+2026-07-29 UNDO reverse EST
+2026-07-30 METER distribute POWER 1 ASSY 3 FINISH 2 PACK 1
+2026-07-31 JUL close

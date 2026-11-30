@@ -877,3 +877,90 @@ fn bank_statement_gaps_bad_balances_or_duplicate_refs_leave_no_rows() {
         1
     );
 }
+
+#[test]
+fn distribution_preserves_expense_and_historical_assignments() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/plant-services.erp"));
+    for (day, expected) in [
+        ("25", [6667, 3334, 900, 0]),
+        ("29", [0, 0, 900, 10001]),
+        ("30", [5000, 3334, 2567, 0]),
+    ] {
+        let day = format!("2026-07-{day}");
+        let report = report::run(&db, &day, "center-actuals").unwrap();
+        for (center, value) in ["ASSY", "FINISH", "PACK", "UTIL"].into_iter().zip(expected) {
+            assert!(
+                report.contains(&format!("5100\t{center}\t{value}\t{value}\n")),
+                "{report}"
+            );
+        }
+        assert!(report.contains("UNASSIGNED\t300\t300"));
+        assert!(
+            report::run(&db, &day, "income")
+                .unwrap()
+                .contains("Profit for the month\t-11201")
+        );
+        assert!(
+            report::run(&db, &day, "balance")
+                .unwrap()
+                .contains("Bank\t88799")
+        );
+    }
+    let old = report::run(&db, "2026-07-25", "distribution").unwrap();
+    assert!(!old.contains("UNDO"));
+    assert!(
+        !post(
+            &mut db,
+            "2026-07-30 METER distribute POWER 1 ASSY 3 FINISH 2 PACK 1"
+        )
+        .unwrap()
+    );
+    assert!(post(&mut db, "2026-08-01 R reverse POWER").is_err());
+    post(&mut db, "2026-08-01 MREV reverse METER").unwrap();
+    post(&mut db, "2026-08-02 R reverse POWER").unwrap();
+    assert!(post(&mut db, "2026-08-02 AGAIN distribute POWER 1 ASSY 2 PACK 1").is_err());
+    assert_eq!(report::run(&db, "2026-07-25", "distribution").unwrap(), old);
+    let after = report::run(&db, "2026-08-02", "center-actuals").unwrap();
+    assert!(after.contains("PACK\t-2567\t0\n") && after.contains("UNASSIGNED\t0\t300\n"));
+}
+
+#[test]
+fn distribution_rounds_even_one_yen_without_a_zero_journal_line() {
+    let mut db = fresh();
+    post(
+        &mut db,
+        "2026-07-01 T journal T 2026-07-01 5100.UTIL D 1 1000 C 1",
+    )
+    .unwrap();
+    for event in [
+        "2026-07-02 X journal X 2026-07-02 1000.UTIL D 1 3000 C 1",
+        "2026-07-02 X journal X 2026-07-02 5100.NOPE D 1 1000 C 1",
+        "2026-07-02 X distribute T 2 ASSY 2 PACK 1",
+        "2026-07-02 X distribute T 1 PACK 1 PACK 2",
+        "2026-07-02 X distribute T 1 ASSY 1 UTIL 2",
+        "2026-07-02 X distribute T 1 PACK 1 NOPE 1",
+        "2026-07-02 X distribute T 1 PACK 1 FINISH 0",
+    ] {
+        assert!(post(&mut db, event).is_err(), "{event}");
+        assert!(report::trace(&db, "X", "2026-07-02").is_err());
+    }
+    let event = "2026-07-02 RUN distribute T 1 PACK 1 FINISH 1 ASSY 1";
+    let preview = store::simulate(&mut db, &event.split_whitespace().collect::<Vec<_>>()).unwrap();
+    assert!(preview.centers.contains("5100\tASSY\t1") && preview.centers.lines().count() == 3);
+    assert!(report::trace(&db, "RUN", "2026-07-02").is_err());
+    post(&mut db, event).unwrap();
+    assert!(post(&mut db, "2026-07-02 DUP distribute T 1 PACK 1 ASSY 1").is_err());
+    assert!(
+        report::run(&db, "2026-07-02", "distribution")
+            .unwrap()
+            .contains("UTIL\tPACK\t1\t0")
+    );
+    assert_eq!(
+        report::run(&db, "2026-07-02", "center-lines")
+            .unwrap()
+            .lines()
+            .count(),
+        4
+    );
+}

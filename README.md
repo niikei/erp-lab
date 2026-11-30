@@ -24,6 +24,7 @@ mise run workbench
 | --- | --- | --- |
 | 貸借と残高 | [最初の二伝票](lessons/first-journal.md)を手で記帳し、実行結果と照合する | 借貸が一致していても勘定や相手先を取り違えうる理由 |
 | 製造業の月次 | 四月の十台のうち、未完成・在庫・引渡済みの各数量から WIP・製品・売上原価を算出する | 一台分の材料と賃金がどの伝票で次の勘定へ移るか |
+| 原価センタの配賦 | [工場の共通費](book/cost-centers.typ)を検針値で配り、演習画面で送り手から受け手へたどる | 元の費用、部門の負担、製造指図に集まる原価の違い |
 | 担当者の照会 | [症例辞典](https://niikei.github.io/erp-lab/#case-paid-invoice-dunned)から一件選び、基準日と照会先を記録する | 入金・消込・銀行照合のどこで食い違ったか、次に誰がどの証憑を確認するか |
 | 独力で決算 | 月次試験と年度末試験を異なる証憑で解き、提出した帳簿を採点する | 総額・消込先・未払費用・外貨差額から、成立した処理と未解決の差異を特定する方法 |
 | 復旧した帳簿の受入 | [支払翌日の復旧](book/recovery.typ)で復元点以降の三件を再処理し、銀行通知と買掛明細を照合する | システムが起動した時点と、FI が業務再開を認められる時点の違い |
@@ -156,18 +157,18 @@ mise exec -- python3 migration/reconcile.py cutover.db migration/legacy.json mig
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、136語、12症例、25組の英日会話、21件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、139語、13症例、26組の英日会話、24件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
-[入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全25組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
+[入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全26組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
 
-136項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+139項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, example_en, example_ja FROM lookup('residual item') LIMIT 1"
 ```
 
-「支払済みなのに督促された」など十二の症状から、調べる証憑・判断の分岐・関連する用語も引ける。
+「支払済みなのに督促された」など十三の症状から、調べる証憑・判断の分岐・関連する用語も引ける。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT symptom_ja, evidence_ja, decision_ja FROM lookup_case('督促')"

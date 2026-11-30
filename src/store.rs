@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 const APP_ID: i64 = 1163022412;
 
-const SCHEMA_VERSION: i64 = 16;
+const SCHEMA_VERSION: i64 = 17;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -46,6 +46,7 @@ pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connect
             include_str!("dunning.sql"),
             include_str!("payment_runs.sql"),
             include_str!("bank_files.sql"),
+            include_str!("centers.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -147,6 +148,7 @@ pub struct Simulation {
     pub controls: String,
     pub dunning: String,
     pub payments: String,
+    pub centers: String,
 }
 
 pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
@@ -172,6 +174,7 @@ pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
     )?;
     let dunning = crate::dunning::preview(&tx, id)?;
     let payments = crate::payments::preview(&tx, id)?;
+    let centers = crate::centers::detail(&tx, id)?;
     tx.rollback()?;
     Ok(Simulation {
         existing,
@@ -181,6 +184,7 @@ pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
         controls,
         dunning,
         payments,
+        centers,
     })
 }
 
@@ -227,6 +231,7 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
         "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
             crate::practice::apply(&p, kind, args)?
         }
+        "distribute" => crate::centers::distribute(&p, args)?,
         "bank-statement" => crate::bank_file::post_statement(tx, &p, args)?,
         "pay-propose" | "pay-run" => crate::payments::apply(tx, &p, kind, args)?,
         "adjust" | "reverse-adjust" => crate::ledger::apply(&p, kind, args)?,

@@ -70,7 +70,7 @@ fn read_api(db: &Connection, route: &str, query: &str) -> Result<Value> {
         "/api/trace" => {
             let tables = report::trace_tables(db, field("id")?, day)?;
             Ok(
-                json!({"header":grid(&tables[0]),"entries":grid(&tables[1]),"sources":grid(&tables[2]),"subsequent":grid(&tables[3])}),
+                json!({"header":grid(&tables[0]),"entries":grid(&tables[1]),"sources":grid(&tables[2]),"subsequent":grid(&tables[3]),"centers":grid(&tables[4])}),
             )
         }
         "/api/documents" => {
@@ -206,7 +206,7 @@ fn dispatch(req: &mut Request, path: &Path, address: &str) -> Result<Reply> {
                 200,
                 json!({"existing":preview.existing,
               "entries":grid(&preview.entries),"movements":grid(&preview.movements),
-              "clearing":grid(&preview.clearing),"controls":grid(&preview.controls),"dunning":grid(&preview.dunning),"payments":grid(&preview.payments)}),
+              "clearing":grid(&preview.clearing),"controls":grid(&preview.controls),"dunning":grid(&preview.dunning),"payments":grid(&preview.payments),"centers":grid(&preview.centers)}),
             ));
         }
         let created = store::post(&mut db, &input)?;

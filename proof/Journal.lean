@@ -162,3 +162,19 @@ theorem grouping_changes_gross :
     debitPart (120 + (-100)) ≠ debitPart 120 + debitPart (-100) := by decide
 
 end StatementPresentation
+
+namespace CostDistribution
+
+-- The sum of three fractional remainders can supply at most two whole yen.
+theorem remaining_yen_three (a b c w : Nat) (hw : 0 < w)
+    (ha : a < w) (hb : b < w) (hc : c < w) :
+    (a + b + c) / w < 3 := by
+  apply (Nat.div_lt_iff_lt_mul hw).2
+  omega
+
+-- For two fractions a/w and b/w, give the remaining yen to the larger
+-- fraction. Errors here are absolute errors multiplied by the common w.
+theorem rounding_exchange (a b w : Int) (_ : 0 ≤ a) (h : a ≤ b) (_ : b < w) :
+    a + (w - b) ≤ (w - a) + b := by omega
+
+end CostDistribution

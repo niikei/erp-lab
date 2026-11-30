@@ -545,6 +545,36 @@
       "publisher": "SAP",
       "title": "KBA 3396152 · Backup, Recovery and Disaster Recovery Services for S/4HANA Public Cloud Customers",
       "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3396152"
+    },
+    {
+      "id": "co-closing",
+      "publisher": "SAP Learning",
+      "title": "Performing Period-End Closing · Cost Center and Internal Order Accounting",
+      "url": "https://learning.sap.com/courses/cost-center-and-internal-order-accounting-in-sap-s-4hana/performing-period-end-closing"
+    },
+    {
+      "id": "allocation-rules",
+      "publisher": "SAP",
+      "title": "Allocation Rules · Sender and Receiver Rules",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/f0d042517a434458b171ff5867b18445/4c8999e494f14169b52ccb1f588c4de2.html"
+    },
+    {
+      "id": "allocation-iam",
+      "publisher": "SAP",
+      "title": "IAM in Universal Allocation",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/c56f622a2edf491b9f1b596b55587009/54ca82593afb4b59a720950081371e10.html"
+    },
+    {
+      "id": "allocation-cycle",
+      "publisher": "SAP",
+      "title": "Manage Allocations · Allocation Cycles and Segments",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/4adf8178f6a940579e766311ca91fdf8.html"
+    },
+    {
+      "id": "allocation-graph",
+      "publisher": "SAP",
+      "title": "Run Results · Network Graph, Senders, Receivers, Journal Entries",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/e6175604fc874bfe84aa14d2f9ae1fbd/cf45d0cf4ca04d46ae1bcf48ad072b77.html"
     }
   ],
   "terms": [
@@ -1180,6 +1210,30 @@
       ]
     },
     {
+      "key": "cost-center",
+      "english": "cost center",
+      "japanese": "原価センタ",
+      "reading": "げんかせんた",
+      "domain": "管理会計",
+      "areas": [
+        "CO",
+        "FI-GL"
+      ],
+      "aliases": [
+        "cost centre",
+        "原価センター",
+        "部門別原価"
+      ],
+      "definition": "An organizational unit at which costs are collected and responsibility for those costs can be assigned.",
+      "definition_ja": "費用の発生又は負担を集計し、責任の範囲を定める組織単位。",
+      "example_en": "Both debit lines use expense account 5100. The plant services center receives ¥10,001 and the packing center receives ¥900.",
+      "example_ja": "二つの借方明細はともに費用勘定5100を使う。工場共通に10,001円、梱包に900円を記録する。",
+      "sources": [
+        "currency",
+        "co-closing"
+      ]
+    },
+    {
       "key": "cost-object",
       "english": "cost object",
       "japanese": "原価対象",
@@ -1381,6 +1435,30 @@
       "example_ja": "指図に記録した組立二時間を、時間単価で金額に換算する。",
       "sources": [
         "job"
+      ]
+    },
+    {
+      "key": "cost-distribution",
+      "english": "distribution",
+      "japanese": "費用の配賦（元の原価要素を保持）",
+      "reading": "ひようのはいふ",
+      "domain": "SAP",
+      "areas": [
+        "CO",
+        "FI-GL"
+      ],
+      "aliases": [
+        "cost distribution",
+        "原価センタ配賦",
+        "実績配賦"
+      ],
+      "definition": "In cost center accounting, an allocation that transfers the sender’s primary costs to receivers under the original cost element.",
+      "definition_ja": "原価センタ会計で、一次原価を元の原価要素のまま送信側から受信側に配る方法。",
+      "example_en": "Distributing the electricity charge credits plant services and debits assembly and finishing under the same expense account.",
+      "example_ja": "電力費を配賦すると、工場共通を貸方、組立と仕上を借方とし、いずれにも同じ費用勘定を使う。",
+      "sources": [
+        "co-closing",
+        "allocation-rules"
       ]
     },
     {
@@ -2961,6 +3039,30 @@
       ]
     },
     {
+      "key": "receiver-tracing-factor",
+      "english": "receiver tracing factor",
+      "japanese": "受取側の配賦基準",
+      "reading": "うけとりがわのはいふきじゅん",
+      "domain": "SAP",
+      "areas": [
+        "CO"
+      ],
+      "aliases": [
+        "tracing factor",
+        "配賦比率",
+        "配賦基準",
+        "按分基準"
+      ],
+      "definition": "A basis used by an allocation rule to determine a receiver’s share, such as a fixed percentage or a quantity attributable to that receiver.",
+      "definition_ja": "一回の配賦で各受取先が負担する額を定めるための基準。固定比率や部門別の使用量などを用いる。",
+      "example_en": "The meter readings give assembly, finishing and packing relative weights of three, two and one.",
+      "example_ja": "検針値から、組立・仕上・梱包の配賦比率をそれぞれ三、二、一とする。",
+      "sources": [
+        "allocation-rules",
+        "co-closing"
+      ]
+    },
+    {
       "key": "reconciliation",
       "english": "reconciliation",
       "japanese": "照合",
@@ -4038,6 +4140,39 @@
         "rpo",
         "rto"
       ]
+    },
+    {
+      "key": "plant-distribution",
+      "english": "The allocation changed department costs while company profit stayed the same",
+      "symptom_ja": "部門の費用は変わったが会社の利益が動かない",
+      "keywords": [
+        "配賦",
+        "原価センタ",
+        "電力費",
+        "検針値",
+        "rounding",
+        "distribution",
+        "端数",
+        "比例配分"
+      ],
+      "evidence_ja": [
+        "元の費用明細の勘定・部門・行番号と、配賦元、配賦先、比率、額、取消伝票を控える。",
+        "同じ基準日で、未指定行を含む部門別費用の計と G/L を照合する。"
+      ],
+      "decision_ja": "元の勘定内で送出額と受取額が一致すれば、配賦による当該勘定の純増減は零。部門への配賦と、製造指図への負担又は仕掛品の評価は別に確認する。",
+      "term_keys": [
+        "cost-center",
+        "cost-distribution",
+        "receiver-tracing-factor",
+        "journal-entry",
+        "general-ledger"
+      ],
+      "sources": [
+        "co-closing",
+        "allocation-rules",
+        "allocation-iam",
+        "allocation-cycle"
+      ]
     }
   ],
   "apps": [
@@ -4365,6 +4500,26 @@
       ]
     },
     {
+      "key": "f3338a",
+      "english": "Manage Allocations",
+      "japanese": "配賦サイクルと配賦基準を読む",
+      "area": "CO",
+      "evidence_ja": "allocation context、ledger、実績・計画、対象 segment と sender・receiver のルールを確認する。",
+      "lab_ja": "検針値の比率と、配賦元の仕訳行を特定する。",
+      "term_keys": [
+        "cost-center",
+        "cost-distribution",
+        "receiver-tracing-factor"
+      ],
+      "case_keys": [
+        "plant-distribution"
+      ],
+      "sources": [
+        "allocation-cycle",
+        "allocation-rules"
+      ]
+    },
+    {
       "key": "f3425a",
       "english": "Manage Fixed Assets",
       "japanese": "資産台帳で帳簿価額の変動を調べる",
@@ -4426,6 +4581,47 @@
       "case_keys": [],
       "sources": [
         "help-f3498"
+      ]
+    },
+    {
+      "key": "f3548",
+      "english": "Run Allocations",
+      "japanese": "配賦の試算と本実行を追う",
+      "area": "CO",
+      "evidence_ja": "実行対象の cycle、期間、元帳を選び、実行の種類とログを確かめる。",
+      "lab_ja": "仮の比率で試算し、取消後に確定値で配り直す。",
+      "term_keys": [
+        "cost-center",
+        "cost-distribution",
+        "receiver-tracing-factor"
+      ],
+      "case_keys": [
+        "plant-distribution"
+      ],
+      "sources": [
+        "co-closing",
+        "allocation-iam"
+      ]
+    },
+    {
+      "key": "f4363",
+      "english": "Allocation Results",
+      "japanese": "配賦結果の送受を照合する",
+      "area": "CO",
+      "evidence_ja": "対象 run の table view と network graph で sender と receiver の対応を読み、明細の額を照合する。",
+      "lab_ja": "POWER の第一行を、METER による三部門への配賦額と照合する。",
+      "term_keys": [
+        "cost-center",
+        "cost-distribution",
+        "receiver-tracing-factor"
+      ],
+      "case_keys": [
+        "plant-distribution"
+      ],
+      "sources": [
+        "allocation-iam",
+        "co-closing",
+        "allocation-graph"
       ]
     },
     {
@@ -5808,6 +6004,60 @@
         "sap-backup",
         "rpo",
         "rto"
+      ]
+    },
+    {
+      "key": "plant-overhead",
+      "english": "Why did packing pick up part of the electricity charge?",
+      "japanese": "新たに梱包が負担した電力費を確かめる",
+      "keywords": [
+        "配賦取消",
+        "検針票",
+        "原価センタ",
+        "plant electricity",
+        "meter reading"
+      ],
+      "turns": [
+        {
+          "role_en": "Packing supervisor",
+          "role_ja": "梱包責任者",
+          "en": "Packing had ¥900 on July 25. Why does my July report now show ¥2,567 on the same account?",
+          "ja": "二十五日時点で梱包の費用は900円でした。同じ勘定の七月の金額が2,567円になった理由を教えてください。"
+        },
+        {
+          "role_en": "Cost accountant",
+          "role_ja": "原価担当",
+          "en": "The first distribution omitted packing. We reversed it after the meter sheet arrived. Packing used one of the six metered units and received ¥1,667.",
+          "ja": "仮配賦には梱包を含めていません。検針票を受けて取り消しました。梱包の使用量は全六単位のうち一単位で、配賦額は1,667円です。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "I can trace that amount to line one of POWER. The original ¥900 stays on packing and account 5100 still totals ¥11,201, including ¥300 without a center.",
+          "ja": "その負担額は POWER の第一行までたどれました。当初の900円は梱包に残り、センタ未指定の300円も含めると勘定5100は引き続き11,201円です。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "cost-center",
+        "cost-distribution",
+        "receiver-tracing-factor",
+        "journal-entry",
+        "general-ledger"
+      ],
+      "case_keys": [
+        "plant-distribution"
+      ],
+      "app_keys": [
+        "f3338a",
+        "f3548",
+        "f4363"
+      ],
+      "sources": [
+        "co-closing",
+        "allocation-rules",
+        "allocation-iam",
+        "allocation-cycle"
       ]
     }
   ]

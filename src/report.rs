@@ -336,6 +336,7 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
           o.amount AS signed_open_JPY FROM ({OPEN}) o LEFT JOIN maturities m ON o.doc=m.doc
           ORDER BY o.account,o.party,m.due NULLS LAST,o.doc"),[day]),
         "paylist" => table(db,&format!("SELECT * FROM ({}) ORDER BY due,doc",crate::payments::paylist()),[day]),
+        "center-actuals" | "center-lines" | "distribution" => crate::centers::report(db,day,name),
         "payment-history" => crate::payments::history(db,day),
         "dunning" => crate::dunning::current(db,day),
         "dunning-history" => crate::dunning::history(db,day),
@@ -437,13 +438,19 @@ pub fn trace_tables(db: &Connection, id: &str, day: &str) -> Result<Vec<String>>
           SELECT l.{right} FROM links l JOIN related r ON r.id=l.{left} JOIN documents d ON d.id=l.{right} WHERE d.day<=?2)
           SELECT d.day,d.id,d.kind,d.arguments FROM related r JOIN documents d ON d.id=r.id ORDER BY d.seq"), [id, day])?);
     }
+    sections.push(crate::centers::detail(db, id)?);
     Ok(sections)
 }
 
 pub fn trace(db: &Connection, id: &str, day: &str) -> Result<String> {
     let s = trace_tables(db, id, day)?;
+    let extra = if s[4].lines().count() > 1 {
+        format!("[cost centers]\n{}", s[4])
+    } else {
+        String::new()
+    };
     Ok(format!(
-        "{}{}[source documents]\n{}[subsequent documents]\n{}",
+        "{}{}[source documents]\n{}[subsequent documents]\n{}{extra}",
         s[0], s[1], s[2], s[3]
     ))
 }

@@ -171,6 +171,57 @@ async function paySupplier(page, address) {
 	);
 }
 
+async function allocatePlantCosts(page, address) {
+	await page.getByRole("button", { name: "伝票を転記", exact: true }).click();
+	const form = page.locator("form.form");
+	const kind = form.getByRole("combobox", { name: "取引", exact: true });
+	await kind.selectOption("journal");
+	await form.getByLabel(/Posting date/).fill("2026-08-03");
+	await form.getByLabel(/Document ID/).fill("POWER-AUG");
+	await form.getByLabel("証憑番号", { exact: true }).fill("E-08");
+	await form.getByLabel("証憑日", { exact: true }).fill("2026-08-02");
+	await form.getByLabel("借方科目").selectOption("5100.UTIL");
+	await form.getByLabel("借方金額").fill("7");
+	await form.getByLabel("貸方金額").fill("7");
+	await form.getByRole("button", { name: "転記をシミュレート" }).click();
+	await form.getByText("UTIL", { exact: true }).waitFor();
+	await form.getByRole("button", { name: "帳簿に転記" }).click();
+	await form.getByRole("button", { name: "伝票 POWER-AUG を照会" }).waitFor();
+	await kind.selectOption("distribute");
+	await form.getByLabel(/Posting date/).fill("2026-08-04");
+	await form.getByLabel(/Document ID/).fill("METER-AUG");
+	await form.getByLabel("元の仕訳伝票").fill("POWER-AUG");
+	await form.getByLabel("元の行番号").fill("1");
+	await form.getByLabel(/受取センタ/).fill("ASSY 2 PACK 1");
+	await form.getByRole("button", { name: "転記をシミュレート" }).click();
+	await form.getByText("ASSY", { exact: true }).waitFor();
+	await form.getByRole("button", { name: "帳簿に転記" }).click();
+	await form.getByRole("button", { name: "伝票 METER-AUG を照会" }).click();
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("heading", { name: "原価センタへの割当" }).waitFor();
+	await dialog.getByRole("button", { name: "POWER-AUG", exact: true }).click();
+	await dialog.getByRole("heading", { name: "伝票 POWER-AUG" }).waitFor();
+	await dialog.getByRole("button", { name: "閉じる" }).click();
+	await page.getByRole("button", { name: "製造・在庫", exact: true }).click();
+	await page.getByLabel("帳票").selectOption("center-actuals");
+	const assembly = page
+		.getByRole("row")
+		.filter({ has: page.getByText("ASSY", { exact: true }) });
+	await assembly.getByRole("cell", { name: "5", exact: true }).waitFor();
+	await assembly.getByRole("cell", { name: "5,005", exact: true }).waitFor();
+	await page.getByLabel("帳票").selectOption("distribution");
+	await page.getByLabel("配賦伝票", { exact: true }).selectOption("METER");
+	const flow = page.locator(".center-flow");
+	await flow.getByText("比率 1　¥1,667", { exact: true }).waitFor();
+	await flow.getByRole("button", { name: "PACK", exact: true }).click();
+	await dialog.getByRole("heading", { name: "原価センタ PACK" }).waitFor();
+	await dialog.getByRole("button", { name: "METER", exact: true }).click();
+	await dialog.getByRole("heading", { name: "伝票 METER" }).waitFor();
+	await dialog.getByRole("button", { name: "閉じる" }).click();
+	await page.setViewportSize({ width: 390, height: 844 });
+	assert.ok(await flow.evaluate((el) => el.scrollWidth <= el.clientWidth));
+}
+
 async function receiveBankFile(page, address) {
 	await page.getByRole("button", { name: "決算レビュー", exact: true }).click();
 	await page.getByLabel("帳票").selectOption("bank-files");
@@ -225,6 +276,12 @@ async function main() {
 			["cases/bank-file-books.erp"],
 			receiveBankFile,
 		);
+		await workbench(
+			browser,
+			path.join(folder, "centers.db"),
+			["cases/plant-services.erp"],
+			allocatePlantCosts,
+		);
 		const db = path.join(folder, "exam.db");
 		await workbench(browser, db, ["exam/starter.erp"], sitExam);
 		const grade = execFileSync(
@@ -234,7 +291,7 @@ async function main() {
 		);
 		assert.match(grade, /^100\/100$/m);
 		console.log(
-			"Chromium: manufacturing, financial statement drill-down, dictionary, PDF, supplier payment run, bank statement file and ten monthly exam postings verified (100/100).",
+			"Chromium: manufacturing, financial statement drill-down, dictionary, PDF, supplier payment run, bank statement file, cost center distribution and ten monthly exam postings verified (100/100).",
 		);
 	} finally {
 		await browser.close();

@@ -58,6 +58,7 @@
 #include "payment-figures.typ"
 #include "finance-desk.typ"
 #include "closing-labs.typ"
+#include "cost-centers.typ"
 #include "taxes.typ"
 #include "year-end.typ"
 #include "statements.typ"

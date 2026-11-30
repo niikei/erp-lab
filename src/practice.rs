@@ -67,9 +67,13 @@ fn journal(p: &Posting<'_>, reference: &str, doc_date: &str, lines: &[&str]) -> 
         "enter at least two ACCOUNT D|C AMOUNT lines"
     );
     voucher(p, "journal", "L001", reference, doc_date)?;
-    for [code, side, value] in lines.as_chunks::<3>().0 {
+    for (i, [assignment, side, value]) in lines.as_chunks::<3>().0.iter().enumerate() {
+        let (code, center) = match assignment.split_once('.') {
+            Some((code, center)) => (code, Some(center)),
+            None => (*assignment, None),
+        };
         ensure!(
-            matches!(*code, "1000" | "3000" | "4000" | "5100"),
+            matches!(code, "1000" | "3000" | "4000" | "5100"),
             "account {code} is controlled by a business transaction"
         );
         let amount = number(value)?;
@@ -81,6 +85,9 @@ fn journal(p: &Posting<'_>, reference: &str, doc_date: &str, lines: &[&str]) -> 
                 _ => bail!("expected D or C"),
             },
         )?;
+        if let Some(center) = center {
+            crate::centers::assign(p, i64::try_from(i + 1)?, code, center)?;
+        }
     }
     Ok(())
 }

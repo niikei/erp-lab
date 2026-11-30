@@ -113,9 +113,13 @@ fn reverse(p: &Posting<'_>, original: &str) -> Result<()> {
             r.get(0)
         })?;
     ensure!(
-        matches!(kind.as_str(), "cash" | "expense" | "capital" | "journal"),
-        "reverse supports cash, expense, capital and journal"
+        matches!(
+            kind.as_str(),
+            "cash" | "expense" | "capital" | "journal" | "distribute"
+        ),
+        "reverse supports cash, expense, capital, journal and distribute"
     );
+    crate::centers::check_reversible(p, original)?;
     p.db.execute(
         "INSERT INTO reversals VALUES (?1,?2)",
         params![p.id, original],
@@ -124,6 +128,7 @@ fn reverse(p: &Posting<'_>, original: &str) -> Result<()> {
         "INSERT INTO lines SELECT ?1,ordinal,account,-amount FROM lines WHERE doc=?2",
         params![p.id, original],
     )?;
+    crate::centers::reverse_assignments(p, original)?;
     if kind == "cash" {
         let (acct, party, amount) = open(p.db, p.day, original)?;
         item(p, &acct, &party, -amount)?;

@@ -63,7 +63,17 @@ const sections = {
 	stock: [
 		"製造・在庫",
 		"Manufacturing",
-		["stock", "orders", "costing", "purchases", "invoice-check", "grir"],
+		[
+			"stock",
+			"orders",
+			"costing",
+			"center-actuals",
+			"center-lines",
+			"distribution",
+			"purchases",
+			"invoice-check",
+			"grir",
+		],
 	],
 	close: [
 		"決算レビュー",
@@ -108,6 +118,9 @@ const reports = {
 	stock: "在庫数量と簿価",
 	orders: "製造指図",
 	costing: "仕掛品と製造差異",
+	"center-actuals": "原価センタ別実績",
+	"center-lines": "原価センタの費用明細",
+	distribution: "配賦の根拠",
 	grir: "GR/IR · 請求未着の入荷",
 	"close-review": "月末確認事項",
 	audit: "統制勘定の照合",
@@ -116,6 +129,14 @@ const reports = {
 	assets: "固定資産台帳",
 };
 const headings = {
+	center: "Cost center · 原価センタ",
+	sender: "配賦元",
+	receiver: "配賦先",
+	weight: "比率",
+	allocated_JPY: "配賦額 JPY",
+	source_doc: "元伝票",
+	source_line: "元の行番号",
+	reversal: "取消伝票",
 	debit_JPY: "Debit · 借方",
 	journal_credit_JPY: "Credit · 貸方",
 	code: "科目番号",
@@ -198,6 +219,8 @@ const docColumns = new Set([
 	"statement",
 	"previous_notice",
 	"block_doc",
+	"source_doc",
+	"reversal",
 ]);
 const money = (s) => BigInt(s).toLocaleString("ja-JP");
 const day = () => $("day").value;
@@ -270,6 +293,8 @@ function grid(data, mode = "") {
 				!value.startsWith("SYS.")
 			) {
 				td.append(button(text, () => inspect("node", value)));
+			} else if (mode === "center-actuals" && key === "center") {
+				td.append(button(value, () => inspect("center", value)));
 			} else if (mode === "fsv-map" && key === "code") {
 				td.append(button(text, () => inspect("account", value)));
 			} else if (mode === "trial" && code !== "TOTAL" && (i <= 1 || number)) {
@@ -310,6 +335,7 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 	if (remember) history.push([type, id, ledger]);
 	const titles = {
 		account: ["Account line items · " + ledger, "科目 "],
+		center: ["Cost center line items", "原価センタ "],
 		node: ["Financial statement item · " + ledger, "財務諸表項目 "],
 		document: ["Document flow", "伝票 "],
 	};
@@ -328,7 +354,13 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 			),
 		);
 	try {
-		if (type === "node") {
+		if (type === "center") {
+			const data = await readReport("center-lines");
+			const column = data.columns.indexOf("center");
+			data.rows = data.rows.filter((row) => row[column] === id);
+			if (run === detailRevision)
+				pane.append(block("基準日までの費用明細", grid(data)));
+		} else if (type === "node") {
 			const data = await api("/api/report", {
 				day: day(),
 				name: "fsv-map",
@@ -351,6 +383,9 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 				block("仕訳明細", grid(entries, "entries")),
 				block("参照元の伝票", grid(data.sources)),
 				block("基準日までの後続伝票", grid(data.subsequent)),
+				...(data.centers.rows.length
+					? [block("原価センタへの割当", grid(data.centers))]
+					: []),
 			);
 		}
 	} catch (e) {
@@ -483,6 +518,10 @@ const forms = {
 			"追加明細（任意・科目 D/C 金額）",
 		],
 	],
+	distribute: [
+		"原価センタ間の配賦",
+		["元の仕訳伝票", "元の行番号", "受取センタと比率（例 ASSY 2 PACK 1）"],
+	],
 	capital: ["出資の受入", ["金額"]],
 	expense: ["費用の支出", ["金額"]],
 	"ar-invoice": [
@@ -604,7 +643,15 @@ const forms = {
 const groups = [
 	[
 		"総勘定元帳",
-		["journal", "capital", "expense", "reverse", "adjust", "reverse-adjust"],
+		[
+			"journal",
+			"capital",
+			"expense",
+			"distribute",
+			"reverse",
+			"adjust",
+			"reverse-adjust",
+		],
 	],
 	[
 		"債権・債務",
@@ -692,6 +739,10 @@ function postingField(field, kind, day) {
 			["3000", "3000 · Share capital"],
 			["4000", "4000 · Sales revenue"],
 			["5100", "5100 · Operating expenses"],
+			["5100.UTIL", "5100 · 工場共通 UTIL"],
+			["5100.ASSY", "5100 · 組立 ASSY"],
+			["5100.FINISH", "5100 · 仕上 FINISH"],
+			["5100.PACK", "5100 · 梱包 PACK"],
 		]);
 		account.value = field.startsWith("借方") ? "5100" : "1000";
 		return account;
@@ -832,6 +883,7 @@ function posting() {
 					["消込対象", res.clearing],
 					["支払保留", res.controls],
 					["支払案の判定", res.payments],
+					["原価センタへの割当", res.centers],
 					["督促判定", res.dunning],
 				])
 					if (data.rows.length) msg.append(block(title, grid(data, "preview")));
@@ -860,6 +912,69 @@ function posting() {
 	};
 	return [block("伝票入力", form)];
 }
+function allocationFlow(data) {
+	const groups = new Map();
+	for (const values of data.rows) {
+		const row = Object.fromEntries(
+			data.columns.map((name, i) => [name, values[i]]),
+		);
+		if (!groups.has(row.doc)) groups.set(row.doc, []);
+		groups.get(row.doc).push(row);
+	}
+	const select = choices(
+		[...groups]
+			.reverse()
+			.map(([id, rows]) => [
+				id,
+				id + " · " + rows[0].day + (rows[0].reversal ? " · 取消済" : ""),
+			]),
+	);
+	select.setAttribute("aria-label", "配賦伝票");
+	const diagram = el("div", undefined, "center-flow");
+	function draw() {
+		const rows = groups.get(select.value),
+			first = rows[0];
+		const total = rows.reduce((v, r) => v + BigInt(r.allocated_JPY), 0n);
+		const sender = el("div", undefined, "flow-sender");
+		sender.append(
+			el("span", "配賦元", "flow-label"),
+			el("strong", first.sender),
+			el("span", "¥" + money(total)),
+			button(
+				first.source_doc + " · 行 " + first.source_line,
+				() => inspect("document", first.source_doc),
+				"text-link",
+			),
+		);
+		const receivers = el("ul", undefined, "flow-receivers");
+		for (const row of rows) {
+			const li = el("li");
+			const b = button(
+				row.receiver,
+				() => inspect("center", row.receiver),
+				"text-link",
+			);
+			const bar = el("span", undefined, "flow-bar");
+			bar.setAttribute("aria-hidden", "true");
+			bar.style.width =
+				String(Number((BigInt(row.allocated_JPY) * 10000n) / total) / 100) +
+				"%";
+			li.append(
+				b,
+				el("span", "比率 " + row.weight + "　¥" + money(row.allocated_JPY)),
+				bar,
+			);
+			receivers.append(li);
+		}
+		diagram.replaceChildren(sender, receivers);
+	}
+	select.onchange = draw;
+	draw();
+	const body = el("div", undefined, "allocation-body");
+	body.append(label("配賦伝票", select), diagram);
+	return block("配賦元と配賦先", body);
+}
+
 function bankFileForm() {
 	const form = el("form", undefined, "form");
 	const date = input("date", ctx.next || day()),
@@ -958,6 +1073,8 @@ async function render() {
 			const result = await readReport(reportName);
 			nodes = [bar, block(reports[reportName], grid(result, reportName))];
 			if (reportName === "bank-files") nodes.push(bankFileForm());
+			if (reportName === "distribution" && result.rows.length)
+				nodes.splice(1, 0, allocationFlow(result));
 		}
 		if (revision === run) pane.replaceChildren(...nodes);
 	} catch (e) {
