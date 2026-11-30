@@ -82,3 +82,37 @@ RED-4 を受けた時点で、仕入先への正味の債務は $100000-10000=90
 #link(
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/e170b6531de6b64ce10000000a174cb4.html?version=2608",
 )[SAP Help · Subsequent Debits / Subsequent Credits]
+
+== 発注十個、入荷十個、請求九個 <partial-bills>
+
+車輪の standard price は一個 3,000 円、七月の purchase order に記載された単価は 3,200 円である。十個の発注に対し、五日に六個、十五日に四個が着いた。最初の六個のうち四個に対する仕入請求を七月六日に受けた。七月末の inventory に数量差はあるか。GR/IR に残るのはいくらか。
+
+入荷数量を $q$、標準単価を $s$、発注単価を $p$ とする。入荷時に Raw materials に $q s$ を debit し、GR/IR に $q p$ を credit する。差 $q(p-s)$ の借方記入が purchase price variance となる。差が負なら貸方である。次に、入荷のうち $k$ 個分の税抜請求額を $a$ とする。請求時には GR/IR を $k p$ だけ debit し、差 $a-k p$ を価格差として記録する。全量を請求し終えたとき、入荷時と請求時の価格差の和は $sum a - q s$ となる。途中では $p$ が欠かせない。
+
+#matrix(
+  ([基準日], [入荷済個数], [請求済個数], [未請求個数], [GR/IR 貸方]),
+  (
+    ([7 月 5 日], [6], [0], [6], [19,200]),
+    ([7 月 6 日], [6], [4], [2], [6,400]),
+    ([7 月 31 日], [10], [4], [6], [19,200]),
+    ([8 月 3 日], [10], [9], [1], [3,200]),
+  ),
+)
+
+七月末の六個の内訳は、最初の入荷の残り二個と次の入荷の四個である。供給者への未払いと、入荷済み未請求の義務を混同すると、すでに買掛金に移した四個まで GR/IR に含めてしまう。発注単位で数量を合わせた後、入荷番号に戻る。
+
+```sh
+mise run erp init dock.db
+mise run erp run dock.db cases/partial-invoices.erp
+mise run erp report dock.db 2026-07-31 grir
+mise run erp report dock.db 2026-08-03 purchases
+mise run erp report dock.db 2026-08-04 invoice-check
+mise run erp report dock.db 2026-08-05 paylist
+```
+
+*支払保留の境界*　発注には税抜価格の上振れを 5% まで認める約定がある。四個に対する 13,440 円の請求は $13440=4 times 3200 times 1.05$ であり、上限に等しい。七月の AP-71 に保留は付かない。二個に対する八月の AP-81 は税抜 6,750 円である。上限 6,720 円を超えるため、債務 7,256 円（税 506 円を含む）は計上されるが、支払には保留が付く。八月五日に購買担当から契約修正の証拠が届く。解除後の支払日を調べ、数量・在庫・価格差のどれがその支払日に動くか説明せよ。
+
+*解*　六日の支払では Bank と Trade payables がそれぞれ 7,256 円減る。数量は入荷伝票、価格差は入荷伝票と請求伝票で決まっていた。`invoice-check` の initial_block は受理時の判断、`paylist` の status は基準日の支払可否を示す。保留を解除した後も前者には理由が残る。
+
+SAP S/4HANA Cloud Public Edition の purchase order item には `InvoiceIsGoodsReceiptBased` がある。仕入先請求の参照元と残数量を確認するときは、この発注明細の設定も調べる。SAP で release を行うには該当する権限を要し、手動解除や再検査には別の経路がある。ERP Lab の数量は入荷済みを上限とし、価格については各発注に指定した一つの上側許容率を評価する。Odoo 19.0 の Received quantities と 3-way matching についても、発注数量を基準にした請求との違いを読むことができる。
+#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/33192c1211354eed9e40fac66e55fcc1.html")[SAP Help, Purchase Order Item] ／ #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/ea000f40b88b4ff6b75e630aa2cf0e39.html")[SAP Help, Releasing Invoices] ／ #link("https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/purchase/manage_deals/manage.html")[Odoo, Manage vendor bills]

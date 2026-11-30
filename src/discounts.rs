@@ -19,7 +19,7 @@ fn adjustments_account(kind: &str) -> Result<&'static str> {
     match kind {
         "invoice" | "ar-invoice" => Ok("4000"),
         "ap-invoice" => Ok("5100"),
-        "bill" => Ok("5200"),
+        "bill" | "bill-part" => Ok("5200"),
         _ => bail!(
             "credit notes and discount terms require a domestic sale or operating purchase invoice"
         ),

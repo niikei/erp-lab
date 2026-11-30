@@ -5,14 +5,14 @@ use crate::{
 use anyhow::{Result, bail, ensure};
 use rusqlite::params;
 
-fn cost(p: &Posting<'_>, sku: &str) -> Result<i64> {
+pub(crate) fn cost(p: &Posting<'_>, sku: &str) -> Result<i64> {
     Ok(p.db
         .query_row("SELECT unit_cost FROM materials WHERE sku=?1", [sku], |r| {
             r.get(0)
         })?)
 }
 
-fn move_stock(p: &Posting<'_>, sku: &str, change: i64) -> Result<()> {
+pub(crate) fn move_stock(p: &Posting<'_>, sku: &str, change: i64) -> Result<()> {
     if change < 0 {
         let on_hand: i64 = p.db.query_row(
             "SELECT coalesce(sum(quantity),0) FROM movements WHERE sku=?1",
@@ -29,66 +29,6 @@ fn move_stock(p: &Posting<'_>, sku: &str, change: i64) -> Result<()> {
         "INSERT INTO movements VALUES (?1,?2,?3)",
         params![p.id, sku, change],
     )?;
-    Ok(())
-}
-
-fn purchase(p: &Posting<'_>, vendor: &str, sku: &str, qty: i64) -> Result<()> {
-    ensure!(
-        sku == "KIT" || sku == "WHEEL",
-        "purchase orders accept KIT or WHEEL"
-    );
-    p.db.execute(
-        "INSERT INTO purchases VALUES (?1,?2,?3,?4)",
-        params![p.id, vendor, sku, qty],
-    )?;
-    Ok(())
-}
-
-fn receive(p: &Posting<'_>, po: &str, qty: i64) -> Result<()> {
-    let (sku, remaining): (String, i64) = p.db.query_row(
-        "SELECT sku,quantity-(SELECT coalesce(sum(quantity),0) FROM receipts WHERE po=?1) FROM purchases WHERE doc=?1",
-        [po],|r|Ok((r.get(0)?,r.get(1)?)))?;
-    ensure!(
-        qty <= remaining,
-        "purchase order only has {remaining} outstanding"
-    );
-    p.db.execute(
-        "INSERT INTO receipts VALUES (?1,?2,?3)",
-        params![p.id, po, qty],
-    )?;
-    p.link(po)?;
-    move_stock(p, &sku, qty)?;
-    p.pair("1200", "2100", qty * cost(p, &sku)?)
-}
-
-fn bill(p: &Posting<'_>, receipt: &str, actual: i64) -> Result<()> {
-    let (vendor, expected): (String, i64) = p.db.query_row(
-        "SELECT o.vendor,r.quantity*m.unit_cost FROM receipts r JOIN purchases o ON o.doc=r.po
-         JOIN materials m ON m.sku=o.sku WHERE r.doc=?1",
-        [receipt],
-        |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-    p.db.execute(
-        "INSERT INTO supplier_bills VALUES (?1,?2)",
-        params![p.id, receipt],
-    )?;
-    p.link(receipt)?;
-    p.line("2100", expected)?;
-    p.line("5200", actual - expected)?;
-    p.line("2000", -actual)?;
-    finance::item(p, "2000", &vendor, -actual)
-}
-
-fn due_date(p: &Posting<'_>, supplied: &[&str]) -> Result<()> {
-    use crate::store::date;
-    if let [due] = supplied {
-        ensure!(date(due)? >= date(p.day)?, "due date precedes posting date");
-        p.db.execute("INSERT INTO due_dates VALUES (?1,?2)", params![p.id, due])?;
-    } else {
-        let due: Option<String> =
-            p.db.query_row("SELECT date(?1,'+30 days')", [p.day], |r| r.get(0))?;
-        ensure!(due.is_some(), "net 30 due date exceeds supported calendar");
-    }
     Ok(())
 }
 
@@ -154,12 +94,6 @@ fn operate(p: &Posting<'_>, job: &str, step: &str, qty: i64, actual: Option<i64>
 
 pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
     match (kind, args) {
-        ("po", [vendor, sku, qty]) => purchase(p, vendor, sku, number(qty)?),
-        ("receive", [po, qty]) => receive(p, po, number(qty)?),
-        ("bill", [receipt, amount, due @ ..]) if due.len() <= 1 => {
-            bill(p, receipt, number(amount)?)?;
-            due_date(p, due)
-        }
         ("order", [qty]) => {
             p.db.execute(
                 "INSERT INTO orders VALUES (?1,?2)",
@@ -235,7 +169,7 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
             p.link(shipment)?;
             p.pair("1100", "4000", value)?;
             finance::item(p, "1100", &customer, value)?;
-            due_date(p, due)
+            finance::due_date(p, due)
         }
         _ => bail!("unknown operation or wrong arguments for {kind}; run erp help"),
     }

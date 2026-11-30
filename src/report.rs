@@ -179,11 +179,7 @@ pub const PRODUCTION:&str="WITH progress AS (
  -coalesce((SELECT s.variance FROM order_settlements s JOIN documents sd ON sd.id=s.doc
    WHERE s.job=progress.job AND sd.day<=?1),0) AS wip_JPY
  FROM progress,cost ORDER BY job";
-pub const GRIR:&str="SELECT r.doc AS receipt,r.po,o.vendor,o.sku,r.quantity,
- r.quantity*m.unit_cost AS pending_invoice_JPY
- FROM receipts r JOIN documents rd ON rd.id=r.doc JOIN purchases o ON o.doc=r.po JOIN materials m ON m.sku=o.sku
- WHERE rd.day<=?1 AND NOT EXISTS(SELECT 1 FROM supplier_bills b JOIN documents d ON d.id=b.doc
- WHERE b.receipt=r.doc AND d.day<=?1) ORDER BY r.doc";
+pub use crate::procurement::GRIR;
 
 fn audit(db: &Connection, day: &str) -> Result<String> {
     let mut s = String::from("control\tgeneral_ledger_JPY\tindependent_detail_JPY\n");
@@ -313,6 +309,8 @@ pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
         "terms" => table(db,&format!("SELECT o.party,o.doc,t.baseline,b.last_day,b.basis_points,m.due
            FROM ({OPEN}) o JOIN discount_terms t ON t.invoice=o.doc JOIN documents td ON td.id=t.doc AND td.day<=?1
            JOIN discount_tiers b ON b.terms=t.doc JOIN maturities m ON m.doc=o.doc ORDER BY o.party,o.doc,b.last_day"),[day]),
+        "purchases" => table(db,crate::procurement::HISTORY,[day]),
+        "invoice-check" => table(db,crate::procurement::CHECKS,[day]),
         "grir" => table(db, GRIR, [day]),
         "journal" => table(
             db,

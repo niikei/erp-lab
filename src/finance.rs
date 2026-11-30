@@ -159,3 +159,16 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
         _ => bail!("wrong arguments for {kind}; run erp help"),
     }
 }
+
+pub fn due_date(p: &Posting<'_>, supplied: &[&str]) -> Result<()> {
+    use crate::store::date;
+    if let [due] = supplied {
+        ensure!(date(due)? >= date(p.day)?, "due date precedes posting date");
+        p.db.execute("INSERT INTO due_dates VALUES (?1,?2)", params![p.id, due])?;
+    } else {
+        let due: Option<String> =
+            p.db.query_row("SELECT date(?1,'+30 days')", [p.day], |r| r.get(0))?;
+        ensure!(due.is_some(), "net 30 due date exceeds supported calendar");
+    }
+    Ok(())
+}

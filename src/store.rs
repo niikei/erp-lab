@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 const APP_ID: i64 = 1163022412;
 
-const SCHEMA_VERSION: i64 = 10;
+const SCHEMA_VERSION: i64 = 11;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -40,6 +40,7 @@ pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connect
             include_str!("wip.sql"),
             include_str!("credit_terms.sql"),
             include_str!("taxes.sql"),
+            include_str!("purchases.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -170,6 +171,7 @@ pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
         "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
             crate::practice::apply(&p, kind, args)?
         }
+        "po" | "receive" | "bill" | "bill-part" => crate::procurement::apply(&p, kind, args)?,
         "bank-line" | "reconcile" | "unmatch" => crate::bank::apply(&p, kind, args)?,
         "fx-invoice" | "fx-value" | "fx-receipt" => crate::fx::apply(&p, kind, args)?,
         "acquire" | "depreciate" | "dispose" => crate::assets::apply(&p, kind, args)?,

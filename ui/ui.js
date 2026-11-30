@@ -44,7 +44,7 @@ const sections = {
 	stock: [
 		"製造・在庫",
 		"Manufacturing",
-		["stock", "orders", "costing", "grir"],
+		["stock", "orders", "costing", "purchases", "invoice-check", "grir"],
 	],
 	close: [
 		"決算レビュー",
@@ -55,6 +55,8 @@ const sections = {
 	post: ["伝票を転記", "Document entry"],
 };
 const reports = {
+	purchases: "発注の数量履歴",
+	"invoice-check": "入荷と仕入請求の照合",
 	"tax-summary": "税コード別の月計",
 	tax: "課税明細",
 	trial: "Trial balance · 試算表",

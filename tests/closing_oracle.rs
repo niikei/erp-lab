@@ -413,3 +413,50 @@ fn taxable_invoice_rounds_once_and_returns_the_last_yen() {
     );
     assert!(!book.report("2026-01-05", "tax").contains("\tN\tN\t"));
 }
+
+#[test]
+fn partial_supplier_bills_release_only_the_order_value_of_units_invoiced() {
+    let b = Book::new();
+    let events = include_str!("../cases/partial-invoices.erp");
+    let (start, end) = events.split_once("2026-08-05 OK-81").unwrap();
+    b.run(start);
+    b.reject_post("2026-08-04 BADPAY pay AP-81");
+    b.reject_post("2026-08-04 EXTRA bill-part DOCK-2 2 6400");
+    b.reject_post("2026-08-04 REBILL bill DOCK-1 1");
+    b.run(&format!("2026-08-05 OK-81{end}"));
+    let july = b.report("2026-07-31", "grir");
+    assert!(july.contains("DOCK-1\tPO-7\tRIMWORKS\tWHEEL\t2\t6400"));
+    assert!(july.contains("DOCK-2\tPO-7\tRIMWORKS\tWHEEL\t4\t12800"));
+    assert_eq!(b.amount("2026-07-31", "balance", "GR/IR clearing"), 19200);
+    assert_eq!(
+        b.amount("2026-07-31", "income", "Purchase price variance"),
+        2640
+    );
+    assert_eq!(b.amount("2026-08-31", "balance", "GR/IR clearing"), 3200);
+    assert_eq!(b.amount("2026-08-31", "balance", "Bank"), 78296);
+    assert_eq!(b.amount("2026-08-31", "balance", "Trade payables"), 9944);
+    assert_eq!(
+        b.amount("2026-08-31", "balance", "Deductible input tax"),
+        2208
+    );
+    assert_eq!(
+        b.amount("2026-08-31", "income", "Purchase price variance"),
+        0
+    );
+    assert!(
+        b.report("2026-08-31", "purchases")
+            .contains("10\t10\t9\t0\t1\t3200\t500")
+    );
+    let checks = b.report("2026-08-04", "invoice-check");
+    assert!(checks.contains("AP-71\tDOCK-1\tPO-7\t4\t12800\t13440\t640\t\n"));
+    assert!(checks.contains("AP-81\tDOCK-1\tPO-7\t2\t6400\t6750\t350\tprice-variance"));
+    assert!(b.report("2026-08-04", "paylist").contains("7256\tblocked"));
+    assert!(
+        b.report("2026-08-05", "paylist")
+            .contains("7256\tdue\tSigned-amendment")
+    );
+    assert!(
+        b.report("2026-08-31", "audit")
+            .contains("GR/IR\t-3200\t-3200")
+    );
+}

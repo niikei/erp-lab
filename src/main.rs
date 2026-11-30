@@ -6,6 +6,7 @@ mod factory;
 mod finance;
 mod fx;
 mod practice;
+mod procurement;
 mod report;
 mod store;
 mod taxes;
@@ -17,15 +18,16 @@ const HELP: &str = r#"ERP Lab · L001 · JPY
 erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|grir|tax|tax-summary|close-review|journal|audit]
+erp report DB AS_OF [all|trial|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit]
 erp account DB AS_OF CODE               drill from an account to its journal
 erp serve DB [PORT]                     open local browser workbench (default 8765)
 erp trace DB DOCUMENT_ID [AS_OF]                sources, entries and subsequent documents
 
 Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   capital AMOUNT                   expense AMOUNT
-  po VENDOR KIT|WHEEL QTY          receive PO QTY
-  bill RECEIPT TOTAL_JPY [DUE]           pay BILL [CREDIT_NOTE...]
+  po VENDOR KIT|WHEEL QTY [UNIT_JPY [UPPER_TOL_BPS]]     receive PO QTY
+  bill RECEIPT AMOUNT [DUE] [I75|I0 NET|GROSS]    pay BILL [CREDIT_NOTE...]
+  bill-part RECEIPT QTY AMOUNT [DUE] [I75|I0 NET|GROSS]
   order QTY                        issue ORDER QTY
   labor ORDER QTY [ACTUAL_JPY]     finish ORDER QTY
   wip-value ORDER                  settle-order ORDER

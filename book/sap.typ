@@ -70,7 +70,7 @@ Journal entry を照会するときは、*company code*（会社コード）、*
   "https://learning.sap.com/courses/describing-master-data-for-sourcing-and-procurement/maintaining-product-master-data_d2afaa5c-c344-4d00-851f-f117ad075d77",
 )
 
-*照合してから支払う理由*　請求額の正しさに疑義があっても、債務として記帳することと、支払を許可することは別の判断である。数量差や価格差による payment block（支払保留）が付いた請求を *Supplier Invoices List*（F1060A）から開き、購買部門の確認後、権限を持つ担当者が支払を許可できる。この操作ではヘッダの payment block を解除した後も、明細に理由が表示されうる。一方、Release Blocked Invoices（MRBR）が理由を再検査し、無効になった理由を削除する経路もある。本書の `bill` は一回の goods receipt を参照して仕入先への債務を記帳し、`pay` は未決済の当該請求を全額支払う。Rust 版の `block` と `release` は理由付きの手動保留を表す。SAP の許容差設定による自動判定や承認権限は、この二操作に含まれない。
+*照合してから支払う理由*　請求額の正しさに疑義があっても、債務として記帳することと、支払を許可することは別の判断である。数量差や価格差による payment block（支払保留）が付いた請求を *Supplier Invoices List*（F1060A）から開き、購買部門の確認後、権限を持つ担当者が支払を許可できる。この操作ではヘッダの payment block を解除した後も、明細に理由が表示されうる。一方、Release Blocked Invoices（MRBR）が理由を再検査し、無効になった理由を削除する経路もある。本書の `bill` は一回の goods receipt を参照して仕入先への債務を記帳し、`pay` は未決済の当該請求を全額支払う。@partial-bills の Rust 例では、一入荷を複数の仕入請求に割り当てる。発注明細に単一の上側許容率を持たせ、請求時に超過すれば自動保留を置く。SAP の複数の保留理由、再検査、担当者の権限は公式資料で照合する。
 #source(
   [仕入請求の支払保留解除],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/ea000f40b88b4ff6b75e630aa2cf0e39.html",
