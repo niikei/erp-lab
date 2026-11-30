@@ -66,11 +66,11 @@ async function post(page, id, value) {
 	return page.evaluate(
 		async ([id, value]) => {
 			const { api } = await import("./transport.js");
-			return api(
+			return await api(
 				"/api/post",
 				{},
 				{ body: JSON.stringify(["2027-01-01", id, "expense", value]) },
-			);
+			).catch((error) => ({ rejected: error.message }));
 		},
 		[id, value],
 	);
@@ -92,13 +92,13 @@ async function sameLedger(context, page, site) {
 		post(other, "SHARED", "11"),
 	]);
 	assert.deepEqual(repeat.map((r) => r.posted).sort(), [false, true]);
-	const conflict = await Promise.allSettled([
+	const conflict = await Promise.all([
 		post(page, "CONFLICT", "2"),
 		post(other, "CONFLICT", "3"),
 	]);
-	assert.equal(conflict.filter((r) => r.status === "rejected").length, 1);
+	assert.equal(conflict.filter((r) => r.rejected).length, 1);
 	assert.match(
-		String(conflict.find((r) => r.status === "rejected").reason),
+		conflict.find((r) => r.rejected).rejected,
 		/different|already|conflict/i,
 	);
 	await page.reload();
@@ -112,6 +112,43 @@ async function sameLedger(context, page, site) {
 	await other.close();
 }
 
+async function supplierAdvance(page, site) {
+	await openCase(page, site, "supplier-advance", "advances", "2026-09-15");
+	await page.getByRole("button", { name: "DP1", exact: true }).first().click();
+	await page
+		.getByRole("dialog")
+		.getByText("advance-pay", { exact: true })
+		.first()
+		.waitFor();
+	await page.getByRole("button", { name: "閉じる" }).click();
+	await page.getByRole("button", { name: "伝票を転記", exact: true }).click();
+	for (const line of [
+		"2026-10-01 Q-Z advance-request ALLOY CAST-119 2026-10-08 2700",
+		"2026-10-01 PRE-Z advance-pay Q-Z 2000",
+		"2026-10-01 MAN-Z advance-direct ALLOY TEST-120 1700",
+		"2026-10-01 BILL-Z ap-invoice ALLOY INV120 2026-10-01 2026-10-09 2400",
+		"2026-10-01 APPLY-Z advance-apply PRE-Z BILL-Z 1500",
+		"2026-10-01 REF-Z advance-refund MAN-Z 300",
+		"2026-10-01 PAY-Z pay BILL-Z APPLY-Z",
+	])
+		await postVoucher(page, null, line);
+	const { rows } = await query(page, null, "/api/report", {
+		name: "advances",
+		day: "2026-10-01",
+	});
+	assert.deepEqual(rows.find((r) => r[0] === "PRE-Z").slice(-4), [
+		"2000",
+		"1500",
+		"0",
+		"500",
+	]);
+	assert.deepEqual(rows.find((r) => r[0] === "MAN-Z").slice(-4), [
+		"1700",
+		"0",
+		"300",
+		"1400",
+	]);
+}
 async function markExam(page, points, annual = false) {
 	await page
 		.getByRole("button", { name: annual ? "年度決算を採点" : "月次試験を採点" })
@@ -199,14 +236,14 @@ async function annualExam(page, site, folder) {
 }
 async function exchangeLedger(page, folder) {
 	const file = path.join(folder, "from-native.db");
-	execFileSync(binary, ["init", file]);
-	execFileSync(binary, ["post", file, "2027-01-01", "NATIVE", "expense", "31"]);
-	// Schema 18 adds a single view. Exercise an actual version-17 layout on import.
-	execFileSync("python3", [
-		"-c",
-		"import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.executescript('DROP VIEW posting_figures; PRAGMA user_version=17'); db.close()",
+	fs.writeFileSync(
 		file,
-	]);
+		require("node:zlib").gunzipSync(
+			fs.readFileSync(
+				path.join(root, "checks/fixtures/schema17-expense.db.gz"),
+			),
+		),
+	);
 	const attach = page.getByLabel("SQLite 帳簿を開く");
 	await attach.setInputFiles({
 		name: "wrong.db",
@@ -264,17 +301,12 @@ async function exchangeLedger(page, folder) {
 	);
 }
 
-async function main() {
-	const folder = fs.mkdtempSync(path.join(tmpdir(), "erp-static-"));
-	const server = process.env.ERP_LAB_SITE ? null : await serve();
-	const site =
-		process.env.ERP_LAB_SITE ||
-		"http://127.0.0.1:" + server.address().port + "/erp-lab/";
+async function launchBrowser() {
 	const engine = { chromium, firefox, webkit }[
 		process.env.ERP_LAB_ENGINE || "chromium"
 	];
 	assert.ok(engine, "expected chromium, firefox or webkit");
-	const browser = await engine.launch(
+	return engine.launch(
 		process.env.ERP_LAB_BROWSER
 			? { executablePath: process.env.ERP_LAB_BROWSER, headless: true }
 			: {
@@ -282,6 +314,14 @@ async function main() {
 					headless: true,
 				},
 	);
+}
+async function main() {
+	const folder = fs.mkdtempSync(path.join(tmpdir(), "erp-static-"));
+	const server = process.env.ERP_LAB_SITE ? null : await serve();
+	const site =
+		process.env.ERP_LAB_SITE ||
+		"http://127.0.0.1:" + server.address().port + "/erp-lab/";
+	const browser = await launchBrowser();
 	try {
 		const context = await browser.newContext({
 			viewport: { width: 1280, height: 900 },
@@ -356,6 +396,7 @@ async function main() {
 			),
 		);
 		await page.setViewportSize({ width: 1280, height: 900 });
+		await supplierAdvance(page, site);
 		await sameLedger(context, page, site);
 		await openCase(page, site, "bank-file-books");
 		await receiveBankFile(page, null);
@@ -414,7 +455,7 @@ async function main() {
 		fs.rmSync(folder, { recursive: true, force: true });
 	}
 }
-module.exports = { serve, openCase };
+module.exports = { serve, openCase, launchBrowser };
 if (require.main === module)
 	main().catch((e) => {
 		console.error(e);

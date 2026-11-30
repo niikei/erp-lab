@@ -7,7 +7,7 @@ erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|posting-figures|open|cash-matches|aging|dunning|dunning-history|terms|paylist|payment-history|bank|bank-files|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|posting-figures|open|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|bank|bank-files|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
 erp cutover-export DB AS_OF                 export G/L balances and open-item evidence as JSON
@@ -39,6 +39,9 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   fx-value INVOICE JPY_PER_USD     fx-receipt INVOICE JPY_PER_USD
   acquire TAG VENDOR REF DOC_DATE DUE COST SALVAGE LIFE_MONTHS START_YYYY-MM
   depreciate TAG                   dispose TAG PROCEEDS
+  advance-request SUPPLIER REF DUE AMOUNT  advance-pay REQUEST AMOUNT
+  advance-direct SUPPLIER REF AMOUNT     advance-apply ADVANCE INVOICE AMOUNT
+  advance-refund ADVANCE AMOUNT
   pay-propose SUPPLIER NEXT_RUN_DATE     pay-run PROPOSAL
   block BILL REASON                release BILL REASON
   dun-block INVOICE REASON         dun-release INVOICE REASON
@@ -94,6 +97,7 @@ fn run(args: &[&str]) -> Result<()> {
             for (label, table) in [
                 ("journal", preview.entries),
                 ("cost centers", preview.centers),
+                ("supplier advance", preview.advances),
                 ("movements", preview.movements),
                 ("cleared items", preview.clearing),
                 ("payment controls", preview.controls),

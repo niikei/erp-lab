@@ -36,6 +36,8 @@ mise run workbench
 | 復旧した帳簿の受入 | [支払翌日の復旧](book/recovery.typ)で復元点以降の三件を再処理し、銀行通知と買掛明細を照合する | システムが起動した時点と、FI が業務再開を認められる時点の違い |
 | SAP 実機へ移る | [照会・訂正の実務編](book/field-guide.typ)の引継票に沿って、利用可能な SAP 練習環境で同じ問いを解く | 使ったアプリ ID、会社コード、元帳、権限、元伝票、処理結果を第三者に示す手順 |
 
+[仕入先前払金の帳簿](https://niikei.github.io/erp-lab/lab/?case=supplier-advance&report=advances&day=2026-09-15)では、前払依頼、送金、請求への充当、残金の返還を別々に追える。仕入先の貸方票と前払の充当で費用がどう変わるかを確かめる。
+
 [取消後の取引高](https://niikei.github.io/erp-lab/lab/?case=negative-posting&day=2027-01-31&report=posting-figures)では、二千四百円ずつの重複入力を二つの方法で取り消した。通常の取消とマイナス転記が、同じ期末残高と異なる借方・貸方取引高を生む理由を明細で調べられる。
 
 年度決算では、各自の演習番号から、入荷金額、償却月数、外貨の期末・決済レート、電力費の見積りと実額を定める。「別の年度決算に挑戦」で新たな証憑と独立した帳簿が開く。十二月と一月の転記を終えたら「年度決算を採点」で六項目の結果を確認できる。
@@ -167,7 +169,7 @@ mise exec -- python3 migration/reconcile.py cutover.db migration/legacy.json mig
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、142語、15症例、28組の英日会話、25件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、145語、16症例、29組の英日会話、28件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
 [入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全28組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
 

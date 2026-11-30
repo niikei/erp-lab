@@ -59,6 +59,7 @@
 #include "payment-figures.typ"
 #include "cash-matching.typ"
 #include "finance-desk.typ"
+#include "supplier-advance.typ"
 #include "closing-labs.typ"
 #include "cost-centers.typ"
 #include "taxes.typ"

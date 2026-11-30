@@ -1052,3 +1052,91 @@ fn negative_reversal_reduces_original_turnover_even_in_the_following_fiscal_year
         Some("0")
     );
 }
+
+#[test]
+fn requested_and_direct_supplier_advances_reconcile_to_cash_and_remain_distinct_from_price_credits()
+{
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/supplier-advance.erp"));
+    let report = |name, day| report::run(&db, day, name).unwrap();
+    assert!(report("advance-requests", "2026-09-01").contains("30000\t0\t30000"));
+    assert!(report("advance-requests", "2026-09-03").contains("30000\t20000\t10000"));
+    assert!(report("advance-requests", "2026-09-22").contains("30000\t30000\t0"));
+    assert!(
+        report("advances", "2026-09-15")
+            .contains("DP1\tMETAL\tFIXTURE-9\tREQ\t20000\t15000\t0\t5000")
+    );
+    assert!(
+        report("advances", "2026-09-22")
+            .contains("DP1\tMETAL\tFIXTURE-9\tREQ\t20000\t15000\t5000\t0")
+    );
+    assert!(report("audit", "2026-09-22").contains("Supplier down payments\t5000\t5000"));
+    let balance = |account: &str| {
+        db.query_row(
+            "SELECT sum(amount) FROM lines WHERE account=?",
+            [account],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        (
+            balance("1000"),
+            balance("1150"),
+            balance("2000"),
+            balance("5100")
+        ),
+        (50000, 5000, 0, 45000)
+    );
+    let lines: i64 = db
+        .query_row("SELECT count(*) FROM lines WHERE doc='REQ'", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(lines, 0);
+    assert_eq!(open_report(&db, "2026-09-22").lines().count(), 1);
+    let args = ["2026-10-01", "PREVIEW", "advance-refund", "DIRECT", "1000"];
+    let sim = store::simulate(&mut db, &args).unwrap();
+    assert!(sim.entries.contains("1150"));
+    assert!(sim.advances.contains("5000\t0\t1000\t4000"));
+    assert!(report::trace(&db, "PREVIEW", "2026-10-01").is_err());
+}
+
+#[test]
+fn advance_caps_overlap_with_credits_and_stale_proposals_reject_without_writes() {
+    let mut db = fresh();
+    replay(
+        &mut db,
+        "2026-01-01 R advance-request A BOOK 2026-02-01 200\n2026-01-01 D advance-pay R 150\n2026-01-01 I ap-invoice A INV 2026-01-01 2026-01-01 100\n2026-01-01 B ap-invoice B INV 2026-01-01 2026-01-01 200\n2026-01-01 P pay-propose A 2026-03-31\n2026-01-01 C credit-note I CUT 2026-01-01 20\n2026-01-01 U advance-apply D I 75",
+    );
+    for line in [
+        "R1 advance-pay R 51",
+        "WRONG advance-apply D B 20",
+        "TOOMUCH advance-apply D I 6",
+        "TWICE credit-note I EXTRA 2026-01-01 6",
+        "OVER advance-refund D 76",
+        "OLD pay-run P",
+        "MISSED pay I C",
+    ] {
+        assert!(
+            post(&mut db, &format!("2026-01-01 {line}")).is_err(),
+            "{line}"
+        );
+        assert!(report::trace(&db, line.split_whitespace().next().unwrap(), "2026-01-01").is_err());
+    }
+    replay(
+        &mut db,
+        "2026-01-01 LAST advance-apply D I 5\n2026-01-01 ZERO pay I U LAST C\n2026-01-01 BACK advance-refund D 70",
+    );
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM lines WHERE doc='ZERO'", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    assert!(
+        report::run(&db, "2026-01-01", "audit")
+            .unwrap()
+            .contains("Supplier down payments\t0\t0")
+    );
+}

@@ -192,6 +192,14 @@ fn audit(db: &Connection, day: &str) -> Result<String> {
     let mut s = String::from("control\tgeneral_ledger_JPY\tindependent_detail_JPY\n");
     let detail = [
         (
+            "1150",
+            "Supplier down payments",
+            format!(
+                "SELECT coalesce(sum(available_JPY),0) FROM ({})",
+                crate::advances::LOTS
+            ),
+        ),
+        (
             "2300",
             "Accrued expenses",
             format!(
@@ -294,6 +302,8 @@ pub fn run_in(db: &Connection, day: &str, name: &str, ledger: Ledger) -> Result<
         "fiscal" | "carryforward" => {
             crate::year_end::fiscal(db, day, name == "carryforward", ledger)
         }
+        "advances" => table(db,crate::advances::LOTS,[day]),
+        "advance-requests" => table(db,crate::advances::REQUESTS,[day]),
         "posting-figures" => table(db, &format!("SELECT day,doc,kind,ordinal,account,
             debit_figure AS debit_JPY,credit_figure AS journal_credit_JPY,amount AS debit_minus_credit,
             ledger AS storage_ledger FROM {} WHERE day<=?1 ORDER BY seq,ordinal", ledger.figures()), [day]),

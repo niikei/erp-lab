@@ -1,5 +1,6 @@
 """Exercise the published grading entry point using real learner databases."""
 
+import gzip
 import hashlib
 import os
 import sqlite3
@@ -98,27 +99,8 @@ class PracticumTests(unittest.TestCase):
         self.assert_score(90)
 
     def test_earlier_schema_is_graded_without_changing_submission(self):
-        self.submit(self.solution)
-        with sqlite3.connect(self.db) as db:
-            db.execute("DROP VIEW posting_figures")
-            for table in (
-                "distribution_receivers",
-                "center_distributions",
-                "center_assignments",
-                "cost_centers",
-                "bank_statement_rows",
-                "bank_statements",
-                "payment_run_entries",
-                "payment_runs",
-                "payment_proposal_rows",
-                "payment_proposals",
-                "dunning_notices",
-                "dunning_rows",
-                "dunning_proposals",
-                "dunning_controls",
-            ):
-                db.execute(f"DROP TABLE {table}")
-            db.execute("PRAGMA user_version=13")
+        fixture = EXAM.parent / "checks" / "fixtures" / "schema13-exam.db.gz"
+        self.db.write_bytes(gzip.decompress(fixture.read_bytes()))
         self.assert_score(100)
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (13,))

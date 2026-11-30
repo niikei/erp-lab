@@ -599,6 +599,30 @@
       "publisher": "SAP",
       "title": "Negative Posting Check for Posting APIs · SAP S/4HANA Cloud Public Edition 2608",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/4c8919e7ef1142259af59b9ed1e2dce8.html"
+    },
+    {
+      "id": "advance-j60",
+      "publisher": "SAP",
+      "title": "Accounts Payable (J60_NO), SAP S/4HANA Cloud Public Edition 2608, §4.16 Down Payments",
+      "url": "https://help.sap.com/doc/f69d3fc01f3a73a6bfaf44d13e64ead8/2608/en-US/J60_S4CLD2608_BPD_EN_NO.pdf"
+    },
+    {
+      "id": "advance-direct",
+      "publisher": "SAP Help",
+      "title": "Direct Posting of Supplier Down Payments (2608.2 HFC5)",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/08ffb16abded4538bea89167d6f07ee4.html"
+    },
+    {
+      "id": "advance-noted",
+      "publisher": "SAP Help",
+      "title": "Special Features of Down Payment Requests (SAP S/4HANA on-premise)",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/3cb1182b4a184bdd93f8d62e3f1f0741/7cecd353ca9f4408e10000000a174cb4-1453.html"
+    },
+    {
+      "id": "advance-use",
+      "publisher": "SAP Help",
+      "title": "Direct Posting of Supplier Down Payments (application help)",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/031c345485b84c8c94265be9ef61d3a8/73a8ae3758314152a3c0d65e58648751.html"
     }
   ],
   "terms": [
@@ -2581,6 +2605,29 @@
       ]
     },
     {
+      "key": "noted-item",
+      "english": "noted item",
+      "japanese": "備忘明細",
+      "reading": "びぼうめいさい",
+      "domain": "仕入債務",
+      "areas": [
+        "FI-AP",
+        "FI-GL"
+      ],
+      "aliases": [
+        "noted items",
+        "備忘明細項目"
+      ],
+      "definition": "A special G/L item recorded for follow-up without changing the general ledger balance.",
+      "definition_ja": "処理すべき事柄を明細として記録し、記録時点では総勘定元帳の残高を変えない特殊仕訳の項目。",
+      "example_en": "Request REQ records ¥30,000 due; the bank statement still shows no transfer.",
+      "example_ja": "依頼 REQ は三万円の期日を記録した。この時点で銀行明細にはまだ振込がない。",
+      "sources": [
+        "advance-noted",
+        "advance-j60"
+      ]
+    },
+    {
       "key": "open-item",
       "english": "open item",
       "japanese": "未消込明細",
@@ -3437,6 +3484,30 @@
       ]
     },
     {
+      "key": "special-gl-indicator",
+      "english": "special G/L indicator",
+      "japanese": "特殊仕訳コード",
+      "reading": "とくしゅしわけこーど",
+      "domain": "仕入債務",
+      "areas": [
+        "FI-AP",
+        "FI-GL"
+      ],
+      "aliases": [
+        "special general ledger indicator",
+        "special GL indicator",
+        "特殊仕訳指標"
+      ],
+      "definition": "A code that distinguishes a special G/L transaction and helps determine how to post and present it.",
+      "definition_ja": "得意先・仕入先の特殊取引を識別し、対象となる勘定や表示を決めるために用いるコード。",
+      "example_en": "In the Norwegian J60 test script, the target special G/L indicator for the requested down payment is A.",
+      "example_ja": "ノルウェー版 J60 の設例では、前払依頼の対象特殊仕訳コードに A を指定する。",
+      "sources": [
+        "advance-j60",
+        "advance-use"
+      ]
+    },
+    {
       "key": "standard-price",
       "english": "standard price",
       "japanese": "標準価格",
@@ -3547,6 +3618,29 @@
       "sources": [
         "partner",
         "invoice"
+      ]
+    },
+    {
+      "key": "supplier-down-payment",
+      "english": "supplier down payment",
+      "japanese": "仕入先前払金",
+      "reading": "しいれさきまえばらいきん",
+      "domain": "仕入債務",
+      "areas": [
+        "FI-AP",
+        "FI-GL"
+      ],
+      "aliases": [
+        "supplier advance",
+        "前渡金"
+      ],
+      "definition": "An amount paid to a supplier in advance of the invoice settlement for goods or services.",
+      "definition_ja": "仕入先との取引で、請求の決済に先立って支払った額。未充当額は仕入先への支払済みの権利として追跡する。",
+      "example_en": "Of ¥20,000 sent to METAL, ¥15,000 was applied to invoice MET-491.",
+      "example_ja": "METAL に払った二万円のうち、一万五千円を請求 MET-491 に充当した。",
+      "sources": [
+        "advance-j60",
+        "advance-use"
       ]
     },
     {
@@ -4324,6 +4418,33 @@
         "negative-postings",
         "negative-api"
       ]
+    },
+    {
+      "key": "supplier-advance",
+      "english": "An advance has been sent but the invoice still shows its full face amount",
+      "symptom_ja": "前払済みの仕入先から請求が来て全額が支払候補に出た",
+      "keywords": [
+        "前払金",
+        "前渡金",
+        "二重支払",
+        "advance payment",
+        "down payment"
+      ],
+      "evidence_ja": [
+        "依頼の番号と実際の支払伝票を区別し、銀行明細、仕入先、請求番号をそろえる。",
+        "前払伝票ごとに支払額、請求への充当額、返金額、未充当残を求める。"
+      ],
+      "decision_ja": "残高を確認して対象請求に承認済みの充当額を記入する。旧支払案を再点検し、残った支払額を銀行への指図と突き合わせる。",
+      "term_keys": [
+        "supplier-down-payment",
+        "noted-item",
+        "special-gl-indicator",
+        "reconciliation-account"
+      ],
+      "sources": [
+        "advance-j60",
+        "advance-direct"
+      ]
     }
   ],
   "apps": [
@@ -4489,6 +4610,26 @@
       ]
     },
     {
+      "key": "f1367",
+      "english": "Clear Outgoing Payments",
+      "japanese": "支払と請求の明細を消し込む",
+      "area": "FI-AP",
+      "evidence_ja": "請求に充当した前払金と銀行から追加送金すべき額を別々に確認する。",
+      "lab_ja": "前払の充当二件と貸方票をたどり、残代金二万円の根拠を示す。",
+      "term_keys": [
+        "supplier-down-payment",
+        "noted-item",
+        "special-gl-indicator",
+        "reconciliation-account"
+      ],
+      "case_keys": [
+        "supplier-advance"
+      ],
+      "sources": [
+        "advance-j60"
+      ]
+    },
+    {
       "key": "f1564",
       "english": "Manage Bank Statements",
       "japanese": "銀行明細表から処理状況をたどる",
@@ -4513,6 +4654,27 @@
       ]
     },
     {
+      "key": "f1612",
+      "english": "Post Outgoing Payments",
+      "japanese": "支払を転記する",
+      "area": "FI-AP",
+      "evidence_ja": "依頼に基づく支払と直接前払を区別し、仕入先と明細の金額を照合する。",
+      "lab_ja": "仕入先 METAL に対する DP1 と DIRECT がどの依頼を参照しているか調べる。",
+      "term_keys": [
+        "supplier-down-payment",
+        "noted-item",
+        "special-gl-indicator",
+        "reconciliation-account"
+      ],
+      "case_keys": [
+        "supplier-advance"
+      ],
+      "sources": [
+        "advance-j60",
+        "advance-direct"
+      ]
+    },
+    {
       "key": "f1680",
       "english": "Manage Incoming Payment Files",
       "japanese": "銀行ファイルの取込結果を確かめる",
@@ -4534,6 +4696,26 @@
       "sources": [
         "camt-format",
         "camt-map"
+      ]
+    },
+    {
+      "key": "f1688",
+      "english": "Manage Supplier Down Payment Requests",
+      "japanese": "仕入先の前払依頼を管理する",
+      "area": "FI-AP",
+      "evidence_ja": "仕入先、依頼額、期日、対象特殊仕訳コードを照合する。",
+      "lab_ja": "advance-requests で依頼の未払分を調べ、期日までに発生した前払伝票を開く。",
+      "term_keys": [
+        "supplier-down-payment",
+        "noted-item",
+        "special-gl-indicator",
+        "reconciliation-account"
+      ],
+      "case_keys": [
+        "supplier-advance"
+      ],
+      "sources": [
+        "advance-j60"
       ]
     },
     {
@@ -6334,6 +6516,56 @@
       "sources": [
         "negative-postings",
         "negative-api"
+      ]
+    },
+    {
+      "key": "supplier-advance",
+      "english": "How much cash is still due after our advance?",
+      "japanese": "前払済みの請求について振込額を確かめる",
+      "keywords": [
+        "前払",
+        "残代金",
+        "advance",
+        "cash due"
+      ],
+      "turns": [
+        {
+          "role_en": "Payments clerk",
+          "role_ja": "支払担当",
+          "en": "MET-491 is for ¥50,000. How much should go in the bank file?",
+          "ja": "MET-491 は五万円です。銀行にいくら振り込む指図を出しますか。"
+        },
+        {
+          "role_en": "Accounts payable accountant",
+          "role_ja": "買掛担当",
+          "en": "The supplier issued a ¥5,000 credit. Apply ¥15,000 from DP1 and ¥10,000 from DP2 to this invoice.",
+          "ja": "仕入先から五千円の貸方票が届いています。この請求に DP1 から一万五千円、DP2 から一万円を充当してください。"
+        },
+        {
+          "role_en": "Payments clerk",
+          "role_ja": "支払担当",
+          "en": "That leaves ¥20,000 to transfer. I will check the new proposal against the remittance advice.",
+          "ja": "追加の振込は二万円ですね。新しい支払案と送金通知を照合します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "supplier-down-payment",
+        "noted-item",
+        "special-gl-indicator",
+        "reconciliation-account"
+      ],
+      "case_keys": [
+        "supplier-advance"
+      ],
+      "app_keys": [
+        "f1688",
+        "f1612",
+        "f1367"
+      ],
+      "sources": [
+        "advance-j60",
+        "advance-direct"
       ]
     }
   ]

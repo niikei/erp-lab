@@ -2,7 +2,7 @@ latest AS (
     SELECT c.*, row_number() OVER (PARTITION BY item ORDER BY d.seq DESC) AS rn
     FROM payment_controls c JOIN documents d ON d.id=c.doc WHERE d.day<=?1
 ), credits AS (
-    SELECT n.invoice, sum(i.amount) AS credited FROM credit_notes n
+    SELECT n.invoice, sum(i.amount) AS credited FROM invoice_offsets n
     JOIN outstanding i ON i.doc=n.doc GROUP BY n.invoice
 )
 SELECT o.doc,o.party,m.due,-o.amount-coalesce(n.credited,0) AS payable_JPY,

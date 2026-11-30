@@ -38,7 +38,7 @@ fn note(
     let account_for_adjustment = adjustments_account(&kind)?;
     let amount = number(value)?;
     let credited: i64 = p.db.query_row(
-        "SELECT coalesce(sum(abs(i.amount)),0) FROM credit_notes c
+        "SELECT coalesce(sum(abs(i.amount)),0) FROM invoice_offsets c
       JOIN items i ON i.doc=c.doc WHERE c.invoice=?1",
         [invoice],
         |r| r.get(0),
@@ -131,7 +131,7 @@ pub fn open_notes(
     invoice: &str,
 ) -> Result<Vec<(String, i64)>> {
     let query = format!(
-        "SELECT c.doc,o.amount FROM credit_notes c JOIN ({OPEN}) o ON o.doc=c.doc WHERE c.invoice=?2 ORDER BY c.doc"
+        "SELECT c.doc,o.amount FROM invoice_offsets c JOIN ({OPEN}) o ON o.doc=c.doc WHERE c.invoice=?2 ORDER BY c.doc"
     );
     let mut stmt = db.prepare(&query)?;
     Ok(stmt
@@ -182,7 +182,7 @@ fn settlement(
     let provided: BTreeSet<_> = notes.iter().map(|id| (*id).to_string()).collect();
     ensure!(
         provided.len() == notes.len() && provided == needed,
-        "specify each open credit note of this invoice exactly once: {needed:?}"
+        "specify each open credit note or applied advance of this invoice exactly once: {needed:?}"
     );
     let discount = if let Some(actual) = actual {
         let amount = quoted_discount(p.db, invoice, p.day, base)?;

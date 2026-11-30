@@ -14,6 +14,12 @@
 			"both": ["1100", "1110"]
 		},
 		{
+			"id": "A.ADVANCE",
+			"label": "Supplier down payments",
+			"section": "asset",
+			"both": ["1150"]
+		},
+		{
 			"id": "A.STOCK",
 			"label": "Inventories",
 			"section": "asset",

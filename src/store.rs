@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 18;
+pub(crate) const SCHEMA_VERSION: i64 = 19;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -52,6 +52,7 @@ pub(crate) fn configure(mut db: Connection, initialize: bool) -> Result<Connecti
             include_str!("bank_files.sql"),
             include_str!("centers.sql"),
             include_str!("negative_postings.sql"),
+            include_str!("advances.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -176,6 +177,7 @@ pub struct Simulation {
     pub dunning: String,
     pub payments: String,
     pub centers: String,
+    pub advances: String,
 }
 
 pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
@@ -202,6 +204,7 @@ pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
     let dunning = crate::dunning::preview(&tx, id)?;
     let payments = crate::payments::preview(&tx, id)?;
     let centers = crate::centers::detail(&tx, id)?;
+    let advances = crate::advances::preview(&tx, tokens[0], id, tokens[2])?;
     tx.rollback()?;
     Ok(Simulation {
         existing,
@@ -212,6 +215,7 @@ pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
         dunning,
         payments,
         centers,
+        advances,
     })
 }
 
@@ -257,6 +261,8 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
         "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
             crate::practice::apply(&p, kind, args)?
         }
+        "advance-request" | "advance-pay" | "advance-direct" | "advance-apply"
+        | "advance-refund" => crate::advances::apply(&p, kind, args)?,
         "distribute" => crate::centers::distribute(&p, args)?,
         "bank-statement" => crate::bank_file::post_statement(tx, &p, args)?,
         "pay-propose" | "pay-run" => crate::payments::apply(tx, &p, kind, args)?,

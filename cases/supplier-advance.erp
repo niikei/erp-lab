@@ -1,0 +1,14 @@
+# JPY. The request is a noted item. A price credit changes expense; applying an advance does not.
+2026-09-01 CAPITAL capital 100000
+2026-09-01 REQ advance-request METAL FIXTURE-9 2026-09-05 30000
+2026-09-03 DP1 advance-pay REQ 20000
+2026-09-05 DP2 advance-pay REQ 10000
+2026-09-06 DIRECT advance-direct METAL PRE-9 5000
+2026-09-12 INV ap-invoice METAL MET-491 2026-09-12 2026-09-23 50000
+2026-09-13 CN credit-note INV PRICE-491 2026-09-13 5000
+2026-09-15 USE1 advance-apply DP1 INV 15000
+2026-09-15 USE2 advance-apply DP2 INV 10000
+2026-09-20 PROPOSE pay-propose METAL 2026-09-24
+2026-09-20 RUN pay-run PROPOSE
+2026-09-22 REFUND advance-refund DP1 5000
+2026-09-30 CLOSE close

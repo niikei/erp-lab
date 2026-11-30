@@ -110,7 +110,7 @@ pub fn write(db: &mut Connection, route: &str, data: &[u8]) -> Result<Value> {
             Ok(
                 json!({"existing":p.existing, "entries":grid(&p.entries),"movements":grid(&p.movements),
               "clearing":grid(&p.clearing),"controls":grid(&p.controls),"dunning":grid(&p.dunning),
-              "payments":grid(&p.payments),"centers":grid(&p.centers)}),
+              "payments":grid(&p.payments),"centers":grid(&p.centers),"advances":grid(&p.advances)}),
             )
         }
         "/api/post" => Ok(json!({"posted":store::post(db,&input)?})),

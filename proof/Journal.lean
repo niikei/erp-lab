@@ -194,3 +194,21 @@ theorem distinct_turnover_after_correction (d c x : Int) (hx : 0 < x) :
   omega
 
 end NegativePosting
+
+namespace SupplierAdvances
+
+-- Invoices, price credits, applications and cash are all measured in one currency.
+theorem net_cash_after_advances
+    (invoiced credits paid applied refunded settlement payable remaining : Int)
+    (ap : payable = invoiced - credits - applied - settlement)
+    (lots : remaining = paid - applied - refunded) :
+    paid + settlement - refunded = invoiced - credits - payable + remaining := by
+  omega
+
+-- Each instruction may fit the current balance, although their sum exceeds it.
+theorem second_instruction_exceeds_remainder (available first second : Nat)
+    (first_fits : first ≤ available) (conflict : available < first + second) :
+    available - first < second := by
+  omega
+
+end SupplierAdvances
