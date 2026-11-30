@@ -1,21 +1,6 @@
-const catalog = await fetch("./cases.json").then((r) => {
-	if (!r.ok) throw new Error("演習一覧を読み込めませんでした。");
-	return r.json();
+const worker = new Worker(new URL("./worker.js", import.meta.url), {
+	type: "module",
 });
-const url = new URL(location.href);
-const key = url.searchParams.get("case") || "month-two";
-const selected = Object.hasOwn(catalog, key) ? key : "month-two";
-const selector = document.querySelector("#exercise");
-for (const [value, entry] of Object.entries(catalog))
-	selector.add(new Option(entry.title, value));
-selector.value = selected;
-selector.onchange = () => {
-	url.searchParams.set("case", selector.value);
-	url.searchParams.delete("report");
-	url.searchParams.delete("day");
-	location.assign(url);
-};
-const worker = new Worker("./worker.js", { type: "module" });
 let serial = 0;
 const pending = new Map();
 let failed = "";
@@ -35,42 +20,122 @@ worker.onmessage = ({ data }) => {
 	if (data.error) call.reject(new Error(data.error));
 	else call.resolve(data.value);
 };
-function send(route, query, body) {
+function call(payload, transfers = []) {
 	if (failed) return Promise.reject(new Error(failed));
 	const id = ++serial;
 	return new Promise((resolve, reject) => {
 		pending.set(id, { resolve, reject });
-		worker.postMessage({
-			id,
-			key: selected,
-			seed: catalog[selected].events,
-			route,
-			query,
-			body,
-		});
+		worker.postMessage({ id, ...payload }, transfers);
 	});
 }
-export function api(route, params, options) {
-	return send(
+
+const url = new URL(location.href);
+let selected = url.searchParams.get("case") || "month-two",
+	catalog = {};
+function selectLedger(key) {
+	url.searchParams.set("case", key);
+	url.searchParams.delete("report");
+	url.searchParams.delete("day");
+	location.assign(url);
+}
+function showError(error) {
+	document.querySelector("#notice").textContent =
+		error.message || String(error);
+}
+async function start() {
+	const [builtins, files] = await Promise.all([
+		fetch(new URL("./cases.json", import.meta.url)).then((r) => {
+			if (!r.ok) throw new Error("演習一覧を読み込めませんでした。");
+			return r.json();
+		}),
+		call({ op: "files" }),
+	]);
+	catalog = builtins;
+	for (const file of files)
+		catalog[file.key] = { title: file.title, events: "", imported: true };
+	if (!Object.hasOwn(catalog, selected)) {
+		if (selected.startsWith("file-"))
+			throw new Error(
+				"この帳簿はこのブラウザに保存されていません。元の SQLite ファイルを開いてください。",
+			);
+		selected = "month-two";
+	}
+	const selector = document.querySelector("#exercise");
+	for (const [value, entry] of Object.entries(catalog))
+		selector.add(
+			new Option(
+				entry.imported ? entry.title + " · " + value.slice(5, 13) : entry.title,
+				value,
+			),
+		);
+	selector.value = selected;
+	selector.onchange = () => selectLedger(selector.value);
+	const evidence = catalog[selected].evidence;
+	if (evidence) {
+		const section = document.querySelector("#exam-evidence");
+		section.hidden = false;
+		for (const row of evidence) {
+			const dt = document.createElement("dt"),
+				dd = document.createElement("dd");
+			dt.textContent = [row.date, row.reference, row.issuer].join(" · ");
+			dd.textContent = row.note;
+			section.querySelector("dl").append(dt, dd);
+		}
+	}
+}
+const ready = start().catch((error) => {
+	showError(error);
+	throw error;
+});
+export async function api(route, params, options) {
+	await ready;
+	return call({
+		key: selected,
+		seed: catalog[selected].events,
 		route,
-		new URLSearchParams(params || {}).toString(),
-		options?.body,
-	);
+		query: new URLSearchParams(params || {}).toString(),
+		body: options?.body,
+	});
 }
 
-const download = document.querySelector("#export-ledger");
-download.onclick = async () => {
+document.querySelector("#import-ledger").onchange = async (event) => {
+	const file = event.target.files[0];
+	if (!file) return;
+	const control = event.target;
+	control.disabled = true;
 	try {
-		const bytes = await send("snapshot", "");
+		const bytes = new Uint8Array(await file.arrayBuffer());
+		const key = await call({ op: "import", name: file.name, bytes }, [
+			bytes.buffer,
+		]);
+		selectLedger(key);
+	} catch (error) {
+		showError(error);
+		control.value = "";
+	} finally {
+		control.disabled = false;
+	}
+};
+document.querySelector("#export-ledger").onclick = async () => {
+	try {
+		await ready;
+		const bytes = await call({
+			key: selected,
+			seed: catalog[selected].events,
+			route: "snapshot",
+			query: "",
+		});
 		const blobUrl = URL.createObjectURL(
 			new Blob([bytes], { type: "application/vnd.sqlite3" }),
 		);
 		const link = document.createElement("a");
 		link.href = blobUrl;
-		link.download = selected + ".db";
+		link.download = catalog[selected].imported
+			? catalog[selected].title
+			: selected + ".db";
 		link.click();
 		setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-	} catch (e) {
-		document.querySelector("#notice").textContent = e.message;
+	} catch (error) {
+		showError(error);
 	}
 };

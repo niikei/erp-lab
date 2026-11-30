@@ -110,6 +110,73 @@ async function sameLedger(context, page, site) {
 	await other.close();
 }
 
+async function exchangeLedger(page, folder) {
+	const file = path.join(folder, "from-native.db");
+	execFileSync(binary, ["init", file]);
+	execFileSync(binary, ["post", file, "2027-01-01", "NATIVE", "expense", "31"]);
+	// Schema 18 adds a single view. Exercise an actual version-17 layout on import.
+	execFileSync("python3", [
+		"-c",
+		"import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.executescript('DROP VIEW posting_figures; PRAGMA user_version=17'); db.close()",
+		file,
+	]);
+	const attach = page.getByLabel("SQLite 帳簿を開く");
+	await attach.setInputFiles({
+		name: "wrong.db",
+		mimeType: "application/octet-stream",
+		buffer: Buffer.from("not a database"),
+	});
+	await page
+		.getByRole("status")
+		.filter({ hasText: "SQLite 帳簿を選んでください" })
+		.waitFor();
+	await attach.setInputFiles(file);
+	await page.waitForURL(/case=file-[0-9a-f]{64}/);
+	const key = new URL(page.url()).searchParams.get("case");
+	assert.equal(
+		(
+			await query(page, null, "/api/documents", {
+				day: "2027-01-01",
+				q: "NATIVE",
+			})
+		).count,
+		1,
+	);
+	assert.equal((await post(page, "IN-BROWSER", "8")).posted, true);
+	await page.locator("#exercise").selectOption("empty");
+	await page.waitForURL("**/?case=empty");
+	await page.getByLabel("SQLite 帳簿を開く").setInputFiles(file);
+	await page.waitForURL((url) => url.searchParams.get("case") === key);
+	assert.equal(
+		(await query(page, null, "/api/documents", { day: "2027-01-01" })).count,
+		2,
+	);
+	const next = page.waitForEvent("download");
+	await page.getByRole("button", { name: "SQLite 帳簿を保存" }).click();
+	const result = await next;
+	assert.equal(result.suggestedFilename(), "from-native.db");
+	const returned = path.join(folder, "returned.db");
+	await result.saveAs(returned);
+	assert.match(
+		execFileSync(binary, ["report", returned, "2027-01-01", "trial"], {
+			encoding: "utf8",
+		}),
+		/5100\tOperating expenses\t39\t0\t39\t0/,
+	);
+	assert.equal(
+		execFileSync(
+			"python3",
+			[
+				"-c",
+				"import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute('PRAGMA user_version').fetchone()[0])",
+				file,
+			],
+			{ encoding: "utf8" },
+		).trim(),
+		"17",
+	);
+}
+
 async function main() {
 	const folder = fs.mkdtempSync(path.join(tmpdir(), "erp-static-"));
 	const server = process.env.ERP_LAB_SITE ? null : await serve();
@@ -198,6 +265,12 @@ async function main() {
 		);
 		await page.locator("#exercise").selectOption("monthly-exam");
 		await page.waitForURL("**/?case=monthly-exam");
+		await page.getByText("月次試験の証憑綴り（9件）", { exact: true }).click();
+		assert.equal(await page.locator("#exam-evidence dt").count(), 9);
+		await page
+			.locator("#exam-evidence dd")
+			.filter({ hasText: "INV-427" })
+			.waitFor();
 		await sitExam(page, null);
 		const download = page.waitForEvent("download");
 		await page.getByRole("button", { name: "SQLite 帳簿を保存" }).click();
@@ -220,10 +293,11 @@ async function main() {
 			(await query(page, null, "/api/documents", { day: "2027-01-01" })).count,
 			4,
 		);
+		await exchangeLedger(page, folder);
 		assert.deepEqual(errors, []);
 		assert.deepEqual(network, []);
 		console.log(
-			"Static workbench: cost distribution, concurrent tabs, conflict recovery, case isolation, bank file, persistent browser postings and native examination of the downloaded SQLite ledger (100/100).",
+			"Static workbench: cost distribution, concurrent tabs, conflict recovery, case isolation, bank file, version-17 native import, retained file edits, evidence and persistent browser postings and native examination of the downloaded SQLite ledger (100/100).",
 		);
 	} finally {
 		await browser.close();

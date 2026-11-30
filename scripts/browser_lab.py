@@ -1,5 +1,6 @@
 """Build the public workbench with the same Rust posting engine as the native CLI."""
 
+import csv
 import hashlib
 import json
 import os
@@ -169,6 +170,8 @@ def case_catalog():
         "title": "月次実技試験・九月の引継帳簿",
         "events": (ROOT / "exam/starter.erp").read_text(),
     }
+    with (ROOT / "exam/evidence.csv").open(encoding="utf-8", newline="") as source:
+        cases["monthly-exam"]["evidence"] = list(csv.DictReader(source))
     cases["empty"] = {"title": "空の帳簿から始める", "events": ""}
     return cases
 
@@ -199,8 +202,10 @@ def main():
     html = html.replace("</head>", '<link rel="stylesheet" href="./lab.css"></head>')
     controls = """<section class="exercise-bar" aria-label="演習帳簿">
       <label>演習帳簿<select id="exercise" aria-label="演習帳簿"></select></label>
+      <label class="open-file">SQLite 帳簿を開く<input type="file" id="import-ledger" accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3"></label>
       <button type="button" id="export-ledger">SQLite 帳簿を保存</button>
-      <span>転記はこのブラウザに保存されます。</span></section>"""
+      <span>転記はこのブラウザに保存されます。</span></section>
+      <details id="exam-evidence" hidden><summary>月次試験の証憑綴り（9件）</summary><dl></dl></details>"""
     (out / "index.html").write_text(
         html.replace('<div class="layout">', controls + '<div class="layout">').replace(
             "</body>",

@@ -5,9 +5,9 @@ use std::{path::Path, time::Duration};
 
 use crate::{factory, finance};
 
-const APP_ID: i64 = 1163022412;
+pub(crate) const APP_ID: i64 = 1163022412;
 
-const SCHEMA_VERSION: i64 = 18;
+pub(crate) const SCHEMA_VERSION: i64 = 18;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {

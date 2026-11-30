@@ -5,6 +5,7 @@ let connection;
 let current;
 let revision = 0;
 let currentCase = "";
+let migrationPending = false;
 
 function storage() {
 	if (!connection)
@@ -24,6 +25,46 @@ async function load(key) {
 		const req = tx.objectStore("ledgers").get(key);
 		req.onsuccess = () => resolve(req.result);
 		req.onerror = () => reject(req.error);
+	});
+}
+
+async function files() {
+	const db = await storage();
+	return new Promise((resolve, reject) => {
+		const req = db
+			.transaction("ledgers")
+			.objectStore("ledgers")
+			.getAll(IDBKeyRange.bound("file-meta/", "file-meta/\uffff"));
+		req.onsuccess = () => resolve(req.result);
+		req.onerror = () => reject(req.error);
+	});
+}
+
+async function fromFile(bytes, name) {
+	await ready;
+	const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+	const key =
+		"file-" + Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
+	const engine = BrowserLedger.from_file(bytes);
+	let image;
+	try {
+		image = engine.snapshot();
+	} finally {
+		engine.free();
+	}
+	const db = await storage();
+	return new Promise((resolve, reject) => {
+		const tx = db.transaction("ledgers", "readwrite"),
+			store = tx.objectStore("ledgers");
+		const req = store.getKey(key);
+		req.onsuccess = () => {
+			if (req.result !== undefined) return;
+			store.add({ revision: 1, bytes: image }, key);
+			store.add({ key, title: name }, "file-meta/" + key);
+		};
+		tx.oncomplete = () => resolve(key);
+		tx.onabort = () =>
+			reject(tx.error || new Error("帳簿を保存できませんでした。"));
 	});
 }
 
@@ -53,6 +94,7 @@ async function save(key, expected, bytes) {
 function discard() {
 	current?.free();
 	current = undefined;
+	migrationPending = false;
 	currentCase = "";
 	revision = 0;
 }
@@ -61,11 +103,14 @@ async function request({ key, seed, route, query, body }) {
 	await ready;
 	for (let attempt = 0; attempt < 6; attempt++) {
 		const stored = await load(key);
+		if (!stored && key.startsWith("file-"))
+			throw new Error("保存した帳簿を読み取れませんでした。");
 		const at = stored?.revision || 0;
 		if (!current || currentCase !== key || revision !== at) {
 			discard();
 			current = new BrowserLedger(stored?.bytes || new Uint8Array(), seed);
 			currentCase = key;
+			migrationPending = current.upgraded();
 			revision = at;
 		}
 		try {
@@ -82,9 +127,10 @@ async function request({ key, seed, route, query, body }) {
 				(route === "/api/bank-file" &&
 					JSON.parse(body).commit &&
 					result.status !== "already imported");
-			if (stored && !writes) return result;
+			if (stored && !writes && !migrationPending) return result;
 			if (await save(key, at, current.snapshot())) {
 				revision = at + 1;
+				migrationPending = false;
 				return result;
 			}
 		} catch (error) {
@@ -102,7 +148,17 @@ let queue = Promise.resolve();
 self.onmessage = ({ data }) => {
 	queue = queue.then(async () => {
 		try {
-			const value = await request(data);
+			let value;
+			switch (data.op) {
+				case "files":
+					value = await files();
+					break;
+				case "import":
+					value = await fromFile(data.bytes, data.name);
+					break;
+				default:
+					value = await request(data);
+			}
 			self.postMessage(
 				{ id: data.id, value },
 				value instanceof Uint8Array ? [value.buffer] : [],

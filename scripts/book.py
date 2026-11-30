@@ -98,7 +98,16 @@ def payment_figures(binary, directory):
                 debit_open=positive,
             )
         )
-    return dict(vertices=vertices, edges=edges, series=series)
+    candidates_db = case_db("candidates", "cash-matching")
+    candidates = list(
+        csv.DictReader(
+            io.StringIO(
+                run(binary, "report", candidates_db, "2026-08-03", "cash-matches")
+            ),
+            delimiter="\t",
+        )
+    )
+    return dict(vertices=vertices, edges=edges, series=series, candidates=candidates)
 
 
 def snapshots():
