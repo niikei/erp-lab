@@ -78,6 +78,8 @@ mise run erp trace desk.db MATCH-02
 
 [貸方票と早期支払割引](cases/payment-differences.erp)、[製造差異](cases/production-variance.erp)、[USD 建て債権](cases/foreign-currency.erp)、[固定資産](cases/equipment.erp)にも独立した帳簿がある。同じ `init` と `run` で記帳し、`orders`、`fx`、`assets` で時点を変えて調べる。それぞれの金額、仕訳、手計算は[三つの評価実験](book/closing-labs.typ)にある。
 
+[税込と税抜の演習](cases/invoice-tax.erp)では、翌月に貸方票と早期支払割引が重なる。月ごとの `tax-summary` と全期間の `tax` から、売上税と控除可能な仕入税を原請求まで追える。
+
 月末は先に `mise run erp report cycle.db 2026-04-30 close-review` を読む。未処理の WIP は `close` の前に評価する。未着請求、支払保留、未照合の銀行明細、外貨評価や償却の漏れは、証憑・期日・対象期間を確かめる事項として表示する。[月末 WIP の反例](cases/month-end-wip.erp)では四台の未完成品の評価額を算定する。
 
 ## 初見の証憑で実技を試す
@@ -86,16 +88,16 @@ mise run erp trace desk.db MATCH-02
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、106語と7症例をローカルで検索できる。各項から元の証拠資料と教科書の該当ページに移動できる。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、110語と8症例をローカルで検索できる。各項から元の証拠資料と教科書の該当ページに移動できる。
 
-106項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+110項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese FROM lookup('PP')"
 ```
 
-「支払済みなのに督促された」など七つの症状から、調べる証憑・判断の分岐・関連する用語も引ける。
+「支払済みなのに督促された」など八つの症状から、調べる証憑・判断の分岐・関連する用語も引ける。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT symptom_ja, evidence_ja, decision_ja FROM lookup_case('督促')"

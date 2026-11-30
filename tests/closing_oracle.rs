@@ -358,3 +358,58 @@ fn previously_recognized_usd_receivable_can_be_valued_and_settled_at_zero_yen() 
     );
     b.ok("report", &["2027-08-01", "audit"]);
 }
+
+#[test]
+fn tax_reductions_reconcile_in_their_own_month_after_cash_discount() {
+    let book = Book::new();
+    book.run(include_str!("../cases/invoice-tax.erp"));
+    let july = book.report("2026-07-31", "tax-summary");
+    assert!(july.contains("I75\tinput\t1000\t75\t1075"));
+    assert!(july.contains("O75\toutput\t2000\t150\t2150"));
+    let august = book.report("2026-08-31", "tax-summary");
+    assert!(august.contains("I75\tinput\t-200\t-15\t-215"));
+    // 1,075 price credit plus 22 gross cash discount. Allocated output tax
+    // after both reductions rounds 1,097 * 150 / 2,150 to 77.
+    assert!(august.contains("O75\toutput\t-1020\t-77\t-1097"));
+    assert_eq!(book.amount("2026-08-31", "balance", "Bank"), 10193);
+    assert_eq!(
+        book.amount("2026-08-31", "balance", "Deductible input tax"),
+        60
+    );
+    assert_eq!(book.amount("2026-08-31", "balance", "Output tax"), 73);
+    assert_eq!(
+        book.amount("2026-08-31", "income", "Profit for the month"),
+        -820
+    );
+    assert_eq!(book.report("2026-08-31", "open").lines().count(), 1);
+    assert!(
+        book.report("2026-08-31", "audit")
+            .contains("Output tax\t-73\t-73")
+    );
+}
+
+#[test]
+fn taxable_invoice_rounds_once_and_returns_the_last_yen() {
+    let book = Book::new();
+    book.reject_post("2026-01-01 BAD ap-invoice V R 2026-01-01 2026-02-01 20 O75 NET");
+    book.reject_post("2026-01-01 CAP ar-invoice C R 2026-01-01 2026-02-01 1000000000 O75 NET");
+    book.run("2026-01-01 A ar-invoice C R 2026-01-01 2026-02-01 20 O75 NET\n2026-01-02 B credit-note A CN1 2026-01-02 6\n2026-01-03 C credit-note A CN2 2026-01-03 8\n2026-01-04 D credit-note A CN3 2026-01-04 8");
+    // Invoice-level rounding: 20 * 7.5% = 1.50, which becomes 2.
+    let detail = book.report("2026-01-04", "tax");
+    for row in [
+        "NET\t750\t20\t2\t22",
+        "REDUCTION\t750\t-5\t-1\t-6",
+        "REDUCTION\t750\t-8\t0\t-8",
+        "REDUCTION\t750\t-7\t-1\t-8",
+    ] {
+        assert!(detail.contains(row), "{row}: {detail}");
+    }
+    book.reject_post("2026-01-05 E credit-note A CN4 2026-01-04 1");
+    assert_eq!(book.amount("2026-01-04", "balance", "Output tax"), 0);
+    book.run("2026-01-05 Z ap-invoice V ZERO 2026-01-05 2026-02-01 100 I0 NET\n2026-01-05 N ap-invoice V OMIT 2026-01-05 2026-02-01 100");
+    assert!(
+        book.report("2026-01-05", "tax")
+            .contains("I0\tinput\tNET\t0\t100\t0\t100")
+    );
+    assert!(!book.report("2026-01-05", "tax").contains("\tN\tN\t"));
+}

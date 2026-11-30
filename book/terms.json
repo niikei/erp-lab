@@ -281,6 +281,24 @@
       "publisher": "SAP Help",
       "title": "Subsequent Debits / Subsequent Credits",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/e170b6531de6b64ce10000000a174cb4.html?version=2608"
+    },
+    {
+      "id": "sap-tax-sales",
+      "publisher": "SAP Help Portal",
+      "title": "Tax on Sales/Purchases, Sales Taxes, and Additional Taxes",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/5a94c353b677b44ce10000000a174cb4.html"
+    },
+    {
+      "id": "sap-tax-post",
+      "publisher": "SAP Help Portal",
+      "title": "Posting Customer Invoices with Output Tax",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/b978f98fc5884ff2aeb10c8fdeb8a43b/9628d4ab0e6a42969ebaf5c60da9605f.html"
+    },
+    {
+      "id": "erpnext-tax",
+      "publisher": "ERPNext",
+      "title": "Tax Inclusive Accounting",
+      "url": "https://docs.frappe.io/erpnext/tax-inclusive-accounting"
     }
   ],
   "terms": [
@@ -1315,6 +1333,29 @@
       ]
     },
     {
+      "key": "input-tax",
+      "english": "input tax",
+      "japanese": "仕入税額",
+      "reading": "しいれぜいがく",
+      "domain": "会計",
+      "areas": [
+        "FI-GL",
+        "FI-AR",
+        "FI-AP"
+      ],
+      "aliases": [
+        "仕入に係る税",
+        "仮払税額",
+        "deductible input tax"
+      ],
+      "definition": "Tax charged to the buyer on a purchase under a value-added tax system.",
+      "definition_ja": "付加価値税制度において仕入に際して買手に課される税。控除の可否は制度と取引の条件に従う。",
+      "example_ja": "修理の本体1,000円と税75円のうち、本例で控除可能な75円を資産に計上する。",
+      "sources": [
+        "sap-tax-sales"
+      ]
+    },
+    {
       "key": "inventory",
       "english": "inventory",
       "japanese": "棚卸資産",
@@ -1735,6 +1776,29 @@
       "example_ja": "出荷を準備するための伝票を作った時点と、その出庫を転記した時点は別に識別できる。",
       "sources": [
         "sale"
+      ]
+    },
+    {
+      "key": "output-tax",
+      "english": "output tax",
+      "japanese": "売上税額",
+      "reading": "うりあげぜいがく",
+      "domain": "会計",
+      "areas": [
+        "FI-GL",
+        "FI-AR",
+        "FI-AP"
+      ],
+      "aliases": [
+        "売上に係る税",
+        "仮受税額"
+      ],
+      "definition": "Tax charged by a seller on a taxable supply under a value-added tax system.",
+      "definition_ja": "付加価値税制度において売手が課税対象の供給について顧客に課す税。",
+      "example_ja": "税込2,150円の請求のうち150円の税を売上とは別の負債に記入する。",
+      "sources": [
+        "sap-tax-sales",
+        "sap-tax-post"
       ]
     },
     {
@@ -2486,6 +2550,52 @@
       ]
     },
     {
+      "key": "tax-base-amount",
+      "english": "tax base amount",
+      "japanese": "課税標準額",
+      "reading": "かぜいひょうじゅんがく",
+      "domain": "会計",
+      "areas": [
+        "FI-GL",
+        "FI-AR",
+        "FI-AP"
+      ],
+      "aliases": [
+        "taxable amount",
+        "税抜",
+        "税計算基礎額"
+      ],
+      "definition": "The monetary amount to which the applicable tax rate is applied under the specified tax rules.",
+      "definition_ja": "定められた税計算規則に従って税率を適用する金額。",
+      "example_ja": "税抜2,000円に7.5%を乗じれば税額150円となる。",
+      "sources": [
+        "sap-tax-post",
+        "erpnext-tax"
+      ]
+    },
+    {
+      "key": "tax-code",
+      "english": "tax code",
+      "japanese": "税コード",
+      "reading": "ぜいこーど",
+      "domain": "会計",
+      "areas": [
+        "FI-GL",
+        "FI-AR",
+        "FI-AP"
+      ],
+      "aliases": [
+        "税区分",
+        "tax calculation"
+      ],
+      "definition": "An identifier that selects the rules for calculating and posting tax on a transaction.",
+      "definition_ja": "取引に適用する税計算と税勘定への記帳の規則を選ぶ識別子。",
+      "example_ja": "ERP Lab の I75 は仕入に係る 7.5% の税を科目1400に記帳する。",
+      "sources": [
+        "sap-tax-sales"
+      ]
+    },
+    {
       "key": "terms-of-payment",
       "english": "terms of payment",
       "japanese": "支払条件",
@@ -2841,6 +2951,36 @@
       "sources": [
         "role",
         "period"
+      ]
+    },
+    {
+      "key": "tax-gross-net",
+      "english": "Invoice tax differs from the proposed journal entry",
+      "symptom_ja": "請求書の税額と転記案の税額が合わない",
+      "keywords": [
+        "税込",
+        "税抜",
+        "税額差異",
+        "課税標準",
+        "VAT",
+        "tax mismatch"
+      ],
+      "evidence_ja": [
+        "税コード、課税標準、表示された税込額と税額を原請求と並べる。",
+        "請求書単位と明細単位の端数処理、転記案の税勘定、外部連携が送った税明細を照合する。"
+      ],
+      "decision_ja": "税率を課税標準に適用して税込額を再構成する。基礎額が同じときは丸めの単位、控除区分、値引きの期を確認する。",
+      "term_keys": [
+        "input-tax",
+        "output-tax",
+        "tax-code",
+        "tax-base-amount",
+        "credit-memo"
+      ],
+      "sources": [
+        "sap-tax-sales",
+        "sap-tax-post",
+        "erpnext-tax"
       ]
     }
   ]

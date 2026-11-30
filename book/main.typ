@@ -57,6 +57,7 @@
 #include "casebook.typ"
 #include "finance-desk.typ"
 #include "closing-labs.typ"
+#include "taxes.typ"
 #include "research.typ"
 #include "sap.typ"
 #include "fi-reference.typ"

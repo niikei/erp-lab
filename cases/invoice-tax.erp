@@ -1,0 +1,11 @@
+# One wholly deductible training tax. Rate, accounting date and yen rule are assumptions.
+2026-07-01 CAPITAL capital 10000
+2026-07-02 SUP ap-invoice LATHE S-31 2026-07-01 2026-08-15 1000 I75 NET
+2026-07-03 SALE ar-invoice ASTER A-31 2026-07-03 2026-08-15 2150 O75 GROSS
+2026-07-03 TERMS terms SALE 2026-07-03 40 200
+2026-07-31 JUL close
+2026-08-01 SUP-CN credit-note SUP SC-04 2026-08-01 215
+2026-08-02 AR-CN credit-note SALE AC-05 2026-08-02 1075
+2026-08-03 BANK-IN discount-receive SALE 1053 AR-CN
+2026-08-04 BANK-OUT pay SUP SUP-CN
+2026-08-31 AUG close

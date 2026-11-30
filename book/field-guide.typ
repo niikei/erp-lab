@@ -199,7 +199,7 @@
   "https://www.sap.com/japan/products/erp/s4hana/trial.html",
 )
 
-*Practice system*　有効な SAP Learning Hub subscription があれば、Hands-on Practice の一覧で該当講座のシステムを選び Enroll する。My Learning の講座タイルで setup guide、演習、利用可能期間を確認する。共有環境で指定されるグループ番号を設問のプレースホルダに代入する。課題によってロールと登録済みシナリオが異なるので、上記七票のどれを再現できるかは講座側の前提で確かめる。
+*Practice system*　有効な SAP Learning Hub subscription があれば、Hands-on Practice の一覧で該当講座のシステムを選び Enroll する。My Learning の講座タイルで setup guide、演習、利用可能期間を確認する。共有環境で指定されるグループ番号を設問のプレースホルダに代入する。課題によってロールと登録済みシナリオが異なるので、各票の手順を再現できるかは講座側の前提で確かめる。
 #cite-field(
   [Practice system の登録・期間・グループ番号],
   "https://learning.sap.com/helpcenter/learninghub-subscription/practice-systems",

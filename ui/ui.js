@@ -49,12 +49,14 @@ const sections = {
 	close: [
 		"決算レビュー",
 		"Period end",
-		["close-review", "audit", "bank", "assets"],
+		["close-review", "audit", "bank", "assets", "tax-summary", "tax"],
 	],
 	documents: ["伝票を探す", "Document search"],
 	post: ["伝票を転記", "Document entry"],
 };
 const reports = {
+	"tax-summary": "税コード別の月計",
+	tax: "課税明細",
 	trial: "Trial balance · 試算表",
 	balance: "Balance sheet · 貸借対照表",
 	income: "Income statement · 損益計算書",
@@ -116,7 +118,15 @@ const amountColumns = new Set([
 	"cost",
 	"residual",
 ]);
-const docColumns = new Set(["id", "doc", "job", "receipt", "po", "origin"]);
+const docColumns = new Set([
+	"id",
+	"doc",
+	"job",
+	"receipt",
+	"po",
+	"origin",
+	"invoice",
+]);
 const money = (s) => BigInt(s).toLocaleString("ja-JP");
 const day = () => $("day").value;
 let active = "overview",
@@ -340,11 +350,11 @@ const forms = {
 	],
 	"ap-invoice": [
 		"仕入先請求書",
-		["仕入先", "証憑番号", "証憑日", "支払期日", "金額"],
+		["仕入先", "証憑番号", "証憑日", "支払期日", "金額", "税の取扱い（任意）"],
 	],
 	"ar-invoice": [
 		"得意先請求書",
-		["得意先", "証憑番号", "証憑日", "支払期日", "金額"],
+		["得意先", "証憑番号", "証憑日", "支払期日", "金額", "税の取扱い（任意）"],
 	],
 	cash: ["入金", ["得意先", "金額", "参照請求（任意）"]],
 	clear: ["入金消込", ["請求伝票", "入金伝票（複数可）"]],
@@ -377,7 +387,17 @@ function posting() {
 		msg.replaceChildren();
 		for (const field of forms[kind.value][1]) {
 			let i;
-			if (field.endsWith("科目")) {
+			if (field.startsWith("税の取扱い")) {
+				i = el("select");
+				const code = kind.value === "ap-invoice" ? "I" : "O";
+				for (const [val, title] of [
+					["", "指定なし"],
+					[code + "75 NET", "7.5% · 税抜入力"],
+					[code + "75 GROSS", "7.5% · 税込入力"],
+					[code + "0 NET", "0% · 税コード記録"],
+				])
+					i.add(new Option(title, val));
+			} else if (field.endsWith("科目")) {
 				i = el("select");
 				for (const [code, title] of [
 					["1000", "Bank"],

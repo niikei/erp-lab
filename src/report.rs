@@ -189,6 +189,22 @@ fn audit(db: &Connection, day: &str) -> Result<String> {
     let mut s = String::from("control\tgeneral_ledger_JPY\tindependent_detail_JPY\n");
     let detail = [
         (
+            "1400",
+            "Deductible input tax",
+            format!(
+                "SELECT coalesce(sum(tax_JPY),0) FROM ({}) WHERE side='input'",
+                crate::taxes::REGISTER
+            ),
+        ),
+        (
+            "2200",
+            "Output tax",
+            format!(
+                "SELECT -coalesce(sum(tax_JPY),0) FROM ({}) WHERE side='output'",
+                crate::taxes::REGISTER
+            ),
+        ),
+        (
             "1300",
             "Equipment at cost",
             format!(
@@ -291,6 +307,9 @@ pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
             Ok(s)
         }
         "close-review" => crate::closing::review(db,day),
+        "tax" => table(db,&format!("SELECT * FROM ({}) ORDER BY day,doc", crate::taxes::REGISTER),[day]),
+        "tax-summary" => table(db,&format!("SELECT code,side,sum(net_JPY) AS net_JPY,sum(tax_JPY) AS tax_JPY,
+            sum(gross_JPY) AS gross_JPY FROM ({}) WHERE substr(day,1,7)=substr(?1,1,7) GROUP BY code,side ORDER BY code",crate::taxes::REGISTER),[day]),
         "terms" => table(db,&format!("SELECT o.party,o.doc,t.baseline,b.last_day,b.basis_points,m.due
            FROM ({OPEN}) o JOIN discount_terms t ON t.invoice=o.doc JOIN documents td ON td.id=t.doc AND td.day<=?1
            JOIN discount_tiers b ON b.terms=t.doc JOIN maturities m ON m.doc=o.doc ORDER BY o.party,o.doc,b.last_day"),[day]),

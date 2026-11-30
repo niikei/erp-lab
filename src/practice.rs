@@ -30,26 +30,32 @@ fn invoice(
     reference: &str,
     doc_date: &str,
     due: &str,
-    total: &str,
+    amounts: &[&str],
 ) -> Result<()> {
     ensure!(
         date(due)? >= date(doc_date)?,
         "due date precedes voucher date"
     );
-    let amount = number(total)?;
+    let [amount, tax @ ..] = amounts else {
+        bail!("expected an invoice amount")
+    };
+    let sale = kind == "ar-invoice";
+    let (net, gross) = crate::taxes::invoice(p, sale, number(amount)?, tax)?;
     voucher(
         p,
-        if kind == "ar-invoice" { "AR" } else { "AP" },
+        if sale { "AR" } else { "AP" },
         party,
         reference,
         doc_date,
     )?;
-    if kind == "ar-invoice" {
-        p.pair("1100", "4000", amount)?;
-        finance::item(p, "1100", party, amount)?;
+    if sale {
+        p.line("1100", gross)?;
+        p.line("4000", -net)?;
+        finance::item(p, "1100", party, gross)?;
     } else {
-        p.pair("5100", "2000", amount)?;
-        finance::item(p, "2000", party, -amount)?;
+        p.line("5100", net)?;
+        p.line("2000", -gross)?;
+        finance::item(p, "2000", party, -gross)?;
     }
     p.db.execute("INSERT INTO due_dates VALUES (?1,?2)", params![p.id, due])?;
     Ok(())
@@ -90,8 +96,8 @@ pub fn blocked(p: &Posting<'_>, id: &str) -> Result<bool> {
 
 pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
     match (kind, args) {
-        ("ar-invoice" | "ap-invoice", [party, reference, doc_date, due, total]) => {
-            invoice(p, kind, party, reference, doc_date, due, total)
+        ("ar-invoice" | "ap-invoice", [party, reference, doc_date, due, amounts @ ..]) => {
+            invoice(p, kind, party, reference, doc_date, due, amounts)
         }
         ("journal", [reference, doc_date, lines @ ..]) => journal(p, reference, doc_date, lines),
         ("block" | "release", [bill, reason]) => {

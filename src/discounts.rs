@@ -56,7 +56,8 @@ fn note(
         doc_date,
     )?;
     p.line(&account, signed)?;
-    p.line(account_for_adjustment, -signed)?;
+    let net = crate::taxes::reduction(p, invoice, amount)?;
+    p.line(account_for_adjustment, face.signum() * net)?;
     finance::item(p, &account, &party, signed)?;
     p.db.execute(
         "INSERT INTO credit_notes VALUES (?1,?2)",
@@ -199,9 +200,10 @@ fn settlement(
             p.line("1000", -(base - discount))?;
         }
         if discount > 0 {
+            let net_discount = crate::taxes::reduction(p, invoice, discount)?;
             p.line(
                 adjustments_account(&invoice_kind(p, invoice)?)?,
-                sign * discount,
+                sign * net_discount,
             )?;
             let terms: String = p.db.query_row(
                 "SELECT doc FROM discount_terms WHERE invoice=?1",

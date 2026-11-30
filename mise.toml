@@ -38,7 +38,7 @@ run = "cargo run --locked --quiet --bin erp --"
 run = "python3 scripts/book.py"
 
 [tasks.dictionary]
-run = "duckdb -bail book/dictionary.duckdb < book/dictionary.sql"
+run = "python3 scripts/dictionary.py"
 
 [tasks.workshop]
 description = "Open or resume the two-month manufacturing ledger in .lab/cycle.db"

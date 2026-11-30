@@ -8,6 +8,7 @@ mod fx;
 mod practice;
 mod report;
 mod store;
+mod taxes;
 mod web;
 use anyhow::{Context, Result, bail};
 use std::{env, fs, path::Path, process::ExitCode};
@@ -16,7 +17,7 @@ const HELP: &str = r#"ERP Lab · L001 · JPY
 erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|grir|close-review|journal|audit]
+erp report DB AS_OF [all|trial|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|grir|tax|tax-summary|close-review|journal|audit]
 erp account DB AS_OF CODE               drill from an account to its journal
 erp serve DB [PORT]                     open local browser workbench (default 8765)
 erp trace DB DOCUMENT_ID [AS_OF]                sources, entries and subsequent documents
@@ -31,7 +32,8 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   ship CUSTOMER QTY                invoice SHIPMENT UNIT_PRICE [DUE]
   cash CUSTOMER AMOUNT [INVOICE]   clear INVOICE PAYMENT [PAYMENT...]
   residual INVOICE PAYMENT [PAYMENT...]    reset CLEARING
-  ar-invoice CUSTOMER REF DOC_DATE DUE AMOUNT   ap-invoice VENDOR REF DOC_DATE DUE AMOUNT
+  ar-invoice CUSTOMER REF DOC_DATE DUE AMOUNT [O75|O0 NET|GROSS]
+  ap-invoice VENDOR REF DOC_DATE DUE AMOUNT [I75|I0 NET|GROSS]
   journal REF DOC_DATE ACCOUNT D|C AMOUNT [ACCOUNT D|C AMOUNT...]
   credit-note INVOICE REF DOC_DATE AMOUNT
   terms INVOICE BASELINE DAYS BPS [DAYS BPS]
