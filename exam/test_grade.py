@@ -94,6 +94,7 @@ class PracticumTests(unittest.TestCase):
     def test_earlier_schema_is_graded_without_changing_submission(self):
         self.submit(self.solution)
         with sqlite3.connect(self.db) as db:
+            db.execute("DROP VIEW posting_figures")
             for table in (
                 "distribution_receivers",
                 "center_distributions",

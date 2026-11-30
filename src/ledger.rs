@@ -18,6 +18,12 @@ impl Ledger {
             _ => bail!("unknown ledger {code}; choose 0L or MG"),
         }
     }
+    pub fn figures(self) -> &'static str {
+        match self {
+            Self::Base => "(SELECT * FROM posting_figures WHERE ledger='0L')",
+            Self::Management => "posting_figures",
+        }
+    }
     pub fn lines(self) -> &'static str {
         match self {
             Self::Base => "lines",

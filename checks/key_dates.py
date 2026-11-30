@@ -17,7 +17,7 @@ from case import CASES, PREREQUISITES, TITLES, prepare
 # Posting a later document can change what the *current* open-item list shows.
 # Every report below accepts a key date and should reproduce the earlier view.
 REPORTS = (
-    "trial income balance fiscal carryforward fsv fsv-map ledger-bridge cash-bridge "
+    "trial posting-figures income balance fiscal carryforward fsv fsv-map ledger-bridge cash-bridge "
     "open cash-matches aging terms paylist payment-history dunning dunning-history bank bank-files "
     "stock orders costing center-actuals center-lines distribution purchases invoice-check "
     "grir assets fx accruals tax tax-summary close-review journal audit"
@@ -51,7 +51,15 @@ def exercise(binary, selected):
                 cli(binary, "run", db, batch)
                 for name in REPORTS:
                     before[(day, "report", name)] = cli(binary, "report", db, day, name)
-                for name in ("trial", "income", "balance", "fiscal", "fsv", "journal"):
+                for name in (
+                    "trial",
+                    "income",
+                    "balance",
+                    "fiscal",
+                    "fsv",
+                    "journal",
+                    "posting-figures",
+                ):
                     before[(day, "management", name)] = cli(
                         binary, "report", db, day, name, "MG"
                     )

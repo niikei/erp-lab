@@ -36,10 +36,11 @@ struct Balance {
 }
 
 fn balances(db: &Connection, day: &str, ledger: Ledger) -> Result<Vec<Balance>> {
-    let mut stmt=db.prepare(&format!("SELECT a.code,a.name,a.class,coalesce(sum(max(l.amount,0)),0),
-        coalesce(sum(max(-l.amount,0)),0),coalesce(sum(CASE WHEN substr(d.day,1,7)=substr(?1,1,7) THEN l.amount ELSE 0 END),0)
-        FROM accounts a LEFT JOIN ({} l JOIN documents d ON l.doc=d.id AND d.day<=?1) ON a.code=l.account
-        GROUP BY a.code ORDER BY a.code",ledger.lines()))?;
+    let mut stmt = db.prepare(&format!(
+        "SELECT a.code,a.name,a.class,coalesce(sum(l.debit_figure),0),
+        coalesce(sum(l.credit_figure),0),coalesce(sum(CASE WHEN substr(l.day,1,7)=substr(?1,1,7) THEN l.amount ELSE 0 END),0)
+        FROM accounts a LEFT JOIN {} l ON l.account=a.code AND l.day<=?1
+        GROUP BY a.code ORDER BY a.code", ledger.figures()))?;
     Ok(stmt
         .query_map([day], |r| {
             Ok(Balance {
@@ -293,6 +294,9 @@ pub fn run_in(db: &Connection, day: &str, name: &str, ledger: Ledger) -> Result<
         "fiscal" | "carryforward" => {
             crate::year_end::fiscal(db, day, name == "carryforward", ledger)
         }
+        "posting-figures" => table(db, &format!("SELECT day,doc,kind,ordinal,account,
+            debit_figure AS debit_JPY,credit_figure AS journal_credit_JPY,amount AS debit_minus_credit,
+            ledger AS storage_ledger FROM {} WHERE day<=?1 ORDER BY seq,ordinal", ledger.figures()), [day]),
         "trial" => Ok(trial(&balances(db, day, ledger)?)),
         "income" => Ok(income(&balances(db, day, ledger)?)),
         "balance" => Ok(balance_sheet(&balances(db, day, ledger)?)),

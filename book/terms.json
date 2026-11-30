@@ -587,6 +587,18 @@
       "publisher": "SAP",
       "title": "Allocation Algorithms · incoming payments and ONE_EXACT_MATCH",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/e06a7925f954416793cd34e0e9c667a1.html?version=2608.00"
+    },
+    {
+      "id": "negative-postings",
+      "publisher": "SAP",
+      "title": "Negative Postings · company code, reversal reason, and transaction figures",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/8a5da6952ae44ea794d87d244c82fcb6.html"
+    },
+    {
+      "id": "negative-api",
+      "publisher": "SAP",
+      "title": "Negative Posting Check for Posting APIs · SAP S/4HANA Cloud Public Edition 2608",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/4c8919e7ef1142259af59b9ed1e2dce8.html"
     }
   ],
   "terms": [
@@ -2503,6 +2515,27 @@
       ]
     },
     {
+      "key": "negative-posting",
+      "english": "negative posting",
+      "japanese": "マイナス転記",
+      "reading": "まいなすてんき",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "負の転記"
+      ],
+      "definition": "A posting that reduces the debit or credit transaction figures of an account. A negative reversal removes the original amount from the turnover side to which it contributed.",
+      "definition_ja": "元の勘定の借方又は貸方の取引高を減らす転記。誤記をこの方法で取り消すと、元の記入が加算された側の取引高から同額を差し引く。",
+      "example_en": "The negative reversal of a ¥2,400 expense reduces debit turnover on the expense account by ¥2,400.",
+      "example_ja": "二千四百円の費用をマイナス転記で取り消すと、費用勘定の借方取引高から二千四百円が差し引かれる。",
+      "sources": [
+        "negative-postings",
+        "negative-api"
+      ]
+    },
+    {
       "key": "net-due-date",
       "english": "net due date",
       "japanese": "全額支払期日",
@@ -3661,6 +3694,29 @@
       ]
     },
     {
+      "key": "transaction-figures",
+      "english": "transaction figures",
+      "japanese": "取引高",
+      "reading": "とりひきだか",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "debit turnover",
+        "credit turnover",
+        "借方取引高",
+        "貸方取引高"
+      ],
+      "definition": "The amounts accumulated on the debit and credit sides of an account for a reporting interval.",
+      "definition_ja": "指定した期間に、ある勘定の借方と貸方の各側に集計された金額。両側の差がその期間の残高増減に等しい。",
+      "example_en": "After an ordinary reversal, the expense balance returns to zero but debit and credit turnover each include ¥2,400.",
+      "example_ja": "通常の取消を行うと費用残高は零に戻るが、借方・貸方それぞれの取引高に二千四百円が残る。",
+      "sources": [
+        "negative-postings"
+      ]
+    },
+    {
       "key": "trial-balance",
       "english": "trial balance",
       "japanese": "試算表",
@@ -4239,6 +4295,35 @@
         "clear-incoming",
         "cash-allocation-rules"
       ]
+    },
+    {
+      "key": "negative-turnover",
+      "english": "The balance is restored but debit and credit turnover are different",
+      "symptom_ja": "取消後の残高は戻ったが借方・貸方の取引高が合わない",
+      "keywords": [
+        "取消理由",
+        "マイナス転記",
+        "取引高",
+        "negative posting",
+        "negative reversal",
+        "期間差"
+      ],
+      "evidence_ja": [
+        "元伝票と取消伝票の会社コード、年度、転記日、取消理由を控え、明細の借貸区分と金額を照合する。",
+        "集計の起点が年度初か設立時かをそろえ、各明細が借方・貸方取引高のどちらを何円増減させたかを記す。"
+      ],
+      "decision_ja": "通常の取消とマイナス転記は同じ純残高を与えうる。基準日と元帳をそろえ、取引高の両側を独立に比較し、会社コードと取消理由の設定を確認する。",
+      "term_keys": [
+        "negative-posting",
+        "transaction-figures",
+        "reversal",
+        "posting-key",
+        "trial-balance"
+      ],
+      "sources": [
+        "negative-postings",
+        "negative-api"
+      ]
     }
   ],
   "apps": [
@@ -4315,7 +4400,8 @@
       ],
       "case_keys": [
         "missing-app",
-        "posting-period"
+        "posting-period",
+        "negative-turnover"
       ],
       "sources": [
         "help-f0717a"
@@ -4335,7 +4421,8 @@
         "journal-entry"
       ],
       "case_keys": [
-        "posting-period"
+        "posting-period",
+        "negative-turnover"
       ],
       "sources": [
         "help-f0718"
@@ -6196,6 +6283,57 @@
       "sources": [
         "clear-incoming",
         "cash-allocation-rules"
+      ]
+    },
+    {
+      "key": "negative-turnover",
+      "english": "Why is debit turnover negative this year?",
+      "japanese": "年明けの費用勘定に負の借方取引高が出た",
+      "keywords": [
+        "一月",
+        "負の借方",
+        "取消理由",
+        "turnover",
+        "year boundary"
+      ],
+      "turns": [
+        {
+          "role_en": "Closing accountant",
+          "role_ja": "決算担当",
+          "en": "January shows minus ¥2,400 in debit turnover for expenses. Which entry reduced that side?",
+          "ja": "一月の費用の借方取引高がマイナス二千四百円です。どの伝票でこの側を減らしましたか。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "NEG reverses the December duplicate DUP-B by negative posting. ORD reverses the other duplicate by crediting expenses.",
+          "ja": "十二月の重複入力 DUP-B を NEG でマイナス転記しました。もう一件を取り消した ORD は費用の貸方に記入しています。"
+        },
+        {
+          "role_en": "Closing accountant",
+          "role_ja": "決算担当",
+          "en": "Both return the cash to the books. I can reconcile January by keeping the debit and credit figures separate and the December report at its original key date.",
+          "ja": "帳簿の預金は二件とも戻っていますね。十二月の基準日をそのままにして、一月の借方と貸方を別々に照合できます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "negative-posting",
+        "transaction-figures",
+        "reversal",
+        "posting-key",
+        "trial-balance"
+      ],
+      "case_keys": [
+        "negative-turnover"
+      ],
+      "app_keys": [
+        "f0717a",
+        "f0718"
+      ],
+      "sources": [
+        "negative-postings",
+        "negative-api"
       ]
     }
   ]

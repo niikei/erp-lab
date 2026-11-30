@@ -15,8 +15,7 @@ const {
 const root = path.resolve(__dirname, "../..");
 const binary = path.join(root, "target/debug/erp");
 
-async function serve() {
-	const dir = path.join(root, "target/reading");
+async function serve(dir = path.join(root, "target/reading")) {
 	const types = {
 		".html": "text/html",
 		".js": "text/javascript",
@@ -134,6 +133,24 @@ async function main() {
 			if (new URL(r.url()).pathname.includes("/api/")) network.push(r.url());
 		});
 		const page = await context.newPage();
+		await openCase(
+			page,
+			site,
+			"negative-posting",
+			"posting-figures",
+			"2027-01-31",
+		);
+		const negativeRow = page
+			.getByRole("row")
+			.filter({ has: page.getByRole("button", { name: "NEG", exact: true }) })
+			.filter({ has: page.getByRole("button", { name: "5100", exact: true }) });
+		await negativeRow.getByRole("button", { name: "NEG", exact: true }).click();
+		const figures = page
+			.getByRole("dialog")
+			.getByRole("row")
+			.filter({ hasText: "Operating expenses" });
+		assert.match(await figures.innerText(), /-2,400/);
+		await page.getByRole("button", { name: "閉じる" }).click();
 		await openCase(page, site, "cash-matching", "cash-matches", "2026-08-03");
 		const graph = page.locator(".match-graph");
 		await page.getByLabel("得意先と入金額").selectOption("AO · ¥64,000");
@@ -214,7 +231,9 @@ async function main() {
 		fs.rmSync(folder, { recursive: true, force: true });
 	}
 }
-main().catch((e) => {
-	console.error(e);
-	process.exitCode = 1;
-});
+module.exports = { serve, openCase };
+if (require.main === module)
+	main().catch((e) => {
+		console.error(e);
+		process.exitCode = 1;
+	});

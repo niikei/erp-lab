@@ -1012,3 +1012,43 @@ fn payment_candidates_preserve_ties_and_the_receipts_original_reference() {
         2
     );
 }
+
+#[test]
+fn negative_reversal_reduces_original_turnover_even_in_the_following_fiscal_year() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/negative-posting.erp"));
+    for ledger in [
+        crate::ledger::Ledger::Base,
+        crate::ledger::Ledger::Management,
+    ] {
+        let fiscal = |date| report::run_in(&db, date, "fiscal", ledger).unwrap();
+        assert!(fiscal("2026-12-31").contains("5100\tOperating expenses\t0\t4800\t0\t4800"));
+        assert!(fiscal("2027-01-31").contains("5100\tOperating expenses\t0\t-2400\t2400\t-4800"));
+        assert!(fiscal("2027-01-31").contains("1000\tBank\t45200\t2400\t-2400\t50000"));
+        let trial = report::run_in(&db, "2027-01-31", "trial", ledger).unwrap();
+        assert!(trial.contains("5100\tOperating expenses\t2400\t2400\t0\t0"));
+        let lines = report::run_in(&db, "2027-01-31", "posting-figures", ledger).unwrap();
+        assert!(lines.contains("NEG\tnegative-reverse\t1\t5100\t-2400\t0\t-2400"));
+        assert!(lines.contains("NEG\tnegative-reverse\t2\t1000\t0\t-2400\t2400"));
+    }
+    assert!(!post(&mut db, "2027-01-02 NEG negative-reverse DUP-B DUPLICATE").unwrap());
+    assert!(post(&mut db, "2027-02-01 AGAIN reverse DUP-B").is_err());
+    post(
+        &mut db,
+        "2027-02-01 INV ar-invoice M NEW 2027-02-01 2027-02-05 77",
+    )
+    .unwrap();
+    assert!(post(&mut db, "2027-02-02 IGNORED negative-reverse INV DUPLICATE").is_err());
+    assert!(post(&mut db, "2027-02-02 INVALID negative-reverse CAP UNKNOWN").is_err());
+    assert!(report::trace(&db, "INVALID", "2027-02-02").is_err());
+    assert_eq!(
+        report::run(&db, "2027-01-31", "center-actuals")
+            .unwrap()
+            .lines()
+            .find(|s| s.starts_with("5100\tPACK\t"))
+            .unwrap()
+            .split('\t')
+            .next_back(),
+        Some("0")
+    );
+}

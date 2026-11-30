@@ -107,7 +107,7 @@ fn reset(p: &Posting<'_>, clearing: &str) -> Result<()> {
     p.link(clearing)
 }
 
-fn reverse(p: &Posting<'_>, original: &str) -> Result<()> {
+fn reverse(p: &Posting<'_>, original: &str, negative: bool) -> Result<()> {
     let kind: String =
         p.db.query_row("SELECT kind FROM documents WHERE id=?1", [original], |r| {
             r.get(0)
@@ -119,6 +119,12 @@ fn reverse(p: &Posting<'_>, original: &str) -> Result<()> {
         ),
         "reverse supports cash, expense, capital, journal and distribute"
     );
+    if negative {
+        ensure!(
+            matches!(kind.as_str(), "expense" | "journal" | "capital"),
+            "negative reversal supports original G/L journals, expenses and capital contributions"
+        );
+    }
     crate::centers::check_reversible(p, original)?;
     p.db.execute(
         "INSERT INTO reversals VALUES (?1,?2)",
@@ -160,7 +166,14 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
         }
         ("clear" | "residual", ids) => settle(p, kind, ids),
         ("reset", [clearing]) => reset(p, clearing),
-        ("reverse", [original]) => reverse(p, original),
+        ("reverse", [original]) => reverse(p, original, false),
+        ("negative-reverse", [original, reason]) => {
+            ensure!(
+                matches!(*reason, "DUPLICATE" | "WRONG-ACCOUNT"),
+                "choose reversal reason DUPLICATE or WRONG-ACCOUNT"
+            );
+            reverse(p, original, true)
+        }
         _ => bail!("wrong arguments for {kind}; run erp help"),
     }
 }

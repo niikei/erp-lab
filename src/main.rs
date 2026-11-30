@@ -7,7 +7,7 @@ erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|cash-matches|aging|dunning|dunning-history|terms|paylist|payment-history|bank|bank-files|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|posting-figures|open|cash-matches|aging|dunning|dunning-history|terms|paylist|payment-history|bank|bank-files|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
 erp cutover-export DB AS_OF                 export G/L balances and open-item evidence as JSON
@@ -49,6 +49,7 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   reverse-accrual ACCRUAL [ACCRUAL...]     match-accrual ACCRUAL SUPPLIER_INVOICE
   bank-line REFERENCE IN|OUT AMOUNT
   reconcile STATEMENT DOCUMENT [DOCUMENT...]   unmatch MATCH
+  negative-reverse ORIGINAL DUPLICATE|WRONG-ACCOUNT  deduct original G/L turnover
   reverse CASH_OR_EXPENSE_OR_CAPITAL_OR_JOURNAL_OR_DISTRIBUTION  close
 "#;
 

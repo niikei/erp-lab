@@ -37,6 +37,7 @@ const sections = {
 		"Financial statements",
 		[
 			"trial",
+			"posting-figures",
 			"balance",
 			"income",
 			"cash-bridge",
@@ -96,6 +97,7 @@ const sections = {
 };
 const reports = {
 	"ledger-bridge": "元帳間の差額",
+	"posting-figures": "借方・貸方の取引高明細",
 	fsv: "財務諸表 · LAB1",
 	"fsv-map": "財務諸表項目と勘定の対応",
 	fiscal: "年度試算表",
@@ -259,7 +261,8 @@ const selectedLedger = () =>
 const readReport = (name) =>
 	api("/api/report", { day: day(), name, ledger: selectedLedger() });
 function journalSides(data) {
-	const at = data.columns.indexOf("debit_minus_credit");
+	const at = data.columns.indexOf("debit_minus_credit"),
+		kind = data.columns.indexOf("kind");
 	if (at < 0) return data;
 	const columns = [...data.columns];
 	columns.splice(at, 1, "debit_JPY", "journal_credit_JPY");
@@ -267,12 +270,13 @@ function journalSides(data) {
 		.filter((row) => row[3])
 		.map((row) => {
 			const amount = BigInt(row[at]),
+				negative = row[kind] === "negative-reverse",
 				out = [...row];
 			out.splice(
 				at,
 				1,
-				amount > 0n ? amount.toString() : "",
-				amount < 0n ? (-amount).toString() : "",
+				(negative ? amount < 0n : amount > 0n) ? amount.toString() : "",
+				(negative ? amount > 0n : amount < 0n) ? (-amount).toString() : "",
 			);
 			return out;
 		});
@@ -578,6 +582,10 @@ const forms = {
 	"bank-line": ["銀行明細の登録", ["銀行参照番号", "入出金区分", "金額"]],
 	reconcile: ["銀行照合", ["銀行明細の伝票番号", "帳簿の伝票番号（複数可）"]],
 	unmatch: ["銀行照合の取消", ["銀行照合伝票"]],
+	"negative-reverse": [
+		"マイナス転記による取消",
+		["元の G/L 伝票", "取消理由（DUPLICATE / WRONG-ACCOUNT）"],
+	],
 	reverse: ["反対仕訳", ["元伝票"]],
 	po: [
 		"発注",

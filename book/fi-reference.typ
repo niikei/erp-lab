@@ -202,3 +202,40 @@ SAP の Advanced Foreign Currency Valuation は元の評価対象勘定に差額
 
 SAP S/4HANA Cloud Public Edition 2608 では、extension ledger は基礎となる ledger の設定と明細を報告時に引き継ぎ、自身には差分を保存する。基礎元帳の上に複数の extension ledger を設けられる。得意先・仕入先の reconciliation account と open-item-managed G/L account への転記には制約があり、Asset Accounting とも統合されない。別通貨や別 fiscal year variant を独立に持つ non-leading standard ledger との相違は、元データをどこに置き、何を継承するかにある。SAP の手動 journal entry では対象となる ledger group も確かめる。本例は、暦年と JPY を共有し、通常仕訳とその反対仕訳を記録する一層の MG を実装した。
 #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/f2a1f5756fa148c8ae8ec338a2653fad.html")[SAP Help, Extension Ledger] ／ #link("https://learning.sap.com/courses/detailing-configuration-of-r2r-posting-processes/defining-and-using-extension-ledgers_c05ca87b-a24e-44d5-9450-a63549417534")[SAP Learning, Defining and Using Extension Ledgers]
+
+== 同じ残高を戻す二つの取消 <case-negative-turnover>
+
+十二月三十一日、口座に存在しない二件の支払を、それぞれ二千四百円の費用として記帳した。年が明けてから控えを調べると、どちらも重複入力であった。元の二伝票 DUP-A、DUP-B は締めた十二月に残す。翌年一月二日、前者は通常の reversal、後者は *negative posting*（マイナス転記）で取り消す。
+
+一つの勘定について、借方と貸方の取引高を $(d,c)$ とし、残高の増減を $b(d,c)=d-c$ とする。ここで $d,c$ は符号付きの整数である。借方に $x>0$ を誤記したとき、通常の取消は貸方に $x$ を記入する。マイナス転記による取消は借方取引高から $x$ を引く。二つの経路を、誤記前を左端として書くと
+$
+  (d,c) & → (d+x,c) → (d+x,c+x), \
+  (d,c) & → (d+x,c) → (d,c).
+$
+両方の終点で $b=d-c$ が成り立つ。一方、終点の借方取引高の差は $x$ である。従って貸借対照表が元に戻ったことから、取引高まで元に戻ったとはいえない。この二つの主張は Lean の `NegativePosting` で確かめられる。
+
+#table(
+  columns: (1.7fr, 1fr, 1fr, 1fr, 1fr),
+  table.header(
+    [一月の取消伝票],
+    [費用の借方取引高],
+    [費用の貸方取引高],
+    [預金の借方取引高],
+    [預金の貸方取引高],
+  ),
+  [ORD（通常）], [0], [2,400], [2,400], [0],
+  [NEG（マイナス）], [−2,400], [0], [0], [−2,400],
+)
+一月の費用勘定は当期借方 −2,400 円、当期貸方 2,400 円、差引 −4,800 円となる。設立以来の同じ勘定を調べれば借方・貸方の取引高は各 2,400 円、残高は零である。十二月末日を基準日に戻すと、費用はなお 4,800 円である。期間の選択を取引高の二つの数字とともに記せ。
+
+```sh
+mise run erp init correction.db
+mise run erp run correction.db cases/negative-posting.erp
+mise run erp report correction.db 2027-01-31 posting-figures
+mise run erp report correction.db 2027-01-31 fiscal
+mise run erp report correction.db 2026-12-31 trial
+mise run erp trace correction.db NEG
+```
+
+SAP S/4HANA Cloud Public Edition では、会社コード、伝票タイプ、取消理由の設定を用途に応じて確かめる。Negative posting を示す明細では転記キー、借貸区分、金額の符号を併読する。2608 の Posting API の説明では、正の金額と H、又は負の金額と S の組合せが negative posting に当たる。帳簿上の取引高への寄与と、個々の画面・API に現れる欄の表示とは区別を要する。本演習の `negative-reverse` は L001 の一般仕訳、費用、出資の三種を対象とし、理由には DUPLICATE 又は WRONG-ACCOUNT を記録する。実装固有の伝票番号と理由は SAP の設定値とは別に定めた。
+#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/8a5da6952ae44ea794d87d244c82fcb6.html")[SAP Help · Negative Postings]　#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/75295ae1ef4a44d9972df8ebd0f64a44.html")[明細の表示]　#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/4c8919e7ef1142259af59b9ed1e2dce8.html")[2608 の API 入力検査]

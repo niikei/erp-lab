@@ -1,0 +1,9 @@
+# The bank confirms that neither duplicate expense was ever paid.
+2026-12-30 CAP capital 50000
+2026-12-31 DUP-A expense 2400
+2026-12-31 DUP-B journal EXTRA-B 2026-12-31 5100.PACK D 2400 1000 C 2400
+2026-12-31 DEC close
+# Both corrections restore the net balance. Their effects on turnover differ.
+2027-01-02 ORD reverse DUP-A
+2027-01-02 NEG negative-reverse DUP-B DUPLICATE
+2027-01-31 JAN close

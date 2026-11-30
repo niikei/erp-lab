@@ -178,3 +178,19 @@ theorem rounding_exchange (a b w : Int) (_ : 0 ≤ a) (h : a ≤ b) (_ : b < w) 
     a + (w - b) ≤ (w - a) + b := by omega
 
 end CostDistribution
+
+namespace NegativePosting
+
+-- The first coordinate is the debit transaction figure, the second the credit.
+-- A positive erroneous debit x can be cancelled by credit x or by debit −x.
+theorem same_net_after_correction (d c x : Int) :
+    (d + x) - (c + x) = (d + x - x) - c := by omega
+
+theorem distinct_turnover_after_correction (d c x : Int) (hx : 0 < x) :
+    (d + x, c + x) ≠ (d + x - x, c) := by
+  intro h
+  have hfst := congrArg Prod.fst h
+  simp at hfst
+  omega
+
+end NegativePosting

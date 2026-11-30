@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 const APP_ID: i64 = 1163022412;
 
-const SCHEMA_VERSION: i64 = 17;
+const SCHEMA_VERSION: i64 = 18;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -51,6 +51,7 @@ pub(crate) fn configure(mut db: Connection, initialize: bool) -> Result<Connecti
             include_str!("payment_runs.sql"),
             include_str!("bank_files.sql"),
             include_str!("centers.sql"),
+            include_str!("negative_postings.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -251,9 +252,8 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
     )?;
     let p = Posting { db: tx, id, day };
     match *kind {
-        "capital" | "expense" | "cash" | "clear" | "residual" | "reset" | "reverse" => {
-            finance::apply(&p, kind, args)?
-        }
+        "capital" | "expense" | "cash" | "clear" | "residual" | "reset" | "reverse"
+        | "negative-reverse" => finance::apply(&p, kind, args)?,
         "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
             crate::practice::apply(&p, kind, args)?
         }

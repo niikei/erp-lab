@@ -93,12 +93,15 @@ pub fn fiscal_balances(
     ledger: crate::ledger::Ledger,
 ) -> Result<Vec<FiscalBalance>> {
     let start = format!("{}-01-01", &day[..4]);
-    let mut stmt=db.prepare(&format!("SELECT a.code,a.name,a.class,
-        coalesce(sum(CASE WHEN d.day<?1 THEN l.amount ELSE 0 END),0),
-        coalesce(sum(CASE WHEN d.day>=?1 AND l.amount>0 THEN l.amount ELSE 0 END),0),
-        coalesce(sum(CASE WHEN d.day>=?1 AND l.amount<0 THEN -l.amount ELSE 0 END),0)
-        FROM accounts a LEFT JOIN ({} l JOIN documents d ON d.id=l.doc AND d.day<=?2) ON l.account=a.code
-        GROUP BY a.code ORDER BY a.code",ledger.lines()))?;
+    let mut stmt = db.prepare(&format!(
+        "SELECT a.code,a.name,a.class,
+        coalesce(sum(CASE WHEN l.day<?1 THEN l.amount ELSE 0 END),0),
+        coalesce(sum(CASE WHEN l.day>=?1 THEN l.debit_figure ELSE 0 END),0),
+        coalesce(sum(CASE WHEN l.day>=?1 THEN l.credit_figure ELSE 0 END),0)
+        FROM accounts a LEFT JOIN {} l ON l.account=a.code AND l.day<=?2
+        GROUP BY a.code ORDER BY a.code",
+        ledger.figures()
+    ))?;
     let rows = stmt.query_map([&start, day], |r| {
         Ok(FiscalBalance {
             code: r.get(0)?,
