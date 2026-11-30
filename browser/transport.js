@@ -12,6 +12,7 @@ selector.value = selected;
 selector.onchange = () => {
 	url.searchParams.set("case", selector.value);
 	url.searchParams.delete("report");
+	url.searchParams.delete("day");
 	location.assign(url);
 };
 const worker = new Worker("./worker.js", { type: "module" });

@@ -18,7 +18,7 @@ from case import CASES, PREREQUISITES, TITLES, prepare
 # Every report below accepts a key date and should reproduce the earlier view.
 REPORTS = (
     "trial income balance fiscal carryforward fsv fsv-map ledger-bridge cash-bridge "
-    "open aging terms paylist payment-history dunning dunning-history bank bank-files "
+    "open cash-matches aging terms paylist payment-history dunning dunning-history bank bank-files "
     "stock orders costing center-actuals center-lines distribution purchases invoice-check "
     "grir assets fx accruals tax tax-summary close-review journal audit"
 ).split()

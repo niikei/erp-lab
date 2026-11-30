@@ -22,6 +22,8 @@ mise run workbench
 
 端末だけで演習するには `mise run workshop`、続いて `mise run erp trace .lab/cycle.db PAY-K` を実行する。`PAY-K` は五月の支払である。照会の元伝票をたどると四月の発注 PK と入荷 GRK に至る。以下は自分で空の帳簿から始める場合の手順である。
 
+同額の二つの入金を扱うには、[八月三日の消込候補](https://niikei.github.io/erp-lab/lab/?case=cash-matching&report=cash-matches&day=2026-08-03)を開く。得意先 AO の六万四千円には候補が四本ある。請求や入金を選ぶと実際の伝票に戻れる。基準日を五日に変え、送金通知が届いた後の違いを確かめられる。
+
 ## 学習の道筋
 
 | 到達点 | 課題 | 自分で説明できること |
@@ -161,9 +163,9 @@ mise exec -- python3 migration/reconcile.py cutover.db migration/legacy.json mig
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、139語、13症例、26組の英日会話、24件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、140語、14症例、27組の英日会話、25件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
-[入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全26組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
+[入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全27組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
 
 139項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 

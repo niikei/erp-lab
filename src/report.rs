@@ -329,6 +329,9 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
             &format!("SELECT * FROM ({OPEN}) ORDER BY account,party,doc"),
             [day],
         ),
+        "cash-matches" => table(
+            db, &format!("WITH open_items AS ({OPEN}) {}", include_str!("cash_matches.sql")), [day]
+        ),
         "stock" => table(db, STOCK, [day]),
         "orders" => table(db, PRODUCTION, [day]),
         "aging" => table(db,&format!("SELECT o.account,o.party,o.doc,m.origin,m.due,

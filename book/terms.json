@@ -575,6 +575,18 @@
       "publisher": "SAP",
       "title": "Run Results · Network Graph, Senders, Receivers, Journal Entries",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/e6175604fc874bfe84aa14d2f9ae1fbd/cf45d0cf4ca04d46ae1bcf48ad072b77.html"
+    },
+    {
+      "id": "clear-incoming",
+      "publisher": "SAP",
+      "title": "Clear Incoming Payments · customer accounts and payment reference search",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/340f87546ccd9c62e10000000a445394.html"
+    },
+    {
+      "id": "cash-allocation-rules",
+      "publisher": "SAP",
+      "title": "Allocation Algorithms · incoming payments and ONE_EXACT_MATCH",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/e06a7925f954416793cd34e0e9c667a1.html?version=2608.00"
     }
   ],
   "terms": [
@@ -2676,6 +2688,30 @@
       ]
     },
     {
+      "key": "payment-advice",
+      "english": "payment advice",
+      "japanese": "支払通知",
+      "reading": "しはらいつうち",
+      "domain": "会計",
+      "areas": [
+        "FI-AR",
+        "FI-AP"
+      ],
+      "aliases": [
+        "remittance advice",
+        "送金通知",
+        "支払案内"
+      ],
+      "definition": "A notice from the payer that identifies a payment and explains which obligations the payer intends it to settle.",
+      "definition_ja": "支払人が送る通知。送金の金額と、どの請求等に充当する意図で支払ったかを受取人に伝える。",
+      "example_en": "The payment advice identifies A-102 as the invoice covered by the first ¥64,000 transfer. The second transfer bears the same amount.",
+      "example_ja": "送金通知は、最初の六万四千円が A-102 に対する支払であると指定している。二件目の送金額も同額である。",
+      "sources": [
+        "cash-allocation-rules",
+        "clear-incoming"
+      ]
+    },
+    {
       "key": "payment-block",
       "english": "payment block",
       "japanese": "支払保留",
@@ -4173,6 +4209,36 @@
         "allocation-iam",
         "allocation-cycle"
       ]
+    },
+    {
+      "key": "ambiguous-receipt",
+      "english": "Two receipts have the same amount and two invoices are open",
+      "symptom_ja": "同額の入金が二件あり、消込先を選べない",
+      "keywords": [
+        "同額",
+        "候補",
+        "送金通知",
+        "二部グラフ",
+        "payment advice",
+        "同一請求",
+        "incoming payment"
+      ],
+      "evidence_ja": [
+        "得意先、基準日、二件の銀行記帳番号と金額を控える。各入金に指定された請求番号と、当日の未消込明細を照合する。",
+        "一件の入金に請求候補がいくつあるか、各請求が何件の入金から参照されているかをともに数える。"
+      ],
+      "decision_ja": "AO の八月三日は四つの候補辺がある。五日の送金通知を読めば、最初の入金の相手を A-102 に定められる。二本の消込伝票を照会し、三日時点の候補と比較する。",
+      "term_keys": [
+        "payment-advice",
+        "open-item",
+        "clearing",
+        "clearing-document",
+        "customer"
+      ],
+      "sources": [
+        "clear-incoming",
+        "cash-allocation-rules"
+      ]
     }
   ],
   "apps": [
@@ -4292,6 +4358,28 @@
       ],
       "sources": [
         "help-f0770"
+      ]
+    },
+    {
+      "key": "f0773",
+      "english": "Clear Incoming Payments",
+      "japanese": "得意先の入金に対応する未消込明細を選ぶ",
+      "area": "FI-AR",
+      "evidence_ja": "得意先勘定で未消込明細を表示する。支払参照による候補検索は設定に従う。入金額、請求額、参照と消込対象を照合する。",
+      "lab_ja": "cash-matching.erp の八月三日で cash-matches を開き、AO と YUZU で候補が重なる理由を比べる。",
+      "term_keys": [
+        "payment-advice",
+        "open-item",
+        "clearing",
+        "clearing-document",
+        "customer"
+      ],
+      "case_keys": [
+        "ambiguous-receipt",
+        "paid-invoice-dunned"
+      ],
+      "sources": [
+        "clear-incoming"
       ]
     },
     {
@@ -6058,6 +6146,56 @@
         "allocation-rules",
         "allocation-iam",
         "allocation-cycle"
+      ]
+    },
+    {
+      "key": "equal-remittances",
+      "english": "Which transfer covers A-102?",
+      "japanese": "同額の二つの振込を区別する",
+      "keywords": [
+        "送金通知",
+        "候補",
+        "同額",
+        "二重入金",
+        "payment advice"
+      ],
+      "turns": [
+        {
+          "role_en": "Receivables clerk",
+          "role_ja": "売掛担当",
+          "en": "Both receipts from AO are for ¥64,000. A-101 and A-102 are still open. Does the advice identify the first transfer?",
+          "ja": "AO の入金は二件とも六万四千円で、A-101 と A-102 が残っています。送金通知に最初の振込の指定はありますか。"
+        },
+        {
+          "role_en": "Customer accountant",
+          "role_ja": "得意先経理",
+          "en": "Yes. Our August 5 advice assigns the first transfer to A-102 and the second to A-101. Both transfers reached your bank on August 3.",
+          "ja": "はい。八月五日付の通知で、一件目は A-102、二件目は A-101 と指定しました。どちらも三日にそちらの銀行へ着金しています。"
+        },
+        {
+          "role_en": "Receivables clerk",
+          "role_ja": "売掛担当",
+          "en": "I will use the two existing receipts and record the clearing references. The bank already shows both amounts.",
+          "ja": "先に記帳した二件の入金を使い、それぞれの消込伝票番号を控えます。預金にはすでに両方の金額が載っています。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "payment-advice",
+        "open-item",
+        "clearing",
+        "clearing-document",
+        "customer"
+      ],
+      "case_keys": [
+        "ambiguous-receipt"
+      ],
+      "app_keys": [
+        "f0773"
+      ],
+      "sources": [
+        "clear-incoming",
+        "cash-allocation-rules"
       ]
     }
   ]

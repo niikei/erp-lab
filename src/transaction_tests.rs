@@ -964,3 +964,51 @@ fn distribution_rounds_even_one_yen_without_a_zero_journal_line() {
         4
     );
 }
+
+#[test]
+fn payment_candidates_preserve_ties_and_the_receipts_original_reference() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/cash-matching.erp"));
+    let matches = |db: &Connection, day: &str| report::run(db, day, "cash-matches").unwrap();
+    let early = matches(&db, "2026-08-03");
+    assert_eq!(
+        early
+            .lines()
+            .filter(|s| s.ends_with("2\t2\tseveral-invoices"))
+            .count(),
+        4
+    );
+    assert_eq!(
+        early
+            .lines()
+            .filter(|s| s.ends_with("1\t2\tcompeting-receipts"))
+            .count(),
+        2
+    );
+    assert!(early.contains("AO-IN-3\t18000\tA-103\t18000\tA-103\t1\t1\treference-and-amount"));
+    assert!(early.contains("K-IN\t64000\t\t\tK-307\t1\t1\tamount-only"));
+    assert!(early.contains("S-IN\t8000\tS-501\t8200\t\t0\t0\treference-difference"));
+    assert!(!matches(&db, "2026-08-05").contains("AO-IN-1"));
+    // Clear the invoice using the first receipt. Its competitor must never be
+    // assigned to an unrelated invoice, even after one for the same amount arrives.
+    post(&mut db, "2026-08-06 Y-DONE clear Y-204 Y-IN-1").unwrap();
+    post(
+        &mut db,
+        "2026-08-06 Y-NEW ar-invoice YUZU NEW 2026-08-06 2026-08-31 12000",
+    )
+    .unwrap();
+    post(&mut db, "2026-08-06 Y-SMALL cash YUZU 11000").unwrap();
+    let late = matches(&db, "2026-08-06");
+    assert!(late.contains("Y-IN-2\t12000\tY-204\t\t\t0\t0\treference-not-open"));
+    assert!(late.contains("Y-SMALL\t11000\t\t\t\t0\t0\tno-exact-amount"));
+    assert_eq!(matches(&db, "2026-08-03"), early);
+    // Reset makes both sides candidates again on its own posting date.
+    post(&mut db, "2026-08-07 Y-UNDO reset Y-DONE").unwrap();
+    assert_eq!(
+        matches(&db, "2026-08-07")
+            .lines()
+            .filter(|s| s.ends_with("1\t2\tcompeting-receipts"))
+            .count(),
+        2
+    );
+}

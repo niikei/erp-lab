@@ -45,10 +45,11 @@ async function serve() {
 	return server;
 }
 
-async function openCase(page, site, name, report) {
+async function openCase(page, site, name, report, day) {
 	const url = new URL("lab/", site);
 	url.searchParams.set("case", name);
 	if (report) url.searchParams.set("report", report);
+	if (day) url.searchParams.set("day", day);
 	await page.goto(url.href);
 	await page.waitForFunction(
 		() =>
@@ -133,6 +134,25 @@ async function main() {
 			if (new URL(r.url()).pathname.includes("/api/")) network.push(r.url());
 		});
 		const page = await context.newPage();
+		await openCase(page, site, "cash-matching", "cash-matches", "2026-08-03");
+		const graph = page.locator(".match-graph");
+		await page.getByLabel("得意先と入金額").selectOption("AO · ¥64,000");
+		assert.equal(await graph.locator(".amount-edge").count(), 4);
+		await graph.getByRole("link", { name: "伝票 A-102 を照会" }).click();
+		await page
+			.getByRole("dialog")
+			.getByRole("heading", { name: "伝票 A-102" })
+			.waitFor();
+		await page.getByRole("button", { name: "閉じる" }).click();
+		await page.getByLabel("得意先と入金額").selectOption("YUZU · ¥12,000");
+		assert.equal(await graph.locator(".named-edge").count(), 2);
+		await page.getByLabel("基準日").fill("2026-08-05");
+		await page.waitForFunction(
+			() =>
+				![...document.querySelectorAll(".allocation-body select option")].some(
+					(e) => e.value === "AO · ¥64,000",
+				),
+		);
 		await openCase(page, site, "plant-services", "distribution");
 		assert.equal(await page.getByLabel("帳票").inputValue(), "distribution");
 		await page

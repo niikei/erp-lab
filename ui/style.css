@@ -450,3 +450,42 @@ dialog::backdrop {
 		gap: 0.15rem;
 	}
 }
+.match-graph {
+	max-width: 680px;
+	margin-top: 12px;
+}
+.match-graph svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.match-graph text {
+	fill: #253b3a;
+	font-size: 15px;
+}
+.match-graph a rect {
+	fill: #f4f8f5;
+	stroke: #819e96;
+}
+.match-graph a:hover rect,
+.match-graph a:focus rect {
+	stroke: #096857;
+	stroke-width: 3;
+}
+.match-graph a {
+	cursor: pointer;
+}
+.match-graph .named-edge {
+	stroke: #206450;
+	stroke-width: 2.4;
+}
+.match-graph .amount-edge {
+	stroke: #667872;
+	stroke-width: 2;
+	stroke-dasharray: 6 4;
+}
+.graph-caption {
+	margin: 0.6rem 0;
+	color: #455957;
+	font-size: 0.9rem;
+}

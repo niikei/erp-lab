@@ -53,6 +53,7 @@ const sections = {
 		[
 			"aging",
 			"open",
+			"cash-matches",
 			"paylist",
 			"payment-history",
 			"dunning",
@@ -109,6 +110,7 @@ const reports = {
 	income: "Income statement · 損益計算書",
 	"cash-bridge": "利益から預金へ",
 	aging: "Aging · 滞留日数",
+	"cash-matches": "入金と消込候補",
 	open: "Open items · 未消込明細",
 	paylist: "支払候補",
 	"payment-history": "支払案と実行履歴",
@@ -129,7 +131,23 @@ const reports = {
 	bank: "銀行の未照合明細",
 	assets: "固定資産台帳",
 };
+const matchBasis = {
+	"reference-and-amount": "指定番号と同額",
+	"amount-only": "金額のみ一致",
+	"several-invoices": "候補請求が複数",
+	"competing-receipts": "同じ請求に複数の入金",
+	"reference-not-open": "指定先は未消込一覧にない",
+	"reference-difference": "指定先と金額が異なる",
+	"no-exact-amount": "同額の候補なし",
+};
 const headings = {
+	received_JPY: "入金額 JPY",
+	advice_reference: "指定された請求",
+	referenced_open_JPY: "指定先の未消込額 JPY",
+	candidate_invoice: "候補の請求",
+	invoice_count: "この入金の候補数",
+	receipt_count: "この請求を候補とする入金数",
+	match_basis: "判定の根拠",
 	center: "Cost center · 原価センタ",
 	sender: "配賦元",
 	receiver: "配賦先",
@@ -205,6 +223,8 @@ const amountColumns = new Set([
 	"residual",
 ]);
 const docColumns = new Set([
+	"candidate_invoice",
+	"advice_reference",
 	"id",
 	"doc",
 	"job",
@@ -276,7 +296,11 @@ function grid(data, mode = "") {
 				td = tr.insertCell();
 			const number = numeric(key) && /^-?\d+$/.test(value);
 			if (number) td.className = "num";
-			const text = number ? money(value) : value;
+			const text = number
+				? money(value)
+				: key === "match_basis"
+					? matchBasis[value] || value
+					: value;
 			if (mode === "preview") {
 				td.textContent = text;
 			} else if (
@@ -899,6 +923,124 @@ function posting() {
 	};
 	return [block("伝票入力", form)];
 }
+function receiptGraph(data) {
+	const groups = new Map();
+	for (const values of data.rows) {
+		const row = Object.fromEntries(
+			data.columns.map((name, i) => [name, values[i]]),
+		);
+		const key = row.party + " · ¥" + money(row.received_JPY);
+		if (!groups.has(key)) groups.set(key, []);
+		groups.get(key).push(row);
+	}
+	const select = choices([...groups.keys()].map((key) => [key, key]));
+	const view = el("div", undefined, "match-graph");
+	const svgElement = (name, attrs, text) => {
+		const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+		for (const [key, value] of Object.entries(attrs))
+			node.setAttribute(key, value);
+		if (text !== undefined) node.textContent = text;
+		return node;
+	};
+	function draw() {
+		const rows = groups.get(select.value);
+		const receipts = [...new Set(rows.map((r) => r.receipt))];
+		const invoices = [
+			...new Set(rows.map((r) => r.candidate_invoice).filter(Boolean)),
+		].sort();
+		view.replaceChildren();
+		if (Math.max(receipts.length, invoices.length) > 16) {
+			view.append(
+				el(
+					"p",
+					"明細が多いため、下の一覧で各入金の候補と根拠を確認してください。",
+				),
+			);
+			return;
+		}
+		const height = 56 + 42 * Math.max(receipts.length, invoices.length);
+		const graphic = svgElement("svg", {
+			viewBox: "0 0 630 " + height,
+			role: "group",
+			"aria-label": "得意先・同額入金別の消込候補",
+		});
+		const y = (i) => 54 + 42 * i;
+		const left = new Map(receipts.map((id, i) => [id, y(i)])),
+			right = new Map(invoices.map((id, i) => [id, y(i)]));
+		graphic.append(
+			svgElement("text", { x: 86, y: 22, "text-anchor": "middle" }, "入金伝票"),
+			svgElement(
+				"text",
+				{ x: 544, y: 22, "text-anchor": "middle" },
+				"候補の請求",
+			),
+		);
+		for (const row of rows)
+			if (row.candidate_invoice)
+				graphic.append(
+					svgElement("line", {
+						x1: 167,
+						y1: left.get(row.receipt),
+						x2: 463,
+						y2: right.get(row.candidate_invoice),
+						class: row.advice_reference ? "named-edge" : "amount-edge",
+					}),
+				);
+		function vertices(nodes, x) {
+			for (const [id, at] of nodes) {
+				const a = svgElement("a", {
+					href: "#",
+					"aria-label": "伝票 " + id + " を照会",
+				});
+				a.append(
+					svgElement("title", {}, id),
+					svgElement("rect", {
+						x: x - 81,
+						y: at - 15,
+						width: 162,
+						height: 30,
+						rx: 5,
+					}),
+					svgElement(
+						"text",
+						{ x, y: at + 5, "text-anchor": "middle" },
+						id.length > 17 ? id.slice(0, 15) + "…" : id,
+					),
+				);
+				a.addEventListener("click", (event) => {
+					event.preventDefault();
+					inspect("document", id);
+				});
+				graphic.append(a);
+			}
+		}
+		vertices(left, 86);
+		vertices(right, 544);
+		if (!invoices.length)
+			graphic.append(
+				svgElement(
+					"text",
+					{ x: 544, y: y(0) + 5, "text-anchor": "middle" },
+					"該当なし",
+				),
+			);
+		view.append(graphic);
+	}
+	select.onchange = draw;
+	draw();
+	const body = el("div", undefined, "allocation-body");
+	body.append(
+		label("得意先と入金額", select),
+		view,
+		el(
+			"p",
+			"破線は得意先と金額の一致、実線は指定された請求番号も一致した候補を表す。伝票を選ぶと元の記入を照会できる。",
+			"graph-caption",
+		),
+	);
+	return block("入金と請求の候補図", body);
+}
+
 function allocationFlow(data) {
 	const groups = new Map();
 	for (const values of data.rows) {
@@ -1060,6 +1202,8 @@ async function render() {
 			const result = await readReport(reportName);
 			nodes = [bar, block(reports[reportName], grid(result, reportName))];
 			if (reportName === "bank-files") nodes.push(bankFileForm());
+			if (reportName === "cash-matches" && result.rows.length)
+				nodes.splice(1, 0, receiptGraph(result));
 			if (reportName === "distribution" && result.rows.length)
 				nodes.splice(1, 0, allocationFlow(result));
 		}
@@ -1082,9 +1226,12 @@ try {
 		local = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
 			.toISOString()
 			.slice(0, 10);
-	$("day").value = ctx.periods.at(-1) || ctx.latest || local;
+	const params = new URL(location.href).searchParams;
+	$("day").value = params.get("day") || "";
+	if (!/^\d{4}-\d{2}-\d{2}$/.test($("day").value))
+		$("day").value = ctx.periods.at(-1) || ctx.latest || local;
 	for (const item of $("menu").children) item.disabled = false;
-	const report = new URL(location.href).searchParams.get("report");
+	const report = params.get("report");
 	const section = Object.keys(sections).find((key) =>
 		sections[key][2]?.includes(report),
 	);

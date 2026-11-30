@@ -21,6 +21,7 @@ TITLES = {
     "correct-customer": "得意先を訂正した帳簿",
     "wrong-clearing": "同額の別請求を消し込んだ帳簿",
     "reset-clearing": "誤消込の取消と正しい再消込",
+    "cash-matching": "入金の消込候補と送金通知",
     "payment-dates": "請求日・入金日・消込日",
     "finance-desk": "経理デスクの支払保留と銀行照合",
     "payment-differences": "貸方票と早期支払割引",

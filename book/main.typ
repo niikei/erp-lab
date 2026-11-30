@@ -57,6 +57,7 @@
 #include "foundations.typ"
 #include "casebook.typ"
 #include "payment-figures.typ"
+#include "cash-matching.typ"
 #include "finance-desk.typ"
 #include "closing-labs.typ"
 #include "cost-centers.typ"
