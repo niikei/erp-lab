@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import sqlite3
 import subprocess
+import threading
 import time
 
 
@@ -25,8 +26,11 @@ def observe(path):
     with sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True) as reader:
         reader.execute("BEGIN")
         totals = reader.execute("""
-            SELECT l.doc, sum(l.amount) FROM lines l GROUP BY l.doc
-            HAVING sum(l.amount) <> 0
+            SELECT d.id, count(l.ordinal), coalesce(sum(l.amount),0)
+            FROM documents d LEFT JOIN lines l ON l.doc=d.id GROUP BY d.id,d.kind
+            HAVING coalesce(sum(l.amount),0) <> 0 OR
+              (d.kind IN ('capital','expense') AND count(l.ordinal) <> 2) OR
+              (d.kind='close' AND count(l.ordinal) <> 0)
         """).fetchall()
         if totals:
             raise AssertionError(totals)
@@ -63,22 +67,44 @@ def main():
     turns = 0
     expected_cash = 1000000
     closed = 0
+    reader_snapshots = 0
     with (dest / "observations.jsonl").open("x") as out:
         while True:
             iso = day.isoformat()
             # Four independent writers resend each request. Readers can see either
             # side of a commit, but never its header with only one journal line.
             events = [(f"E{turns}-{i}", 1 + (turns + i) % 31) for i in range(4)]
-            with concurrent.futures.ThreadPoolExecutor(max_workers=8) as workers:
+            gate = threading.Barrier(11, timeout=20)
+            writers_done = threading.Event()
+
+            def write_event(key, amount):
+                gate.wait()
+                return run(binary, "post", db, iso, key, "expense", amount)
+
+            def watch():
+                gate.wait()
+                count = 0
+                last = 1 + 4 * turns + closed
+                while True:
+                    seen = observe(db)
+                    assert last <= seen <= 1 + 4 * (turns + 1) + closed
+                    last = seen
+                    count += 1
+                    if writers_done.wait(0.002):
+                        return count
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=11) as workers:
                 results = [
-                    workers.submit(run, binary, "post", db, iso, key, "expense", amount)
+                    workers.submit(write_event, key, amount)
                     for key, amount in events * 2
                 ]
-                snapshots = [workers.submit(observe, db) for _ in range(3)]
-                replies = sorted(f.result().strip() for f in results)
+                readers = [workers.submit(watch) for _ in range(3)]
+                try:
+                    replies = sorted(f.result().strip() for f in results)
+                finally:
+                    writers_done.set()
                 assert replies == ["already posted"] * 4 + ["posted"] * 4
-                for snapshot in snapshots:
-                    assert snapshot.result() >= 1 + 4 * turns + closed
+                reader_snapshots += sum(reader.result() for reader in readers)
             expected_cash -= sum(amount for _, amount in events)
             if (day + dt.timedelta(days=1)).month != day.month:
                 run(binary, "post", db, iso, f"C{turns}", "close")
@@ -97,6 +123,7 @@ def main():
                         day=iso,
                         turns=turns,
                         bank=expected_cash,
+                        reader_snapshots=reader_snapshots,
                         binary_sha256=digest,
                     )
                 )
