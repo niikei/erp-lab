@@ -1,0 +1,19 @@
+[settings]
+idiomatic_version_file_enable_tools = ["rust"]
+
+[tasks.demo]
+run = "cargo run --locked --quiet --"
+
+[tasks.fmt]
+run = "cargo fmt"
+
+[tasks.proof]
+run = "lean proof/Journal.lean"
+
+[tasks.check]
+run = [
+  "cargo fmt --check",
+  "cargo clippy --locked --all-targets -- -D warnings",
+  "cargo test --locked",
+  "mise run proof",
+]
