@@ -1,4 +1,4 @@
-#import "terms.typ": anchor, records, sources
+#import "terms.typ": anchor, cases, records, sources, term
 
 = 英和用語辞典 <dictionary>
 
@@ -14,9 +14,35 @@ SELECT english, japanese
 FROM terms WHERE list_contains(areas, 'FI-AR')
 ORDER BY english;
 
+SELECT key, evidence_ja, decision_ja
+FROM lookup_case('督促');
+
+SELECT case_key FROM case_terms
+WHERE term_key = 'open-item';
+
 SELECT publisher, title, url
-FROM term_sources WHERE term_key = 'residual-item';
+FROM case_sources WHERE case_key = 'grir-balance';
 ```
+
+== 症状から引く <symptom-index>
+
+対象を一件に定め、同じ基準日の明細どうしを比べる。各症例の「確認資料」は、原因を決める前にそろえる記録を示す。処理手順・検算・担当者への引継ぎは、各項の「実務編」で引く。
+
+#for (i, item) in cases.enumerate() {
+  block(width: 100%, breakable: false, inset: (bottom: 0.6em))[
+    #metadata(item.key)#label("symptom-" + item.key)
+    *症例#str(i + 1)　#item.symptom_ja* \
+    #emph(item.english) \
+    *確認資料*　#item.evidence_ja.join("") \
+    *用語*　#for (j, key) in item.term_keys.enumerate() {
+      if j > 0 { [・] }
+      term(key, bilingual: false)
+    } \
+    #link(label(
+      "case-" + item.key,
+    ))[実務編 #context counter(page).at(label("case-" + item.key)).first() 頁]
+  ]
+}
 
 == 英語から引く
 
@@ -43,6 +69,14 @@ FROM term_sources WHERE term_key = 'residual-item';
           if i > 0 { [・] }
           link(label("dictionary-source-" + id), str(source-number(id)))
         }])
+      #for (i, entry) in cases.enumerate() {
+        if item.key in entry.term_keys {
+          h(0.2em)
+          box(link(label("symptom-" + entry.key), text(
+            size: 8pt,
+          )[症例#str(i + 1)]))
+        }
+      }
     ]
   }
 }
@@ -75,7 +109,7 @@ FROM term_sources WHERE term_key = 'residual-item';
 会計の基礎は OpenStax、財務諸表の構成要素と棚卸資産の評価は IFRS Foundation、SAP の用法は SAP Learning を参照した。複式簿記の数学には Ellerman の論文を、データベースの動作には SQLite と Amazon Builders’ Library の解説を併記した。各項の資料番号は当該主題を扱う箇所を示す。ここでの定義と設例は本書用に記したものである。SAP の版と照合手順は製品の章に掲げた。
 
 #for (i, source) in sources.enumerate() {
-  block(width: 100%, above: 0.35em, below: 0.2em)[
+  block(width: 100%, above: 0.10em, below: 0.10em)[
     #metadata(source.id)#label("dictionary-source-" + source.id)
     #str(i + 1). #source.publisher. #link(source.url)[#source.title].
   ]

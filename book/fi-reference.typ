@@ -2,7 +2,7 @@
 
 売掛金の入金額が請求額より少ない。考えられる原因の一つは未払いであり、もう一つは約定どおりの早期支払割引である。また、外貨額が請求どおりでも、本国通貨に直した受取額は請求時の額と一致しないことがある。いずれも差額を生じるが、調べるべき証拠と記入先が異なる。
 
-以下は *SAP S/4HANA Cloud Public Edition 2608.3* を基準にした発展問題である。2026年11月30日時点の SAP 公式資料を参照した。金額・期日・耐用月数は各設問の仮定であり、税は捨象する。これらの設問は Rust 版の実装範囲を越える。計算結果は手計算によるものである。
+以下は *SAP S/4HANA Cloud Public Edition 2608.3* を基準にした発展問題である。2026年11月30日時点の SAP 公式資料を参照した。金額・期日・耐用月数は各設問の仮定であり、税は捨象する。以下の金額は手計算による。Rust 版では USD 建債権の差額評価と、単一台帳の定額償却を @closing-labs で操作できる。複数通貨・元帳の設定、実際の支払媒体生成、SAP アプリ操作は資料上の比較である。
 
 #let src(title, url) = link(url, text(size: 0.88em)[〔#title〕])
 
@@ -101,6 +101,22 @@
 )
 最初の6,000円は代金を回収する前の unrealized exchange loss（未実現為替差損）である。最終的な回収額と請求時の換算額の差は −4,000円であり、前回差の和と一致する。表の最終行 −2,000円は前回決算以後の経済的な増減を表す。個別の realized gain/loss（実現為替差損益）の転記額を読むときは、累積した未実現差額の解消まで含めて伝票を照合する。
 
+SAP の Advanced Foreign Currency Valuation は元の評価対象勘定に差額を記帳する。評価で生じた明細の消込は、元の invoice の消込後に行う評価 run まで残りうる。@closing-labs の Rust 例では、差額を別勘定 1110 に蓄積し、`fx-receipt` の一伝票で実現差額の記帳と 1110 の解消を行う。同じ金額でも、確認する勘定と日付は異なる。
+#src(
+  [評価対象勘定への転記],
+  "https://learning.sap.com/courses/performing-financial-closing-configuration/configuring-advanced-foreign-currency-valuation",
+)
+#src(
+  [評価明細の消込時点],
+  "https://userapps.support.sap.com/sap/support/knowledge/en/3650958",
+)
+
+一部だけ支払われた場合、Public Edition の partial payment では元の invoice が開いたままなので、その入金時には実現為替差を転記しない。residual payment では元の請求を消し込み、残額を新しい明細に移す。元の明細に関する実現為替差を調べる起点は clearing である。
+#src(
+  [外貨建て部分入金の挙動],
+  "https://userapps.support.sap.com/sap/support/knowledge/en/3687934",
+)
+
 *追問*　reporting currency をもう一つ加えたとき、原通貨の評価差だけを現在の rate で換算すれば足りるか。ある金額が期間を通じて100 JPYのままで、追加通貨へ換算する rate が0.006から0.005単位/JPYに変わったとする。
 
 *解*　元の値の差は零である。一方、二時点で評価した追加通貨額は0.60と0.50であり、その差は −0.10である。一般に $x_1 r_1 - x_0 r_0$ を求めるには二時点の rate が要る。SAP の advanced valuation には追加通貨の source currency の設定によって remeasurement が生じる場合がある。
@@ -121,20 +137,28 @@
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/f455c1e89c954cdb8feff7abd9541f2a.html",
 )
 
-*Fixed asset*（固定資産）としてホイール試験機を取得する。*Manage Fixed Assets*（F3425A）で asset master と valuation 別の価額を参照する。旧版 F3425 は2608で廃止予定となった。*Manage Supplier Invoices*（F0859）からの統合取得では supplier payable と acquisition（取得）を結び付けられる。AP と資産計上を分ける経路では、その間を clearing account で結ぶ。いずれも supplier invoice の支払時に設備を取得し直すことはない。
+*Fixed asset*（固定資産）としてホイール試験機を取得する。*Manage Fixed Assets*（F3425A）で asset master と valuation 別の価額を参照する。後継の F3425A は2602で登場し、旧版 F3425 は2608から非推奨となった。削除は将来の版で予定されている。*Manage Supplier Invoices*（F0859）からの統合取得では supplier payable と acquisition（取得）を結び付けられる。PO を参照せず二段階で非統合取得する場合、AP の請求と資産取得は同じ clearing account を相手勘定とする。この方式では両伝票でその残高が零となり、当該勘定には open item management を設定しない。いずれも supplier invoice の支払時に設備を取得し直すことはない。
 #src(
   [資産の登録と評価額],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/3e5fcf2c768746049b5627bd5a42f720/aec7ecb2ee11437bbbc2041572be9612.html",
+)
+#src(
+  [F3425 の非推奨化と後継版],
+  "https://help.sap.com/docs/PRODUCTS/ee9ee0ca4c3942068ea584d2f929b5b1/f628435f04a441848b27260b03cbc76c.html",
 )
 #src(
   [取得取引の経路],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/3e5fcf2c768746049b5627bd5a42f720/3cf74e52ecbacc71e10000000a44176d.html",
 )
 
-*Depreciation area*（減価償却領域）は、資産の評価額や depreciation（減価償却）を目的に応じて保持する。評価条件には *depreciation key*（償却キー）や *useful life*（耐用期間）がある。取得時の *asset value date*（資産価額日）と depreciation key の period control から償却開始期を決める。*Schedule Asset Accounting Jobs*（F1914）の Depreciation Posting Run に company code、fiscal year、posting period を指定する。test run と本転記のログ、F3425A の取得価額・accumulated depreciation（減価償却累計額）・net book value（帳簿価額）を対応付けて読む。
+*Depreciation area*（減価償却領域）は、資産の評価額や depreciation（減価償却）を目的に応じて保持する。評価条件には *depreciation key*（償却キー）や *useful life*（耐用期間）がある。2608では depreciation profile への移行が始まり、対象の pilot customer は有効化後に profile を利用できる。以下は depreciation key を使う環境を想定する。取得時の *asset value date*（資産価額日）と depreciation key の period control から償却開始期を決める。*Schedule Asset Accounting Jobs*（F1914）の Depreciation Posting Run に company code、fiscal year、posting period を指定する。test run と本転記のログ、F3425A の取得価額・accumulated depreciation（減価償却累計額）・net book value（帳簿価額）を対応付けて読む。
 #src(
   [評価別の設定],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/3e5fcf2c768746049b5627bd5a42f720/227f0f8f970a44f88d6c1b875971c306.html",
+)
+#src(
+  [2608 における profile の利用範囲],
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/3e5fcf2c768746049b5627bd5a42f720/2d07ef1053bf4b2c86f827dae330fcde.html",
 )
 #src(
   [償却開始期],

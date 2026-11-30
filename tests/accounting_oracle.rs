@@ -190,6 +190,9 @@ impl Scenario {
         for (code, debit, credit) in [
             ("1000", self.capital + cash_in, wages + paid + self.expense),
             ("1100", sales, cash_in),
+            ("1110", 0, 0),
+            ("1300", 0, 0),
+            ("1310", 0, 0),
             ("1200", materials, material_used),
             ("1210", material_used + wages, output),
             ("1220", output, cogs),
@@ -199,6 +202,11 @@ impl Scenario {
             ("4000", 0, sales),
             ("5000", cogs, 0),
             ("5100", self.expense, 0),
+            ("5300", 0, 0),
+            ("5400", 0, 0),
+            ("5410", 0, 0),
+            ("5500", 0, 0),
+            ("5510", 0, 0),
             (
                 "5200",
                 self.kit_variance.max(0) + wheel_variance.max(0),
@@ -228,6 +236,9 @@ impl Scenario {
         let balance = named_amounts([
             ("Bank", bank),
             ("Trade receivables", receivables),
+            ("Receivables valuation adjustment", 0),
+            ("Equipment at cost", 0),
+            ("Accumulated depreciation", 0),
             ("Raw materials", raw),
             ("Work in process", work_in_process),
             ("Finished goods", finished_goods),
@@ -248,16 +259,32 @@ impl Scenario {
             "{day} balance"
         );
 
-        let income = if settled {
-            [0, 0, 0, wheel_variance, -wheel_variance]
-        } else {
-            [sales, cogs, self.expense, self.kit_variance, profit]
-        };
+        let income = [
+            if settled { 0 } else { sales },
+            if settled { 0 } else { cogs },
+            if settled { 0 } else { self.expense },
+            if settled {
+                wheel_variance
+            } else {
+                self.kit_variance
+            },
+            0,
+            0,
+            0,
+            0,
+            0,
+            if settled { -wheel_variance } else { profit },
+        ];
         let names = [
             "Sales revenue",
             "Cost of goods sold",
             "Operating expenses",
             "Purchase price variance",
+            "Production variance",
+            "Unrealized exchange difference",
+            "Realized exchange difference",
+            "Depreciation expense",
+            "Loss on disposal (gain if negative)",
             "Profit for the month",
         ];
         assert_eq!(

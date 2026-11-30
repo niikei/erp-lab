@@ -130,3 +130,238 @@ fn disallow_duplicates_cross_partner_and_bad_reference() {
         assert_eq!(open_report(&db, "2026-05-01"), unchanged);
     }
 }
+
+#[test]
+fn bank_reconciliation_preserves_gross_facts_and_history() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/finance-desk.erp"));
+    let june = report::run(&db, "2026-06-30", "bank").unwrap();
+    assert_eq!(june.lines().count(), 1);
+    assert!(
+        report::run(&db, "2026-06-30", "balance")
+            .unwrap()
+            .contains("Bank\t281700\n")
+    );
+    assert!(post(&mut db, "2026-07-01 R reconcile ST-02 RECEIVED").is_err());
+    assert!(post(&mut db, "2026-07-01 DUP bank-line B002 IN 29700").is_err());
+    post(&mut db, "2026-07-01 U unmatch MATCH-02").unwrap();
+    assert!(post(&mut db, "2026-07-01 R reconcile ST-02 RECEIVED").is_err());
+    let pending = report::run(&db, "2026-07-01", "bank").unwrap();
+    assert!(pending.contains("bank\tST-02\tB002\t29700"));
+    assert!(pending.contains("book\tBANK-FEE\t\t-300"));
+    post(&mut db, "2026-07-01 R reconcile ST-02 BANK-FEE RECEIVED").unwrap();
+    assert_eq!(june, report::run(&db, "2026-06-30", "bank").unwrap());
+    assert_eq!(june, report::run(&db, "2026-07-01", "bank").unwrap());
+}
+
+#[test]
+fn invoice_dates_blocks_duplicates_and_journals() {
+    let mut db = fresh();
+    let case = include_str!("../cases/finance-desk.erp")
+        .split("2026-06-05")
+        .next()
+        .unwrap();
+    replay(&mut db, case);
+    let list = report::run(&db, "2026-06-12", "paylist").unwrap();
+    assert!(list.contains("AP82\tREPAIR\t2026-06-12\t48000\tblocked"));
+    for line in [
+        "2026-06-12 DUP ap-invoice REPAIR FX-82 2026-05-31 2026-06-12 48000",
+        "2026-06-12 AS pay AP82",
+        "2026-06-12 J journal X 2026-06-12 5100 D 50 1000 C 49",
+        "2026-06-12 J journal X 2026-06-12 1100 D 50 1000 C 50",
+    ] {
+        assert!(post(&mut db, line).is_err(), "{line}");
+    }
+    replay(
+        &mut db,
+        "2026-06-13 OK release AP82 CHECKED\n2026-06-13 PAID pay AP82\n2026-06-13 J journal X 2026-06-12 5100 D 50 1000 C 50\n2026-06-13 REV reverse J",
+    );
+    assert_eq!(list, report::run(&db, "2026-06-12", "paylist").unwrap());
+    assert_eq!(
+        report::run(&db, "2026-06-13", "paylist")
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+    report::run(&db, "2026-06-13", "audit").unwrap();
+}
+
+#[test]
+fn order_variance_waits_for_final_delivery_and_tracks_actual_wages() {
+    for (actual, variance) in [(10000, 2000), (7400, -600), (8000, 0)] {
+        let mut db = fresh();
+        let case = include_str!("../cases/production-variance.erp")
+            .replace("labor JOB 4 10000", &format!("labor JOB 4 {actual}"));
+        let (first, _) = case.split_once("2026-07-08").unwrap();
+        replay(&mut db, first);
+        assert!(post(&mut db, "2026-07-07 VAR settle-order JOB").is_err());
+        let day6 = report::run(&db, "2026-07-06", "orders").unwrap();
+        assert!(day6.contains(&format!("JOB\t4\t4\t4\t3\t{}", 20000 + variance)));
+        replay(&mut db, &case);
+        assert_eq!(day6, report::run(&db, "2026-07-06", "orders").unwrap());
+        let income = report::run(&db, "2026-07-09", "income").unwrap();
+        assert!(income.contains(&format!("expense\tProduction variance\t{variance}\n")));
+        assert!(
+            report::run(&db, "2026-07-09", "orders")
+                .unwrap()
+                .contains("JOB\t4\t4\t4\t4\t0")
+        );
+        assert!(post(&mut db, "2026-07-10 AGAIN settle-order JOB").is_err());
+        report::run(&db, "2026-07-09", "audit").unwrap();
+    }
+}
+
+#[test]
+fn foreign_currency_delta_then_payment_has_three_distinct_dates() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/foreign-currency.erp"));
+    for (day, profit) in [
+        ("2026-08-31", 150000),
+        ("2026-09-30", -1000),
+        ("2026-10-10", -500),
+    ] {
+        let income = report::run(&db, day, "income").unwrap();
+        assert!(income.contains(&format!("Profit for the month\t{profit}\n")));
+        report::run(&db, day, "audit").unwrap();
+    }
+    let exposure = report::run(&db, "2026-09-30", "fx").unwrap();
+    assert!(exposure.contains("INV\tBLUE\t100000\t145000\t1490000\t149000\t4000"));
+    assert_eq!(
+        report::run(&db, "2026-10-10", "fx")
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+    assert!(
+        report::run(&db, "2026-10-10", "balance")
+            .unwrap()
+            .contains("Bank\t148500")
+    );
+    assert!(post(&mut db, "2026-10-10 AGAIN fx-value INV 148").is_err());
+}
+
+#[test]
+fn currency_rounding_and_invoice_namespace_are_explicit() {
+    let mut db = fresh();
+    post(
+        &mut db,
+        "2026-08-01 FX fx-invoice A IN-1 2026-08-01 2026-08-10 1 150",
+    )
+    .unwrap();
+    assert!(open_report(&db, "2026-08-01").contains("FX\t1100\tA\t2"));
+    for bad in [
+        "R ar-invoice A IN-1 2026-08-01 2026-08-10 2",
+        "Z fx-value FX 0",
+        "Z fx-value FX 12.00001",
+        "Z cash A 1 FX",
+        "ZERO fx-invoice A TINY 2026-08-01 2026-08-10 1 49.9999",
+    ] {
+        assert!(post(&mut db, &format!("2026-08-01 {bad}")).is_err());
+    }
+    post(&mut db, "2026-08-01 CASH cash A 2").unwrap();
+    assert!(post(&mut db, "2026-08-01 M clear FX CASH").is_err());
+    post(&mut db, "2026-08-02 TINY fx-value FX 49.9999").unwrap();
+    assert!(
+        report::run(&db, "2026-08-02", "fx")
+            .unwrap()
+            .contains("499999\t0\t-2")
+    );
+    post(&mut db, "2026-08-03 TINY-IN fx-receipt FX 49.9999").unwrap();
+    assert!(
+        report::run(&db, "2026-08-03", "fx")
+            .unwrap()
+            .lines()
+            .count()
+            == 1
+    );
+}
+
+#[test]
+fn straight_line_rounding_keeps_salvage_and_disposal_removes_the_asset() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/equipment.erp"));
+    for (day, charge, carrying) in [
+        ("2026-08-31", 333, 688),
+        ("2026-09-30", 334, 354),
+        ("2026-10-31", 334, 20),
+    ] {
+        assert!(
+            report::run(&db, day, "assets")
+                .unwrap()
+                .contains(&format!("\t{carrying}\tactive"))
+        );
+        assert!(
+            report::run(&db, day, "income")
+                .unwrap()
+                .contains(&format!("Depreciation expense\t{charge}\n"))
+        );
+        report::run(&db, day, "audit").unwrap();
+    }
+    assert!(
+        report::run(&db, "2026-11-04", "income")
+            .unwrap()
+            .contains("Profit for the month\t5\n")
+    );
+    assert!(
+        report::run(&db, "2026-11-04", "assets")
+            .unwrap()
+            .contains("\t0\tdisposed")
+    );
+    assert!(post(&mut db, "2026-11-05 TWICE dispose METER 25").is_err());
+    report::run(&db, "2026-11-04", "audit").unwrap();
+}
+
+#[test]
+fn missed_depreciation_catches_up_at_month_end() {
+    let mut db = fresh();
+    post(
+        &mut db,
+        "2026-01-15 A acquire TOOL X B-1 2026-01-15 2026-02-15 1100 100 4 2026-02",
+    )
+    .unwrap();
+    for invalid in [
+        "2026-01-31 D depreciate TOOL",
+        "2026-02-27 D depreciate TOOL",
+        "2026-03-15 Z dispose TOOL 0",
+    ] {
+        assert!(post(&mut db, invalid).is_err());
+    }
+    post(&mut db, "2026-03-31 D depreciate TOOL").unwrap();
+    assert!(
+        report::run(&db, "2026-03-31", "income")
+            .unwrap()
+            .contains("Depreciation expense\t500")
+    );
+    post(&mut db, "2026-04-01 Z dispose TOOL 0").unwrap();
+    assert!(
+        report::run(&db, "2026-04-01", "income")
+            .unwrap()
+            .contains("Profit for the month\t-600")
+    );
+}
+
+#[test]
+fn closing_review_uses_only_evidence_available_at_key_date() {
+    let mut db = fresh();
+    replay(
+        &mut db,
+        "2026-01-01 A acquire TOOL S BILL 2026-01-01 2026-03-01 1200 0 12 2026-01\n2026-01-02 F fx-invoice C EXPORT 2026-01-02 2026-03-02 200 150\n2026-01-03 HOLD block A NO-ACCEPTANCE",
+    );
+    let before = report::run(&db, "2026-01-31", "close-review").unwrap();
+    assert!(before.contains("100 JPY planned but not posted"));
+    assert!(before.contains("No valuation rate"));
+    assert!(before.contains("NO-ACCEPTANCE"));
+    replay(
+        &mut db,
+        "2026-02-01 FIX depreciate TOOL\n2026-02-01 R release A CONFIRMED\n2026-02-02 VAL fx-value F 151",
+    );
+    assert_eq!(
+        before,
+        report::run(&db, "2026-01-31", "close-review").unwrap()
+    );
+    let later = report::run(&db, "2026-02-02", "close-review").unwrap();
+    assert!(!later.contains("planned but not posted"));
+    assert!(!later.contains("NO-ACCEPTANCE"));
+}

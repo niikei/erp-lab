@@ -86,3 +86,21 @@ theorem stage_cost_conservation (started finished sold unitCost : Int) :
   omega
 
 end Journal
+
+namespace PeriodClose
+
+-- Each valuation posts only the change from the previous carrying amount.
+theorem valuation_deltas (original firstClosing secondClosing cash : Int) :
+    (firstClosing - original) + (secondClosing - firstClosing) +
+      (cash - secondClosing) = cash - original := by omega
+
+-- Accumulated charges may contain rounded amounts. Summing their successive
+-- increments restores the final target, including an uneven last installment.
+theorem cumulative_charges (a b c : Nat) (hab : a ≤ b) (hbc : b ≤ c) :
+    a + (b - a) + (c - b) = c := by omega
+
+theorem terminal_charge (depreciable life : Nat) (hlife : 0 < life) :
+    (depreciable * life) / life = depreciable := by
+  exact Nat.mul_div_cancel depreciable hlife
+
+end PeriodClose

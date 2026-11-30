@@ -54,7 +54,23 @@
 #pagebreak()
 #outline(title: [目次], depth: 2)
 #include "casebook.typ"
+#include "finance-desk.typ"
+#include "closing-labs.typ"
 #include "research.typ"
 #include "sap.typ"
 #include "fi-reference.typ"
+#include "field-guide.typ"
+#include "practicum.typ"
 #include "glossary.typ"
+
+// Page numbers for the offline dictionary come from this exact typesetting.
+#context {
+  let lex = json("terms.json")
+  let keys = (
+    lex.terms.map(t => "glossary-" + t.key)
+      + lex.cases.map(c => "case-" + c.key)
+  )
+  [#metadata(
+    keys.map(k => (k, counter(page).at(label(k)).first())).to-dict(),
+  )<reference-pages>]
+}

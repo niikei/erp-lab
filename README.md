@@ -2,7 +2,7 @@
 
 自転車を十台組み立て始め、八台が完成し、五台を引き渡した。月末に残る二台と三台は、決算書のどこに現れるか。Rust と SQLite の帳簿で一社の取引を記録し、数量・金額・元伝票を突き合わせる。
 
-**[教科書を読む（日本語 PDF）](output/pdf/erp-lab.pdf)** · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
+**[教科書を読む（日本語 PDF）](output/pdf/erp-lab.pdf)** · [オフライン検索辞典（HTML）](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
 
 ## 四月を記帳する
 
@@ -26,7 +26,7 @@ mise run erp account cycle.db 2026-04-30 1210
 mise run erp report cycle.db 2026-04-30 audit
 ```
 
-`account` は指定科目の明細、`trace` は指定伝票と参照元・後続伝票、`audit` は六つの勘定と補助明細の照合を返す。月次損益は当月初日から指定日まで、貸借対照表は指定日現在、試算表の取引高は設立から指定日までである。全コマンドは `mise run erp help` で確認できる。
+`account` は指定科目の明細、`trace` は指定伝票と参照元・後続伝票、`audit` は統制勘定・在庫・為替評価・固定資産と各補助明細の照合を返す。月次損益は当月初日から指定日まで、貸借対照表は指定日現在、試算表の取引高は設立から指定日までである。全コマンドは `mise run erp help` で確認できる。
 
 ## 一件ずつ試す
 
@@ -47,20 +47,50 @@ mise run erp trace practice.db PK
 | 同じ得意先の別請求を消込 | [誤消込](cases/wrong-clearing.erp) → [消込取消と再消込](cases/reset-clearing.erp) | 総額が同じでも、未消込の請求と支払期日が変わる |
 | 最初の複式簿記 | [入門実験](lessons/first-journal.md) | `mise run demo 6000` は従来のメモリ上の二伝票だけを追う |
 
+## FI 担当者の演習
+
+[経理デスクの取引](cases/finance-desk.erp)では、発注参照のない修理費請求を計上し、支払を保留し、証憑が届いた後に支払う。別の得意先の入金では、入金消込を終えた後で手数料を見つけ、銀行明細一行に帳簿二件を照合する。別の帳簿で日付を変えて読み比べる。
+
+```sh
+mise run erp init desk.db
+mise run erp run desk.db cases/finance-desk.erp
+mise run erp report desk.db 2026-06-12 paylist
+mise run erp report desk.db 2026-06-07 bank
+mise run erp trace desk.db MATCH-02
+```
+
+従来の帳簿は `mise run erp init DB` でその場でスキーマを更新できる。
+
+[製造差異](cases/production-variance.erp)、[USD 建て債権](cases/foreign-currency.erp)、[固定資産](cases/equipment.erp)にも独立した帳簿がある。同じ `init` と `run` で記帳し、`orders`、`fx`、`assets` で時点を変えて調べる。それぞれの金額、仕訳、手計算は[三つの評価実験](book/closing-labs.typ)にある。
+
+月末は先に `mise run erp report cycle.db 2026-04-30 close-review` を読む。未処理の WIP は `close` の前に評価する。未着請求、支払保留、未照合の銀行明細、外貨評価や償却の漏れは、証憑・期日・対象期間を確かめる事項として表示する。[月末 WIP の反例](cases/month-end-wip.erp)では四台の未完成品の評価額を算定する。
+
+## 初見の証憑で実技を試す
+
+[月次決算の実技試験](exam/README.md)には銀行の明細、送金通知、仕入請求など九点の証憑がある。受講者は誤りのある九月末帳簿を読み、十月に訂正し、自分の伝票番号で締める。提出 DB を読み取り専用で採点し、残高・消込先・基準日の再現性を100点で評価する。SAP 上での操作・設定・権限を確認する演習経路は [FI の照会と訂正](book/field-guide.typ)に収録した。
+
 ## 英語から、日本語から引く
 
-英語の見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、104語と7症例をローカルで検索できる。各項から元の証拠資料と教科書の該当ページに移動できる。
+
+104項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese FROM lookup('PP')"
 ```
 
+「支払済みなのに督促された」など七つの症状から、調べる証憑・判断の分岐・関連する用語も引ける。
+
+```sh
+mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT symptom_ja, evidence_ja, decision_ja FROM lookup_case('督促')"
+```
+
 ## 実装と SAP を照合する
 
 会社コード L001・JPY・一倉庫・一段階の部品表を仮定する。支払期日は原則30暦日、明示の期日も指定できる。製造では標準原価を使い、入荷後の価格差は仕入請求を受けた期の差異に計上する。出荷は在庫と売上原価、請求は売掛金と売上を動かす。ケースでは引渡日と請求日を一致させている。
 
-比較対象は **SAP S/4HANA Cloud Public Edition 2608.3 (HFC6)**。アプリ名・設定・生成伝票・照会先を公式資料に照らして記載した。商用テナントでの操作確認は行っていない。外貨評価や並行元帳など、資料と手計算で扱う発展問題には、Rust で実行できる取引との境界を記した。[SAP 照合章](book/sap.typ) · [Finance の発展問題](book/fi-reference.typ) · [論文・実装研究](book/research.typ)
+比較対象は **SAP S/4HANA Cloud Public Edition 2608.3 (HFC6)**。アプリ名・設定・生成伝票・照会先を公式資料に照らして記載した。商用テナントでの操作確認は行っていない。複数通貨や並行元帳など、資料と手計算で扱う発展問題には、Rust で実行できる取引との境界を記した。[SAP 照合章](book/sap.typ) · [Finance の発展問題](book/fi-reference.typ) · [論文・実装研究](book/research.typ)
 
 ## 原稿を組み、検算する
 

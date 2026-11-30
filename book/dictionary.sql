@@ -66,5 +66,63 @@ SELECT * EXCLUDE (q, rank) FROM matches
 WHERE rank < 3 OR contains(lower(concat_ws(' ', definition, definition_ja, example_ja)), q)
 ORDER BY rank, lower(english);
 
+CREATE OR REPLACE TABLE diagnostic_cases (
+    key VARCHAR PRIMARY KEY,
+    english VARCHAR NOT NULL,
+    symptom_ja VARCHAR NOT NULL,
+    keywords VARCHAR[] NOT NULL,
+    evidence_ja VARCHAR[] NOT NULL CHECK (len(evidence_ja) > 0),
+    decision_ja VARCHAR NOT NULL,
+    term_keys VARCHAR[] NOT NULL CHECK (len(term_keys) > 0 AND len(term_keys) = len(list_distinct(term_keys))),
+    sources VARCHAR[] NOT NULL CHECK (len(sources) > 0)
+);
+
+INSERT INTO diagnostic_cases BY NAME
+SELECT item.* FROM (SELECT unnest(cases) AS item FROM dictionary_input)
+ORDER BY item.key;
+
+CREATE OR REPLACE VIEW case_terms AS
+SELECT refs.case_key, terms.key AS term_key, terms.english, terms.japanese
+FROM (SELECT key AS case_key, unnest(term_keys) AS term_key FROM diagnostic_cases) AS refs
+JOIN terms ON terms.key = refs.term_key;
+
+CREATE OR REPLACE VIEW case_sources AS
+SELECT refs.case_key, sources.*
+FROM (SELECT key AS case_key, unnest(sources) AS source_id FROM diagnostic_cases) AS refs
+JOIN sources ON sources.id = refs.source_id;
+
+SELECT CASE
+    WHEN NOT EXISTS (FROM diagnostic_cases) THEN error('Empty case index')
+    WHEN (SELECT count(*) FROM case_terms) <> (SELECT sum(len(term_keys)) FROM diagnostic_cases)
+        THEN error('A case references an unknown term')
+    WHEN (SELECT count(*) FROM case_sources) <> (SELECT sum(len(sources)) FROM diagnostic_cases)
+        THEN error('A case references an unknown source')
+    ELSE 'Verified case references'
+END AS verification;
+
+-- Prefer an explicit symptom to a term mentioned in multiple diagnoses.
+CREATE OR REPLACE MACRO lookup_case(query_text) AS TABLE
+WITH needle AS (
+    SELECT lower(trim(query_text)) AS q
+), matches AS (
+    SELECT c.*, CASE
+        WHEN q IN (lower(c.key), lower(c.english), c.symptom_ja)
+            OR list_contains(list_transform(c.keywords, lambda k: lower(k)), q) THEN 0
+        WHEN contains(lower(concat_ws(' ', c.key, c.english, c.symptom_ja,
+                  array_to_string(c.keywords, ' '))), q) THEN 1
+        WHEN EXISTS (
+            SELECT 1 FROM terms AS t WHERE list_contains(c.term_keys, t.key)
+            AND (q IN (lower(t.key), lower(t.english), t.japanese, t.reading)
+                 OR list_contains(list_transform(t.aliases, lambda a: lower(a)), q))
+        ) THEN 2
+        ELSE 3
+    END AS rank, q
+    FROM diagnostic_cases AS c CROSS JOIN needle WHERE q <> ''
+)
+SELECT * EXCLUDE (q, rank), 'case-' || key AS field_guide_anchor
+FROM matches
+WHERE rank < 3 OR contains(lower(concat_ws(' ', array_to_string(evidence_ja, ' '), decision_ja)), q)
+ORDER BY rank, key;
+
 DROP TABLE dictionary_input;
 COMMIT;

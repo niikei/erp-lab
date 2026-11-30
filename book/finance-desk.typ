@@ -1,0 +1,59 @@
+#import "style.typ": *
+#import "terms.typ": term
+
+= 経理の机に届く三枚の証憑 <finance-desk>
+
+六月三日に修理業者から一枚の invoice が届いた。伝票の日付は五月三十一日、支払期日は六月十二日、金額は 48,000 円である。発注書がなく、修理完了の署名も見当たらない。別の得意先からは点検料 30,000 円の送金通知が届いた。通帳の入金額は 29,700 円である。この章では単独の六月帳簿を作り、三枚の証憑を順に突き合わせる。
+
+```sh
+mise run erp init desk.db
+mise run erp run desk.db cases/finance-desk.erp
+mise run erp report desk.db 2026-06-12 paylist
+mise run erp report desk.db 2026-06-06 bank
+mise run erp trace desk.db MATCH-02
+```
+
+== 支払期限と支払の可否
+
+invoice FX-82 の修理費には固定的な purchase order がない。この設例では六月三日に提供済みの役務を担当者が確認し、Operating expenses を debit、Trade payables を credit とした。五月三十一日は証憑の発行日、六月三日は本例の posting date、六月十二日は契約上の due date である。実務では役務の提供時期や月末の未払計上を証憑と照合して期間帰属を決める。この実験で採用した日を一律の計上基準にすることはできない。
+
+invoice を記帳した翌日、担当者は支払承認の証跡がそろうまで payment block を置いた。六月十二日の `paylist` には支払予定額 48,000 円とともに `blocked` が出る。債務の存在、期日の到来、支払いの承認はそれぞれ別の事実である。block を付けても G/L 残高と due date は変わらない。六月十三日に証憑が届き、担当者は release の理由を記録してから支払った。同じ照会を六月十二日現在で再実行すれば block と当時の理由が再現される。
+
+#note(
+  [問],
+  [同じ仕入先が同じ FX-82 を再送した。社内の伝票 ID を変えて入力すると、二重計上できるか。別の仕入先が偶然同じ番号を付けていたらどうか。],
+)
+
+*解*　本書の直接入力では invoice の系列、取引先、外部番号の組を一意とする。再送は新しい社内 ID でも拒否される。別の仕入先の同番号は異なる証憑として記帳できる。SAP の直接請求では、発注参照がないため offsetting account を担当者が指定する場合がある。本書の対象は役務費用であり、対応する G/L account を Operating expenses に固定した。
+#link(
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/7f6fb6531de6b64ce10000000a174cb4.html",
+)[SAP Help · Direct Posting]
+
+== 入金消込と銀行照合
+
+六月六日に CORAL の 30,000 円を記帳した。これは invoice FEE の全額に対応するので、その日付で FEE と RECEIVED を消し込める。翌日の bank statement には B002 という参照番号で一行 29,700 円がある。差額が手数料であることは、ここでは銀行の明細で確認済みとする。数字が 300 円違うという所見だけでは、その性質は定まらない。
+
+#matrix(
+  ([記録], [普通預金の増減／円], [独立した証拠]),
+  (
+    ([RECEIVED], [+30,000], [CORAL の送金通知]),
+    ([BANK-FEE], [−300], [銀行の手数料明細]),
+    ([ST-02], [+29,700], [銀行取引明細 B002]),
+  ),
+)
+最初の二行は book 側、最後の一行は bank 側である。この三つをすべて G/L に転記すれば入金を二重に記帳してしまう。ここでは bank statement 行を照合の対象として読み、G/L には加えない。対応付けを $m$、book 側の符号付き明細を $b_i$、bank 側の一行を $s$ とすれば、採用した照合条件は
+$ sum_(i in m) b_i = s. $
+300 円の手数料を考慮すると $30000-300=29700$ である。すでに使った明細は別の対応に使えない。同額の振込が複数あれば、この式だけでは対応が一意にならない。
+
+`report ... bank` には未照合の bank 側・book 側の行が残る。六月六日現在には RECEIVED があり、六月七日の照合後には消える。誤った組を選んだときは `unmatch` でその対応を戻す。得意先の消込を戻す `reset` と、book 上の金額を反対転記する `reverse` とは異なる操作である。SAP の *Manage Bank Statements* は明細の登録・転記を、*Reprocess Bank Statement Items* は自動消込できなかった明細の再処理を扱う。本書の照合は、明細が証憑として取り込まれた後の一段階を実装している。
+#link(
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/e042e6cb0bae4718ba0e025825f73e88.html",
+)[SAP Help · Bank Statement Processing]
+
+== 手入力する勘定、明細から導く勘定
+
+BANK-FEE の journal voucher は `5100 D 300 1000 C 300` と入力する。一つの voucher に三行以上を指定してもよい。正の金額を各行に置き、debit を D、credit を C で指定する。二つの合計が一致しなければ全体を取り消す。誤りが見つかった場合は、原 voucher の番号を付した reversal を一枚追加する。
+
+本書で手入力できる勘定は Bank、Share capital、Sales revenue、Operating expenses である。たとえば Trade receivables に直接 debit すれば、取引先と invoice を欠いたまま統制勘定の残高だけが増える。したがって `journal` 経由の転記を禁止し、`ar-invoice` で得意先明細と G/L 明細を同時に作る。#term("reconciliation-account") に対するこの制約は、どの入力順で照合の等式が壊れ得るかを調べると理解しやすい。
+
+*検算*　六月末の bank は $300000+30000-300-48000=281700$ 円、当月の profit は $30000-300-48000=-18300$ 円。修理業者の未払いと CORAL の未回収はともに零である。証憑 FX-82 の代金を六月十二日に振り込んだと記録することは、残高の式だけなら可能である。ところが当時の支払承認という条件に反する。金額の整合と手続の整合をそれぞれ検査する必要がある。

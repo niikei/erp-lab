@@ -99,7 +99,7 @@ fn parts(p: &Posting<'_>) -> Result<Vec<(String, i64, i64)>> {
         .collect::<rusqlite::Result<_>>()?)
 }
 
-fn operate(p: &Posting<'_>, job: &str, step: &str, qty: i64) -> Result<()> {
+fn operate(p: &Posting<'_>, job: &str, step: &str, qty: i64, actual: Option<i64>) -> Result<()> {
     let planned: i64 =
         p.db.query_row("SELECT quantity FROM orders WHERE doc=?1", [job], |r| {
             r.get(0)
@@ -136,7 +136,14 @@ fn operate(p: &Posting<'_>, job: &str, step: &str, qty: i64) -> Result<()> {
             }
             p.pair("1210", "1200", material_cost * qty)
         }
-        "labor" => p.pair("1210", "1000", (standard - material_cost) * qty),
+        "labor" => {
+            let amount = actual.unwrap_or((standard - material_cost) * qty);
+            p.db.execute(
+                "INSERT INTO labor_charges VALUES (?1,?2)",
+                params![p.id, amount],
+            )?;
+            p.pair("1210", "1000", amount)
+        }
         "finish" => {
             move_stock(p, "BIKE", qty)?;
             p.pair("1220", "1210", standard * qty)
@@ -160,7 +167,51 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
             )?;
             Ok(())
         }
-        ("issue" | "labor" | "finish", [job, qty]) => operate(p, job, kind, number(qty)?),
+        ("issue" | "labor" | "finish", [job, qty]) => operate(p, job, kind, number(qty)?, None),
+        ("labor", [job, qty, actual]) => operate(p, job, kind, number(qty)?, Some(number(actual)?)),
+        ("wip-value", [job]) => {
+            use chrono::Datelike;
+            let day = crate::store::date(p.day)?;
+            ensure!(
+                day.succ_opt()
+                    .is_some_and(|next| next.month() != day.month()),
+                "WIP valuation requires month end"
+            );
+            let review = cost_reviews(p.db, p.day)?
+                .into_iter()
+                .find(|r| r.job == *job)
+                .ok_or_else(|| anyhow::anyhow!("unknown order {job}"))?;
+            ensure!(
+                review.finished < review.planned,
+                "use settle-order for a fully delivered order"
+            );
+            let variance = review.difference();
+            ensure!(variance != 0, "no unallocated variance on {job}");
+            p.db.execute(
+                "INSERT INTO wip_adjustments VALUES (?1,?2,?3)",
+                params![p.id, job, variance],
+            )?;
+            p.link(job)?;
+            p.pair("5300", "1210", variance)
+        }
+        ("settle-order", [job]) => {
+            let sql = format!(
+                "SELECT finished=planned,wip_JPY FROM ({}) WHERE job=?2",
+                crate::report::PRODUCTION
+            );
+            let (ready, variance): (bool, i64) =
+                p.db.query_row(&sql, params![p.day, job], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            ensure!(
+                ready,
+                "order must be fully delivered before variance settlement"
+            );
+            p.db.execute(
+                "INSERT INTO order_settlements VALUES (?1,?2,?3)",
+                params![p.id, job, variance],
+            )?;
+            p.link(job)?;
+            p.pair("5300", "1210", variance)
+        }
         ("ship", [customer, qty]) => {
             let qty = number(qty)?;
             move_stock(p, "BIKE", -qty)?;
@@ -188,4 +239,53 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
         }
         _ => bail!("unknown operation or wrong arguments for {kind}; run erp help"),
     }
+}
+
+pub struct CostReview {
+    pub job: String,
+    pub planned: i64,
+    pub issued: i64,
+    pub worked: i64,
+    pub finished: i64,
+    pub wages: i64,
+    pub book: i64,
+    pub target: i64,
+}
+
+impl CostReview {
+    pub fn difference(&self) -> i64 {
+        self.book - self.target
+    }
+}
+
+pub fn cost_reviews(db: &rusqlite::Connection, day: &str) -> Result<Vec<CostReview>> {
+    let material:i64=db.query_row("SELECT sum(b.quantity*m.unit_cost) FROM bom b JOIN materials m ON m.sku=b.part WHERE b.product='BIKE'",[],|r|r.get(0))?;
+    let sql = format!(
+        "SELECT p.job,p.planned,p.issued,p.worked,p.finished,p.wip_JPY,
+      (SELECT coalesce(sum(l.actual),0) FROM labor_charges l JOIN operations o ON l.doc=o.doc
+       JOIN documents d ON l.doc=d.id WHERE o.job=p.job AND d.day<=?1) FROM ({}) p ORDER BY p.job",
+        crate::report::PRODUCTION
+    );
+    let mut stmt = db.prepare(&sql)?;
+    let rows = stmt.query_map([day], |r| {
+        let (issued, worked, finished, wages): (i64, i64, i64, i64) =
+            (r.get(2)?, r.get(3)?, r.get(4)?, r.get(6)?);
+        // Whole-yen remainder belongs to completed output. Widen before multiplying.
+        let labor = if worked == 0 {
+            0
+        } else {
+            (i128::from(wages) * i128::from(worked - finished) / i128::from(worked)) as i64
+        };
+        Ok(CostReview {
+            job: r.get(0)?,
+            planned: r.get(1)?,
+            issued,
+            worked,
+            finished,
+            wages,
+            book: r.get(5)?,
+            target: (issued - finished) * material + labor,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
 }

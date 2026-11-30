@@ -1,0 +1,7 @@
+# USD 1,000 service invoice. Rate quoted as JPY for one USD.
+2026-08-15 INV fx-invoice BLUE OCEAN-24 2026-08-15 2026-10-10 100000 145
+2026-08-31 AUG-VAL fx-value INV 150
+2026-08-31 AUG close
+2026-09-30 SEP-VAL fx-value INV 149
+2026-09-30 SEP close
+2026-10-10 FX-IN fx-receipt INV 148.50

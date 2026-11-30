@@ -21,6 +21,8 @@ run = [
   "typstyle --check book/*.typ",
   "cargo clippy --locked --all-targets -- -D warnings",
   "cargo test --locked",
+  "cargo build --locked --bin erp",
+  "python3 exam/test_grade.py",
   "mise run proof",
   "duckdb -readonly -bail book/dictionary.duckdb < book/check-dictionary.sql",
 ]

@@ -1,0 +1,8 @@
+# Office equipment, not production overhead. Straight-line, salvage 20 JPY.
+2026-07-01 CAP capital 10000
+2026-07-30 INV acquire METER V-TOOLS T-301 2026-07-29 2026-08-15 1021 20 3 2026-08
+2026-08-15 PAID pay INV
+2026-08-31 AUG depreciate METER
+2026-09-30 SEP depreciate METER
+2026-10-31 OCT depreciate METER
+2026-11-04 SALE dispose METER 25

@@ -1,0 +1,116 @@
+use crate::{
+    finance,
+    store::{Posting, date, number},
+};
+use anyhow::{Result, bail, ensure};
+use rusqlite::params;
+
+pub fn voucher(
+    p: &Posting<'_>,
+    series: &str,
+    party: &str,
+    reference: &str,
+    doc_date: &str,
+) -> Result<()> {
+    ensure!(
+        date(doc_date)? <= date(p.day)?,
+        "voucher date cannot follow the posting date in this lab"
+    );
+    p.db.execute(
+        "INSERT INTO vouchers VALUES (?1,?2,?3,?4,?5)",
+        params![p.id, series, party, reference, doc_date],
+    )?;
+    Ok(())
+}
+
+fn invoice(
+    p: &Posting<'_>,
+    kind: &str,
+    party: &str,
+    reference: &str,
+    doc_date: &str,
+    due: &str,
+    total: &str,
+) -> Result<()> {
+    ensure!(
+        date(due)? >= date(doc_date)?,
+        "due date precedes voucher date"
+    );
+    let amount = number(total)?;
+    voucher(
+        p,
+        if kind == "ar-invoice" { "AR" } else { "AP" },
+        party,
+        reference,
+        doc_date,
+    )?;
+    if kind == "ar-invoice" {
+        p.pair("1100", "4000", amount)?;
+        finance::item(p, "1100", party, amount)?;
+    } else {
+        p.pair("5100", "2000", amount)?;
+        finance::item(p, "2000", party, -amount)?;
+    }
+    p.db.execute("INSERT INTO due_dates VALUES (?1,?2)", params![p.id, due])?;
+    Ok(())
+}
+
+fn journal(p: &Posting<'_>, reference: &str, doc_date: &str, lines: &[&str]) -> Result<()> {
+    ensure!(
+        lines.len() >= 6 && lines.len().is_multiple_of(3),
+        "enter at least two ACCOUNT D|C AMOUNT lines"
+    );
+    voucher(p, "journal", "L001", reference, doc_date)?;
+    for [code, side, value] in lines.as_chunks::<3>().0 {
+        ensure!(
+            matches!(*code, "1000" | "3000" | "4000" | "5100"),
+            "account {code} is controlled by a business transaction"
+        );
+        let amount = number(value)?;
+        p.line(
+            code,
+            match *side {
+                "D" => amount,
+                "C" => -amount,
+                _ => bail!("expected D or C"),
+            },
+        )?;
+    }
+    Ok(())
+}
+
+pub fn blocked(p: &Posting<'_>, id: &str) -> Result<bool> {
+    Ok(p.db.query_row(
+        "SELECT coalesce((SELECT c.blocked FROM payment_controls c JOIN documents d ON c.doc=d.id
+               WHERE c.item=?1 ORDER BY d.seq DESC LIMIT 1),0)",
+        [id],
+        |r| r.get(0),
+    )?)
+}
+
+pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
+    match (kind, args) {
+        ("ar-invoice" | "ap-invoice", [party, reference, doc_date, due, total]) => {
+            invoice(p, kind, party, reference, doc_date, due, total)
+        }
+        ("journal", [reference, doc_date, lines @ ..]) => journal(p, reference, doc_date, lines),
+        ("block" | "release", [bill, reason]) => {
+            let (account, _, amount) = finance::open(p.db, p.day, bill)?;
+            ensure!(
+                account == "2000" && amount < 0,
+                "expected an outstanding payable"
+            );
+            let hold = kind == "block";
+            ensure!(
+                blocked(p, bill)? != hold,
+                "invoice already has the requested payment status"
+            );
+            p.db.execute(
+                "INSERT INTO payment_controls VALUES (?1,?2,?3,?4)",
+                params![p.id, bill, hold, reason],
+            )?;
+            p.link(bill)
+        }
+        _ => bail!("wrong arguments for {kind}; run erp help"),
+    }
+}

@@ -7,6 +7,8 @@ use crate::{factory, finance};
 
 const APP_ID: i64 = 1163022412;
 
+const SCHEMA_VERSION: i64 = 8;
+
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
         OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE
@@ -27,11 +29,22 @@ pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connect
         }
         let app: i64 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
         let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
-        if app == APP_ID && version == 1 {
-            tx.execute_batch(include_str!("terms.sql"))?;
-        }
-        if app == APP_ID && (1..=2).contains(&version) {
-            tx.execute_batch(include_str!("turnover.sql"))?;
+        ensure!(app == APP_ID, "expected an ERP Lab database");
+        let upgrades = [
+            include_str!("terms.sql"),
+            include_str!("turnover.sql"),
+            include_str!("operations.sql"),
+            include_str!("costing.sql"),
+            include_str!("fx.sql"),
+            include_str!("assets.sql"),
+            include_str!("wip.sql"),
+        ];
+        ensure!(
+            (1..=SCHEMA_VERSION).contains(&version),
+            "unsupported ERP Lab schema {version}"
+        );
+        for upgrade in upgrades.iter().skip((version - 1) as usize) {
+            tx.execute_batch(upgrade)?;
         }
         verify_schema(&tx)?;
         tx.commit()?;
@@ -45,8 +58,8 @@ fn verify_schema(db: &Connection) -> Result<()> {
     let app: i64 = db.pragma_query_value(None, "application_id", |r| r.get(0))?;
     let version: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
     ensure!(
-        app == APP_ID && version == 3,
-        "expected ERP Lab schema v3; run erp init DB to create or migrate a ledger"
+        app == APP_ID && version == SCHEMA_VERSION,
+        "expected ERP Lab schema v{SCHEMA_VERSION}; run erp init DB to create or migrate a ledger"
     );
     Ok(())
 }
@@ -152,6 +165,12 @@ pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
         "capital" | "expense" | "cash" | "clear" | "residual" | "reset" | "reverse" | "pay" => {
             finance::apply(&p, kind, args)?
         }
+        "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
+            crate::practice::apply(&p, kind, args)?
+        }
+        "bank-line" | "reconcile" | "unmatch" => crate::bank::apply(&p, kind, args)?,
+        "fx-invoice" | "fx-value" | "fx-receipt" => crate::fx::apply(&p, kind, args)?,
+        "acquire" | "depreciate" | "dispose" => crate::assets::apply(&p, kind, args)?,
         "close" => {
             ensure!(
                 args.is_empty()
@@ -160,6 +179,19 @@ pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
                         .is_some_and(|next| next.month() != parsed_day.month()),
                 "close requires the last calendar day and no arguments"
             );
+            for review in factory::cost_reviews(&tx, day)? {
+                ensure!(
+                    review.difference() == 0,
+                    "order {} has unallocated variance {}; use {} before close",
+                    review.job,
+                    review.difference(),
+                    if review.finished == review.planned {
+                        "settle-order"
+                    } else {
+                        "wip-value"
+                    }
+                );
+            }
             tx.execute("INSERT INTO periods VALUES (?1,?2)", params![day, id])?;
         }
         _ => factory::apply(&p, kind, args)?,

@@ -68,10 +68,25 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as staging:
         result = Path(staging) / "erp-lab.pdf"
-        subprocess.run(["typst", "compile", "--root", ROOT, "--font-path", fonts(),
-                        "--ignore-system-fonts", "--creation-timestamp", "1795993200",
-                        ROOT / "book/main.typ", result], cwd=ROOT, check=True)
+        options = ["--root", ROOT, "--font-path", fonts(), "--ignore-system-fonts",
+                   "--creation-timestamp", "1795993200"]
+        source = ROOT / "book/main.typ"
+        subprocess.run(["typst", "compile", *options, source, result], cwd=ROOT, check=True)
+        pages = json.loads(run("typst", "eval", *options, "--in", source,
+                               "query(<reference-pages>).first().value"))
+        vocabulary = json.loads((ROOT / "book/terms.json").read_text(encoding="utf8"))
+        vocabulary["pages"] = pages
+        expected = {f"glossary-{t['key']}" for t in vocabulary["terms"]}
+        expected.update(f"case-{c['key']}" for c in vocabulary["cases"])
+        if set(pages) != expected:
+            raise ValueError("missing PDF destinations in dictionary")
+        payload = json.dumps(vocabulary, ensure_ascii=False, separators=(",", ":"))
+        template = (ROOT / "book/reference.html").read_text(encoding="utf8")
+        html = Path(staging) / "reference.html"
+        html.write_text(template.replace("__CORPUS__", payload.replace("<", r"\u003c")),
+                        encoding="utf8")
         os.replace(result, out / result.name)
+        os.replace(html, ROOT / "output" / html.name)
 
 
 if __name__ == "__main__":

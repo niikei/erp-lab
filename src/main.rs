@@ -1,5 +1,10 @@
+mod assets;
+mod bank;
+mod closing;
 mod factory;
 mod finance;
+mod fx;
+mod practice;
 mod report;
 mod store;
 use anyhow::{Context, Result, bail};
@@ -9,7 +14,7 @@ const HELP: &str = r#"ERP Lab · L001 · JPY
 erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|balance|income|open|aging|stock|orders|grir|journal|audit]
+erp report DB AS_OF [all|trial|balance|income|open|aging|paylist|bank|fx|assets|stock|orders|costing|grir|close-review|journal|audit]
 erp account DB AS_OF CODE               drill from an account to its journal
 erp trace DB DOCUMENT_ID                sources, entries and subsequent documents
 
@@ -18,11 +23,21 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   po VENDOR KIT|WHEEL QTY          receive PO QTY
   bill RECEIPT TOTAL_JPY [DUE]           pay BILL
   order QTY                        issue ORDER QTY
-  labor ORDER QTY                  finish ORDER QTY
+  labor ORDER QTY [ACTUAL_JPY]     finish ORDER QTY
+  wip-value ORDER                  settle-order ORDER
   ship CUSTOMER QTY                invoice SHIPMENT UNIT_PRICE [DUE]
   cash CUSTOMER AMOUNT [INVOICE]   clear INVOICE PAYMENT [PAYMENT...]
   residual INVOICE PAYMENT [PAYMENT...]    reset CLEARING
-  reverse CASH_OR_EXPENSE_OR_CAPITAL       close
+  ar-invoice CUSTOMER REF DOC_DATE DUE AMOUNT   ap-invoice VENDOR REF DOC_DATE DUE AMOUNT
+  journal REF DOC_DATE ACCOUNT D|C AMOUNT [ACCOUNT D|C AMOUNT...]
+  fx-invoice CUSTOMER REF DOC_DATE DUE USD_CENTS JPY_PER_USD
+  fx-value INVOICE JPY_PER_USD     fx-receipt INVOICE JPY_PER_USD
+  acquire TAG VENDOR REF DOC_DATE DUE COST SALVAGE LIFE_MONTHS START_YYYY-MM
+  depreciate TAG                   dispose TAG PROCEEDS
+  block BILL REASON                release BILL REASON
+  bank-line REFERENCE IN|OUT AMOUNT
+  reconcile STATEMENT DOCUMENT [DOCUMENT...]   unmatch MATCH
+  reverse CASH_OR_EXPENSE_OR_CAPITAL_OR_JOURNAL  close
 "#;
 
 fn run(args: &[&str]) -> Result<()> {

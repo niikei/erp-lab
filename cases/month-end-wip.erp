@@ -1,0 +1,14 @@
+# 100 bikes released; 96 finished. Actual wages 1,000 per unit, standard 2,000.
+2026-11-01 CAP capital 1000000
+2026-11-02 PK po KIT-SUP KIT 100
+2026-11-02 PW po WHEEL-SUP WHEEL 200
+2026-11-03 K receive PK 100
+2026-11-03 W receive PW 200
+2026-11-05 J order 100
+2026-11-05 I issue J 100
+2026-11-10 L labor J 100 100000
+2026-11-25 F finish J 96
+2026-11-30 WIP wip-value J
+2026-11-30 NOV close
+2026-12-01 FINAL finish J 4
+2026-12-01 REM settle-order J

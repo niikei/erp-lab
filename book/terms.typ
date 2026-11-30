@@ -2,6 +2,7 @@
 #let vocabulary = json("terms.json")
 #let records = vocabulary.terms
 #let sources = vocabulary.sources
+#let cases = vocabulary.cases
 #let by-key = records.map(item => (item.key, item)).to-dict()
 #let anchor(key) = label("glossary-" + key)
 #let term(key, bilingual: true) = {

@@ -23,7 +23,7 @@ pub fn item(p: &Posting<'_>, account: &str, party: &str, amount: i64) -> Result<
     Ok(())
 }
 
-fn open(db: &Connection, day: &str, id: &str) -> Result<(String, String, i64)> {
+pub fn open(db: &Connection, day: &str, id: &str) -> Result<(String, String, i64)> {
     let query = format!("SELECT account,party,amount FROM ({OPEN}) WHERE doc=?2");
     db.query_row(&query, params![day, id], |r| {
         Ok((r.get(0)?, r.get(1)?, r.get(2)?))
@@ -32,7 +32,7 @@ fn open(db: &Connection, day: &str, id: &str) -> Result<(String, String, i64)> {
     .ok_or_else(|| anyhow::anyhow!("{id} is not open on {day}"))
 }
 
-fn consume(p: &Posting<'_>, id: &str) -> Result<()> {
+pub fn consume(p: &Posting<'_>, id: &str) -> Result<()> {
     p.db.execute(
         "INSERT INTO cleared_items VALUES (?1,?2)",
         params![p.id, id],
@@ -40,6 +40,19 @@ fn consume(p: &Posting<'_>, id: &str) -> Result<()> {
     if id != p.id {
         p.link(id)?;
     }
+    Ok(())
+}
+
+fn require_domestic(p: &Posting<'_>, id: &str) -> Result<()> {
+    let foreign: bool = p.db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM fx_invoices WHERE doc=?1)",
+        [id],
+        |r| r.get(0),
+    )?;
+    ensure!(
+        !foreign,
+        "use fx-receipt to settle a USD invoice at its payment rate"
+    );
     Ok(())
 }
 
@@ -53,6 +66,7 @@ fn settle(p: &Posting<'_>, kind: &str, ids: &[&str]) -> Result<()> {
         account == "1100" && net > 0,
         "first item must be a receivable"
     );
+    require_domestic(p, ids[0])?;
     consume(p, ids[0])?;
     for id in &ids[1..] {
         let (acct, other, amount) = open(p.db, p.day, id)?;
@@ -99,8 +113,8 @@ fn reverse(p: &Posting<'_>, original: &str) -> Result<()> {
             r.get(0)
         })?;
     ensure!(
-        matches!(kind.as_str(), "cash" | "expense" | "capital"),
-        "reverse supports cash, expense and capital"
+        matches!(kind.as_str(), "cash" | "expense" | "capital" | "journal"),
+        "reverse supports cash, expense, capital and journal"
     );
     p.db.execute(
         "INSERT INTO reversals VALUES (?1,?2)",
@@ -128,6 +142,7 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
         ("cash", [party, amount, reference @ ..]) if reference.len() <= 1 => {
             let amount = number(amount)?;
             if let [invoice] = reference {
+                require_domestic(p, invoice)?;
                 let (acct, other, value) = open(p.db, p.day, invoice)?;
                 ensure!(
                     acct == "1100" && other == *party && value > 0,
@@ -146,6 +161,10 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
             ensure!(
                 acct == "2000" && amount < 0,
                 "expected an open supplier bill"
+            );
+            ensure!(
+                !crate::practice::blocked(p, bill)?,
+                "invoice is blocked for payment"
             );
             p.pair("2000", "1000", -amount)?;
             item(p, "2000", &party, -amount)?;

@@ -131,19 +131,25 @@ const STOCK: &str = "SELECT m.sku,coalesce(sum(t.quantity),0) AS on_hand,m.unit_
        coalesce(sum(t.quantity),0)*m.unit_cost AS carrying_JPY
        FROM materials m LEFT JOIN (movements t JOIN documents d ON d.id=t.doc AND d.day<=?1)
        ON m.sku=t.sku GROUP BY m.sku ORDER BY m.sku";
-const PRODUCTION:&str="WITH progress AS (
+pub const PRODUCTION:&str="WITH progress AS (
  SELECT o.doc AS job,o.quantity AS planned,
  coalesce(sum(CASE x.step WHEN 'issue' THEN x.quantity ELSE 0 END),0) AS issued,
  coalesce(sum(CASE x.step WHEN 'labor' THEN x.quantity ELSE 0 END),0) AS worked,
- coalesce(sum(CASE x.step WHEN 'finish' THEN x.quantity ELSE 0 END),0) AS finished
+ coalesce(sum(CASE x.step WHEN 'finish' THEN x.quantity ELSE 0 END),0) AS finished,
+ coalesce(sum(lc.actual),0) AS wages
  FROM orders o JOIN documents od ON od.id=o.doc
  LEFT JOIN (operations x JOIN documents xd ON xd.id=x.doc AND xd.day<=?1) ON x.job=o.doc
+ LEFT JOIN labor_charges lc ON lc.doc=x.doc
  WHERE od.day<=?1 GROUP BY o.doc),
  cost AS (SELECT sum(b.quantity*m.unit_cost) AS parts,(SELECT unit_cost FROM materials WHERE sku='BIKE') AS bike
  FROM bom b JOIN materials m ON m.sku=b.part WHERE b.product='BIKE')
- SELECT job,planned,issued,worked,finished,(issued-finished)*parts+(worked-finished)*(bike-parts) AS wip_JPY
+ SELECT job,planned,issued,worked,finished,issued*parts+wages-finished*bike
+ -coalesce((SELECT sum(z.variance) FROM wip_adjustments z JOIN documents zd ON zd.id=z.doc
+   WHERE z.job=progress.job AND zd.day<=?1),0)
+ -coalesce((SELECT s.variance FROM order_settlements s JOIN documents sd ON sd.id=s.doc
+   WHERE s.job=progress.job AND sd.day<=?1),0) AS wip_JPY
  FROM progress,cost ORDER BY job";
-const GRIR:&str="SELECT r.doc AS receipt,r.po,o.vendor,o.sku,r.quantity,
+pub const GRIR:&str="SELECT r.doc AS receipt,r.po,o.vendor,o.sku,r.quantity,
  r.quantity*m.unit_cost AS pending_invoice_JPY
  FROM receipts r JOIN documents rd ON rd.id=r.doc JOIN purchases o ON o.doc=r.po JOIN materials m ON m.sku=o.sku
  WHERE rd.day<=?1 AND NOT EXISTS(SELECT 1 FROM supplier_bills b JOIN documents d ON d.id=b.doc
@@ -152,6 +158,30 @@ const GRIR:&str="SELECT r.doc AS receipt,r.po,o.vendor,o.sku,r.quantity,
 fn audit(db: &Connection, day: &str) -> Result<String> {
     let mut s = String::from("control\tgeneral_ledger_JPY\tindependent_detail_JPY\n");
     let detail = [
+        (
+            "1300",
+            "Equipment at cost",
+            format!(
+                "SELECT coalesce(sum(cost),0) FROM ({}) WHERE status='active'",
+                crate::assets::REGISTER
+            ),
+        ),
+        (
+            "1310",
+            "Accumulated depreciation",
+            format!(
+                "SELECT -coalesce(sum(accumulated),0) FROM ({}) WHERE status='active'",
+                crate::assets::REGISTER
+            ),
+        ),
+        (
+            "1110",
+            "Receivables valuation adjustment",
+            format!(
+                "SELECT coalesce(sum(adjustment_JPY),0) FROM ({})",
+                crate::fx::EXPOSURE
+            ),
+        ),
         (
             "1100",
             "Trade receivables",
@@ -211,6 +241,23 @@ pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
           CASE WHEN m.due IS NULL THEN NULL ELSE max(0,CAST(julianday(?1)-julianday(m.due) AS INTEGER)) END AS days_overdue,
           o.amount AS signed_open_JPY FROM ({OPEN}) o LEFT JOIN maturities m ON o.doc=m.doc
           ORDER BY o.account,o.party,m.due NULLS LAST,o.doc"),[day]),
+        "paylist" => table(db,&format!("WITH latest AS (SELECT c.*,row_number() OVER (PARTITION BY item ORDER BY d.seq DESC) AS rn
+          FROM payment_controls c JOIN documents d ON d.id=c.doc WHERE d.day<=?1)
+          SELECT o.doc,o.party,m.due,-o.amount AS payable_JPY,
+          CASE WHEN c.blocked=1 THEN 'blocked' WHEN m.due<=?1 THEN 'due' ELSE 'not due' END AS status,
+          coalesce(c.reason,'') AS last_reason FROM ({OPEN}) o JOIN maturities m ON m.doc=o.doc
+          LEFT JOIN latest c ON c.item=o.doc AND c.rn=1 WHERE o.account='2000' AND o.amount<0 ORDER BY m.due,o.doc"),[day]),
+        "bank" => table(db,&crate::bank::unmatched(),[day]),
+        "fx" => table(db,crate::fx::EXPOSURE,[day]),
+        "assets" => table(db,crate::assets::REGISTER,[day]),
+        "costing" => {
+            let mut s = String::from("job\tissued\tworked\tfinished\tactual_wages\tposted_WIP\tvalued_WIP\tvariance_to_post\n");
+            for r in crate::factory::cost_reviews(db,day)? {
+                writeln!(s,"{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",r.job,r.issued,r.worked,r.finished,r.wages,r.book,r.target,r.difference())?;
+            }
+            Ok(s)
+        }
+        "close-review" => crate::closing::review(db,day),
         "grir" => table(db, GRIR, [day]),
         "journal" => table(
             db,

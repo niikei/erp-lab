@@ -3,7 +3,7 @@
 // This chapter can be included without importing macros from the rest of the book.
 #let source(title, url) = link(url, text(size: 0.88em)[〔#title〕])
 
-倉庫係が車輪の *goods receipt*（入庫）を登録した。経理係はその日の *accounts payable*（買掛金、AP）を調べたが、その納品に対する仕入先の請求明細はまだ載っていない。材料の在庫は増えている。この二つの観察は両立する。本章では、物の動き、同じ取引から生じるjournal entry（会計伝票）、および期末の照会条件を順に調べる。
+倉庫係が車輪の *goods receipt*（入庫）を登録した。経理係はその日の *accounts payable*（買掛金、AP）を調べたが、その納品に対する仕入先の請求明細はまだ載っていない。材料の在庫は増えている。この二つの観察は両立する。本章では、物の動き、同じ取引から生じる journal entry（会計伝票）、および期末の照会条件を順に調べる。
 
 比較対象は *SAP S/4HANA Cloud Public Edition 2608.3 (HFC6)* である。2026年11月30日を調査基準日とした。SAP は同版の顧客向けリリース資料を11月5日に公表した。以下は英語版の製品ヘルプ、SAP Learning、国・地域別 Best Practices 手順に基づく資料上の照合である。本書の実行記録は Rust 版に限る。各テナントの有効な業務範囲・権限・設定に従って、表示されるアプリと実際の転記先は変わる。
 #source(
@@ -19,7 +19,7 @@ SAP University Competence Center Magdeburg の *Global Bike* では、同じ架�
 
 == 金額をどの伝票に帰属させるか
 
-Journal entry を照会するときは、*company code*（会社コード）、*fiscal year*（会計年度）、会計伝票番号を控える。元の業務伝票と journal entry にはそれぞれ番号がある。*Display Journal Entries*（F7697）では会計明細から関連伝票や伝票フローを参照できる。購買発注番号から始めた調査と、general ledger（総勘定元帳）の金額から始めた調査を、ここで突き合わせられる。
+Journal entry を照会するときは、*company code*（会社コード）、*fiscal year*（会計年度）、会計伝票番号を控える。元の業務伝票と journal entry にはそれぞれ番号がある。*Display Journal Entries*（F7697）では会計明細から関連伝票や伝票フローを参照できる。購買発注番号から始めた調査と、general ledger（総勘定元帳）の金額から始めた調査を、ここで突き合わせられる。ただし F7697 に表示されるのは会計伝票ヘッダ（BKPF）を持つ伝票である。この一覧だけから Universal Journal の全明細を数えることはできない。
 #source(
   [識別項目と元伝票参照],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/c0c54048d35849128be8e872df5bea6d/ad386fbe3d8042a784b0e8b0f6a0e248.html",
@@ -53,7 +53,7 @@ Journal entry を照会するときは、*company code*（会社コード）、*
 
 + 購買担当者は *Manage Purchase Orders*（F0842A）で品目、数量、単価、仕入先を定める。在庫品に通常の purchase order（購買発注）を発行した段階では FI の journal entry は生じない。発注明細には goods-receipt-based invoice verification（入庫基準の請求書照合）の設定もある。#source([直接材の発注手順], "https://help.sap.com/docs/s4hana-cloud-best-practices/procurement-of-direct-materials-j45-pt/create-purchase-order") #source([購買から支払までの会計], "https://learning.sap.com/courses/explaining-payables-invoice-processing/exploring-the-procure-to-pay-process_d7a4061e-3d6a-44ff-bab5-e548bc258dfc")
 + 倉庫担当者は *Post Goods Receipt for Purchasing Document*（F0843）で purchase order の明細、実際の入庫数量、単位、document date、posting date を確認する。通常の発注入庫の movement type（移動タイプ）は 101 である。評価対象の在庫品では material document（品目伝票）と journal entry を得る。#source([入庫アプリ], "https://help.sap.com/docs/SAP_S4HANA_CLOUD/32da8359c8ee4e8b8e8c5e15cacba5aa/9ddf815494758c4ce10000000a4450e5.html") #source([入庫の入力項目], "https://help.sap.com/docs/SAP_S4HANA_CLOUD/32da8359c8ee4e8b8e8c5e15cacba5aa/31661de4ee984e4ea7a3a984e6bcca4b.html") #source([移動タイプ], "https://help.sap.com/docs/SAP_S4HANA_CLOUD/32da8359c8ee4e8b8e8c5e15cacba5aa/840b924d5a60497c8eba690bab1c5bdc.html")
-+ AP 担当者は *Create Supplier Invoice*（F0859）で purchase order 等を参照し、請求内容を検査して転記する。GR/IR clearing account（入庫・請求書受領仮勘定）は、入庫と請求の間に生じる差を受ける。*Monitor GR/IR Account Reconciliation*（F3303）では入庫と請求の数量差・金額差を発注明細単位で追える。仕入先別の未払額は *Manage Supplier Line Items*（F0712）で確かめる。#source([請求書の入力], "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ce12687340f040afb02c3a9d01039a4c/01060a2e758f4e8a9d4a7cf07b0ce323.html") #source([GR/IR の照合], "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/8700d78b2faf49f6aff17857bd674f27.html") #source([仕入先明細], "https://help.sap.com/docs/s4hana-cloud-best-practices/accounts-payable-j60-jp/view-supplier-line-items?version=2608")
++ AP 担当者は *Manage Supplier Invoices*（F0859）のタイル *Create Supplier Invoice* を開き、purchase order 等を参照し、数量と請求額を確かめたうえで転記する。GR/IR clearing account（入庫・請求書受領仮勘定）は、入庫と請求の間に生じる差を受ける。*Monitor GR/IR Account Reconciliation*（F3303）で数量差・金額差の概況を確認し、*Reconcile GR/IR Accounts*（F3302）で発注明細を調べる。仕入先別の未払額は *Manage Supplier Line Items*（F0712）で確かめる。#source([請求書の入力], "https://help.sap.com/docs/s4hana-cloud-best-practices/produce-and-sell-standard-products-inventory-management-54u-sg/create-supplier-invoice-with-po-gr-relation") #source([GR/IR の照合], "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/8700d78b2faf49f6aff17857bd674f27.html") #source([仕入先明細], "https://help.sap.com/docs/s4hana-cloud-best-practices/accounts-payable-j60-jp/view-supplier-line-items?version=2608")
 
 *例（standard price と発注価格）*　車輪を一個だけ入庫したとする。以下は税・値引・付随費用を省いた独立の数値例である。*Standard price*（標準価格）と発注価格はいずれも1,000円、実際に届いた請求書は1,080円とする。standard price で材料を評価するとき、journal entry は次のようになる。
 #table(
@@ -70,10 +70,14 @@ Journal entry を照会するときは、*company code*（会社コード）、*
   "https://learning.sap.com/courses/describing-master-data-for-sourcing-and-procurement/maintaining-product-master-data_d2afaa5c-c344-4d00-851f-f117ad075d77",
 )
 
-*照合してから支払う理由*　請求額の正しさに疑義があっても、債務として記帳することと、支払を許可することは別の判断である。数量差や価格差による payment block（支払保留）が付いた請求を *Supplier Invoices List*（F1060A）から開き、購買部門の確認後、権限を持つ担当者が支払を許可できる。保留理由は請求に残る。本書の `bill` は一回の goods receipt を参照して仕入先への債務を記帳し、`pay` は未決済の当該請求を全額支払う。SAP の保留・承認に対応する判定は、これとは別に必要になる。
+*照合してから支払う理由*　請求額の正しさに疑義があっても、債務として記帳することと、支払を許可することは別の判断である。数量差や価格差による payment block（支払保留）が付いた請求を *Supplier Invoices List*（F1060A）から開き、購買部門の確認後、権限を持つ担当者が支払を許可できる。この操作ではヘッダの payment block を解除した後も、明細に理由が表示されうる。一方、Release Blocked Invoices（MRBR）が理由を再検査し、無効になった理由を削除する経路もある。本書の `bill` は一回の goods receipt を参照して仕入先への債務を記帳し、`pay` は未決済の当該請求を全額支払う。Rust 版の `block` と `release` は理由付きの手動保留を表す。SAP の許容差設定による自動判定や承認権限は、この二操作に含まれない。
 #source(
   [仕入請求の支払保留解除],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/ea000f40b88b4ff6b75e630aa2cf0e39.html",
+)
+#source(
+  [MRBR による再検査],
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/74497657a11a0522e10000000a44147b.html",
 )
 
 == Production order に集まる原価
@@ -98,10 +102,10 @@ Production order（製造指図）をリリースした後、作業担当者は 
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/4032610758dc437089f0c28320eec93f/a5787e40787a4b4eb7c8c69d1faeba38.html",
 )
 
-*Event-Based Production Cost Posting*（業務範囲 3F0）では、設定された処理キーと指図ステータスに従って work in process（仕掛品、WIP）や variance（差異）の認識時点を定める。品目へ決済する指図で、部分納入（PDLV）のときの残高は WIP として扱いうる。最終納入（DLV）または技術的完了（TECO）後は差異計算・決済の対象となる。すでに完成扱いの指図に生じた差額を未完成台数で割ることはできない。*Work in Process – Event-Based*（F3498）で指図の WIP を、関連する伝票フローで材料・活動・入庫による増減を確かめる。
+*Event-Based Production Cost Posting*（業務範囲 3F0）では、設定された処理キーと指図ステータスに従って work in process（仕掛品、WIP）や variance（差異）の認識時点を定める。品目へ決済する指図で、部分納入（PDLV）のときの残高は WIP として扱いうる。最終納入（DLV）または技術的完了（TECO）後は差異計算・決済の対象となる。例えば order type に対する処理キー RSEBW では最終入庫が WIP の解消と差異決済を起動する。ORDMS では担当者が決済ジョブを実行する。本書の `settle-order` は完納後に明示的に差額を振り替える。すでに完成扱いの指図に生じた差額を未完成台数で割ることはできない。*Work in Process – Event-Based*（F3498）で指図の WIP を、関連する伝票フローで材料・活動・入庫による増減を確かめる。
 #source(
-  [仕掛品とステータス],
-  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/4032610758dc437089f0c28320eec93f/a5787e40787a4b4eb7c8c69d1faeba38.html",
+  [決済の起動条件とステータス],
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/4032610758dc437089f0c28320eec93f/1171ebffae444d9fa9072364aae1b070.html?version=2608.500",
 )
 #source(
   [WIP 照会手順],

@@ -1,0 +1,20 @@
+# Standalone month at the FI desk. Amounts in JPY.
+2026-06-01 OPEN capital 300000
+2026-06-01 ST-01 bank-line B001 IN 300000
+2026-06-01 MATCH-01 reconcile ST-01 OPEN
+# A repair supplier has no purchase order, see original invoice FX-82.
+2026-06-03 AP82 ap-invoice REPAIR FX-82 2026-05-31 2026-06-12 48000
+2026-06-04 HOLD82 block AP82 PROOF-OF-SERVICE
+# No goods leave stock: the customer buys an inspection service.
+2026-06-05 FEE ar-invoice CORAL INS-4 2026-06-05 2026-06-20 30000
+2026-06-06 RECEIVED cash CORAL 30000 FEE
+2026-06-06 APPLY clear FEE RECEIVED
+# Bank deducted a fee. Gross receipt plus fee equals the statement deposit.
+2026-06-07 ST-02 bank-line B002 IN 29700
+2026-06-07 BANK-FEE journal BANK-FEE-02 2026-06-07 5100 D 300 1000 C 300
+2026-06-07 MATCH-02 reconcile ST-02 RECEIVED BANK-FEE
+2026-06-13 OK82 release AP82 SERVICE-CONFIRMED
+2026-06-13 PAID pay AP82
+2026-06-14 ST-03 bank-line B003 OUT 48000
+2026-06-14 MATCH-03 reconcile ST-03 PAID
+2026-06-30 JUN close

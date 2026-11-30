@@ -1,0 +1,12 @@
+# Independent work order. Four bikes, actual wages above standard by JPY 2000.
+2026-07-01 CAP capital 100000
+2026-07-01 PK po CASTING KIT 4
+2026-07-01 PW po RIMWORKS WHEEL 8
+2026-07-02 RK receive PK 4
+2026-07-02 RW receive PW 8
+2026-07-03 JOB order 4
+2026-07-03 MAT issue JOB 4
+2026-07-05 WK labor JOB 4 10000
+2026-07-06 FG-A finish JOB 3
+2026-07-08 FG-B finish JOB 1
+2026-07-09 VAR settle-order JOB
