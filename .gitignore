@@ -6,3 +6,4 @@
 *.duckdb.wal
 __pycache__/
 /.lab/
+/checks/browser/node_modules/

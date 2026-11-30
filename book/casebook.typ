@@ -147,21 +147,33 @@ mise run erp trace cycle.db CL-A
 
 #term("income-statement") のここでの期間は指定月の初日から指定日までである。四月の revenue は $5 times 32000=160000$ 円、cost of goods sold は $5 times 20000=100000$ 円、賃借料は 10,000 円。したがって当月の profit は 50,000 円である。これに対し、cash は $300000+40000-20000-10000=310000$ 円となる。入荷した材料の代金はまだ銀行から出ていない。
 
-#matrix(([四月の科目], [金額／円]), april.income.map(r => (
-  r.account,
-  ny(r.month_to_date_JPY),
-)))
+#matrix(
+  ([四月の科目], [金額／円]),
+  april
+    .income
+    .filter(r => int(r.month_to_date_JPY) != 0)
+    .map(r => (
+      r.account,
+      ny(r.month_to_date_JPY),
+    )),
+)
 
-#term("balance-sheet") は指定日の残高である。ここでは未処分の累積損益を equity に含める。期末に損益振替伝票を作らず、報告時に開始以来の earnings を集計する。四月と五月の財政状態を同じ表で比較する。
+#term("balance-sheet") は指定日の残高である。ここでは未処分の累積損益を equity に含める。期末に損益振替伝票を作らず、報告時に開始以来の earnings を集計する。四月末・五月末の少なくとも一方に残高のある科目を次表に掲げる。
 
-#matrix(([科目], [四月末／円], [五月末／円]), april
-  .balance
-  .enumerate()
-  .map(((n, r)) => (
-    r.account,
-    ny(r.as_of_JPY),
-    ny(may.balance.at(n).as_of_JPY),
-  )))
+#matrix(
+  ([科目], [四月末／円], [五月末／円]),
+  april
+    .balance
+    .enumerate()
+    .filter(((n, r)) => (
+      int(r.as_of_JPY) != 0 or int(may.balance.at(n).as_of_JPY) != 0
+    ))
+    .map(((n, r)) => (
+      r.account,
+      ny(r.as_of_JPY),
+      ny(may.balance.at(n).as_of_JPY),
+    )),
+)
 五月には売上がなかった。仕入請求差額 1,200 円が五月の損失で、設立以来の earnings は $50000-1200=48800$ 円となる。銀行残高は $310000+120000-217200=212800$ 円である。五月の決済を四月の profit に入れてはならない。
 
 == 締めた日をもう一度読む

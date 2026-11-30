@@ -153,4 +153,6 @@ mise run book
 
 `check` は書式、Clippy、Rust のテスト、Lean の証明、配布用辞典と正本の照合を行う。`book` は空の DB に二か月を記帳し、実行結果を表に流して PDF を生成する。初回は SHA-256 を固定した Noto CJK フォント二つをダウンロードする。キャッシュは `target/book-fonts/` に置く。[フォントのライセンス](licenses/Noto-CJK.txt)
 
+Chrome と npm がある環境では `mise run browser-check` で、財務諸表から元伝票への照会と、月次実技十伝票のシミュレーション・転記・採点までをブラウザ経由で再現する。演習用の一時 DB を使う。
+
 辞典の再構築は `mise run dictionary`。金額の独立検算、異常系と原子性、複数クライアントによる連続稼働の手順は、それぞれ[会計テスト](tests/accounting_oracle.rs)、[取引テスト](src/transaction_tests.rs)、[連続試験](checks/endurance.py)にある。

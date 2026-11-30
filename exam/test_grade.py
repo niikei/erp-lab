@@ -91,6 +91,21 @@ class PracticumTests(unittest.TestCase):
         self.submit("\n".join(self.solution.splitlines()[:-1]))
         self.assert_score(90)
 
+    def test_earlier_schema_is_graded_without_changing_submission(self):
+        self.submit(self.solution)
+        with sqlite3.connect(self.db) as db:
+            for table in (
+                "dunning_notices",
+                "dunning_rows",
+                "dunning_proposals",
+                "dunning_controls",
+            ):
+                db.execute(f"DROP TABLE {table}")
+            db.execute("PRAGMA user_version=13")
+        self.assert_score(100)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (13,))
+
     def test_replay_detects_spurious_provenance(self):
         self.submit(self.solution)
         with sqlite3.connect(self.db) as db:

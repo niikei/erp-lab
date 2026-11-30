@@ -23,6 +23,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: mise run check
       - run: mise run book
+      - run: mise run browser-check
       - name: Verify published textbook and search edition
         run: git diff --exit-code -- output
       - name: Stage verified reading edition

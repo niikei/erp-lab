@@ -29,7 +29,7 @@ FROM lookup_app('F2223');
 
 == 症状から引く <symptom-index>
 
-対象を一件に定め、同じ基準日の明細どうしを比べる。各症例の「確認資料」は、原因を決める前にそろえる記録を示す。処理手順・検算・担当者への引継ぎは、各項の「実務編」で引く。
+対象を一件に定め、同じ基準日の明細どうしを比べる。各症例の「確認資料」は、原因を決める前にそろえる記録を示す。処理手順・検算・担当者への引継ぎは、各項の「症例の本文」で引く。
 
 #for (i, item) in cases.enumerate() {
   block(width: 100%, breakable: false, inset: (bottom: 0.6em))[
@@ -43,7 +43,7 @@ FROM lookup_app('F2223');
     } \
     #link(label(
       "case-" + item.key,
-    ))[実務編 #context counter(page).at(label("case-" + item.key)).first() 頁]
+    ))[症例の本文 #context counter(page).at(label("case-" + item.key)).first() 頁]
   ]
 }
 
@@ -132,9 +132,17 @@ SAP S/4HANA Cloud Public Edition 2608 のアプリを ID 順に掲げる。同�
 
 会計の基礎は OpenStax、財務諸表の構成要素と棚卸資産の評価は IFRS Foundation、SAP の用法は SAP Learning を参照した。複式簿記の数学には Ellerman の論文を、データベースの動作には SQLite と Amazon Builders’ Library の解説を併記した。各項の資料番号は当該主題を扱う箇所を示す。ここでの定義と設例は本書用に記したものである。SAP の版と照合手順は製品の章に掲げた。
 
-#for (i, source) in sources.enumerate() {
-  block(width: 100%, above: 0.10em, below: 0.10em)[
-    #metadata(source.id)#label("dictionary-source-" + source.id)
-    #str(i + 1). #source.publisher. #link(source.url)[#source.title].
-  ]
-}
+#table(
+  columns: (2.2em, 1fr),
+  align: (right + top, left + top),
+  stroke: none,
+  inset: (x: 2pt, y: 2.5pt),
+  table.header([*番号*], [*発行者・表題*]),
+  ..sources
+    .enumerate()
+    .map(((i, source)) => (
+      [#metadata(source.id)#label("dictionary-source-" + source.id)#str(i + 1).],
+      [#source.publisher. #link(source.url)[#source.title].],
+    ))
+    .flatten(),
+)

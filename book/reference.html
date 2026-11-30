@@ -3,24 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FI 用語・症状辞典 ｜ ERP Lab</title>
-<style>
-:root{color-scheme:light;--paper:#f9f8f4;--ink:#202c31;--teal:#215a63;--line:#d2d8d3;--sub:#576361;--jp:"Hiragino Sans","Noto Sans CJK JP",sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 var(--jp)}a{color:var(--teal);text-underline-offset:.16em}
-header{border-top:5px solid var(--teal);border-bottom:1px solid var(--line);padding:16px max(5vw,18px);display:flex;justify-content:space-between;gap:1em;align-items:center}
-header strong{font:600 20px Georgia,serif}header a{font-size:14px}main{max-width:1180px;margin:36px auto;padding:0 28px}
-h1,h2{margin:0;color:var(--ink);font-family:Georgia,"Hiragino Mincho ProN","Noto Serif CJK JP",serif;line-height:1.25}h1{font-size:clamp(28px,4.3vw,50px)}
-.controls{display:flex;align-items:end;gap:18px;margin:24px 0}label{display:block;color:var(--sub);font-size:14px}.search{flex:1}
-input,select,button{font:inherit;color:inherit}input,select{margin-top:4px;width:100%;border:1px solid #afbcb7;border-radius:4px;background:#fff;padding:9px 12px}
-.grid{display:grid;grid-template-columns:minmax(225px,31%) 1fr;border-top:1px solid var(--line);min-height:50vh}
-nav{border-right:1px solid var(--line);padding:14px 17px 12px 0}#count{margin:0 0 9px;color:var(--sub);font-size:13px}
-#list{list-style:none;padding:0;margin:0;max-height:64vh;overflow:auto}#list button{background:transparent;border:0;border-left:3px solid transparent;text-align:left;padding:6px 10px;width:100%;cursor:pointer;line-height:1.35}
-#list button[aria-current=true]{border-left-color:var(--teal);background:#e4eeea}#list button:hover{background:#edf1ec}
-#list small{display:block;color:var(--sub)}article{padding:28px 0 32px 34px;min-width:0}h2{font-size:clamp(26px,3vw,41px);overflow-wrap:anywhere}
-h3{margin:22px 0 5px;font-size:15px;color:var(--teal)}p{margin:8px 0}#detail ul{padding-left:1.4em;margin-top:4px}
-.translation{font-size:19px}.area{color:var(--sub);font-size:13px}.definition{font:20px/1.5 Georgia,serif;margin:22px 0 9px}.source{font-size:14px}
-.related{display:flex;gap:6px 16px;flex-wrap:wrap}.jump{display:inline-block;margin-top:22px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ac6726;outline-offset:2px}
-@media(max-width:670px){main{padding:0 16px;margin-top:24px}.controls{gap:8px}.grid{display:block}nav{border:0;border-bottom:1px solid var(--line);padding-right:0}#list{max-height:24vh}article{padding:20px 0}}
-</style>
+<style>__REFERENCE_STYLES__</style>
 <header><strong>ERP Lab</strong><a href="pdf/erp-lab.pdf">教科書を開く ↗</a></header>
 <main>
 <h1>FI 用語・症状辞典</h1>
@@ -31,105 +14,5 @@ h3{margin:22px 0 5px;font-size:15px;color:var(--teal)}p{margin:8px 0}#detail ul{
 <div class="grid"><nav aria-label="検索結果"><p id="count" aria-live="polite"></p><ul id="list"></ul></nav>
 <article id="detail" aria-label="項目の内容" tabindex="-1"></article></div></main>
 <script type="application/json" id="corpus">__CORPUS__</script>
-<script>
-"use strict";
-const data = JSON.parse(document.querySelector("#corpus").textContent);
-const sources = new Map(data.sources.map(s => [s.id, s]));
-const entries = [...data.terms.map(t => ({...t, type:"term", anchor:"glossary-"+t.key})),
-                 ...data.cases.map(c => ({...c, type:"case", anchor:"case-"+c.key})),
-                 ...data.apps.map(a => ({...a, type:"app", anchor:"app-"+a.key}))];
-const byKey = new Map(entries.map(e => [e.anchor,e]));
-const q = document.querySelector("#q"), group = document.querySelector("#group");
-const list = document.querySelector("#list"), detail = document.querySelector("#detail");
-let selected = byKey.get(location.hash.slice(1)) || entries[0];
-const fold = text => text.normalize("NFKC").toLowerCase().trim();
-function score(e, query) {
-  if (!query) return 1;
-  const names = [e.key, e.english, e.japanese, e.reading, e.symptom_ja, e.area,
-                 ...(e.aliases || e.keywords || []), ...(e.areas || [])].filter(Boolean).map(fold);
-  if (names.includes(query)) return 0;
-  if (names.some(n => n.includes(query))) return 1;
-  const linkedNames = (e.term_keys || []).flatMap(k => {
-    const t = byKey.get("glossary-"+k); return [t.english,t.japanese,t.reading,...t.aliases];
-  });
-  const body = [e.definition,e.definition_ja,e.example_ja,e.decision_ja,e.lab_ja,
-    ...[e.evidence_ja || []].flat(),...linkedNames].filter(Boolean).join(" ");
-  return fold(body).includes(query) ? 2 : 3;
-}
-function element(tag, text, cls) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (cls) node.className = cls;
-  return node;
-}
-function jumpTo(e, remember = true) {
-  q.value = ""; group.value = "all"; selected = e;
-  if (remember && location.hash.slice(1) !== e.anchor) history.pushState(null,"","#"+e.anchor);
-  render(); detail.focus({preventScroll:true});
-}
-function anchor(text, href) {
-  const a = element("a",text); a.href = href; return a;
-}
-function display(e) {
-  detail.replaceChildren();
-  if (!e) { detail.append(element("p","該当する項目がありません。")); return; }
-  detail.append(element("h2",e.english),element("p",e.japanese || e.symptom_ja,"translation"));
-  if (e.type === "term") {
-    detail.append(element("p",e.domain+"　"+e.areas.join(" / "),"area"),
-                  element("p",e.definition,"definition"),element("p",e.definition_ja),
-                  element("h3","例"),element("p",e.example_ja));
-  } else if (e.type === "app") {
-    detail.append(element("p",e.key.toUpperCase()+"　"+e.area+"　SAP S/4HANA Cloud Public Edition 2608","area"),
-                  element("h3","実機で確かめること"),element("p",e.evidence_ja),
-                  element("h3","演習帳簿で調べる"),element("p",e.lab_ja));
-  } else {
-    const ul=element("ul"); for(const text of e.evidence_ja) ul.append(element("li",text));
-    detail.append(element("h3","確認する証憑"),ul,element("h3","判断の分岐"),element("p",e.decision_ja));
-  }
-  const related = e.type === "term" ? data.cases.filter(c => c.term_keys.includes(e.key)).map(c => byKey.get("case-"+c.key))
-                                    : e.term_keys.map(k => byKey.get("glossary-"+k));
-  if (e.type === "app") related.push(...e.case_keys.map(k => byKey.get("case-"+k)));
-  else related.push(...data.apps.filter(a => (e.type === "term" ? a.term_keys : a.case_keys).includes(e.key)).map(a => byKey.get("app-"+a.key)));
-  if (related.length) {
-    detail.append(element("h3","関連する項目"));
-    const box=element("div",undefined,"related");
-    for(const entry of related) {
-      const a=anchor(entry.type === "app" ? entry.key.toUpperCase()+"　"+entry.english : entry.symptom_ja || entry.english,"#"+entry.anchor);
-      a.addEventListener("click",ev=>{ev.preventDefault();jumpTo(entry);});box.append(a);
-    }
-    detail.append(box);
-  }
-  detail.append(element("h3","典拠"));
-  const ul=element("ul",undefined,"source");
-  for(const id of e.sources) {
-    const src=sources.get(id), li=element("li");li.append(anchor(src.publisher+" · "+src.title,src.url));ul.append(li);
-  }
-  const page=data.pages[e.anchor], link=anchor("教科書 "+page+" 頁を開く ↗","pdf/erp-lab.pdf#page="+page);
-  link.className="jump";detail.append(ul,link);
-}
-function render() {
-  const query=fold(q.value);
-  const matches=entries.filter(e=>group.value==="all" || group.value===e.type)
-    .map(e=>({e,rank:score(e,query)})).filter(x=>x.rank<3).sort((a,b)=>a.rank-b.rank);
-  if (!matches.some(x=>x.e===selected && x.rank===matches[0].rank)) selected=matches[0]?.e;
-  list.replaceChildren();
-  document.querySelector("#count").textContent=matches.length+" 件";
-  for(const {e} of matches) {
-    const li=element("li"), btn=element("button",e.type === "app" ? e.key.toUpperCase()+"　"+e.english : e.english);
-    btn.append(element("small",e.japanese || e.symptom_ja));btn.type="button";btn.dataset.key=e.anchor;
-    btn.setAttribute("aria-current",String(e===selected));
-    btn.addEventListener("click",()=>{
-      list.querySelector('[aria-current="true"]')?.setAttribute("aria-current","false");
-      selected=e;btn.setAttribute("aria-current","true");
-      if (location.hash.slice(1) !== e.anchor) history.pushState(null,"","#"+e.anchor);
-      display(e);
-    });
-    li.append(btn);list.append(li);
-  }
-  display(selected);
-}
-q.addEventListener("input",render);group.addEventListener("change",render);
-window.addEventListener("hashchange",()=>jumpTo(byKey.get(location.hash.slice(1)) || entries[0], false));
-render();
-</script>
+<script>__REFERENCE_SCRIPT__</script>
 </html>

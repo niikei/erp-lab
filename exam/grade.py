@@ -332,7 +332,7 @@ RUBRIC = [
 
 
 @contextmanager
-def snapshot_of(path):
+def snapshot_of(path, binary=DEFAULT_ERP):
     # All grading queries see the same committed version, even with an active workbench.
     with tempfile.TemporaryDirectory() as tmp:
         snapshot = Path(tmp) / "submission.db"
@@ -342,11 +342,13 @@ def snapshot_of(path):
                 "ERP Lab の DB を指定せよ。",
             )
             src.backup(dest)
+        # Bring an older submission forward on the private copy used for grading.
+        erp(binary, "init", snapshot)
         yield snapshot
 
 
 def grade(path, binary):
-    with snapshot_of(path) as snapshot:
+    with snapshot_of(path, binary) as snapshot:
         marks = []
         with readonly(snapshot) as db:
             submission = Submission(db, snapshot, binary)

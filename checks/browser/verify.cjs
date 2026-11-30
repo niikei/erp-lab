@@ -1,0 +1,152 @@
+const assert = require("node:assert/strict");
+const { spawn, execFileSync } = require("node:child_process");
+const { once } = require("node:events");
+const { mkdtempSync, readFileSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const path = require("node:path");
+const { createInterface } = require("node:readline");
+const { chromium } = require("playwright-core");
+
+const root = path.resolve(__dirname, "../..");
+const binary = path.join(root, "target/debug/erp");
+const cli = (...args) =>
+	execFileSync(binary, args, { cwd: root, encoding: "utf8" });
+
+async function workbench(browser, db, sources, test) {
+	cli("init", db);
+	for (const source of sources) cli("run", db, source);
+	const server = spawn(binary, ["serve", db, "0"], {
+		cwd: root,
+		stdio: ["ignore", "pipe", "inherit"],
+	});
+	const exit = once(server, "exit");
+	const output = createInterface({ input: server.stdout });
+	let page;
+	try {
+		const [line] = await once(output, "line", {
+			signal: AbortSignal.timeout(10000),
+		});
+		const address = line.trim().split(/\s+/).at(-1);
+		assert.match(address, /^http:\/\/127\.0\.0\.1:\d+$/);
+		page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+		const errors = [];
+		page.on("pageerror", (e) => errors.push(e.message));
+		await page.goto(address);
+		await test(page, address);
+		assert.deepEqual(errors, []);
+	} finally {
+		output.close();
+		server.kill();
+		if (page) await page.close();
+		await exit;
+	}
+}
+
+async function readManufacturing(page, address) {
+	await page.getByRole("button", { name: /Work in process.*40,000/ }).click();
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("button", { name: "MAT", exact: true }).click();
+	await dialog.getByRole("button", { name: "JOB", exact: true }).click();
+	await dialog.getByRole("heading", { name: "伝票 JOB" }).waitFor();
+	await dialog.getByRole("button", { name: "閉じる" }).click();
+	await page.getByRole("button", { name: "試算表・財務諸表" }).click();
+	await page.getByLabel("帳票").selectOption("fsv");
+	await page.getByRole("button", { name: "A.STOCK", exact: true }).click();
+	await dialog.getByRole("button", { name: "1210", exact: true }).click();
+	await dialog.getByRole("heading", { name: "科目 1210" }).waitFor();
+	await dialog.getByRole("button", { name: "MAT", exact: true }).waitFor();
+	await dialog.getByRole("button", { name: "閉じる" }).click();
+	await page.goto(address + "/reference.html#app-f2223");
+	await page
+		.getByRole("heading", { name: "Reset Cleared Items", exact: true })
+		.waitFor();
+	await page
+		.getByRole("link", { name: "入金済みの請求が督促候補に残る" })
+		.click();
+	await page
+		.getByRole("heading", { name: "A paid invoice appears in dunning" })
+		.waitFor();
+	await page.goBack();
+	await page
+		.getByRole("heading", { name: "Reset Cleared Items", exact: true })
+		.waitFor();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.locator("#q").fill("借越");
+	assert.ok((await page.locator("#list button").count()) > 0);
+	assert.ok(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	);
+	const pdf = await page.locator("article .jump").getAttribute("href");
+	assert.match(pdf, /^pdf\/erp-lab\.pdf#page=\d+$/);
+	const response = await page.request.get(new URL(pdf, page.url()).href);
+	assert.equal(response.status(), 200);
+	assert.equal((await response.body()).subarray(0, 5).toString(), "%PDF-");
+}
+
+async function sitExam(page, address) {
+	await page.getByRole("button", { name: "伝票を転記", exact: true }).click();
+	const form = page.locator("form.form");
+	const vouchers = readFileSync(
+		path.join(root, "exam/answers/solution.erp"),
+		"utf8",
+	)
+		.trim()
+		.split("\n");
+	for (const voucher of vouchers) {
+		const [date, id, action, ...args] = voucher.split(/\s+/);
+		await form
+			.getByRole("combobox", { name: "取引", exact: true })
+			.selectOption(action);
+		await form.getByLabel(/Posting date/).fill(date);
+		await form.getByLabel(/Document ID/).fill(id);
+		const fields = form.locator(".fields").nth(1).locator("input,select");
+		for (const [i, value] of args.entries()) await fields.nth(i).fill(value);
+		await form.getByRole("button", { name: "転記をシミュレート" }).click();
+		await form.getByText("シミュレーション結果", { exact: true }).waitFor();
+		const afterPreview = await page.request.get(address + "/api/documents", {
+			params: { day: date, q: id },
+		});
+		assert.equal((await afterPreview.json()).count, 0);
+		await form.getByRole("button", { name: "帳簿に転記" }).click();
+		await form
+			.getByRole("button", { name: "伝票 " + id + " を照会" })
+			.waitFor();
+	}
+}
+
+async function main() {
+	const folder = mkdtempSync(path.join(tmpdir(), "erp-browser-"));
+	const browser = await chromium.launch(
+		process.env.ERP_LAB_BROWSER
+			? { executablePath: process.env.ERP_LAB_BROWSER, headless: true }
+			: { channel: "chrome", headless: true },
+	);
+	try {
+		await workbench(
+			browser,
+			path.join(folder, "cycle.db"),
+			["cases/month-one.erp", "cases/month-two.erp"],
+			readManufacturing,
+		);
+		const db = path.join(folder, "exam.db");
+		await workbench(browser, db, ["exam/starter.erp"], sitExam);
+		const grade = execFileSync(
+			"python3",
+			["exam/grade.py", db, "--erp", binary],
+			{ cwd: root, encoding: "utf8" },
+		);
+		assert.match(grade, /^100\/100$/m);
+		console.log(
+			"Chromium: manufacturing, financial statement drill-down, dictionary, PDF and ten monthly exam postings verified (100/100).",
+		);
+	} finally {
+		await browser.close();
+		rmSync(folder, { recursive: true, force: true });
+	}
+}
+main().catch((error) => {
+	console.error(error);
+	process.exitCode = 1;
+});

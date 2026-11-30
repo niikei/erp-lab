@@ -119,6 +119,13 @@ def main():
             raise ValueError("missing PDF destinations in dictionary")
         payload = json.dumps(vocabulary, ensure_ascii=False, separators=(",", ":"))
         template = (ROOT / "book/reference.html").read_text(encoding="utf8")
+        for marker, source_name in [
+            ("__REFERENCE_STYLES__", "reference.css"),
+            ("__REFERENCE_SCRIPT__", "reference.js"),
+        ]:
+            template = template.replace(
+                marker, (ROOT / "book" / source_name).read_text(encoding="utf8")
+            )
         html = Path(staging) / "reference.html"
         html.write_text(
             template.replace("__CORPUS__", payload.replace("<", r"\u003c")),

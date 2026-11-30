@@ -1,20 +1,95 @@
 {
-  "id": "LAB1",
-  "items": [
-    { "id": "A.CASH", "label": "Cash at bank", "section": "asset", "debit": ["1000"] },
-    { "id": "A.TRADE", "label": "Trade receivables at carrying value", "section": "asset", "both": ["1100", "1110"] },
-    { "id": "A.STOCK", "label": "Inventories", "section": "asset", "both": ["1200", "1210", "1220"] },
-    { "id": "A.PPE", "label": "Equipment at carrying value", "section": "asset", "both": ["1300", "1310"] },
-    { "id": "A.TAX", "label": "Deductible input tax", "section": "asset", "both": ["1400"] },
-    { "id": "L.OD", "label": "Bank overdraft", "section": "claim", "credit": ["1000"] },
-    { "id": "L.TRADE", "label": "Trade payables", "section": "claim", "both": ["2000"] },
-    { "id": "L.GRIR", "label": "Unbilled receipts", "section": "claim", "both": ["2100"] },
-    { "id": "L.OTHER", "label": "Tax, accruals and provisions", "section": "claim", "both": ["2200", "2300", "2400"] },
-    { "id": "E.CAP", "label": "Contributed capital", "section": "claim", "both": ["3000"] },
-    { "id": "P.SALES", "label": "Sales revenue", "section": "revenue", "both": ["4000"] },
-    { "id": "P.COST", "label": "Cost of sales and manufacturing variances", "section": "expense", "both": ["5000", "5200", "5300"] },
-    { "id": "P.OPER", "label": "Operating expenses and warranty", "section": "expense", "both": ["5100", "5120"] },
-    { "id": "P.FX", "label": "Exchange differences", "section": "expense", "both": ["5400", "5410"] },
-    { "id": "P.EQUIP", "label": "Depreciation and disposal", "section": "expense", "both": ["5500", "5510"] }
-  ]
+	"id": "LAB1",
+	"items": [
+		{
+			"id": "A.CASH",
+			"label": "Cash at bank",
+			"section": "asset",
+			"debit": ["1000"]
+		},
+		{
+			"id": "A.TRADE",
+			"label": "Trade receivables at carrying value",
+			"section": "asset",
+			"both": ["1100", "1110"]
+		},
+		{
+			"id": "A.STOCK",
+			"label": "Inventories",
+			"section": "asset",
+			"both": ["1200", "1210", "1220"]
+		},
+		{
+			"id": "A.PPE",
+			"label": "Equipment at carrying value",
+			"section": "asset",
+			"both": ["1300", "1310"]
+		},
+		{
+			"id": "A.TAX",
+			"label": "Deductible input tax",
+			"section": "asset",
+			"both": ["1400"]
+		},
+		{
+			"id": "L.OD",
+			"label": "Bank overdraft",
+			"section": "claim",
+			"credit": ["1000"]
+		},
+		{
+			"id": "L.TRADE",
+			"label": "Trade payables",
+			"section": "claim",
+			"both": ["2000"]
+		},
+		{
+			"id": "L.GRIR",
+			"label": "Unbilled receipts",
+			"section": "claim",
+			"both": ["2100"]
+		},
+		{
+			"id": "L.OTHER",
+			"label": "Tax, accruals and provisions",
+			"section": "claim",
+			"both": ["2200", "2300", "2400"]
+		},
+		{
+			"id": "E.CAP",
+			"label": "Contributed capital",
+			"section": "claim",
+			"both": ["3000"]
+		},
+		{
+			"id": "P.SALES",
+			"label": "Sales revenue",
+			"section": "revenue",
+			"both": ["4000"]
+		},
+		{
+			"id": "P.COST",
+			"label": "Cost of sales and manufacturing variances",
+			"section": "expense",
+			"both": ["5000", "5200", "5300"]
+		},
+		{
+			"id": "P.OPER",
+			"label": "Operating expenses and warranty",
+			"section": "expense",
+			"both": ["5100", "5120"]
+		},
+		{
+			"id": "P.FX",
+			"label": "Exchange differences",
+			"section": "expense",
+			"both": ["5400", "5410"]
+		},
+		{
+			"id": "P.EQUIP",
+			"label": "Depreciation and disposal",
+			"section": "expense",
+			"both": ["5500", "5510"]
+		}
+	]
 }

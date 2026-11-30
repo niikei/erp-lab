@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "rust-lang.rust-analyzer",
+    "myriad-dreamin.tinymist",
+    "biomejs.biome",
+    "charliermarsh.ruff"
+  ]
+}

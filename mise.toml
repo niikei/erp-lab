@@ -12,7 +12,7 @@ duckdb = "2.0.1"
 run = "cargo run --locked --quiet --bin fi-ledger-lab --"
 
 [tasks.fmt]
-run = ["cargo fmt", "typstyle -i book/*.typ", "biome format --write ui/", "ruff format checks exam scripts"]
+run = ["cargo fmt", "typstyle -i book/*.typ", "biome format --write ui/ book/reference.css book/reference.js config/industrial-fsv.json checks/browser/verify.cjs checks/browser/package.json", "ruff format checks exam scripts"]
 
 [tasks.proof]
 run = "lean proof/Journal.lean"
@@ -21,7 +21,7 @@ run = "lean proof/Journal.lean"
 run = [
   "cargo fmt --check",
   "typstyle --check book/*.typ",
-  "biome format ui/",
+  "biome format ui/ book/reference.css book/reference.js config/industrial-fsv.json checks/browser/verify.cjs checks/browser/package.json",
   "ruff format --check checks exam scripts",
   "cargo clippy --locked --all-targets -- -D warnings",
   "cargo test --locked",
@@ -58,3 +58,11 @@ run = [
 description = "Serve the two-month FI exercise ledger on loopback"
 depends = ["workshop"]
 run = "target/debug/erp serve .lab/cycle.db"
+
+[tasks.browser-check]
+description = "Verify the FI workbench and solve the monthly exam through Chrome"
+run = [
+  "cargo build --locked --bin erp",
+  "npm ci --prefix checks/browser --ignore-scripts --no-audit --no-fund",
+  "npm --prefix checks/browser test",
+]

@@ -382,7 +382,10 @@ def main():
         if args.action == "answer":
             print("\n".join(case.solution()))
             return 0
-        with snapshot_of(args.folder / "ledger.db") as saved, readonly(saved) as db:
+        with (
+            snapshot_of(args.folder / "ledger.db", args.erp.resolve()) as saved,
+            readonly(saved) as db,
+        ):
             marks = assess(case, args.erp.resolve(), db, saved)
         for points, maximum, name, reason in marks:
             print(
