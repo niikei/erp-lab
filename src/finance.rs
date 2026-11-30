@@ -1,0 +1,157 @@
+use crate::store::{Posting, number};
+use anyhow::{Result, bail, ensure};
+use rusqlite::{Connection, OptionalExtension, params};
+
+// The residual item created by a reset document's target disappears on reset day.
+// Links to items consumed by that target expire on the same date.
+pub const OPEN: &str = "SELECT i.doc,i.account,i.party,i.amount FROM items i
+ JOIN documents d ON d.id=i.doc
+ WHERE d.day<=?1 AND NOT EXISTS (
+   SELECT 1 FROM resets z JOIN documents zd ON zd.id=z.doc
+   WHERE z.clearing=i.doc AND zd.day<=?1)
+ AND NOT EXISTS (
+   SELECT 1 FROM cleared_items c JOIN documents cd ON cd.id=c.clearing
+   WHERE c.item=i.doc AND cd.day<=?1 AND NOT EXISTS (
+     SELECT 1 FROM resets z JOIN documents zd ON zd.id=z.doc
+     WHERE z.clearing=c.clearing AND zd.day<=?1))";
+
+pub fn item(p: &Posting<'_>, account: &str, party: &str, amount: i64) -> Result<()> {
+    p.db.execute(
+        "INSERT INTO items VALUES (?1,?2,?3,?4)",
+        params![p.id, account, party, amount],
+    )?;
+    Ok(())
+}
+
+fn open(db: &Connection, day: &str, id: &str) -> Result<(String, String, i64)> {
+    let query = format!("SELECT account,party,amount FROM ({OPEN}) WHERE doc=?2");
+    db.query_row(&query, params![day, id], |r| {
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+    })
+    .optional()?
+    .ok_or_else(|| anyhow::anyhow!("{id} is not open on {day}"))
+}
+
+fn consume(p: &Posting<'_>, id: &str) -> Result<()> {
+    p.db.execute(
+        "INSERT INTO cleared_items VALUES (?1,?2)",
+        params![p.id, id],
+    )?;
+    if id != p.id {
+        p.link(id)?;
+    }
+    Ok(())
+}
+
+fn settle(p: &Posting<'_>, kind: &str, ids: &[&str]) -> Result<()> {
+    ensure!(
+        ids.len() >= 2,
+        "settlement requires an invoice and at least one payment"
+    );
+    let (account, party, mut net) = open(p.db, p.day, ids[0])?;
+    ensure!(
+        account == "1100" && net > 0,
+        "first item must be a receivable"
+    );
+    consume(p, ids[0])?;
+    for id in &ids[1..] {
+        let (acct, other, amount) = open(p.db, p.day, id)?;
+        ensure!(
+            acct == account && other == party && amount < 0,
+            "payment must be a credit for the same customer"
+        );
+        net = net
+            .checked_add(amount)
+            .ok_or_else(|| anyhow::anyhow!("settlement exceeds amount limit"))?;
+        consume(p, id)?;
+    }
+    if kind == "residual" {
+        ensure!(net > 0, "residual balance must be positive");
+        item(p, &account, &party, net)?;
+    } else {
+        ensure!(
+            net == 0,
+            "unsettled difference {net}; use residual for a positive difference"
+        );
+    }
+    Ok(())
+}
+
+fn reset(p: &Posting<'_>, clearing: &str) -> Result<()> {
+    let kind: String =
+        p.db.query_row("SELECT kind FROM documents WHERE id=?1", [clearing], |r| {
+            r.get(0)
+        })?;
+    ensure!(
+        kind == "clear" || kind == "residual",
+        "only customer clearing can be reset"
+    );
+    if kind == "residual" {
+        open(p.db, p.day, clearing)?;
+    }
+    p.db.execute("INSERT INTO resets VALUES (?1,?2)", params![p.id, clearing])?;
+    p.link(clearing)
+}
+
+fn reverse(p: &Posting<'_>, original: &str) -> Result<()> {
+    let kind: String =
+        p.db.query_row("SELECT kind FROM documents WHERE id=?1", [original], |r| {
+            r.get(0)
+        })?;
+    ensure!(
+        matches!(kind.as_str(), "cash" | "expense" | "capital"),
+        "reverse supports cash, expense and capital"
+    );
+    p.db.execute(
+        "INSERT INTO reversals VALUES (?1,?2)",
+        params![p.id, original],
+    )?;
+    p.db.execute(
+        "INSERT INTO lines SELECT ?1,ordinal,account,-amount FROM lines WHERE doc=?2",
+        params![p.id, original],
+    )?;
+    if kind == "cash" {
+        let (acct, party, amount) = open(p.db, p.day, original)?;
+        item(p, &acct, &party, -amount)?;
+        consume(p, original)?;
+        consume(p, p.id)?;
+        Ok(())
+    } else {
+        p.link(original)
+    }
+}
+
+pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
+    match (kind, args) {
+        ("capital", [amount]) => p.pair("1000", "3000", number(amount)?),
+        ("expense", [amount]) => p.pair("5100", "1000", number(amount)?),
+        ("cash", [party, amount, reference @ ..]) if reference.len() <= 1 => {
+            let amount = number(amount)?;
+            if let [invoice] = reference {
+                let (acct, other, value) = open(p.db, p.day, invoice)?;
+                ensure!(
+                    acct == "1100" && other == *party && value > 0,
+                    "invoice reference must be an open receivable of this customer"
+                );
+                p.link(invoice)?;
+            }
+            p.pair("1000", "1100", amount)?;
+            item(p, "1100", party, -amount)
+        }
+        ("clear" | "residual", ids) => settle(p, kind, ids),
+        ("reset", [clearing]) => reset(p, clearing),
+        ("reverse", [original]) => reverse(p, original),
+        ("pay", [bill]) => {
+            let (acct, party, amount) = open(p.db, p.day, bill)?;
+            ensure!(
+                acct == "2000" && amount < 0,
+                "expected an open supplier bill"
+            );
+            p.pair("2000", "1000", -amount)?;
+            item(p, "2000", &party, -amount)?;
+            consume(p, bill)?;
+            consume(p, p.id)
+        }
+        _ => bail!("wrong arguments for {kind}; run erp help"),
+    }
+}

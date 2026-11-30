@@ -14,3 +14,75 @@ theorem posting_preserves_balance (ledger doc : List Int)
     net (ledger ++ doc) = 0 := by
   rw [net_append, hLedger, hDoc]
   decide
+
+namespace Journal
+
+-- A signed amount is positive on the debit side. One ledger has one currency.
+structure Line (Account : Type) where
+  account : Account
+  amount : Int
+
+def Line.reverse (line : Line A) : Line A :=
+  { line with amount := -line.amount }
+
+-- Filtering by account precedes addition; net across all accounts would lose this result.
+def balance [DecidableEq A] (account : A) : List (Line A) → Int
+  | [] => 0
+  | line :: rest =>
+    (if line.account = account then line.amount else 0) + balance account rest
+
+theorem balance_append [DecidableEq A] (account : A) (a b : List (Line A)) :
+    balance account (a ++ b) = balance account a + balance account b := by
+  induction a with
+  | nil => simp [balance]
+  | cons x xs ih => simp [balance, ih, Int.add_assoc]
+
+theorem balance_reversed [DecidableEq A] (account : A) (doc : List (Line A)) :
+    balance account (doc.map Line.reverse) = -balance account doc := by
+  induction doc with
+  | nil => simp [balance]
+  | cons x xs ih =>
+    by_cases h : x.account = account <;> simp [balance, Line.reverse, ih, h] <;> omega
+
+-- This holds for *each* account and for every previous posting history.
+theorem reversal_restores_account [DecidableEq A] (account : A) (ledger doc : List (Line A)) :
+    balance account ((ledger ++ doc) ++ doc.map Line.reverse) = balance account ledger := by
+  rw [balance_append, balance_append, balance_reversed]
+  omega
+
+-- Signed journal amounts are exact differences of unsigned debit/credit totals.
+theorem same_balance_iff_cross_sum (d c d' c' : Nat) :
+    (d : Int) - (c : Int) = (d' : Int) - (c' : Int) ↔ d + c' = d' + c := by
+  omega
+
+-- Same-customer invoices A and B each start at 10,000 yen. Either can receive the 6,000.
+inductive Invoice | a | b deriving DecidableEq
+
+def outstanding (matched : Invoice) (invoice : Invoice) : Int :=
+  if invoice = matched then 4000 else 10000
+
+def receivableTotal (matched : Invoice) : Int :=
+  outstanding matched .a + outstanding matched .b
+
+theorem matching_lost_in_total :
+    receivableTotal .a = receivableTotal .b ∧ outstanding .a .a ≠ outstanding .b .a := by
+  decide
+
+theorem no_match_decoder (decode : Int → Invoice) :
+    ¬ (∀ i : Invoice, decode (receivableTotal i) = i) := by
+  intro h
+  have e : Invoice.a = Invoice.b := calc
+    Invoice.a = decode (receivableTotal Invoice.a) := (h .a).symm
+    _ = decode (receivableTotal Invoice.b) := by rw [matching_lost_in_total.1]
+    _ = Invoice.b := h .b
+  cases e
+
+-- Uniform cost per unit already issued; moving a unit between stages conserves that cost.
+-- The economic interpretation additionally requires sold ≤ finished ≤ started.
+theorem stage_cost_conservation (started finished sold unitCost : Int) :
+    (started - finished) * unitCost + (finished - sold) * unitCost + sold * unitCost
+      = started * unitCost := by
+  simp only [Int.sub_mul]
+  omega
+
+end Journal

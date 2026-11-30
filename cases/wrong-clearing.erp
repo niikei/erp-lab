@@ -1,0 +1,6 @@
+# Branch after April close. Another delivery to BIRCH has the same value.
+2026-05-01 SH-C ship BIRCH 2
+2026-05-01 AR-C invoice SH-C 32000 2026-05-15
+# The bank advice explicitly names AR-B. Money is received on account.
+2026-05-02 BANK-B cash BIRCH 64000
+2026-05-02 BAD-MATCH clear AR-C BANK-B

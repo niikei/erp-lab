@@ -1,0 +1,175 @@
+use anyhow::{Context, Result, bail, ensure};
+use chrono::{Datelike, NaiveDate};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
+use std::{path::Path, time::Duration};
+
+use crate::{factory, finance};
+
+const APP_ID: i64 = 1163022412;
+
+pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
+    let flags = if initialize {
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE
+    } else if readonly {
+        OpenFlags::SQLITE_OPEN_READ_ONLY
+    } else {
+        OpenFlags::SQLITE_OPEN_READ_WRITE
+    };
+    let mut db = Connection::open_with_flags(path, flags)
+        .with_context(|| format!("open {}", path.display()))?;
+    db.busy_timeout(Duration::from_secs(10))?;
+    db.execute_batch("PRAGMA foreign_keys=ON")?;
+    if initialize {
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let objects: i64 = tx.query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))?;
+        if objects == 0 {
+            tx.execute_batch(include_str!("schema.sql"))?;
+        }
+        let app: i64 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
+        let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
+        if app == APP_ID && version == 1 {
+            tx.execute_batch(include_str!("terms.sql"))?;
+        }
+        if app == APP_ID && (1..=2).contains(&version) {
+            tx.execute_batch(include_str!("turnover.sql"))?;
+        }
+        verify_schema(&tx)?;
+        tx.commit()?;
+    } else {
+        verify_schema(&db)?;
+    }
+    Ok(db)
+}
+
+fn verify_schema(db: &Connection) -> Result<()> {
+    let app: i64 = db.pragma_query_value(None, "application_id", |r| r.get(0))?;
+    let version: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    ensure!(
+        app == APP_ID && version == 3,
+        "expected ERP Lab schema v3; run erp init DB to create or migrate a ledger"
+    );
+    Ok(())
+}
+
+pub fn date(value: &str) -> Result<NaiveDate> {
+    let day = NaiveDate::parse_from_str(value, "%Y-%m-%d").context("expected YYYY-MM-DD")?;
+    ensure!(
+        (1..=9999).contains(&day.year()) && day.to_string() == value,
+        "expected YYYY-MM-DD"
+    );
+    Ok(day)
+}
+
+pub fn number(value: &str) -> Result<i64> {
+    let n: i64 = value.parse().context("expected a positive integer")?;
+    // Keep products, differences and two-sided totals within SQLite INTEGER.
+    ensure!(
+        (1..=1_000_000_000).contains(&n),
+        "quantity or amount must be 1..1000000000"
+    );
+    Ok(n)
+}
+
+pub fn key(value: &str) -> Result<()> {
+    ensure!(
+        !value.is_empty()
+            && value.len() <= 64
+            && value
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c)),
+        "invalid identifier {value:?} (use letters, digits, dot, underscore or hyphen)"
+    );
+    Ok(())
+}
+
+pub struct Posting<'a> {
+    pub db: &'a Connection,
+    pub id: &'a str,
+    pub day: &'a str,
+}
+
+impl Posting<'_> {
+    pub fn line(&self, account: &str, amount: i64) -> Result<()> {
+        if amount != 0 {
+            self.db.execute(
+                "INSERT INTO lines SELECT ?1, count(*)+1, ?2, ?3 FROM lines WHERE doc=?1",
+                params![self.id, account, amount],
+            )?;
+        }
+        Ok(())
+    }
+
+    pub fn pair(&self, debit: &str, credit: &str, value: i64) -> Result<()> {
+        self.line(debit, value)?;
+        self.line(credit, -value)
+    }
+
+    pub fn link(&self, source: &str) -> Result<()> {
+        self.db
+            .execute("INSERT INTO links VALUES (?1,?2)", params![self.id, source])?;
+        Ok(())
+    }
+}
+
+pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
+    let [day, id, kind, args @ ..] = tokens else {
+        bail!("expected DATE ID ACTION [arguments...]")
+    };
+    let parsed_day = date(day)?;
+    key(id)?;
+    for arg in args {
+        key(arg)?;
+    }
+    let arguments = args.join(" ");
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let prior: Option<(String, String, String)> = tx
+        .query_row(
+            "SELECT day,kind,arguments FROM documents WHERE id=?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
+    if let Some((d, k, a)) = prior {
+        ensure!(
+            d == *day && k == *kind && a == arguments,
+            "document ID {id} already has different content"
+        );
+        return Ok(false);
+    }
+    let allowed: bool = tx.query_row(
+        "SELECT NOT EXISTS(SELECT 1 FROM periods WHERE last_day>=?1)
+        AND NOT EXISTS(SELECT 1 FROM documents WHERE day>?1)",
+        [day],
+        |r| r.get(0),
+    )?;
+    ensure!(allowed, "closed period or posting precedes latest event");
+    tx.execute(
+        "INSERT INTO documents(id,day,kind,arguments) VALUES (?1,?2,?3,?4)",
+        params![id, day, kind, arguments],
+    )?;
+    let p = Posting { db: &tx, id, day };
+    match *kind {
+        "capital" | "expense" | "cash" | "clear" | "residual" | "reset" | "reverse" | "pay" => {
+            finance::apply(&p, kind, args)?
+        }
+        "close" => {
+            ensure!(
+                args.is_empty()
+                    && parsed_day
+                        .succ_opt()
+                        .is_some_and(|next| next.month() != parsed_day.month()),
+                "close requires the last calendar day and no arguments"
+            );
+            tx.execute("INSERT INTO periods VALUES (?1,?2)", params![day, id])?;
+        }
+        _ => factory::apply(&p, kind, args)?,
+    }
+    let net: i64 = tx.query_row(
+        "SELECT coalesce(sum(amount),0) FROM lines WHERE doc=?1",
+        [id],
+        |r| r.get(0),
+    )?;
+    ensure!(net == 0, "unbalanced posting");
+    tx.commit()?;
+    Ok(true)
+}

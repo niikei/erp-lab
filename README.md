@@ -1,44 +1,77 @@
-# ERP Lab
+# ERP Lab · 取引をたどる ERP
 
-Rust で業務取引を実装し、ERP の仕組みを学ぶプロジェクト。最初の題材は財務会計（FI）である。
+自転車を十台組み立て始め、八台が完成し、五台を引き渡した。月末に残る二台と三台は、決算書のどこに現れるか。Rust と SQLite の帳簿で一社の取引を記録し、数量・金額・元伝票を突き合わせる。
 
-## 第1講　売上と入金
+**[教科書を読む（日本語 PDF）](output/pdf/erp-lab.pdf)** · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
 
-サービスを 10,000 円で提供し、後日そのうち 6,000 円が入金された。売上はいくらか。銀行にはいくらあるか。顧客からあといくら受け取れるか。三つの答えを紙に書いてから実行してみよう。
+## 四月を記帳する
 
-### 動かす
-
-mise と rustup を使う。Rust のバージョンと rustfmt、Clippy は rust-toolchain.toml に指定した。証明の検査には elan を使い、バージョンは lean-toolchain で指定している。
+mise、rustup と C コンパイラを用意する。SQLite は Rust のビルドに含まれる。リポジトリの先頭で以下を実行する。
 
 ```sh
 mise trust
 mise install
-mise run demo 6000
+mise run erp init cycle.db
+mise run erp run cycle.db cases/month-one.erp
+mise run erp report cycle.db 2026-04-30 all
 ```
 
-引数は今回の入金額（1〜10,000 円）。省略すると全額が入金される。実行するたびに期首残高ゼロから始まる。Rust のコードを編集したら `mise run fmt` で整形し、`mise run check` で書式、Clippy、テスト、Lean の証明をまとめて検査する。VS Code で rust-analyzer を使う場合は保存時にも整形する。
+四月末の bank は **310,000円**、profit は **50,000円**。材料36,000円、仕掛品40,000円、製品60,000円が資産に残り、販売した五台の100,000円が cost of goods sold になる。全額未請求の部材216,000円は GR/IR に残る。別の端末から同じ DB を開いても再現できる。
 
-### 仕訳を読む
+```sh
+mise run erp run cycle.db cases/month-two.erp
+mise run erp report cycle.db 2026-05-03 aging
+mise run erp trace cycle.db PAY-K
+mise run erp account cycle.db 2026-04-30 1210
+mise run erp report cycle.db 2026-04-30 audit
+```
 
-| 取引 | 借方 | 貸方 | 取引後に読めること |
-| --- | --- | --- | --- |
-| サービスの提供が完了した | 売掛金 10,000 | 売上高 10,000 | 請求する権利が生じた。預金はまだゼロ |
-| 入金を受けた | 普通預金 6,000 | 売掛金 6,000 | 回収する権利のうち 6,000 円が預金に姿を変えた |
+`account` は指定科目の明細、`trace` は指定伝票と参照元・後続伝票、`audit` は六つの勘定と補助明細の照合を返す。月次損益は当月初日から指定日まで、貸借対照表は指定日現在、試算表の取引高は設立から指定日までである。全コマンドは `mise run erp help` で確認できる。
 
-借方・貸方は勘定の左右を表す。資産である普通預金と売掛金は借方で増え、収益である売上高は貸方で増える。この例は費用と税を扱わないため、サービス提供時の利益は 10,000 円。入金時の利益の増減はゼロ。
+## 一件ずつ試す
 
-SAP S/4HANA の手動 G/L 仕訳では、会社コードと日付などをヘッダに置き、勘定と貸借金額を明細に入力する。この教材では会社コード L001 と JPY を固定し、摘要と明細をメモリ上の伝票として記録する。勘定は三つ。転記日、会計期間、得意先別の補助元帳と消込は今後の学習範囲にある。[SAP Learning の手動 G/L 転記演習](https://learning.sap.com/courses/explaining-general-concepts-of-postings/performing-a-manual-posting-of-a-general-ledger-document_b0e5e376-a325-4280-986e-d0784d54f1a9)
+独立した新しい帳簿に最初の二件を記録する。
 
-### 仕訳を整数ベクトルとして見る
+```sh
+mise run erp init practice.db
+mise run erp post practice.db 2026-04-01 CAP capital 300000
+mise run erp post practice.db 2026-04-02 PK po CASTING KIT 12
+mise run erp trace practice.db PK
+```
 
-勘定の順序を（普通預金、売掛金、売上高）と固定する。各勘定の借方合計から貸方合計を引くと、売上伝票は (0, 10000, −10000)、入金伝票は (6000, −6000, 0) になる。残高は二つの和 (6000, 4000, −10000)。最後の負号は売上高が貸方残高であることを示す。
+日付は発生日順とし、同日には入力順を使う。同じ内容と ID の再送は記録済みとして返す。`run` は一行ずつ commit するので、途中の入力に誤りがあれば、訂正後に同じファイルを再送できる。単独明細の誤りを訂正する演習、同額の別請求に入金を割り当てた演習は、それぞれ別の新しい DB で四月から始める。
 
-勘定集合 A に対し、座標を足す写像 σ を ℤᴬ から ℤ への写像とする。σ(v) = 0 を満たすベクトルの集合が σ の核で、貸借が一致する仕訳の純増減はこの核に入る。σ(x + v) = σ(x) + σ(v) なので、均衡した残高 x に均衡した伝票 v を何枚転記しても均衡が保たれる。売上も預金も発生しているのに合計がゼロなのは、経済価値を合計した量ではなく、貸借の差を計っているからだ。
+| 演習 | 四月の後に適用するファイル | 確認するもの |
+| --- | --- | --- |
+| 得意先を誤って入金 | [誤記帳](cases/wrong-customer.erp) → [反対仕訳と再転記](cases/correct-customer.erp) | bank は合っていても、得意先別残高が変わる |
+| 同じ得意先の別請求を消込 | [誤消込](cases/wrong-clearing.erp) → [消込取消と再消込](cases/reset-clearing.erp) | 総額が同じでも、未消込の請求と支払期日が変わる |
+| 最初の複式簿記 | [入門実験](lessons/first-journal.md) | `mise run demo 6000` は従来のメモリ上の二伝票だけを追う |
 
-Rust の Ledger::post は明細を検査してから伝票を追加する。Lean の [posting_preserves_balance](proof/Journal.lean) はこれを「符号付き整数の明細列を連結する操作」に抽象化し、総和ゼロの保存を任意の長さについて証明する。勘定ごとに先に足しても、全明細を直接足しても総和は等しい。Rust と Lean の実装間の対応は手で読んで確認する。
+## 英語から、日本語から引く
 
-### 反例と次の演習
+英語の見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
-1. 入金時の貸方を売上高に変えるとどうなるか。貸借チェックは通るが、全額入金でも売掛金が 10,000 円残り、売上高が 20,000 円になる。この反例を `a_balanced_but_misclassified_entry_passes` テストで再現している。
-2. 6,000 円の入金後に、残りの 4,000 円をもう一枚の伝票で転記するテストを書いてみよう。期待値は普通預金 10,000 円、売掛金ゼロ、売上高 10,000 円。
-3. FI を掘り下げる次の題材は得意先別の未消込明細。同じ金額の請求が二枚あるとき、総勘定元帳の売掛金残高だけから、支払われた請求を特定できるだろうか。
+```sh
+mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"
+mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese FROM lookup('PP')"
+```
+
+## 実装と SAP を照合する
+
+会社コード L001・JPY・一倉庫・一段階の部品表を仮定する。支払期日は原則30暦日、明示の期日も指定できる。製造では標準原価を使い、入荷後の価格差は仕入請求を受けた期の差異に計上する。出荷は在庫と売上原価、請求は売掛金と売上を動かす。ケースでは引渡日と請求日を一致させている。
+
+比較対象は **SAP S/4HANA Cloud Public Edition 2608.3 (HFC6)**。アプリ名・設定・生成伝票・照会先を公式資料に照らして記載した。商用テナントでの操作確認は行っていない。外貨評価や並行元帳など、資料と手計算で扱う発展問題には、Rust で実行できる取引との境界を記した。[SAP 照合章](book/sap.typ) · [Finance の発展問題](book/fi-reference.typ) · [論文・実装研究](book/research.typ)
+
+## 原稿を組み、検算する
+
+Rust と Typst は mise で管理する。証明には elan（Lean は `lean-toolchain` で固定）、教科書の生成には Python 3 を用いる。
+
+```sh
+mise run fmt
+mise run check
+mise run book
+```
+
+`check` は書式、Clippy、Rust のテスト、Lean の証明、配布用辞典と正本の照合を行う。`book` は空の DB に二か月を記帳し、実行結果を表に流して PDF を生成する。初回は SHA-256 を固定した Noto CJK フォント二つをダウンロードする。キャッシュは `target/book-fonts/` に置く。[フォントのライセンス](licenses/Noto-CJK.txt)
+
+辞典の再構築は `mise run dictionary`。金額の独立検算、異常系と原子性、複数クライアントによる連続稼働の手順は、それぞれ[会計テスト](tests/accounting_oracle.rs)、[取引テスト](src/transaction_tests.rs)、[連続試験](checks/endurance.py)にある。

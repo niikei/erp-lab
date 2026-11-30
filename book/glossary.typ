@@ -1,0 +1,82 @@
+#import "terms.typ": anchor, records, sources
+
+= 英和用語辞典 <dictionary>
+
+英語の見出しとその直下の一文を本書の定義とする。日本語は訳語と注解、末尾の「例」は定義を使うための設例である。SAP の設定や処理に限った定義には *SAP* と添えた。用語の射程は、たとえば settlement のように同じ綴りが複数の分野で使われる場合に殊に重要である。
+
+同じ定義を DuckDB でも引ける。リポジトリのルートで `mise exec -- duckdb -readonly book/dictionary.duckdb` を開き、次の SQL を実行する。英語・日本語・別名の完全一致は説明文の部分一致に先立つ。
+
+```sql
+SELECT english, japanese, definition
+FROM lookup('GR/IR') LIMIT 1;
+
+SELECT english, japanese
+FROM terms WHERE list_contains(areas, 'FI-AR')
+ORDER BY english;
+
+SELECT publisher, title, url
+FROM term_sources WHERE term_key = 'residual-item';
+```
+
+== 英語から引く
+
+#let initials = records.map(item => upper(item.english.first())).dedup()
+#let source-number(id) = sources.position(source => source.id == id) + 1
+#for initial in initials {
+  heading(
+    level: 3,
+    outlined: false,
+    bookmarked: false,
+    numbering: none,
+    initial,
+  )
+  for item in records.filter(entry => (
+    upper(entry.english.first()) == initial
+  )) {
+    block(width: 100%, breakable: false, inset: (bottom: 0.45em))[
+      #metadata(item.key)#anchor(item.key)
+      #strong(item.english)　#item.japanese #h(0.4em) #text(size: 8pt)[#item.domain · #item.areas.join(" / ")] \
+      #item.definition \
+      #item.definition_ja \
+      *例*　#item.example_ja #h(0.3em)
+      #box(text(size: 8pt)[資料#for (i, id) in item.sources.enumerate() {
+          if i > 0 { [・] }
+          link(label("dictionary-source-" + id), str(source-number(id)))
+        }])
+    ]
+  }
+}
+
+== 日本語から引く
+
+読みの順に掲げる。右端の数字は英語見出しのページである。
+
+#table(
+  columns: (1fr, 1.4fr, auto),
+  align: (left, left, right),
+  stroke: none,
+  inset: (x: 0pt, y: 3pt),
+  table.header([*日本語*], [*English*], [*頁*]),
+  table.hline(stroke: 0.5pt),
+  ..records
+    .sorted(key: item => item.reading)
+    .map(item => (
+      link(anchor(item.key), item.japanese),
+      link(anchor(item.key), item.english),
+      link(anchor(item.key))[#context (
+        counter(page).at(anchor(item.key)).first()
+      )],
+    ))
+    .flatten(),
+)
+
+== 定義の典拠
+
+会計の基礎は OpenStax、財務諸表の構成要素と棚卸資産の評価は IFRS Foundation、SAP の用法は SAP Learning を参照した。複式簿記の数学には Ellerman の論文を、データベースの動作には SQLite と Amazon Builders’ Library の解説を併記した。各項の資料番号は当該主題を扱う箇所を示す。ここでの定義と設例は本書用に記したものである。SAP の版と照合手順は製品の章に掲げた。
+
+#for (i, source) in sources.enumerate() {
+  block(width: 100%, above: 0.35em, below: 0.2em)[
+    #metadata(source.id)#label("dictionary-source-" + source.id)
+    #str(i + 1). #source.publisher. #link(source.url)[#source.title].
+  ]
+}

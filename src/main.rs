@@ -1,199 +1,103 @@
-use std::{env, process::ExitCode};
+mod factory;
+mod finance;
+mod report;
+mod store;
+use anyhow::{Context, Result, bail};
+use std::{env, fs, path::Path, process::ExitCode};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Account {
-    Bank,
-    Receivable,
-    Sales,
-}
+const HELP: &str = r#"ERP Lab · L001 · JPY
+erp init DB
+erp run DB FILE                         replay whitespace-delimited events (# comments)
+erp post DB DATE ID ACTION [ARGS...]    post one event
+erp report DB AS_OF [all|trial|balance|income|open|aging|stock|orders|grir|journal|audit]
+erp account DB AS_OF CODE               drill from an account to its journal
+erp trace DB DOCUMENT_ID                sources, entries and subsequent documents
 
-impl Account {
-    fn label(self) -> &'static str {
-        match self {
-            Self::Bank => "普通預金",
-            Self::Receivable => "売掛金",
-            Self::Sales => "売上高",
+Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
+  capital AMOUNT                   expense AMOUNT
+  po VENDOR KIT|WHEEL QTY          receive PO QTY
+  bill RECEIPT TOTAL_JPY [DUE]           pay BILL
+  order QTY                        issue ORDER QTY
+  labor ORDER QTY                  finish ORDER QTY
+  ship CUSTOMER QTY                invoice SHIPMENT UNIT_PRICE [DUE]
+  cash CUSTOMER AMOUNT [INVOICE]   clear INVOICE PAYMENT [PAYMENT...]
+  residual INVOICE PAYMENT [PAYMENT...]    reset CLEARING
+  reverse CASH_OR_EXPENSE_OR_CAPITAL       close
+"#;
+
+fn run(args: &[&str]) -> Result<()> {
+    match args {
+        [] | ["help" | "--help" | "-h"] => print!("{HELP}"),
+        ["init", path] => {
+            store::database(Path::new(path), true, false)?;
+            println!("ready {path}");
         }
-    }
-}
-
-#[derive(Clone, Copy)]
-enum Side {
-    Debit,
-    Credit,
-}
-
-#[derive(Clone, Copy)]
-struct Line(Account, Side, u64);
-
-impl Line {
-    fn signed(self) -> i128 {
-        let amount = i128::from(self.2);
-        match self.1 {
-            Side::Debit => amount,
-            Side::Credit => -amount,
+        ["run", path, file] => {
+            let input = fs::read_to_string(file)?;
+            let mut db = store::database(Path::new(path), false, false)?;
+            let (mut posted, mut replayed) = (0, 0);
+            for (i, line) in input.lines().enumerate() {
+                let row: Vec<_> = line
+                    .split('#')
+                    .next()
+                    .unwrap_or("")
+                    .split_whitespace()
+                    .collect();
+                if row.is_empty() {
+                    continue;
+                }
+                match store::post(&mut db, &row)
+                    .with_context(|| format!("{file} line {} ({})", i + 1, row.join(" ")))?
+                {
+                    true => posted += 1,
+                    false => replayed += 1,
+                }
+            }
+            println!("posted {posted}, already posted {replayed}");
         }
-    }
-}
-
-struct Document {
-    memo: &'static str,
-    lines: Vec<Line>,
-}
-
-#[derive(Default)]
-struct Ledger {
-    documents: Vec<Document>,
-}
-
-impl Ledger {
-    fn post(&mut self, doc: Document) -> Result<(), String> {
-        if doc.lines.len() < 2 || doc.lines.iter().any(|line| line.2 == 0) {
-            return Err("正の金額の明細が2行以上必要です".into());
+        ["post", path, tokens @ ..] => {
+            let mut db = store::database(Path::new(path), false, false)?;
+            println!(
+                "{}",
+                if store::post(&mut db, tokens)? {
+                    "posted"
+                } else {
+                    "already posted"
+                }
+            );
         }
-        let difference: i128 = doc.lines.iter().map(|line| line.signed()).sum();
-        if difference != 0 {
-            return Err(format!("貸借差額が {difference} 円あります（借方 − 貸方）"));
-        }
-        self.documents.push(doc);
-        Ok(())
-    }
-
-    fn balance(&self, account: Account) -> i128 {
-        self.documents
-            .iter()
-            .flat_map(|doc| &doc.lines)
-            .filter(|line| line.0 == account)
-            .map(|line| line.signed())
-            .sum()
-    }
-
-    fn show(&self) {
-        let doc = self.documents.last().expect("called after posting");
-        println!("\n伝票 {:03}　{}", self.documents.len(), doc.memo);
-        for Line(account, side, amount) in &doc.lines {
-            let side = match side {
-                Side::Debit => "借",
-                Side::Credit => "貸",
+        [action @ ("report" | "trace" | "account"), path, args @ ..] => {
+            let mut db = store::database(Path::new(path), false, true)?;
+            let snapshot = db.transaction()?;
+            let text = match (*action, args) {
+                ("report", [day, rest @ ..]) if rest.len() <= 1 => {
+                    store::date(day)?;
+                    report::run(&snapshot, day, rest.first().unwrap_or(&"all"))?
+                }
+                ("account", [day, code]) => {
+                    store::date(day)?;
+                    report::account(&snapshot, day, code)?
+                }
+                ("trace", [id]) => report::trace(&snapshot, id)?,
+                _ => bail!("invalid arguments\n{HELP}"),
             };
-            println!("  {side}　{}　{amount} 円", account.label());
+            print!("{text}");
         }
-        println!(
-            "残高　普通預金 {} 円 ／ 売掛金 {} 円 ／ 売上高 {} 円（貸方）",
-            self.balance(Account::Bank),
-            self.balance(Account::Receivable),
-            -self.balance(Account::Sales)
-        );
-    }
-}
-
-fn sale() -> Document {
-    use {Account::*, Side::*};
-    Document {
-        memo: "サービスを提供し、代金を後日受け取る",
-        lines: vec![Line(Receivable, Debit, 10000), Line(Sales, Credit, 10000)],
-    }
-}
-
-fn receipt(amount: u64) -> Document {
-    use {Account::*, Side::*};
-    Document {
-        memo: "代金が普通預金に入金された",
-        lines: vec![Line(Bank, Debit, amount), Line(Receivable, Credit, amount)],
-    }
-}
-
-fn run() -> Result<(), String> {
-    let mut args = env::args().skip(1);
-    let amount = args
-        .next()
-        .unwrap_or_else(|| "10000".into())
-        .parse::<u64>()
-        .map_err(|_| "入金額は円単位の整数で指定してください")?;
-    if args.next().is_some() || !(1..=10000).contains(&amount) {
-        return Err("この設問では入金額を 1〜10000 円で一つ指定してください".into());
-    }
-    println!("会社コード L001 ／ JPY ／ 期首残高ゼロ");
-    let mut ledger = Ledger::default();
-    for doc in [sale(), receipt(amount)] {
-        ledger.post(doc)?;
-        ledger.show();
+        _ => bail!("invalid arguments\n{HELP}"),
     }
     Ok(())
 }
 
 fn main() -> ExitCode {
-    match run() {
+    let args: Vec<_> = env::args().skip(1).collect();
+    match run(&args.iter().map(String::as_str).collect::<Vec<_>>()) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("{message}");
+        Err(e) => {
+            eprintln!("{e:#}");
             ExitCode::FAILURE
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use {Account::*, Side::*};
-
-    #[test]
-    fn partial_receipt_preserves_revenue() {
-        let mut ledger = Ledger::default();
-        ledger.post(sale()).unwrap();
-        assert_eq!(
-            (
-                ledger.balance(Bank),
-                ledger.balance(Receivable),
-                ledger.balance(Sales)
-            ),
-            (0, 10000, -10000)
-        );
-        ledger.post(receipt(6000)).unwrap();
-        assert_eq!(
-            (
-                ledger.balance(Bank),
-                ledger.balance(Receivable),
-                ledger.balance(Sales)
-            ),
-            (6000, 4000, -10000)
-        );
-    }
-
-    #[test]
-    fn rejected_documents_leave_the_journal_intact() {
-        let mut ledger = Ledger::default();
-        ledger.post(sale()).unwrap();
-        for lines in [
-            vec![],
-            vec![Line(Bank, Debit, 1)],
-            receipt(0).lines,
-            vec![Line(Bank, Debit, 10000), Line(Receivable, Credit, 9999)],
-        ] {
-            assert!(
-                ledger
-                    .post(Document {
-                        memo: "入力誤り",
-                        lines
-                    })
-                    .is_err()
-            );
-        }
-        assert_eq!(ledger.documents.len(), 1);
-        assert_eq!(ledger.balance(Bank), 0);
-    }
-
-    #[test]
-    fn a_balanced_but_misclassified_entry_passes() {
-        let mut ledger = Ledger::default();
-        ledger.post(sale()).unwrap();
-        ledger
-            .post(Document {
-                memo: "入金を再び売上にした誤仕訳",
-                lines: vec![Line(Bank, Debit, 10000), Line(Sales, Credit, 10000)],
-            })
-            .unwrap();
-        assert_eq!(ledger.balance(Receivable), 10000);
-        assert_eq!(ledger.balance(Sales), -20000);
-    }
-}
+mod transaction_tests;

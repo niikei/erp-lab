@@ -1,0 +1,275 @@
+use crate::finance::OPEN;
+use anyhow::{Result, ensure};
+use rusqlite::{Connection, Params, types::ValueRef};
+use std::fmt::Write;
+
+fn table(db: &Connection, sql: &str, args: impl Params) -> Result<String> {
+    let mut stmt = db.prepare(sql)?;
+    let columns = stmt.column_count();
+    let mut text = stmt.column_names().collect::<Vec<_>>().join("\t");
+    text.push('\n');
+    let mut rows = stmt.query(args)?;
+    while let Some(row) = rows.next()? {
+        for i in 0..columns {
+            if i > 0 {
+                text.push('\t');
+            }
+            match row.get_ref(i)? {
+                ValueRef::Null => (),
+                ValueRef::Integer(n) => write!(text, "{n}")?,
+                ValueRef::Text(s) => text.push_str(std::str::from_utf8(s)?),
+                _ => anyhow::bail!("invalid report cell"),
+            }
+        }
+        text.push('\n');
+    }
+    Ok(text)
+}
+
+struct Balance {
+    code: String,
+    name: String,
+    class: String,
+    debit: i64,
+    credit: i64,
+    mtd: i64,
+}
+
+fn balances(db: &Connection, day: &str) -> Result<Vec<Balance>> {
+    let mut stmt=db.prepare("SELECT a.code,a.name,a.class,coalesce(sum(max(l.amount,0)),0),
+        coalesce(sum(max(-l.amount,0)),0),coalesce(sum(CASE WHEN substr(d.day,1,7)=substr(?1,1,7) THEN l.amount ELSE 0 END),0)
+        FROM accounts a LEFT JOIN (lines l JOIN documents d ON l.doc=d.id AND d.day<=?1) ON a.code=l.account
+        GROUP BY a.code ORDER BY a.code")?;
+    Ok(stmt
+        .query_map([day], |r| {
+            Ok(Balance {
+                code: r.get(0)?,
+                name: r.get(1)?,
+                class: r.get(2)?,
+                debit: r.get(3)?,
+                credit: r.get(4)?,
+                mtd: r.get(5)?,
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?)
+}
+
+fn trial(accounts: &[Balance]) -> String {
+    let mut s = String::from(
+        "code\taccount\tdebit_turnover\tcredit_turnover\tdebit_balance\tcredit_balance\n",
+    );
+    let mut totals = [0_i128; 4];
+    for a in accounts {
+        let net = a.debit - a.credit;
+        let amounts = [a.debit, a.credit, net.max(0), (-net).max(0)];
+        write!(s, "{}\t{}", a.code, a.name).unwrap();
+        for (i, n) in amounts.into_iter().enumerate() {
+            write!(s, "\t{n}").unwrap();
+            totals[i] += i128::from(n);
+        }
+        s.push('\n');
+    }
+    writeln!(
+        s,
+        "TOTAL\t\t{}\t{}\t{}\t{}",
+        totals[0], totals[1], totals[2], totals[3]
+    )
+    .unwrap();
+    s
+}
+
+fn income(accounts: &[Balance]) -> String {
+    let mut s = String::from("class\taccount\tmonth_to_date_JPY\n");
+    let mut profit = 0_i128;
+    for a in accounts
+        .iter()
+        .filter(|a| matches!(a.class.as_str(), "revenue" | "expense"))
+    {
+        profit -= i128::from(a.mtd);
+        writeln!(
+            s,
+            "{}\t{}\t{}",
+            a.class,
+            a.name,
+            if a.class == "expense" { a.mtd } else { -a.mtd }
+        )
+        .unwrap();
+    }
+    writeln!(s, "result\tProfit for the month\t{profit}").unwrap();
+    s
+}
+
+fn balance_sheet(accounts: &[Balance]) -> String {
+    let mut s = String::from("class\taccount\tas_of_JPY\n");
+    let (mut assets, mut claims, mut earnings) = (0_i128, 0_i128, 0_i128);
+    for a in accounts {
+        let net = i128::from(a.debit) - i128::from(a.credit);
+        let display = match a.class.as_str() {
+            "asset" => {
+                assets += net;
+                net
+            }
+            "liability" | "equity" => {
+                claims -= net;
+                -net
+            }
+            _ => {
+                earnings -= net;
+                continue;
+            }
+        };
+        writeln!(s, "{}\t{}\t{display}", a.class, a.name).unwrap();
+    }
+    writeln!(s,"equity\tAccumulated earnings\t{earnings}\ntotal\tAssets\t{assets}\ntotal\tLiabilities and equity\t{}",claims+earnings).unwrap();
+    s
+}
+
+const JOURNAL: &str =
+    "SELECT d.day,d.id,d.kind,l.ordinal,l.account,a.name,l.amount AS debit_minus_credit
+ FROM documents d LEFT JOIN lines l ON l.doc=d.id LEFT JOIN accounts a ON a.code=l.account";
+const STOCK: &str = "SELECT m.sku,coalesce(sum(t.quantity),0) AS on_hand,m.unit_cost AS unit_JPY,
+       coalesce(sum(t.quantity),0)*m.unit_cost AS carrying_JPY
+       FROM materials m LEFT JOIN (movements t JOIN documents d ON d.id=t.doc AND d.day<=?1)
+       ON m.sku=t.sku GROUP BY m.sku ORDER BY m.sku";
+const PRODUCTION:&str="WITH progress AS (
+ SELECT o.doc AS job,o.quantity AS planned,
+ coalesce(sum(CASE x.step WHEN 'issue' THEN x.quantity ELSE 0 END),0) AS issued,
+ coalesce(sum(CASE x.step WHEN 'labor' THEN x.quantity ELSE 0 END),0) AS worked,
+ coalesce(sum(CASE x.step WHEN 'finish' THEN x.quantity ELSE 0 END),0) AS finished
+ FROM orders o JOIN documents od ON od.id=o.doc
+ LEFT JOIN (operations x JOIN documents xd ON xd.id=x.doc AND xd.day<=?1) ON x.job=o.doc
+ WHERE od.day<=?1 GROUP BY o.doc),
+ cost AS (SELECT sum(b.quantity*m.unit_cost) AS parts,(SELECT unit_cost FROM materials WHERE sku='BIKE') AS bike
+ FROM bom b JOIN materials m ON m.sku=b.part WHERE b.product='BIKE')
+ SELECT job,planned,issued,worked,finished,(issued-finished)*parts+(worked-finished)*(bike-parts) AS wip_JPY
+ FROM progress,cost ORDER BY job";
+const GRIR:&str="SELECT r.doc AS receipt,r.po,o.vendor,o.sku,r.quantity,
+ r.quantity*m.unit_cost AS pending_invoice_JPY
+ FROM receipts r JOIN documents rd ON rd.id=r.doc JOIN purchases o ON o.doc=r.po JOIN materials m ON m.sku=o.sku
+ WHERE rd.day<=?1 AND NOT EXISTS(SELECT 1 FROM supplier_bills b JOIN documents d ON d.id=b.doc
+ WHERE b.receipt=r.doc AND d.day<=?1) ORDER BY r.doc";
+
+fn audit(db: &Connection, day: &str) -> Result<String> {
+    let mut s = String::from("control\tgeneral_ledger_JPY\tindependent_detail_JPY\n");
+    let detail = [
+        (
+            "1100",
+            "Trade receivables",
+            format!("SELECT coalesce(sum(amount),0) FROM ({OPEN}) WHERE account='1100'"),
+        ),
+        (
+            "2000",
+            "Trade payables",
+            format!("SELECT coalesce(sum(amount),0) FROM ({OPEN}) WHERE account='2000'"),
+        ),
+        (
+            "2100",
+            "GR/IR",
+            format!("SELECT -coalesce(sum(pending_invoice_JPY),0) FROM ({GRIR})"),
+        ),
+        (
+            "1200",
+            "Raw materials",
+            format!("SELECT coalesce(sum(carrying_JPY),0) FROM ({STOCK}) WHERE sku<>'BIKE'"),
+        ),
+        (
+            "1210",
+            "Work in process",
+            format!("SELECT coalesce(sum(wip_JPY),0) FROM ({PRODUCTION})"),
+        ),
+        (
+            "1220",
+            "Finished goods",
+            format!("SELECT coalesce(sum(carrying_JPY),0) FROM ({STOCK}) WHERE sku='BIKE'"),
+        ),
+    ];
+    for (code, name, sql) in detail {
+        let gl:i64=db.query_row("SELECT coalesce(sum(l.amount),0) FROM lines l JOIN documents d ON d.id=l.doc WHERE d.day<=?1 AND l.account=?2",[day,code],|r|r.get(0))?;
+        let total: i64 = db.query_row(&sql, [day], |r| r.get(0))?;
+        ensure!(
+            gl == total,
+            "{name}: ledger {gl} differs from detail {total}"
+        );
+        writeln!(s, "{name}\t{gl}\t{total}")?;
+    }
+    Ok(s)
+}
+
+pub fn run(db: &Connection, day: &str, name: &str) -> Result<String> {
+    match name {
+        "trial" => Ok(trial(&balances(db, day)?)),
+        "balance" => Ok(balance_sheet(&balances(db, day)?)),
+        "income" => Ok(income(&balances(db, day)?)),
+        "open" => table(
+            db,
+            &format!("SELECT * FROM ({OPEN}) ORDER BY account,party,doc"),
+            [day],
+        ),
+        "stock" => table(db, STOCK, [day]),
+        "orders" => table(db, PRODUCTION, [day]),
+        "aging" => table(db,&format!("SELECT o.account,o.party,o.doc,m.origin,m.due,
+          CASE WHEN m.due IS NULL THEN NULL ELSE max(0,CAST(julianday(?1)-julianday(m.due) AS INTEGER)) END AS days_overdue,
+          o.amount AS signed_open_JPY FROM ({OPEN}) o LEFT JOIN maturities m ON o.doc=m.doc
+          ORDER BY o.account,o.party,m.due NULLS LAST,o.doc"),[day]),
+        "grir" => table(db, GRIR, [day]),
+        "journal" => table(
+            db,
+            &format!("{JOURNAL} WHERE d.day<=?1 ORDER BY d.seq,l.ordinal"),
+            [day],
+        ),
+        "audit" => audit(db, day),
+        "all" => {
+            let mut s = String::new();
+            for name in [
+                "trial", "income", "balance", "open", "stock", "orders", "grir", "audit",
+            ] {
+                writeln!(s, "[{name}] {day} JPY\n{}", run(db, day, name)?)?;
+            }
+            Ok(s)
+        }
+        _ => anyhow::bail!("unknown report: {name}"),
+    }
+}
+
+pub fn account(db: &Connection, day: &str, code: &str) -> Result<String> {
+    let exists: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM accounts WHERE code=?1)",
+        [code],
+        |r| r.get(0),
+    )?;
+    ensure!(exists, "unknown account: {code}");
+    table(
+        db,
+        &format!("{JOURNAL} WHERE d.day<=?1 AND l.account=?2 ORDER BY d.seq,l.ordinal"),
+        [day, code],
+    )
+}
+
+pub fn trace(db: &Connection, id: &str) -> Result<String> {
+    let exists: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM documents WHERE id=?1)",
+        [id],
+        |r| r.get(0),
+    )?;
+    ensure!(exists, "unknown document: {id}");
+    let mut s = table(
+        db,
+        "SELECT day,id,kind,arguments FROM documents WHERE id=?1",
+        [id],
+    )?;
+    s += &table(
+        db,
+        &format!("{JOURNAL} WHERE d.id=?1 ORDER BY l.ordinal"),
+        [id],
+    )?;
+    for (label, left, right) in [
+        ("source documents", "doc", "source"),
+        ("subsequent documents", "source", "doc"),
+    ] {
+        writeln!(s, "[{label}]")?;
+        s+=&table(db,&format!("WITH RECURSIVE related(id) AS (SELECT {right} FROM links WHERE {left}=?1 UNION
+          SELECT l.{right} FROM links l JOIN related r ON r.id=l.{left})
+          SELECT d.day,d.id,d.kind,d.arguments FROM related r JOIN documents d ON d.id=r.id ORDER BY d.seq"),[id])?;
+    }
+    Ok(s)
+}
