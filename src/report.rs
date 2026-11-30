@@ -3,7 +3,7 @@ use anyhow::{Result, ensure};
 use rusqlite::{Connection, Params, types::ValueRef};
 use std::fmt::Write;
 
-fn table(db: &Connection, sql: &str, args: impl Params) -> Result<String> {
+pub(crate) fn table(db: &Connection, sql: &str, args: impl Params) -> Result<String> {
     let mut stmt = db.prepare(sql)?;
     let columns = stmt.column_count();
     let mut text = stmt.column_names().collect::<Vec<_>>().join("\t");
@@ -328,31 +328,38 @@ pub fn account(db: &Connection, day: &str, code: &str) -> Result<String> {
     )
 }
 
-pub fn trace(db: &Connection, id: &str) -> Result<String> {
+pub fn trace_tables(db: &Connection, id: &str, day: &str) -> Result<Vec<String>> {
     let exists: bool = db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM documents WHERE id=?1)",
-        [id],
+        "SELECT EXISTS(SELECT 1 FROM documents WHERE id=?1 AND day<=?2)",
+        [id, day],
         |r| r.get(0),
     )?;
-    ensure!(exists, "unknown document: {id}");
-    let mut s = table(
-        db,
-        "SELECT day,id,kind,arguments FROM documents WHERE id=?1",
-        [id],
-    )?;
-    s += &table(
-        db,
-        &format!("{JOURNAL} WHERE d.id=?1 ORDER BY l.ordinal"),
-        [id],
-    )?;
-    for (label, left, right) in [
-        ("source documents", "doc", "source"),
-        ("subsequent documents", "source", "doc"),
-    ] {
-        writeln!(s, "[{label}]")?;
-        s+=&table(db,&format!("WITH RECURSIVE related(id) AS (SELECT {right} FROM links WHERE {left}=?1 UNION
-          SELECT l.{right} FROM links l JOIN related r ON r.id=l.{left})
-          SELECT d.day,d.id,d.kind,d.arguments FROM related r JOIN documents d ON d.id=r.id ORDER BY d.seq"),[id])?;
+    ensure!(exists, "unknown document at {day}: {id}");
+    let mut sections = vec![
+        table(
+            db,
+            "SELECT day,id,kind,arguments FROM documents WHERE id=?1",
+            [id],
+        )?,
+        table(
+            db,
+            &format!("{JOURNAL} WHERE d.id=?1 ORDER BY l.ordinal"),
+            [id],
+        )?,
+    ];
+    for (left, right) in [("doc", "source"), ("source", "doc")] {
+        sections.push(table(db, &format!("WITH RECURSIVE related(id) AS (
+          SELECT l.{right} FROM links l JOIN documents d ON d.id=l.{right} WHERE l.{left}=?1 AND d.day<=?2 UNION
+          SELECT l.{right} FROM links l JOIN related r ON r.id=l.{left} JOIN documents d ON d.id=l.{right} WHERE d.day<=?2)
+          SELECT d.day,d.id,d.kind,d.arguments FROM related r JOIN documents d ON d.id=r.id ORDER BY d.seq"), [id, day])?);
     }
-    Ok(s)
+    Ok(sections)
+}
+
+pub fn trace(db: &Connection, id: &str, day: &str) -> Result<String> {
+    let s = trace_tables(db, id, day)?;
+    Ok(format!(
+        "{}{}[source documents]\n{}[subsequent documents]\n{}",
+        s[0], s[1], s[2], s[3]
+    ))
 }

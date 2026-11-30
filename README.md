@@ -11,11 +11,12 @@ mise と rustup があれば、次の一回で二か月分のローカル帳簿�
 ```sh
 mise trust
 mise install
-mise run workshop
-mise run erp trace .lab/cycle.db PAY-K
+mise run workbench
 ```
 
-`PAY-K` は五月の支払である。照会の元伝票をたどると四月の発注 PK と入荷 GRK に至る。以下は自分で空の帳簿から始める場合の手順である。
+端末に表示される [演習画面](http://127.0.0.1:8765/) を開く。最初の基準日は四月三十日である。**仕掛品 ¥40,000** を選ぶと、材料の払出、賃金、完成振替の三件に分かれる。それぞれの伝票から元の製造指図へ進める。基準日を五月三十一日に変え、伝票検索で `PAY-K` を開くと、購買から支払までをたどれる。転記画面の入力先も同じ SQLite DB である。サーバーの停止は Ctrl+C。
+
+端末だけで演習するには `mise run workshop`、続いて `mise run erp trace .lab/cycle.db PAY-K` を実行する。`PAY-K` は五月の支払である。照会の元伝票をたどると四月の発注 PK と入荷 GRK に至る。以下は自分で空の帳簿から始める場合の手順である。
 
 ## 四月を記帳する
 

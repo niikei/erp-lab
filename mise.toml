@@ -2,6 +2,7 @@
 idiomatic_version_file_enable_tools = ["rust"]
 
 [tools]
+biome = "2.6.9"
 typst = "0.15.1"
 typstyle = "0.15.3"
 duckdb = "2.0.1"
@@ -10,7 +11,7 @@ duckdb = "2.0.1"
 run = "cargo run --locked --quiet --bin fi-ledger-lab --"
 
 [tasks.fmt]
-run = ["cargo fmt", "typstyle -i book/*.typ"]
+run = ["cargo fmt", "typstyle -i book/*.typ", "biome format --write ui/"]
 
 [tasks.proof]
 run = "lean proof/Journal.lean"
@@ -19,10 +20,12 @@ run = "lean proof/Journal.lean"
 run = [
   "cargo fmt --check",
   "typstyle --check book/*.typ",
+  "biome format ui/",
   "cargo clippy --locked --all-targets -- -D warnings",
   "cargo test --locked",
   "cargo build --locked --bin erp",
   "python3 exam/test_grade.py",
+  "python3 checks/workbench.py target/debug/erp",
   "python3 checks/longitudinal.py target/debug/erp --months 4",
   "mise run proof",
   "duckdb -readonly -bail book/dictionary.duckdb < book/check-dictionary.sql",
@@ -47,3 +50,8 @@ run = [
   "target/debug/erp run .lab/cycle.db cases/month-two.erp",
   "target/debug/erp report .lab/cycle.db 2026-04-30 cash-bridge",
 ]
+
+[tasks.workbench]
+description = "Serve the two-month FI exercise ledger on loopback"
+depends = ["workshop"]
+run = "target/debug/erp serve .lab/cycle.db"

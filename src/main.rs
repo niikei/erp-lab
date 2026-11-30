@@ -8,6 +8,7 @@ mod fx;
 mod practice;
 mod report;
 mod store;
+mod web;
 use anyhow::{Context, Result, bail};
 use std::{env, fs, path::Path, process::ExitCode};
 
@@ -17,7 +18,8 @@ erp run DB FILE                         replay whitespace-delimited events (# co
 erp post DB DATE ID ACTION [ARGS...]    post one event
 erp report DB AS_OF [all|trial|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|grir|close-review|journal|audit]
 erp account DB AS_OF CODE               drill from an account to its journal
-erp trace DB DOCUMENT_ID                sources, entries and subsequent documents
+erp serve DB [PORT]                     open local browser workbench (default 8765)
+erp trace DB DOCUMENT_ID [AS_OF]                sources, entries and subsequent documents
 
 Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   capital AMOUNT                   expense AMOUNT
@@ -48,6 +50,9 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
 fn run(args: &[&str]) -> Result<()> {
     match args {
         [] | ["help" | "--help" | "-h"] => print!("{HELP}"),
+        ["serve", path, rest @ ..] if rest.len() <= 1 => {
+            web::serve(Path::new(path), rest.first().unwrap_or(&"8765").parse()?)?;
+        }
         ["init", path] => {
             store::database(Path::new(path), true, false)?;
             println!("ready {path}");
@@ -98,7 +103,11 @@ fn run(args: &[&str]) -> Result<()> {
                     store::date(day)?;
                     report::account(&snapshot, day, code)?
                 }
-                ("trace", [id]) => report::trace(&snapshot, id)?,
+                ("trace", [id, rest @ ..]) if rest.len() <= 1 => {
+                    let day = *rest.first().unwrap_or(&"9999-12-31");
+                    store::date(day)?;
+                    report::trace(&snapshot, id, day)?
+                }
                 _ => bail!("invalid arguments\n{HELP}"),
             };
             print!("{text}");

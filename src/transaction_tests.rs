@@ -30,7 +30,7 @@ fn partial_failure_restores_header_component_and_order_progress() {
     let before = report::run(&db, "2026-04-01", "all").unwrap();
     assert!(post(&mut db, "2026-04-01 I issue J 3").is_err());
     assert_eq!(report::run(&db, "2026-04-01", "all").unwrap(), before);
-    assert!(report::trace(&db, "I").is_err());
+    assert!(report::trace(&db, "I", "9999-12-31").is_err());
     replay(
         &mut db,
         "2026-04-01 W po A WHEEL 6\n2026-04-01 RW receive W 6\n2026-04-01 I issue J 3",
@@ -126,7 +126,7 @@ fn disallow_duplicates_cross_partner_and_bad_reference() {
             post(&mut db, &format!("2026-05-01 {invalid}")).is_err(),
             "{invalid}"
         );
-        assert!(report::trace(&db, "X").is_err());
+        assert!(report::trace(&db, "X", "9999-12-31").is_err());
         assert_eq!(open_report(&db, "2026-05-01"), unchanged);
     }
 }
@@ -417,7 +417,11 @@ fn price_credit_and_payment_discounts_are_distinct_and_dated() {
             .unwrap()
             .contains("Sales revenue\t49500")
     );
-    assert!(report::trace(&db, "PAY").unwrap().contains("OFFER"));
+    assert!(
+        report::trace(&db, "PAY", "9999-12-31")
+            .unwrap()
+            .contains("OFFER")
+    );
 }
 
 #[test]
