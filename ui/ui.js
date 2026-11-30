@@ -1,3 +1,4 @@
+import { api } from "./transport.js";
 const $ = (id) => document.getElementById(id);
 function el(tag, text, className) {
 	const node = document.createElement(tag);
@@ -232,15 +233,6 @@ let active = "overview",
 let query = "",
 	page = 0,
 	history = [];
-async function api(path, params, options) {
-	const resp = await fetch(
-		path + (params ? "?" + new URLSearchParams(params) : ""),
-		options,
-	);
-	const data = await resp.json();
-	if (!resp.ok) throw new Error(data.error || resp.statusText);
-	return data;
-}
 let financialLedger = "0L";
 const selectedLedger = () =>
 	active === "trial" && reportName !== "ledger-bridge" ? financialLedger : "0L";
@@ -396,9 +388,9 @@ $("dismiss").onclick = () => $("detail").close();
 $("detail").addEventListener("close", () => {
 	detailRevision++;
 });
-function nav(key) {
+function nav(key, requested) {
 	active = key;
-	reportName = sections[key][2]?.[0] || "";
+	reportName = requested || sections[key][2]?.[0] || "";
 	for (const item of $("menu").children) {
 		if (item.dataset.key === key) item.setAttribute("aria-current", "page");
 		else item.removeAttribute("aria-current");
@@ -413,12 +405,7 @@ for (const [key, [title]] of Object.entries(sections)) {
 }
 function navReport(key, name) {
 	financialLedger = "0L";
-	const btn = Array.from($("menu").children).find((b) => b.dataset.key === key);
-	for (const item of $("menu").children) item.removeAttribute("aria-current");
-	btn.setAttribute("aria-current", "page");
-	active = key;
-	reportName = name;
-	render();
+	nav(key, name);
 }
 async function overview() {
 	const {
@@ -1097,7 +1084,12 @@ try {
 			.slice(0, 10);
 	$("day").value = ctx.periods.at(-1) || ctx.latest || local;
 	for (const item of $("menu").children) item.disabled = false;
-	nav("overview");
+	const report = new URL(location.href).searchParams.get("report");
+	const section = Object.keys(sections).find((key) =>
+		sections[key][2]?.includes(report),
+	);
+	if (section) navReport(section, report);
+	else nav("overview");
 } catch (e) {
 	$("notice").textContent = e.message;
 }

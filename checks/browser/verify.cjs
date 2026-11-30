@@ -115,6 +115,16 @@ async function readManufacturing(page, address) {
 	assert.equal((await response.body()).subarray(0, 5).toString(), "%PDF-");
 }
 
+async function query(page, address, route, params) {
+	if (address)
+		return (await page.request.get(address + route, { params })).json();
+	return page.evaluate(
+		async ([route, params]) =>
+			(await import("./transport.js")).api(route, params),
+		[route, params],
+	);
+}
+
 async function postVoucher(page, address, voucher) {
 	const form = page.locator("form.form");
 	const [date, id, action, ...args] = voucher.split(/\s+/);
@@ -127,10 +137,11 @@ async function postVoucher(page, address, voucher) {
 	for (const [i, value] of args.entries()) await fields.nth(i).fill(value);
 	await form.getByRole("button", { name: "転記をシミュレート" }).click();
 	await form.getByText("シミュレーション結果", { exact: true }).waitFor();
-	const afterPreview = await page.request.get(address + "/api/documents", {
-		params: { day: date, q: id },
+	const afterPreview = await query(page, address, "/api/documents", {
+		day: date,
+		q: id,
 	});
-	assert.equal((await afterPreview.json()).count, 0);
+	assert.equal(afterPreview.count, 0);
 	await form.getByRole("button", { name: "帳簿に転記" }).click();
 	await form.getByRole("button", { name: "伝票 " + id + " を照会" }).waitFor();
 }
@@ -233,10 +244,11 @@ async function receiveBankFile(page, address) {
 	await form.getByRole("button", { name: "明細をプレビュー" }).click();
 	await form.getByText("プレビュー · 帳簿保存前").waitFor();
 	await form.getByText("REF-FEE-611", { exact: true }).waitFor();
-	const prior = await page.request.get(address + "/api/report", {
-		params: { day: "2026-06-04", name: "bank-files" },
+	const prior = await query(page, address, "/api/report", {
+		day: "2026-06-04",
+		name: "bank-files",
 	});
-	assert.equal((await prior.json()).rows.length, 0);
+	assert.equal(prior.rows.length, 0);
 	await form.getByRole("button", { name: "銀行明細を取り込む" }).click();
 	await page
 		.getByText("取り込みました。 BS-2026-06-03-63", { exact: true })
@@ -298,7 +310,9 @@ async function main() {
 		rmSync(folder, { recursive: true, force: true });
 	}
 }
-main().catch((error) => {
-	console.error(error);
-	process.exitCode = 1;
-});
+module.exports = { query, sitExam, receiveBankFile, allocatePlantCosts };
+if (require.main === module)
+	main().catch((error) => {
+		console.error(error);
+		process.exitCode = 1;
+	});

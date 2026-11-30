@@ -1,0 +1,200 @@
+const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const { once } = require("node:events");
+const fs = require("node:fs");
+const http = require("node:http");
+const { tmpdir } = require("node:os");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+const {
+	query,
+	sitExam,
+	receiveBankFile,
+	allocatePlantCosts,
+} = require("./verify.cjs");
+const root = path.resolve(__dirname, "../..");
+const binary = path.join(root, "target/debug/erp");
+
+async function serve() {
+	const dir = path.join(root, "target/reading");
+	const types = {
+		".html": "text/html",
+		".js": "text/javascript",
+		".css": "text/css",
+		".wasm": "application/wasm",
+		".json": "application/json",
+		".pdf": "application/pdf",
+	};
+	const server = http.createServer((req, res) => {
+		const pathname = new URL(req.url, "http://localhost").pathname;
+		const match = /^\/erp-lab\/([\w/.\-]*)$/.exec(pathname);
+		const file =
+			match &&
+			path.join(dir, match[1], pathname.endsWith("/") ? "index.html" : "");
+		if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+			res.writeHead(404).end();
+			return;
+		}
+		res.writeHead(200, {
+			"Content-Type": types[path.extname(file)] || "application/octet-stream",
+		});
+		fs.createReadStream(file).pipe(res);
+	});
+	server.listen(0, "127.0.0.1");
+	await once(server, "listening");
+	return server;
+}
+
+async function openCase(page, site, name, report) {
+	const url = new URL("lab/", site);
+	url.searchParams.set("case", name);
+	if (report) url.searchParams.set("report", report);
+	await page.goto(url.href);
+	await page.waitForFunction(
+		() =>
+			document.querySelector("#menu button:enabled") ||
+			document.querySelector("#notice")?.textContent,
+	);
+	assert.equal(await page.locator("#notice").textContent(), "");
+	await page.locator('#content[aria-busy="false"]').waitFor();
+	assert.equal(await page.locator("#exercise").inputValue(), name);
+}
+
+async function post(page, id, value) {
+	return page.evaluate(
+		async ([id, value]) => {
+			const { api } = await import("./transport.js");
+			return api(
+				"/api/post",
+				{},
+				{ body: JSON.stringify(["2027-01-01", id, "expense", value]) },
+			);
+		},
+		[id, value],
+	);
+}
+
+async function sameLedger(context, page, site) {
+	const other = await context.newPage();
+	await Promise.all([
+		openCase(page, site, "empty"),
+		openCase(other, site, "empty"),
+	]);
+	const puts = await Promise.all([
+		post(page, "FROM-A", "7"),
+		post(other, "FROM-B", "5"),
+	]);
+	assert.ok(puts.every((r) => r.posted));
+	const repeat = await Promise.all([
+		post(page, "SHARED", "11"),
+		post(other, "SHARED", "11"),
+	]);
+	assert.deepEqual(repeat.map((r) => r.posted).sort(), [false, true]);
+	const conflict = await Promise.allSettled([
+		post(page, "CONFLICT", "2"),
+		post(other, "CONFLICT", "3"),
+	]);
+	assert.equal(conflict.filter((r) => r.status === "rejected").length, 1);
+	assert.match(
+		String(conflict.find((r) => r.status === "rejected").reason),
+		/different|already|conflict/i,
+	);
+	await page.reload();
+	const docs = await query(page, null, "/api/documents", { day: "2027-01-01" });
+	assert.deepEqual(docs.rows.map((row) => row[1]).sort(), [
+		"CONFLICT",
+		"FROM-A",
+		"FROM-B",
+		"SHARED",
+	]);
+	await other.close();
+}
+
+async function main() {
+	const folder = fs.mkdtempSync(path.join(tmpdir(), "erp-static-"));
+	const server = process.env.ERP_LAB_SITE ? null : await serve();
+	const site =
+		process.env.ERP_LAB_SITE ||
+		"http://127.0.0.1:" + server.address().port + "/erp-lab/";
+	const browser = await chromium.launch(
+		process.env.ERP_LAB_BROWSER
+			? { executablePath: process.env.ERP_LAB_BROWSER, headless: true }
+			: { channel: "chrome", headless: true },
+	);
+	try {
+		const context = await browser.newContext({
+			viewport: { width: 1280, height: 900 },
+			acceptDownloads: true,
+		});
+		const errors = [],
+			network = [];
+		context.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
+		context.on("request", (r) => {
+			if (new URL(r.url()).pathname.includes("/api/")) network.push(r.url());
+		});
+		const page = await context.newPage();
+		await openCase(page, site, "plant-services", "distribution");
+		assert.equal(await page.getByLabel("帳票").inputValue(), "distribution");
+		await page
+			.locator(".center-flow")
+			.getByRole("button", { name: "PACK", exact: true })
+			.waitFor();
+		await allocatePlantCosts(page, null);
+		assert.ok(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		);
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await sameLedger(context, page, site);
+		await openCase(page, site, "bank-file-books");
+		await receiveBankFile(page, null);
+		await page.reload();
+		assert.equal(
+			(
+				await query(page, null, "/api/report", {
+					name: "bank-files",
+					day: "2026-06-04",
+				})
+			).rows.length,
+			2,
+		);
+		await page.locator("#exercise").selectOption("monthly-exam");
+		await page.waitForURL("**/?case=monthly-exam");
+		await sitExam(page, null);
+		const download = page.waitForEvent("download");
+		await page.getByRole("button", { name: "SQLite 帳簿を保存" }).click();
+		const result = await download;
+		assert.equal(result.suggestedFilename(), "monthly-exam.db");
+		const db = path.join(folder, "submission.db");
+		await result.saveAs(db);
+		assert.equal(
+			fs.readFileSync(db).subarray(0, 16).toString(),
+			"SQLite format 3\x00",
+		);
+		const grade = execFileSync(
+			"python3",
+			["exam/grade.py", db, "--erp", binary],
+			{ cwd: root, encoding: "utf8" },
+		);
+		assert.match(grade, /^100\/100$/m);
+		await openCase(page, site, "empty");
+		assert.equal(
+			(await query(page, null, "/api/documents", { day: "2027-01-01" })).count,
+			4,
+		);
+		assert.deepEqual(errors, []);
+		assert.deepEqual(network, []);
+		console.log(
+			"Static workbench: cost distribution, concurrent tabs, conflict recovery, case isolation, bank file, persistent browser postings and native examination of the downloaded SQLite ledger (100/100).",
+		);
+	} finally {
+		await browser.close();
+		if (server) server.close();
+		fs.rmSync(folder, { recursive: true, force: true });
+	}
+}
+main().catch((e) => {
+	console.error(e);
+	process.exitCode = 1;
+});

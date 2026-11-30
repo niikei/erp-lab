@@ -2,11 +2,13 @@
 
 自転車を十台組み立て始め、八台が完成し、五台を引き渡した。月末に残る二台と三台は、決算書のどこに現れるか。Rust と SQLite の帳簿で一社の取引を記録し、数量・金額・元伝票を突き合わせる。
 
-**[教科書を読む（日本語 PDF）](https://niikei.github.io/erp-lab/pdf/erp-lab.pdf)** · **[FI 用語・症状辞典で引く](https://niikei.github.io/erp-lab/)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
+**[ブラウザで帳簿を開く](https://niikei.github.io/erp-lab/lab/)** · **[教科書を読む（日本語 PDF）](https://niikei.github.io/erp-lab/pdf/erp-lab.pdf)** · **[FI 用語・症状辞典で引く](https://niikei.github.io/erp-lab/)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
 
 ## 最初に試す
 
-mise と rustup があれば、次の一回で二か月分のローカル帳簿が開く。二回目は記録済みの伝票を識別し、同じ帳簿のまま再開できる。
+公開演習はインストール不要で、Rust と SQLite がブラウザ内で動く。四月末の仕掛品から伝票をたどることも、自分で転記することもできる。記録はブラウザの演習帳簿ごとに残る。「SQLite 帳簿を保存」で手元に取り出せる。[工場の配賦図](https://niikei.github.io/erp-lab/lab/?case=plant-services&report=distribution) · [月次試験の引継帳簿](https://niikei.github.io/erp-lab/lab/?case=monthly-exam)
+
+手元の端末では、mise と rustup があれば次の一回で二か月分のローカル帳簿が開く。二回目は記録済みの伝票を識別し、同じ帳簿のまま再開できる。
 
 ```sh
 mise trust

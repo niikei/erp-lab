@@ -1,25 +1,5 @@
-mod assets;
-mod bank;
-mod bank_file;
-mod centers;
-mod closing;
-mod cutover;
-mod discounts;
-mod dunning;
-mod factory;
-mod finance;
-mod fx;
-mod ledger;
-mod payments;
-mod practice;
-mod procurement;
-mod report;
-mod statement;
-mod store;
-mod taxes;
-mod web;
-mod year_end;
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
+use fi_ledger_lab::{bank_file, cutover, ledger, report, statement, store, web};
 use std::{env, fs, path::Path, process::ExitCode};
 
 const HELP: &str = r#"ERP Lab · L001 · JPY
@@ -96,24 +76,7 @@ fn run(args: &[&str]) -> Result<()> {
         ["run", path, file] => {
             let input = fs::read_to_string(file)?;
             let mut db = store::database(Path::new(path), false, false)?;
-            let (mut posted, mut replayed) = (0, 0);
-            for (i, line) in input.lines().enumerate() {
-                let row: Vec<_> = line
-                    .split('#')
-                    .next()
-                    .unwrap_or("")
-                    .split_whitespace()
-                    .collect();
-                if row.is_empty() {
-                    continue;
-                }
-                match store::post(&mut db, &row)
-                    .with_context(|| format!("{file} line {} ({})", i + 1, row.join(" ")))?
-                {
-                    true => posted += 1,
-                    false => replayed += 1,
-                }
-            }
+            let (posted, replayed) = store::replay(&mut db, &input, file)?;
             println!("posted {posted}, already posted {replayed}");
         }
         ["simulate", path, tokens @ ..] => {
@@ -213,6 +176,3 @@ fn main() -> ExitCode {
         }
     }
 }
-
-#[cfg(test)]
-mod transaction_tests;

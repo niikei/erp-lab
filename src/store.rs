@@ -17,8 +17,12 @@ pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connect
     } else {
         OpenFlags::SQLITE_OPEN_READ_WRITE
     };
-    let mut db = Connection::open_with_flags(path, flags)
+    let db = Connection::open_with_flags(path, flags)
         .with_context(|| format!("open {}", path.display()))?;
+    configure(db, initialize)
+}
+
+pub(crate) fn configure(mut db: Connection, initialize: bool) -> Result<Connection> {
     db.busy_timeout(Duration::from_secs(10))?;
     db.execute_batch("PRAGMA foreign_keys=ON")?;
     if initialize {
@@ -131,6 +135,28 @@ impl Posting<'_> {
             .execute("INSERT INTO links VALUES (?1,?2)", params![self.id, source])?;
         Ok(())
     }
+}
+
+pub fn replay(db: &mut Connection, input: &str, file: &str) -> Result<(usize, usize)> {
+    let (mut posted, mut replayed) = (0, 0);
+    for (i, line) in input.lines().enumerate() {
+        let row: Vec<_> = line
+            .split('#')
+            .next()
+            .unwrap_or("")
+            .split_whitespace()
+            .collect();
+        if row.is_empty() {
+            continue;
+        }
+        match post(db, &row)
+            .with_context(|| format!("{file} line {} ({})", i + 1, row.join(" ")))?
+        {
+            true => posted += 1,
+            false => replayed += 1,
+        }
+    }
+    Ok((posted, replayed))
 }
 
 pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {

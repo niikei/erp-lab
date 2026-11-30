@@ -1,0 +1,36 @@
+.exercise-bar {
+	display: flex;
+	gap: 1rem;
+	align-items: flex-end;
+	padding: 0.65rem 4vw;
+	border-bottom: 1px solid #d1d9ce;
+	flex-wrap: wrap;
+	background: #fffefa;
+}
+.exercise-bar label {
+	max-width: 100%;
+}
+.exercise-bar span {
+	color: #405e52;
+	font-size: 0.85rem;
+	margin-bottom: 0.45rem;
+}
+.exercise-bar button {
+	padding: 0.5rem 0.75rem;
+	border: 1px solid #a8b7ab;
+	border-radius: 4px;
+	background: white;
+}
+@media (max-width: 670px) {
+	.exercise-bar {
+		gap: 0.5rem 0.8rem;
+	}
+	.exercise-bar span {
+		margin: 0;
+	}
+}
+
+footer {
+	margin: 1.5rem 4vw;
+	font-size: 0.76rem;
+}

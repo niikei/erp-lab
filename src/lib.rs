@@ -1,0 +1,27 @@
+mod api;
+mod assets;
+mod bank;
+pub mod bank_file;
+#[cfg(target_arch = "wasm32")]
+mod browser;
+mod centers;
+mod closing;
+pub mod cutover;
+mod discounts;
+mod dunning;
+mod factory;
+mod finance;
+mod fx;
+pub mod ledger;
+mod payments;
+mod practice;
+mod procurement;
+pub mod report;
+pub mod statement;
+pub mod store;
+mod taxes;
+#[cfg(test)]
+mod transaction_tests;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod web;
+mod year_end;

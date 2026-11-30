@@ -39,6 +39,12 @@ header strong {
 		600 20px Georgia,
 		serif;
 }
+header nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2em 1em;
+	justify-content: flex-end;
+}
 header a {
 	font-size: 14px;
 }
@@ -219,7 +225,7 @@ select:focus-visible {
 	margin: 3px 0;
 }
 </style>
-<header><strong>ERP Lab</strong><a href="pdf/erp-lab.pdf">教科書を開く ↗</a></header>
+<header><strong>ERP Lab</strong><nav aria-label="教材"><a href="https://niikei.github.io/erp-lab/lab/">演習帳簿を開く ↗</a><a href="pdf/erp-lab.pdf">教科書を開く ↗</a></nav></header>
 <main>
 <h1>FI 用語・症状辞典</h1>
 <div class="controls">

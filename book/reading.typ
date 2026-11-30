@@ -9,6 +9,6 @@
 
 自分の理解を試すには、#link(<practicum>)[月次試験の証憑]から始める。各処理で、転記前の予想額と転記後の実際額、差が出たときに戻る明細番号を一行に記す。#link(<case-payment-recovery>)[復旧の受入]では、帳簿の外にある銀行通知と買掛担当の控えも要る。
 
-*帳簿を開く.*　ソース一式を取得し、リポジトリの先頭で `mise trust`、`mise install`、`mise run workbench` を順に実行する。表示されたローカルアドレスにブラウザで接続する。独立した設例は `mise run case` で一覧を得られる。たとえば `mise run case plant-services` は七月の配賦を記録した帳簿を開く。閉じた後も、同じ課題名で再開できる。
+*帳簿を開く.*　#link("https://niikei.github.io/erp-lab/lab/")[公開演習の帳簿]で四月末の仕掛品を選ぶと、残高の内訳が出る。演習帳簿はブラウザに保存される。「SQLite 帳簿を保存」で取り出したファイルは、端末でも照会できる。手元で始めるには、ソース一式を取得し、先頭で `mise trust`、`mise install`、`mise run workbench` を順に実行する。七月の配賦だけを再現するには `mise run case plant-services` とする。
 
 #link("https://github.com/niikei/erp-lab")[実装・証憑・解答]　／　#link("https://niikei.github.io/erp-lab/")[用語・症状・会話の検索版]
