@@ -1,4 +1,5 @@
 """Build the textbook using the same executable and cases the reader uses."""
+
 import csv
 import hashlib
 import io
@@ -14,10 +15,12 @@ TARGET = ROOT / "target"
 FONTS = {
     "NotoSerifCJKjp-Regular.otf": (
         "9b0f1436e455d902de067a2501422e5dc71ad16b/Serif/OTF/Japanese",
-        "d9854c7a8ef170b5a7932558856fd64eb8de0b007cd823fed6f9f514ad2803d3"),
+        "d9854c7a8ef170b5a7932558856fd64eb8de0b007cd823fed6f9f514ad2803d3",
+    ),
     "NotoSansCJKjp-Bold.otf": (
         "523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/OTF/Japanese",
-        "e53dcb0dcb2922e45d01aae1ebd2f382bb81d4229b18b6b883bd170678af1f76"),
+        "e53dcb0dcb2922e45d01aae1ebd2f382bb81d4229b18b6b883bd170678af1f76",
+    ),
 }
 
 
@@ -52,13 +55,29 @@ def snapshots():
             tsv = run(binary, "report", db, day, name)
             return list(csv.DictReader(io.StringIO(tsv), delimiter="\t"))
 
-        april = {name: report("2026-04-30", name) for name in
-                 ("trial", "balance", "income", "open", "stock", "orders", "grir", "audit")}
+        april = {
+            name: report("2026-04-30", name)
+            for name in (
+                "trial",
+                "balance",
+                "income",
+                "open",
+                "stock",
+                "orders",
+                "grir",
+                "audit",
+            )
+        }
         run(binary, "run", db, "cases/month-two.erp")
         if april != {name: report("2026-04-30", name) for name in april}:
             raise ValueError("historical statements changed after May")
-        return {"april": april, "may": {name: report("2026-05-31", name)
-                                       for name in ("balance", "income", "open", "audit")}}
+        return {
+            "april": april,
+            "may": {
+                name: report("2026-05-31", name)
+                for name in ("balance", "income", "open", "audit")
+            },
+        }
 
 
 def main():
@@ -68,12 +87,29 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as staging:
         result = Path(staging) / "erp-lab.pdf"
-        options = ["--root", ROOT, "--font-path", fonts(), "--ignore-system-fonts",
-                   "--creation-timestamp", "1795993200"]
+        options = [
+            "--root",
+            ROOT,
+            "--font-path",
+            fonts(),
+            "--ignore-system-fonts",
+            "--creation-timestamp",
+            "1795993200",
+        ]
         source = ROOT / "book/main.typ"
-        subprocess.run(["typst", "compile", *options, source, result], cwd=ROOT, check=True)
-        pages = json.loads(run("typst", "eval", *options, "--in", source,
-                               "query(<reference-pages>).first().value"))
+        subprocess.run(
+            ["typst", "compile", *options, source, result], cwd=ROOT, check=True
+        )
+        pages = json.loads(
+            run(
+                "typst",
+                "eval",
+                *options,
+                "--in",
+                source,
+                "query(<reference-pages>).first().value",
+            )
+        )
         vocabulary = json.loads((ROOT / "book/terms.json").read_text(encoding="utf8"))
         vocabulary["pages"] = pages
         expected = {f"glossary-{t['key']}" for t in vocabulary["terms"]}
@@ -83,8 +119,10 @@ def main():
         payload = json.dumps(vocabulary, ensure_ascii=False, separators=(",", ":"))
         template = (ROOT / "book/reference.html").read_text(encoding="utf8")
         html = Path(staging) / "reference.html"
-        html.write_text(template.replace("__CORPUS__", payload.replace("<", r"\u003c")),
-                        encoding="utf8")
+        html.write_text(
+            template.replace("__CORPUS__", payload.replace("<", r"\u003c")),
+            encoding="utf8",
+        )
         os.replace(result, out / result.name)
         os.replace(html, ROOT / "output" / html.name)
 

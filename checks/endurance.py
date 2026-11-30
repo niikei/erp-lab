@@ -1,4 +1,5 @@
 """Exercise a persistent ledger with concurrent CLI clients and a month-end observer."""
+
 import argparse
 import concurrent.futures
 import datetime as dt
@@ -11,8 +12,13 @@ import time
 
 
 def run(binary, *args):
-    return subprocess.run([binary, *map(str, args)], check=True, text=True,
-                          capture_output=True, timeout=30).stdout
+    return subprocess.run(
+        [binary, *map(str, args)],
+        check=True,
+        text=True,
+        capture_output=True,
+        timeout=30,
+    ).stdout
 
 
 def observe(path):
@@ -32,8 +38,12 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("--seconds", type=float, default=0)
     parser.add_argument("--interval", type=float, default=30)
-    parser.add_argument("--output", type=Path, required=True,
-                        help="new directory for the database and observations")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="new directory for the database and observations",
+    )
     args = parser.parse_args()
     if args.interval <= 0 or args.seconds < 0:
         parser.error("interval must be positive and duration nonnegative")
@@ -60,8 +70,10 @@ def main():
             # side of a commit, but never its header with only one journal line.
             events = [(f"E{turns}-{i}", 1 + (turns + i) % 31) for i in range(4)]
             with concurrent.futures.ThreadPoolExecutor(max_workers=8) as workers:
-                results = [workers.submit(run, binary, "post", db, iso, key, "expense", amount)
-                           for key, amount in events * 2]
+                results = [
+                    workers.submit(run, binary, "post", db, iso, key, "expense", amount)
+                    for key, amount in events * 2
+                ]
                 snapshots = [workers.submit(observe, db) for _ in range(3)]
                 replies = sorted(f.result().strip() for f in results)
                 assert replies == ["already posted"] * 4 + ["posted"] * 4
@@ -77,9 +89,19 @@ def main():
             assert observe(db) == 1 + 4 * (turns + 1) + closed
             turns += 1
             elapsed = time.monotonic() - start
-            out.write(json.dumps(dict(utc=dt.datetime.now(dt.timezone.utc).isoformat(),
-                                      seconds=round(elapsed, 2), day=iso, turns=turns,
-                                      bank=expected_cash, binary_sha256=digest)) + "\n")
+            out.write(
+                json.dumps(
+                    dict(
+                        utc=dt.datetime.now(dt.timezone.utc).isoformat(),
+                        seconds=round(elapsed, 2),
+                        day=iso,
+                        turns=turns,
+                        bank=expected_cash,
+                        binary_sha256=digest,
+                    )
+                )
+                + "\n"
+            )
             out.flush()
             if elapsed >= args.seconds:
                 break
@@ -88,7 +110,9 @@ def main():
     with sqlite3.connect(db) as final:
         assert final.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert final.execute("PRAGMA foreign_key_check").fetchall() == []
-    print(f"{turns} simulated days, {closed} month ends, {elapsed:.1f} s, SHA-256 {digest}")
+    print(
+        f"{turns} simulated days, {closed} month ends, {elapsed:.1f} s, SHA-256 {digest}"
+    )
 
 
 if __name__ == "__main__":

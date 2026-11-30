@@ -94,6 +94,15 @@ mise run erp trace desk.db MATCH-02
 
 [月次決算の実技試験](exam/README.md)には銀行の明細、送金通知、仕入請求など九点の証憑がある。受講者は誤りのある九月末帳簿を読み、十月に訂正し、自分の伝票番号で締める。提出 DB を読み取り専用で採点し、残高・消込先・基準日の再現性を100点で評価する。SAP 上での操作・設定・権限を確認する演習経路は [FI の照会と訂正](book/field-guide.typ)に収録した。
 
+応用試験では年末の外貨評価、仕入請求の保留、税、固定資産、電力費の見越しが同じ帳簿に重なる。自分用の証憑綴りを作り、日付順に処理する。金額と換算レートは演習ごとに変わる。
+
+```sh
+python3 exam/year_end.py start .lab/winter
+mise run erp serve .lab/winter/ledger.db
+# .lab/winter/evidence.md に従って処理した後
+python3 exam/year_end.py grade .lab/winter
+```
+
 ## 英語から、日本語から引く
 
 クローンしたリポジトリの `output/reference.html` をブラウザで開くと、116語と8症例をローカルで検索できる。各項から元の証拠資料と教科書の該当ページに移動できる。

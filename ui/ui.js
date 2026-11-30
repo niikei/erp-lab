@@ -303,6 +303,7 @@ function nav(key) {
 for (const [key, [title]] of Object.entries(sections)) {
 	const b = button(title, () => nav(key));
 	b.dataset.key = key;
+	b.disabled = true;
 	$("menu").append(b);
 }
 function navReport(key, name) {
@@ -833,6 +834,7 @@ try {
 			.toISOString()
 			.slice(0, 10);
 	$("day").value = ctx.periods.at(-1) || ctx.latest || local;
+	for (const item of $("menu").children) item.disabled = false;
 	nav("overview");
 } catch (e) {
 	$("notice").textContent = e.message;

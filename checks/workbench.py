@@ -1,4 +1,5 @@
 """Read, post, retry and reopen a student's ledger through the loopback workbench."""
+
 import json
 import subprocess
 import sys
@@ -16,16 +17,24 @@ def exercise(executable, path):
     cli("init", path)
     cli("run", path, "cases/month-one.erp")
     cli("run", path, "cases/month-two.erp")
-    server = subprocess.Popen([executable, "serve", path, "0"], stdout=subprocess.PIPE, text=True)
+    server = subprocess.Popen(
+        [executable, "serve", path, "0"], stdout=subprocess.PIPE, text=True
+    )
     try:
         address = server.stdout.readline().split()[-1]
+
         def read(route, **query):
-            with urlopen(address + route + "?" + urlencode(query), timeout=10) as response:
+            with urlopen(
+                address + route + "?" + urlencode(query), timeout=10
+            ) as response:
                 return json.load(response)
 
         def post(tokens, origin=address, route="/api/post"):
-            req = Request(address + route, data=json.dumps(tokens).encode(),
-                          headers={"Content-Type": "application/json", "Origin": origin})
+            req = Request(
+                address + route,
+                data=json.dumps(tokens).encode(),
+                headers={"Content-Type": "application/json", "Origin": origin},
+            )
             try:
                 with urlopen(req, timeout=10) as response:
                     return response.status, json.load(response)
@@ -35,15 +44,19 @@ def exercise(executable, path):
         apr, may, june = "2026-04-30", "2026-05-31", "2026-06-01"
         assert read("/api/context")["next"] == june
         books = read("/api/overview", day=apr)
-        assert ["1000", "Bank", "340000", "30000", "310000", "0"] in books["trial"]["rows"]
+        assert ["1000", "Bank", "340000", "30000", "310000", "0"] in books["trial"][
+            "rows"
+        ]
         assert books["income"]["rows"][-1][-1] == "50000"
         account = read("/api/account", day=apr, code="1210")
-        assert [r[1] for r in account["rows"]] == ["MAT","WAGE","FG"]
+        assert [r[1] for r in account["rows"]] == ["MAT", "WAGE", "FG"]
         assert sum(int(r[-1]) for r in account["rows"]) == 40000
         trace = read("/api/trace", day=apr, id="GRK")
         assert "PK" in [r[1] for r in trace["sources"]["rows"]]
         assert not trace["subsequent"]["rows"]
-        assert "PAY-K" in [r[1] for r in read("/api/trace", day=may, id="GRK")["subsequent"]["rows"]]
+        assert "PAY-K" in [
+            r[1] for r in read("/api/trace", day=may, id="GRK")["subsequent"]["rows"]
+        ]
         try:
             read("/api/trace", day=apr, id="PAY-K")
         except HTTPError as err:
@@ -51,7 +64,19 @@ def exercise(executable, path):
         else:
             raise AssertionError("future document was visible")
         assert read("/api/documents", day=apr, q="aster")["count"] == 2
-        tokens = [june,"J-01","journal","RENT-01",june,"5100","D","500","1000","C","500"]
+        tokens = [
+            june,
+            "J-01",
+            "journal",
+            "RENT-01",
+            june,
+            "5100",
+            "D",
+            "500",
+            "1000",
+            "C",
+            "500",
+        ]
         assert post(tokens, origin="null")[0] == 403
         status, simulated = post(tokens, route="/api/simulate")
         assert status == 200 and not simulated["existing"]
@@ -65,8 +90,10 @@ def exercise(executable, path):
         assert post(tokens[:-1] + ["600"])[0] == 400
         assert read("/api/overview", day=apr) == books
         assert "5100\tOperating expenses\t500" in cli("trace", path, "J-01", june)
-        assert read("/api/report", day=june,name="income")["rows"][-1][-1] == "-500"
-        print("Workbench: historical drill-down, month cutoff, posting, retry and CLI reopen verified")
+        assert read("/api/report", day=june, name="income")["rows"][-1][-1] == "-500"
+        print(
+            "Workbench: historical drill-down, month cutoff, posting, retry and CLI reopen verified"
+        )
     finally:
         server.terminate()
         server.wait(timeout=10)

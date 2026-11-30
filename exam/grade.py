@@ -292,32 +292,32 @@ class Submission:
             actual == Counter(("2026-10-" + day, kind) for day, kind in expected),
             "C-31 の証憑綴りに対応しない取引または日付がある。",
         )
-        with tempfile.TemporaryDirectory() as tmp:
-            replay = Path(tmp) / "replay.db"
-            script = Path(tmp) / "events.erp"
-            script.write_text(
-                "\n".join(" ".join(row) for row in docs), encoding="utf-8"
-            )
-            erp(self.binary, "init", replay)
-            erp(self.binary, "run", replay, script)
-            erp(self.binary, "run", replay, script)
-            with readonly(replay) as other:
-                # Compare all restored application tables (including master data and links),
-                # not just closing balances. Only trusted table names from the fresh DB enter SQL.
-                for (table,) in other.execute(
-                    "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"
-                ):
-                    name = '"' + table.replace('"', '""') + '"'
-                    # Deterministic ordering is necessary for tables without an integer PK.
-                    cols = len(
-                        other.execute(f"SELECT * FROM {name} LIMIT 0").description
-                    )
-                    order = ",".join(str(n + 1) for n in range(cols))
-                    query = f"SELECT * FROM {name} ORDER BY {order}"
-                    require(
-                        list(other.execute(query)) == list(self.db.execute(query)),
-                        f"入力を二度再生した帳簿と {table} の記録が一致しない。",
-                    )
+        verify_replay(self.db, self.binary, docs)
+
+
+def verify_replay(db, binary, docs):
+    with tempfile.TemporaryDirectory() as tmp:
+        replay = Path(tmp) / "replay.db"
+        script = Path(tmp) / "events.erp"
+        script.write_text("\n".join(" ".join(row) for row in docs), encoding="utf-8")
+        erp(binary, "init", replay)
+        erp(binary, "run", replay, script)
+        erp(binary, "run", replay, script)
+        with readonly(replay) as other:
+            # Compare all restored application tables (including master data and links),
+            # not just closing balances. Only trusted table names from the fresh DB enter SQL.
+            for (table,) in other.execute(
+                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            ):
+                name = '"' + table.replace('"', '""') + '"'
+                # Deterministic ordering is necessary for tables without an integer PK.
+                cols = len(other.execute(f"SELECT * FROM {name} LIMIT 0").description)
+                order = ",".join(str(n + 1) for n in range(cols))
+                query = f"SELECT * FROM {name} ORDER BY {order}"
+                require(
+                    list(other.execute(query)) == list(db.execute(query)),
+                    f"入力を二度再生した帳簿と {table} の記録が一致しない。",
+                )
 
 
 RUBRIC = [
@@ -331,8 +331,9 @@ RUBRIC = [
 ]
 
 
-def grade(path, binary):
-    # Grade one snapshot even if a separate process happens to post during assessment.
+@contextmanager
+def snapshot_of(path):
+    # All grading queries see the same committed version, even with an active workbench.
     with tempfile.TemporaryDirectory() as tmp:
         snapshot = Path(tmp) / "submission.db"
         with readonly(path) as src, closing(sqlite3.connect(snapshot)) as dest:
@@ -341,6 +342,11 @@ def grade(path, binary):
                 "ERP Lab の DB を指定せよ。",
             )
             src.backup(dest)
+        yield snapshot
+
+
+def grade(path, binary):
+    with snapshot_of(path) as snapshot:
         marks = []
         with readonly(snapshot) as db:
             submission = Submission(db, snapshot, binary)
