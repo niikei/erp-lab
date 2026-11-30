@@ -1,0 +1,22 @@
+# Domestic receivables. The two invoices have the same due date, 2026-04-02.
+2026-03-10 INV-A ar-invoice TOWN S-51 2026-03-10 2026-04-02 30000
+2026-03-10 INV-B ar-invoice TOWN S-52 2026-03-10 2026-04-02 8000
+2026-04-05 DAMAGED dun-block INV-B DELIVERY-DISPUTE
+2026-04-08 EARLY dun-propose TOWN
+2026-04-09 MORNING dun-propose TOWN
+# The remittance advice names S-51. A posting reference alone does not clear it.
+2026-04-09 BANK-IN cash TOWN 10000 INV-A
+2026-04-09 AFTERNOON dun-propose TOWN
+2026-04-10 REST residual INV-A BANK-IN
+2026-04-10 FIRST dun-propose TOWN
+2026-04-10 LETTER-1 dun-notice FIRST
+2026-04-23 WAIT dun-propose TOWN
+2026-04-24 SECOND dun-propose TOWN
+2026-04-24 LETTER-2 dun-notice SECOND
+2026-05-08 THIRD dun-propose TOWN
+2026-05-08 LETTER-3 dun-notice THIRD
+2026-05-10 BALANCE-IN cash TOWN 20000 REST
+2026-05-10 PAID clear REST BALANCE-IN
+2026-05-11 RESOLVED dun-release INV-B GOODS-ACCEPTED
+2026-05-11 OTHER dun-propose TOWN
+2026-05-11 LETTER-B dun-notice OTHER

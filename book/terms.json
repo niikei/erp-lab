@@ -413,6 +413,12 @@
       "publisher": "SAP",
       "title": "Reset Cleared Items",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/186460fdc35a4b64a713da9bb00deb1e/ae72996731ab44498e1ad73c31e7e9d6.html"
+    },
+    {
+      "id": "dunning-settings",
+      "publisher": "SAP Learning",
+      "title": "Configuring the Dunning Program",
+      "url": "https://learning.sap.com/courses/configuring-additional-settings-in-financial-accounting-in-sap-s-4hana/configuring-the-dunning-program"
     }
   ],
   "terms": [
@@ -1151,6 +1157,107 @@
       "example_ja": "未消込でも満期前なら、延滞を根拠とする督促の対象にはならない。",
       "sources": [
         "dunning"
+      ]
+    },
+    {
+      "key": "dunning-block",
+      "english": "dunning block",
+      "japanese": "督促保留",
+      "reading": "とくそくほりゅう",
+      "domain": "会計",
+      "areas": [
+        "FI-AR"
+      ],
+      "aliases": [
+        "督促ブロック"
+      ],
+      "definition": "An instruction to exclude an account or item from dunning while the block applies.",
+      "definition_ja": "理由が解消されるまで督促の対象から外す指定。債権額と保留の状態は別々に記録する。",
+      "example_ja": "配送中の破損について争いがあり、八千円の請求に保留を付けた。",
+      "sources": [
+        "dunning",
+        "dunning-settings"
+      ]
+    },
+    {
+      "key": "dunning-level",
+      "english": "dunning level",
+      "japanese": "督促段階",
+      "reading": "とくそくだんかい",
+      "domain": "会計",
+      "areas": [
+        "FI-AR"
+      ],
+      "aliases": [
+        "督促レベル"
+      ],
+      "definition": "An ordered stage in the escalation of reminders under a dunning procedure.",
+      "definition_ja": "督促手続で定める強度の段階。延滞日数、前回の通知など、当該手続の条件により決まる。",
+      "example_ja": "長く争われていた一枚の請求が初めて対象になった。本例では第一段階から始める。",
+      "sources": [
+        "dunning",
+        "dunning-settings"
+      ]
+    },
+    {
+      "key": "dunning-notice",
+      "english": "dunning notice",
+      "japanese": "督促通知",
+      "reading": "とくそくつうち",
+      "domain": "会計",
+      "areas": [
+        "FI-AR"
+      ],
+      "aliases": [
+        "督促状",
+        "reminder letter"
+      ],
+      "definition": "A communication asking a debtor to pay identified overdue amounts.",
+      "definition_ja": "期限を過ぎた特定の債務の支払を求める通知。対象、金額、発行日をもつ。",
+      "example_ja": "提案で二万円の残余明細を選び、第一回の通知を記録する。これによって売掛金残高は変わらない。",
+      "sources": [
+        "dunning",
+        "dunning-settings"
+      ]
+    },
+    {
+      "key": "dunning-procedure",
+      "english": "dunning procedure",
+      "japanese": "督促手続",
+      "reading": "とくそくてつづき",
+      "domain": "会計",
+      "areas": [
+        "FI-AR"
+      ],
+      "aliases": [
+        "督促手順"
+      ],
+      "definition": "A set of rules that governs how an account is assessed for reminders of overdue payments.",
+      "definition_ja": "どの時点でいかなる強さの督促を行うかを定める一組の規則。取引先に適用する手続とその設定を確かめる。",
+      "example_ja": "本書の得意先 TOWN には、初回を期日後七日とする演習会社の規則を用いる。",
+      "sources": [
+        "dunning",
+        "dunning-settings"
+      ]
+    },
+    {
+      "key": "dunning-proposal",
+      "english": "dunning proposal",
+      "japanese": "督促提案",
+      "reading": "とくそくていあん",
+      "domain": "会計",
+      "areas": [
+        "FI-AR"
+      ],
+      "aliases": [
+        "督促案"
+      ],
+      "definition": "A preliminary selection of accounts and items for review before dunning notices are issued.",
+      "definition_ja": "督促の候補として抽出した取引先と明細を、通知の前に点検するための記録。",
+      "example_ja": "午前の提案の後に入金があれば、午後の照会では入金と請求の充当関係を確かめる。",
+      "sources": [
+        "dunning",
+        "dunning-settings"
       ]
     },
     {
@@ -2996,7 +3103,9 @@
         "clearing-date",
         "partial-payment",
         "residual-item",
-        "reset-clearing"
+        "reset-clearing",
+        "dunning-proposal",
+        "dunning-block"
       ],
       "sources": [
         "dunning",
@@ -3425,17 +3534,20 @@
       "japanese": "督促候補に載った請求を調べる",
       "area": "FI-AR",
       "evidence_ja": "督促提案の基準日と対象先を控え、その日時点の請求残と入金・消込の証拠を照合する。",
-      "lab_ja": "wrong-clearing.erp の二件の請求を aging で調べる。督促状を送る前に確認する証憑を実務編に掲げた。",
+      "lab_ja": "dunning.erp の四月九日の督促提案を比較する。午前に適格だった三万円の請求を午後に留保した根拠を示す。",
       "term_keys": [
         "dunning",
         "key-date",
-        "open-item"
+        "open-item",
+        "dunning-proposal",
+        "dunning-notice"
       ],
       "case_keys": [
         "paid-invoice-dunned"
       ],
       "sources": [
-        "help-f2435"
+        "help-f2435",
+        "dunning"
       ]
     },
     {

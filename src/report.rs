@@ -336,6 +336,8 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
           coalesce(c.reason,'') AS last_reason,-o.amount AS face_JPY,coalesce(n.credited,0) AS credit_JPY
           FROM outstanding o LEFT JOIN credits n ON n.invoice=o.doc JOIN maturities m ON m.doc=o.doc
           LEFT JOIN latest c ON c.item=o.doc AND c.rn=1 WHERE o.account='2000' AND o.amount<0 ORDER BY m.due,o.doc"),[day]),
+        "dunning" => crate::dunning::current(db,day),
+        "dunning-history" => crate::dunning::history(db,day),
         "bank" => table(db,&crate::bank::unmatched(),[day]),
         "fx" => table(db,crate::fx::EXPOSURE,[day]),
         "assets" => table(db,crate::assets::REGISTER,[day]),

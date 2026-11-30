@@ -185,7 +185,7 @@ fn dispatch(req: &mut Request, path: &Path, address: &str) -> Result<Reply> {
                 200,
                 json!({"existing":preview.existing,
               "entries":grid(&preview.entries),"movements":grid(&preview.movements),
-              "clearing":grid(&preview.clearing),"controls":grid(&preview.controls)}),
+              "clearing":grid(&preview.clearing),"controls":grid(&preview.controls),"dunning":grid(&preview.dunning)}),
             ));
         }
         let created = store::post(&mut db, &input)?;

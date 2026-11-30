@@ -119,3 +119,37 @@ mise run erp report dock.db 2026-08-05 paylist
 
 SAP S/4HANA Cloud Public Edition の purchase order item には `InvoiceIsGoodsReceiptBased` がある。仕入先請求の参照元と残数量を確認するときは、この発注明細の設定も調べる。SAP で release を行うには該当する権限を要し、手動解除や再検査には別の経路がある。ERP Lab の数量は入荷済みを上限とし、価格については各発注に指定した一つの上側許容率を評価する。Odoo 19.0 の Received quantities と 3-way matching についても、発注数量を基準にした請求との違いを読むことができる。
 #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/33192c1211354eed9e40fac66e55fcc1.html")[SAP Help, Purchase Order Item] ／ #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/ea000f40b88b4ff6b75e630aa2cf0e39.html")[SAP Help, Releasing Invoices] ／ #link("https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/purchase/manage_deals/manage.html")[Odoo, Manage vendor bills]
+
+== 督促提案は時点をもつ
+
+同じ得意先に、三万円と八千円の請求があり、ともに四月二日が支払期日である。後者については納品の争いがある。四月九日の朝に作った督促案は前者を候補とした。午後、同じ得意先から一万円の入金が届いた。朝の案に載った三万円をそのまま通知してよいだろうか。
+
+*定義（この会社の手続）*　#term("dunning-proposal")は、作成時に開いている請求、それぞれの判定、用いた証憑を組にした記録である。#term("dunning-notice")を発行したとき、対象となった請求の通知履歴が一件増える。帳簿の残高はこの発行によって変わらない。本例では発行をローカルの記録として扱う。
+
+期日から基準日までの日数を $t$ とする。この会社の三段階の期限を 7 日、21 日、35 日と定める。到達した期限の個数を $s(t)$、同じ原請求への最終通知の段階を $l$（初回は 0）とすれば、提案の段階は $min(s(t), l+1)$ である。次の通知には前回から 14 日以上を要し、一度発行した段階を繰り返さない。未充当の貸方明細があれば得意先の国内請求を照会に回す。納品に争いがある明細には理由付きの保留を付ける。外貨請求は別途照会とする。
+
+#table(
+  columns: (auto, 1fr, 1.4fr),
+  table.header([*作成日*], [*三万円の請求から引き継いだ明細*], [*判定の根拠*]),
+  [4月8日], [INV-A　30,000 円], [期日後 6 日、猶予内],
+  [4月9日朝], [INV-A　30,000 円], [7 日目、段階 1 の候補],
+  [4月9日午後], [INV-A　30,000 円], [未充当の入金 10,000 円を照会],
+  [4月10日], [REST　20,000 円], [送金案内に従い残余明細を作成、初回通知],
+  [4月23日], [REST　20,000 円], [期日後 21 日、前回から 13 日],
+  [4月24日], [REST　20,000 円], [前回から 14 日、段階 2 の通知],
+  [5月8日], [REST　20,000 円], [期日後 36 日、段階 3 の通知],
+)
+
+*問*　五月十一日に争いが解決した八千円の請求に初めて通知を出す。段階を求めよ。また、四月九日朝の提案が、同日午後の入金後も朝の金額を表示する理由を述べよ。
+
+*解*　八千円の請求には既発行の通知がないので $l=0$ であり、段階は 1 である。九日朝の提案には作成時の明細と金額を保存してある。その後の入金は別伝票である。台帳に通知を記録するときは、当日中でも明細番号・金額・保留・未充当の貸方を再照合する。午後に届いた入金で朝の提案は発行条件を失う。入金を原請求に結び付けて残余明細を作れば、二万円と元の期日をもってあらためて判定できる。
+
+```sh
+mise run erp init letters.db
+mise run erp run letters.db cases/dunning.erp
+mise run erp report letters.db 2026-04-09 dunning-history
+mise run erp trace letters.db AFTERNOON
+mise run erp report letters.db 2026-05-11 dunning-history
+```
+
+SAP の *My Dunning Proposals*（F2435）では担当者に割り当てられた取引先について提案を作成し、通知の保留を確認して送付へ進む。画面でフィルタした後も、送付対象には提案内の保留されていない通知全体が含まれうる。本例のしきい値と一請求ごとの段階は演習会社の約定である。実機では dunning procedure の段階・日数・金額の設定、取引先のマスタ、提案の対象を記録してから判定する。#link("https://learning.sap.com/courses/closing-activities-in-receivables-management/executing-the-dunning-process_d355e4f8-e5cc-485e-b887-3a3ad51ca0a1")[SAP Learning, Executing the Dunning Process] ／ #link("https://learning.sap.com/courses/configuring-additional-settings-in-financial-accounting-in-sap-s-4hana/configuring-the-dunning-program")[SAP Learning, Configuring the Dunning Program]

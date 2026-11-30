@@ -466,3 +466,88 @@ fn a_referenced_partial_payment_cannot_be_received_twice_with_a_discount() {
     );
     assert!(post(&mut db, "2026-02-02 BAD discount-receive AR 4900").is_err());
 }
+
+#[test]
+fn dunning_proposals_preserve_same_day_evidence_and_notice_intervals() {
+    let mut db = fresh();
+    let scenario = include_str!("../cases/dunning.erp");
+    let (before_receipt, after_receipt) = scenario.split_once("2026-04-09 BANK-IN").unwrap();
+    replay(&mut db, before_receipt);
+    let proposal = report::run(&db, "2026-04-09", "dunning-history").unwrap();
+    assert!(proposal.contains("INV-A\t2026-04-02\t30000\t0\t0\twithin-grace"));
+    let (receipt, rest) = after_receipt.split_once('\n').unwrap();
+    post(&mut db, &format!("2026-04-09 BANK-IN{receipt}")).unwrap();
+    assert!(post(&mut db, "2026-04-09 STALE dun-notice MORNING").is_err());
+    assert!(report::trace(&db, "STALE", "2026-04-09").is_err());
+    assert_eq!(
+        report::run(&db, "2026-04-09", "dunning-history").unwrap(),
+        proposal
+    );
+    replay(&mut db, rest);
+    let rows = report::run(&db, "2026-05-11", "dunning-history").unwrap();
+    for evidence in [
+        "AFTERNOON\tTOWN\tINV-A\t2026-04-02\t30000\t10000\t1\treview-credit",
+        "REST\t2026-04-02\t20000\t0\t1\teligible\t\t\tLETTER-1",
+        "REST\t2026-04-02\t20000\t0\t2\tinterval\tLETTER-1",
+        "REST\t2026-04-02\t20000\t0\t2\teligible\tLETTER-1\t\tLETTER-2",
+        "REST\t2026-04-02\t20000\t0\t3\teligible\tLETTER-2\t\tLETTER-3",
+        "INV-B\t2026-04-02\t8000\t0\t1\teligible\t\t\tLETTER-B",
+    ] {
+        assert!(rows.contains(evidence), "{evidence}");
+    }
+    assert!(
+        report::trace(&db, "AFTERNOON", "2026-04-09")
+            .unwrap()
+            .contains("BANK-IN")
+    );
+    assert!(
+        !report::run(&db, "2026-04-09", "dunning-history")
+            .unwrap()
+            .contains("LETTER-1")
+    );
+    assert!(!post(&mut db, "2026-04-10 LETTER-1 dun-notice FIRST").unwrap());
+    let financial_lines: i64 = db
+        .query_row(
+            "SELECT count(*) FROM lines l JOIN documents d ON l.doc=d.id WHERE d.kind LIKE 'dun-%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(financial_lines, 0);
+}
+
+#[test]
+fn residual_inherits_dunning_block_and_unrelated_customers_do_not_stop_notices() {
+    let mut db = fresh();
+    replay(
+        &mut db,
+        "2026-03-01 A ar-invoice EAST S1 2026-03-01 2026-03-01 90
+2026-03-01 F fx-invoice EAST US2 2026-03-01 2026-03-01 100 140
+2026-03-01 B ap-invoice EAST P1 2026-03-01 2026-03-01 20
+2026-03-08 H dun-block A CLAIM
+2026-03-08 R cash EAST 40 A
+2026-03-08 REST residual A R
+2026-03-08 OTHER cash WEST 200
+2026-03-08 HELD dun-propose EAST",
+    );
+    assert!(post(&mut db, "2026-03-08 X dun-notice HELD").is_err());
+    assert!(post(&mut db, "2026-03-08 X dun-block B CLAIM").is_err());
+    assert!(post(&mut db, "2026-03-08 X dun-propose WEST").is_err());
+    let current = report::run(&db, "2026-03-08", "dunning").unwrap();
+    assert!(current.contains("REST\tA\t2026-03-01\t50\t0\t7\t1\t\tH\titem-block"));
+    assert!(current.contains("foreign-review"));
+    replay(
+        &mut db,
+        "2026-03-08 RELEASE dun-release REST GOODS-OK
+2026-03-08 P dun-propose EAST
+2026-03-08 N dun-notice P",
+    );
+    assert!(post(&mut db, "2026-03-08 N2 dun-notice P").is_err());
+    assert!(post(&mut db, "2026-03-09 OLD dun-notice P").is_err());
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM dunning_notices", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+}

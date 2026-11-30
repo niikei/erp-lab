@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 const APP_ID: i64 = 1163022412;
 
-const SCHEMA_VERSION: i64 = 13;
+const SCHEMA_VERSION: i64 = 14;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -43,6 +43,7 @@ pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connect
             include_str!("purchases.sql"),
             include_str!("year_end.sql"),
             include_str!("extension.sql"),
+            include_str!("dunning.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -142,6 +143,7 @@ pub struct Simulation {
     pub movements: String,
     pub clearing: String,
     pub controls: String,
+    pub dunning: String,
 }
 
 pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
@@ -164,6 +166,7 @@ pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
         "SELECT item,blocked,reason FROM payment_controls WHERE doc=?1",
         [id],
     )?;
+    let dunning = crate::dunning::preview(&tx, id)?;
     tx.rollback()?;
     Ok(Simulation {
         existing,
@@ -171,6 +174,7 @@ pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
         movements,
         clearing,
         controls,
+        dunning,
     })
 }
 
@@ -218,6 +222,9 @@ fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<bool> {
             crate::practice::apply(&p, kind, args)?
         }
         "adjust" | "reverse-adjust" => crate::ledger::apply(&p, kind, args)?,
+        "dun-block" | "dun-release" | "dun-propose" | "dun-notice" => {
+            crate::dunning::apply(&p, kind, args)?
+        }
         "accrue" | "reverse-accrual" | "match-accrual" => crate::year_end::apply(&p, kind, args)?,
         "po" | "receive" | "bill" | "bill-part" => crate::procurement::apply(&p, kind, args)?,
         "bank-line" | "reconcile" | "unmatch" => crate::bank::apply(&p, kind, args)?,

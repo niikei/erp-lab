@@ -2,6 +2,7 @@ mod assets;
 mod bank;
 mod closing;
 mod discounts;
+mod dunning;
 mod factory;
 mod finance;
 mod fx;
@@ -21,7 +22,7 @@ erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|dunning|dunning-history|terms|paylist|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp serve DB [PORT]                     open local browser workbench (default 8765)
 erp trace DB DOCUMENT_ID [AS_OF]                sources, entries and subsequent documents
@@ -49,6 +50,8 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   acquire TAG VENDOR REF DOC_DATE DUE COST SALVAGE LIFE_MONTHS START_YYYY-MM
   depreciate TAG                   dispose TAG PROCEEDS
   block BILL REASON                release BILL REASON
+  dun-block INVOICE REASON         dun-release INVOICE REASON
+  dun-propose CUSTOMER             dun-notice PROPOSAL
   adjust MG SOURCE REF DOC_DATE ACCOUNT D|C AMOUNT [ACCOUNT D|C AMOUNT...]
   reverse-adjust MG_DOCUMENT
   accrue VENDOR SERVICE_REF AMOUNT PLANNED_REVERSAL
@@ -107,6 +110,7 @@ fn run(args: &[&str]) -> Result<()> {
                 ("movements", preview.movements),
                 ("cleared items", preview.clearing),
                 ("payment controls", preview.controls),
+                ("dunning", preview.dunning),
             ] {
                 if table.lines().count() > 1 {
                     print!("[{label}]\n{table}");

@@ -90,6 +90,8 @@ mise run erp trace desk.db MATCH-02
 
 [分割請求と支払保留](cases/partial-invoices.erp)では、発注十個・入荷十個・請求九個を `purchases` と `grir` で照合する。発注価格と標準原価の差、仕入請求時の差、許容率ちょうどの請求と超過した請求を別々に検算できる。
 
+[入金と督促](cases/dunning.erp)では、同じ日に作った二つの督促案を比較する。一万円の入金が午後に判明したときに三万円の朝の案を使えるか、残余明細の期日と督促段階をどう引き継ぐかを、`dunning` と `dunning-history` で確かめる。
+
 [税込と税抜の演習](cases/invoice-tax.erp)では、翌月に貸方票と早期支払割引が重なる。月ごとの `tax-summary` と全期間の `tax` から、売上税と控除可能な仕入税を原請求まで追える。
 
 [年をまたぐ費用と残高繰越](cases/new-year-close.erp)では、十二月末の見積りを一月に戻し、確定請求との差を証憑別に調べる。
@@ -115,9 +117,9 @@ python3 exam/year_end.py grade .lab/winter
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、116語、8症例、15件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、121語、8症例、15件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
-116項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+121項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"
