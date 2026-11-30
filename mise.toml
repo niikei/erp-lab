@@ -69,3 +69,7 @@ run = [
   "npm ci --prefix checks/browser --ignore-scripts --no-audit --no-fund",
   "npm --prefix checks/browser test",
 ]
+
+[tasks.case]
+description = "List FI exercises, or serve one in its own persistent ledger"
+run = "python3 scripts/case.py"
