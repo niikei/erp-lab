@@ -234,6 +234,7 @@ select:focus-visible {
 	outline-offset: 2px;
 }
 .primary,
+.secondary,
 #dismiss,
 .pager button {
 	padding: 8px 15px;

@@ -25,3 +25,31 @@ jobs:
       - run: mise run book
       - name: Verify published textbook and search edition
         run: git diff --exit-code -- output
+      - name: Stage verified reading edition
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir -p target/reading/pdf
+          cp output/reference.html target/reading/index.html
+          cp output/pdf/erp-lab.pdf target/reading/pdf/
+      - name: Upload reading edition
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: target/reading
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: public-reading-edition
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Publish dictionary and Japanese textbook
+        id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

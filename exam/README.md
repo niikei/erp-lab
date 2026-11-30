@@ -14,6 +14,8 @@ mise run erp account exam.db 2026-09-30 1000
 mise run erp trace exam.db CLR-55
 ```
 
+画面で解く場合は `mise run erp serve exam.db` を実行して、表示された番地を開く。伝票ごとに「転記をシミュレート」で予定仕訳や消込対象を調べ、「帳簿に転記」で同じ提出 DB に記録できる。
+
 ## 解くべき問い
 
 1. 9月末の bank（預金）と trade receivables（売掛金）はいくらか。9月末に記録された未決済の invoice はどれか。入金通知と異なっている箇所を特定せよ。

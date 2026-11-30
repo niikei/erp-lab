@@ -13,6 +13,9 @@ mise run erp report desk.db 2026-06-06 bank
 mise run erp trace desk.db MATCH-02
 ```
 
+新しく一件を入力するときは `post` の位置を `simulate` として同じ日付・番号・引数を与えれば、その時点の記帳規則による予定明細を調べられる。画面では「伝票を転記」で証憑を入力し「転記をシミュレート」を選ぶ。借方と貸方を原本と比較し、必要なら訂正してから「帳簿に転記」を実行する。シミュレーションは入力時点の取引を最後に取り消すため、伝票番号・消込・在庫を消費しない。別の担当者が先に転記すれば、本転記の際にはその時点の残高で再検査する。SAP Public Edition の Post General Journal Entries（F0718）や仕入先請求の Simulate でも、転記前に勘定の動きを調べることができる。SAP の Park は後で処理できるように保存する操作である。
+#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/950f8054747b053de10000000a441470.html")[SAP Help, Post General Journal Entries] ／ #link("https://learning.sap.com/courses/implementing-sap-s-4hana-cloud-public-edition-sourcing-and-procurement/carrying-out-procurement-of-services-process-steps_d7e7ed75-95a3-4392-a4eb-ef66728bdad7")[SAP Learning, Procurement of Services]
+
 == 支払期限と支払の可否
 
 invoice FX-82 の修理費には固定的な purchase order がない。この設例では六月三日に提供済みの役務を担当者が確認し、Operating expenses を debit、Trade payables を credit とした。五月三十一日は証憑の発行日、六月三日は本例の posting date、六月十二日は契約上の due date である。実務では役務の提供時期や月末の未払計上を証憑と照合して期間帰属を決める。この実験で採用した日を一律の計上基準にすることはできない。

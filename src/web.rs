@@ -160,7 +160,8 @@ fn dispatch(req: &mut Request, path: &Path, address: &str) -> Result<Reply> {
             return Ok(Reply::json(200, read_api(&snapshot, route, query)?));
         }
     }
-    if req.method() == &Method::Post && route == "/api/post" {
+    if req.method() == &Method::Post && matches!(route, "/api/post" | "/api/simulate") {
+        let simulation = route == "/api/simulate";
         if header(req, "Origin") != Some(format!("http://{address}").as_str()) {
             return Ok(Reply::json(
                 403,
@@ -177,10 +178,17 @@ fn dispatch(req: &mut Request, path: &Path, address: &str) -> Result<Reply> {
         ensure!(data.len() <= 16384, "posting exceeds 16 KiB");
         let tokens: Vec<String> = serde_json::from_slice(&data)?;
         let mut db = store::database(path, false, false)?;
-        let created = store::post(
-            &mut db,
-            &tokens.iter().map(String::as_str).collect::<Vec<_>>(),
-        )?;
+        let input: Vec<_> = tokens.iter().map(String::as_str).collect();
+        if simulation {
+            let preview = store::simulate(&mut db, &input)?;
+            return Ok(Reply::json(
+                200,
+                json!({"existing":preview.existing,
+              "entries":grid(&preview.entries),"movements":grid(&preview.movements),
+              "clearing":grid(&preview.clearing),"controls":grid(&preview.controls)}),
+            ));
+        }
+        let created = store::post(&mut db, &input)?;
         return Ok(Reply::json(200, json!({"posted":created})));
     }
     Ok(Reply::json(404, json!({"error":"unknown route"})))

@@ -130,6 +130,51 @@ impl Posting<'_> {
 }
 
 pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let posted = apply(&tx, tokens)?;
+    tx.commit()?;
+    Ok(posted)
+}
+
+pub struct Simulation {
+    pub existing: bool,
+    pub entries: String,
+    pub movements: String,
+    pub clearing: String,
+    pub controls: String,
+}
+
+pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let existing = !apply(&tx, tokens)?;
+    let (day, id) = (tokens[0], tokens[1]);
+    let entries = crate::report::trace_tables(&tx, id, day)?.remove(1);
+    let movements = crate::report::table(
+        &tx,
+        "SELECT sku,quantity FROM movements WHERE doc=?1 ORDER BY sku",
+        [id],
+    )?;
+    let clearing = crate::report::table(
+        &tx,
+        "SELECT item FROM cleared_items WHERE clearing=?1 ORDER BY item",
+        [id],
+    )?;
+    let controls = crate::report::table(
+        &tx,
+        "SELECT item,blocked,reason FROM payment_controls WHERE doc=?1",
+        [id],
+    )?;
+    tx.rollback()?;
+    Ok(Simulation {
+        existing,
+        entries,
+        movements,
+        clearing,
+        controls,
+    })
+}
+
+fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<bool> {
     let [day, id, kind, args @ ..] = tokens else {
         bail!("expected DATE ID ACTION [arguments...]")
     };
@@ -139,7 +184,6 @@ pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
         key(arg)?;
     }
     let arguments = args.join(" ");
-    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let prior: Option<(String, String, String)> = tx
         .query_row(
             "SELECT day,kind,arguments FROM documents WHERE id=?1",
@@ -165,7 +209,7 @@ pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
         "INSERT INTO documents(id,day,kind,arguments) VALUES (?1,?2,?3,?4)",
         params![id, day, kind, arguments],
     )?;
-    let p = Posting { db: &tx, id, day };
+    let p = Posting { db: tx, id, day };
     match *kind {
         "capital" | "expense" | "cash" | "clear" | "residual" | "reset" | "reverse" => {
             finance::apply(&p, kind, args)?
@@ -190,7 +234,7 @@ pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
                         .is_some_and(|next| next.month() != parsed_day.month()),
                 "close requires the last calendar day and no arguments"
             );
-            for review in factory::cost_reviews(&tx, day)? {
+            for review in factory::cost_reviews(tx, day)? {
                 ensure!(
                     review.difference() == 0,
                     "order {} has unallocated variance {}; use {} before close",
@@ -213,6 +257,5 @@ pub fn post(db: &mut Connection, tokens: &[&str]) -> Result<bool> {
         |r| r.get(0),
     )?;
     ensure!(net == 0, "unbalanced posting");
-    tx.commit()?;
     Ok(true)
 }

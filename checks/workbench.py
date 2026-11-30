@@ -23,8 +23,8 @@ def exercise(executable, path):
             with urlopen(address + route + "?" + urlencode(query), timeout=10) as response:
                 return json.load(response)
 
-        def post(tokens, origin=address):
-            req = Request(address + "/api/post", data=json.dumps(tokens).encode(),
+        def post(tokens, origin=address, route="/api/post"):
+            req = Request(address + route, data=json.dumps(tokens).encode(),
                           headers={"Content-Type": "application/json", "Origin": origin})
             try:
                 with urlopen(req, timeout=10) as response:
@@ -53,10 +53,15 @@ def exercise(executable, path):
         assert read("/api/documents", day=apr, q="aster")["count"] == 2
         tokens = [june,"J-01","journal","RENT-01",june,"5100","D","500","1000","C","500"]
         assert post(tokens, origin="null")[0] == 403
+        status, simulated = post(tokens, route="/api/simulate")
+        assert status == 200 and not simulated["existing"]
+        assert [r[-1] for r in simulated["entries"]["rows"]] == ["500", "-500"]
+        assert read("/api/documents", day=june, q="J-01")["count"] == 0
         assert post(tokens[:-1] + ["499"])[0] == 400
         assert read("/api/documents", day=june, q="J-01")["count"] == 0
         assert post(tokens) == (200, {"posted": True})
         assert post(tokens) == (200, {"posted": False})
+        assert post(tokens, route="/api/simulate")[1]["existing"]
         assert post(tokens[:-1] + ["600"])[0] == 400
         assert read("/api/overview", day=apr) == books
         assert "5100\tOperating expenses\t500" in cli("trace", path, "J-01", june)

@@ -2,7 +2,7 @@
 
 自転車を十台組み立て始め、八台が完成し、五台を引き渡した。月末に残る二台と三台は、決算書のどこに現れるか。Rust と SQLite の帳簿で一社の取引を記録し、数量・金額・元伝票を突き合わせる。
 
-**[教科書を読む（日本語 PDF）](output/pdf/erp-lab.pdf)** · [オフライン検索辞典（HTML）](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
+**[教科書を読む（日本語 PDF）](https://niikei.github.io/erp-lab/pdf/erp-lab.pdf)** · **[FI 用語・症状辞典で引く](https://niikei.github.io/erp-lab/)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
 
 ## 最初に試す
 
@@ -14,7 +14,7 @@ mise install
 mise run workbench
 ```
 
-端末に表示される [演習画面](http://127.0.0.1:8765/) を開く。最初の基準日は四月三十日である。**仕掛品 ¥40,000** を選ぶと、材料の払出、賃金、完成振替の三件に分かれる。それぞれの伝票から元の製造指図へ進める。基準日を五月三十一日に変え、伝票検索で `PAY-K` を開くと、購買から支払までをたどれる。転記画面の入力先も同じ SQLite DB である。サーバーの停止は Ctrl+C。
+端末に表示される [演習画面](http://127.0.0.1:8765/) を開く。最初の基準日は四月三十日である。**仕掛品 ¥40,000** を選ぶと、材料の払出、賃金、完成振替の三件に分かれる。それぞれの伝票から元の製造指図へ進める。基準日を五月三十一日に変え、伝票検索で `PAY-K` を開くと、購買から支払までをたどれる。転記画面で証憑を入力し、「転記をシミュレート」で予定仕訳・消込対象・在庫増減を確認できる。「帳簿に転記」で同じ SQLite DB に記帳する。サーバーの停止は Ctrl+C。
 
 端末だけで演習するには `mise run workshop`、続いて `mise run erp trace .lab/cycle.db PAY-K` を実行する。`PAY-K` は五月の支払である。照会の元伝票をたどると四月の発注 PK と入荷 GRK に至る。以下は自分で空の帳簿から始める場合の手順である。
 

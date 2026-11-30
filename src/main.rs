@@ -19,6 +19,7 @@ use std::{env, fs, path::Path, process::ExitCode};
 const HELP: &str = r#"ERP Lab · L001 · JPY
 erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
+erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
 erp report DB AS_OF [all|trial|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|terms|paylist|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
@@ -89,6 +90,28 @@ fn run(args: &[&str]) -> Result<()> {
                 }
             }
             println!("posted {posted}, already posted {replayed}");
+        }
+        ["simulate", path, tokens @ ..] => {
+            let mut db = store::database(Path::new(path), false, false)?;
+            let preview = store::simulate(&mut db, tokens)?;
+            println!(
+                "{}",
+                if preview.existing {
+                    "already posted"
+                } else {
+                    "simulation"
+                }
+            );
+            for (label, table) in [
+                ("journal", preview.entries),
+                ("movements", preview.movements),
+                ("cleared items", preview.clearing),
+                ("payment controls", preview.controls),
+            ] {
+                if table.lines().count() > 1 {
+                    print!("[{label}]\n{table}");
+                }
+            }
         }
         ["post", path, tokens @ ..] => {
             let mut db = store::database(Path::new(path), false, false)?;

@@ -98,6 +98,8 @@ const reports = {
 	assets: "固定資産台帳",
 };
 const headings = {
+	debit_JPY: "Debit · 借方",
+	credit_JPY: "Credit · 貸方",
 	code: "科目番号",
 	account: "Account",
 	name: "科目名",
@@ -173,6 +175,26 @@ const selectedLedger = () =>
 	active === "trial" && reportName !== "ledger-bridge" ? financialLedger : "0L";
 const readReport = (name) =>
 	api("/api/report", { day: day(), name, ledger: selectedLedger() });
+function journalSides(data) {
+	const at = data.columns.indexOf("debit_minus_credit");
+	if (at < 0) return data;
+	const columns = [...data.columns];
+	columns.splice(at, 1, "debit_JPY", "credit_JPY");
+	const rows = data.rows
+		.filter((row) => row[3])
+		.map((row) => {
+			const amount = BigInt(row[at]),
+				out = [...row];
+			out.splice(
+				at,
+				1,
+				amount > 0n ? amount.toString() : "",
+				amount < 0n ? (-amount).toString() : "",
+			);
+			return out;
+		});
+	return { columns, rows };
+}
 function grid(data, mode = "") {
 	if (!data.rows.length) return el("p", "該当する明細はありません。", "empty");
 	const wrap = el("div", undefined, "grid-wrap");
@@ -192,7 +214,9 @@ function grid(data, mode = "") {
 			const number = numeric(key) && /^-?\d+$/.test(value);
 			if (number) td.className = "num";
 			const text = number ? money(value) : value;
-			if (mode === "trial" && code !== "TOTAL" && (i <= 1 || number)) {
+			if (mode === "preview") {
+				td.textContent = text;
+			} else if (mode === "trial" && code !== "TOTAL" && (i <= 1 || number)) {
 				td.append(button(text, () => inspect("account", code)));
 			} else if (
 				docColumns.has(key) &&
@@ -251,10 +275,7 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 		} else {
 			const data = await api("/api/trace", { day: day(), id });
 			if (run !== detailRevision) return;
-			const entries = {
-				...data.entries,
-				rows: data.entries.rows.filter((row) => row[3]),
-			};
+			const entries = journalSides(data.entries);
 			pane.append(
 				block("伝票ヘッダ", grid(data.header, "header")),
 				block("仕訳明細", grid(entries, "entries")),
@@ -381,22 +402,247 @@ async function documents() {
 const forms = {
 	journal: [
 		"一般仕訳",
-		["証憑番号", "証憑日", "借方科目", "借方金額", "貸方科目", "貸方金額"],
+		[
+			"証憑番号",
+			"証憑日",
+			"借方科目",
+			"借方金額",
+			"貸方科目",
+			"貸方金額",
+			"追加明細（任意・科目 D/C 金額）",
+		],
 	],
-	"ap-invoice": [
-		"仕入先請求書",
-		["仕入先", "証憑番号", "証憑日", "支払期日", "金額", "税の取扱い（任意）"],
-	],
+	capital: ["出資の受入", ["金額"]],
+	expense: ["費用の支出", ["金額"]],
 	"ar-invoice": [
 		"得意先請求書",
 		["得意先", "証憑番号", "証憑日", "支払期日", "金額", "税の取扱い（任意）"],
 	],
 	cash: ["入金", ["得意先", "金額", "参照請求（任意）"]],
 	clear: ["入金消込", ["請求伝票", "入金伝票（複数可）"]],
-	pay: ["支払", ["請求伝票", "貸方票（任意・複数可）"]],
+	residual: ["残余明細による消込", ["請求伝票", "入金伝票（複数可）"]],
 	reset: ["消込取消", ["消込伝票"]],
+	"ap-invoice": [
+		"仕入先請求書",
+		["仕入先", "証憑番号", "証憑日", "支払期日", "金額", "税の取扱い（任意）"],
+	],
+	pay: ["支払", ["請求伝票", "貸方票（任意・複数可）"]],
+	block: ["支払保留", ["請求伝票", "理由コード"]],
+	release: ["支払保留解除", ["請求伝票", "理由コード"]],
+	"credit-note": ["貸方票", ["請求伝票", "証憑番号", "証憑日", "税込金額"]],
+	terms: [
+		"早期支払条件",
+		[
+			"請求伝票",
+			"起算日",
+			"第1期限までの日数",
+			"第1割引率（bp）",
+			"第2段階（任意・日数 bp）",
+		],
+	],
+	"discount-pay": [
+		"割引を受けて支払",
+		["請求伝票", "実支払金額", "貸方票（任意・複数可）"],
+	],
+	"discount-receive": [
+		"割引を認めて回収",
+		["請求伝票", "実入金額", "貸方票（任意・複数可）"],
+	],
+	"bank-line": ["銀行明細の登録", ["銀行参照番号", "入出金区分", "金額"]],
+	reconcile: ["銀行照合", ["銀行明細の伝票番号", "帳簿の伝票番号（複数可）"]],
+	unmatch: ["銀行照合の取消", ["銀行照合伝票"]],
 	reverse: ["反対仕訳", ["元伝票"]],
+	po: [
+		"発注",
+		[
+			"仕入先",
+			"部材",
+			"数量",
+			"発注単価（任意）",
+			"許容率（任意・単価指定時・bp）",
+		],
+	],
+	receive: ["入荷", ["発注伝票", "数量"]],
+	bill: [
+		"入荷残数の仕入請求",
+		["入荷伝票", "金額", "支払期日（任意）", "税の取扱い（任意）"],
+	],
+	"bill-part": [
+		"入荷の分割請求",
+		["入荷伝票", "数量", "金額", "支払期日（任意）", "税の取扱い（任意）"],
+	],
+	order: ["製造指図", ["数量"]],
+	issue: ["材料払出", ["製造指図", "数量"]],
+	labor: ["作業実績", ["製造指図", "数量", "実際賃金（任意）"]],
+	finish: ["完成入庫", ["製造指図", "数量"]],
+	"wip-value": ["仕掛品評価", ["製造指図"]],
+	"settle-order": ["指図差異決済", ["製造指図"]],
+	ship: ["製品引渡し", ["得意先", "数量"]],
+	invoice: ["出荷参照の売上請求", ["出荷伝票", "販売単価", "支払期日（任意）"]],
+	"fx-invoice": [
+		"USD 建て請求",
+		[
+			"得意先",
+			"証憑番号",
+			"証憑日",
+			"支払期日",
+			"外貨額（セント）",
+			"換算率（JPY / USD）",
+		],
+	],
+	"fx-value": ["外貨評価", ["請求伝票", "換算率（JPY / USD）"]],
+	"fx-receipt": ["外貨回収", ["請求伝票", "換算率（JPY / USD）"]],
+	acquire: [
+		"固定資産取得",
+		[
+			"資産タグ",
+			"仕入先",
+			"証憑番号",
+			"証憑日",
+			"支払期日",
+			"取得価額",
+			"残存価額",
+			"耐用月数",
+			"使用開始月",
+		],
+	],
+	depreciate: ["減価償却", ["資産タグ"]],
+	dispose: ["固定資産処分", ["資産タグ", "処分対価"]],
+	accrue: ["費用の見越計上", ["仕入先", "役務証憑", "金額", "戻入予定日"]],
+	"reverse-accrual": ["見越費用の戻入", ["見越伝票（複数可）"]],
+	"match-accrual": ["見積りと確定請求の照合", ["見越伝票", "仕入先請求伝票"]],
+	adjust: [
+		"拡張元帳への調整",
+		[
+			"元帳",
+			"根拠伝票",
+			"証憑番号",
+			"証憑日",
+			"調整明細（科目 D/C 金額を二行以上）",
+		],
+	],
+	"reverse-adjust": ["拡張元帳の反対仕訳", ["調整伝票"]],
+	close: ["月次締め", []],
 };
+const groups = [
+	[
+		"総勘定元帳",
+		["journal", "capital", "expense", "reverse", "adjust", "reverse-adjust"],
+	],
+	[
+		"債権・債務",
+		[
+			"ar-invoice",
+			"cash",
+			"clear",
+			"residual",
+			"reset",
+			"ap-invoice",
+			"pay",
+			"block",
+			"release",
+			"credit-note",
+			"terms",
+			"discount-pay",
+			"discount-receive",
+		],
+	],
+	[
+		"銀行・外貨",
+		[
+			"bank-line",
+			"reconcile",
+			"unmatch",
+			"fx-invoice",
+			"fx-value",
+			"fx-receipt",
+		],
+	],
+	[
+		"購買・製造・販売",
+		[
+			"po",
+			"receive",
+			"bill",
+			"bill-part",
+			"order",
+			"issue",
+			"labor",
+			"finish",
+			"wip-value",
+			"settle-order",
+			"ship",
+			"invoice",
+		],
+	],
+	[
+		"固定資産・決算",
+		[
+			"acquire",
+			"depreciate",
+			"dispose",
+			"accrue",
+			"reverse-accrual",
+			"match-accrual",
+			"close",
+		],
+	],
+];
+function choices(options) {
+	const field = el("select");
+	for (const [value, title] of options) field.add(new Option(title, value));
+	return field;
+}
+function postingField(field, kind, day) {
+	if (field.startsWith("税の取扱い")) {
+		const c = kind === "ar-invoice" ? "O" : "I";
+		return choices([
+			["", "指定なし"],
+			[c + "75 NET", "7.5% · 税抜入力"],
+			[c + "75 GROSS", "7.5% · 税込入力"],
+			[c + "0 NET", "0% · 税コード記録"],
+		]);
+	}
+	if (field.endsWith("科目")) {
+		const account = choices([
+			["1000", "1000 · Bank"],
+			["3000", "3000 · Share capital"],
+			["4000", "4000 · Sales revenue"],
+			["5100", "5100 · Operating expenses"],
+		]);
+		account.value = field.startsWith("借方") ? "5100" : "1000";
+		return account;
+	}
+	if (field === "入出金区分")
+		return choices([
+			["IN", "IN · 入金"],
+			["OUT", "OUT · 出金"],
+		]);
+	if (field === "部材")
+		return choices([
+			["KIT", "KIT · フレームキット"],
+			["WHEEL", "WHEEL · 車輪"],
+		]);
+	if (field === "元帳") return choices([["MG", "MG · 管理調整"]]);
+	if (
+		field === "証憑日" ||
+		field.startsWith("支払期日") ||
+		field === "戻入予定日" ||
+		field === "起算日"
+	)
+		return input("date", field === "証憑日" || field === "起算日" ? day : "");
+	if (field === "使用開始月") return input("month", day.slice(0, 7));
+	if ((field.includes("金額") && !field.includes("明細")) || field === "数量") {
+		const amount = input("number");
+		amount.min = "1";
+		amount.max = "1000000000";
+		amount.step = "1";
+		return amount;
+	}
+	const entry = input("text");
+	if (field.includes("調整明細")) entry.placeholder = "5120 D 7500 2400 C 7500";
+	return entry;
+}
 function posting() {
 	const form = el("form", undefined, "form"),
 		fields = el("div", undefined, "fields");
@@ -406,96 +652,125 @@ function posting() {
 	pd.required = true;
 	id.required = true;
 	id.maxLength = 64;
-	for (const [val, [title]] of Object.entries(forms))
-		kind.add(new Option(title, val));
+	for (const [title, keys] of groups) {
+		const group = el("optgroup");
+		group.label = title;
+		for (const key of keys) group.append(new Option(forms[key][0], key));
+		kind.append(group);
+	}
 	fields.append(
 		label("取引", kind),
 		label("Posting date · 転記日", pd),
 		label("Document ID · 伝票番号", id),
 	);
 	const args = el("div", undefined, "fields"),
-		msg = el("p"),
+		msg = el("div"),
+		actionBar = el("div", undefined, "filters");
+	const simulate = el("button", "転記をシミュレート"),
 		submit = el("button", "帳簿に転記", "primary");
+	simulate.type = "submit";
+	submit.type = "submit";
+	simulate.className = "secondary";
 	msg.setAttribute("role", "status");
+	actionBar.append(simulate, submit);
 	function fieldsForKind() {
 		args.replaceChildren();
 		msg.replaceChildren();
 		for (const field of forms[kind.value][1]) {
-			let i;
-			if (field.startsWith("税の取扱い")) {
-				i = el("select");
-				const code = kind.value === "ap-invoice" ? "I" : "O";
-				for (const [val, title] of [
-					["", "指定なし"],
-					[code + "75 NET", "7.5% · 税抜入力"],
-					[code + "75 GROSS", "7.5% · 税込入力"],
-					[code + "0 NET", "0% · 税コード記録"],
-				])
-					i.add(new Option(title, val));
-			} else if (field.endsWith("科目")) {
-				i = el("select");
-				for (const [code, title] of [
-					["1000", "Bank"],
-					["3000", "Share capital"],
-					["4000", "Sales revenue"],
-					["5100", "Operating expenses"],
-				])
-					i.add(new Option(code + " · " + title, code));
-				i.value = field.startsWith("借方") ? "5100" : "1000";
-			} else if (field === "証憑日" || field === "支払期日") {
-				i = input("date", field === "証憑日" ? pd.value : "");
-			} else if (field.endsWith("金額")) {
-				i = input("number");
-				i.min = "1";
-				i.max = "1000000000";
-				i.step = "1";
-			} else i = input("text");
+			const i = postingField(field, kind.value, pd.value);
 			i.required = !field.includes("任意");
 			args.append(label(field, i));
 		}
 	}
 	kind.onchange = fieldsForKind;
 	fieldsForKind();
-	form.append(fields, args, submit, msg);
-	form.onsubmit = async (e) => {
-		e.preventDefault();
-		submit.disabled = true;
-		msg.className = "";
-		msg.replaceChildren();
+	form.append(fields, args, actionBar, msg);
+	function tokens() {
 		const vals = Array.from(args.querySelectorAll("input,select")).map((i) =>
 			i.value.trim(),
 		);
-		const tokens =
+		if (kind.value === "po" && vals[4] && !vals[3])
+			throw new Error("許容率を指定する場合は発注単価も入力してください。");
+		const argsForEvent =
 			kind.value === "journal"
-				? [vals[0], vals[1], vals[2], "D", vals[3], vals[4], "C", vals[5]]
-				: vals.flatMap((v) => (v ? v.split(/\s+/) : []));
+				? [
+						vals[0],
+						vals[1],
+						vals[2],
+						"D",
+						vals[3],
+						vals[4],
+						"C",
+						vals[5],
+						vals[6],
+					]
+				: vals;
+		return [
+			pd.value,
+			id.value,
+			kind.value,
+			...argsForEvent.flatMap((v) => (v ? v.split(/\s+/) : [])),
+		];
+	}
+	let edited = 0;
+	form.addEventListener("input", () => {
+		edited++;
+		msg.replaceChildren();
+	});
+	form.onsubmit = async (e) => {
+		e.preventDefault();
+		const preview = e.submitter === simulate,
+			version = edited;
+		simulate.disabled = submit.disabled = true;
+		msg.className = "";
+		msg.replaceChildren();
 		try {
-			const res = await api("/api/post", null, {
+			const payload = tokens(),
+				[on, written] = payload;
+			const res = await api(preview ? "/api/simulate" : "/api/post", null, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify([pd.value, id.value, kind.value, ...tokens]),
+				body: JSON.stringify(payload),
 			});
-			const written = id.value,
-				on = pd.value;
-			msg.append(
-				document.createTextNode(
-					res.posted ? "転記しました。 " : "同じ内容の伝票を確認しました。 ",
-				),
-				button(
-					"伝票 " + written + " を照会",
-					() => {
-						$("day").value = on;
-						inspect("document", written);
-					},
-					"text-link",
-				),
-			);
-			ctx = await api("/api/context");
+			if (preview) {
+				if (edited !== version) return;
+				msg.append(
+					el(
+						"p",
+						res.existing
+							? "同じ内容の転記済み伝票です。"
+							: "シミュレーション結果",
+					),
+				);
+				const entries = journalSides(res.entries);
+				msg.append(block("仕訳明細", grid(entries, "preview")));
+				for (const [title, data] of [
+					["在庫数量の増減", res.movements],
+					["消込対象", res.clearing],
+					["支払保留", res.controls],
+				])
+					if (data.rows.length) msg.append(block(title, grid(data, "preview")));
+			} else {
+				msg.append(
+					document.createTextNode(
+						res.posted ? "転記しました。 " : "同じ内容の伝票を確認しました。 ",
+					),
+					button(
+						"伝票 " + written + " を照会",
+						() => {
+							$("day").value = on;
+							inspect("document", written);
+						},
+						"text-link",
+					),
+				);
+				ctx = await api("/api/context");
+			}
 		} catch (err) {
 			msg.className = "error";
 			msg.textContent = err.message;
 		} finally {
-			submit.disabled = false;
+			simulate.disabled = submit.disabled = false;
 		}
 	};
 	return [block("伝票入力", form)];
