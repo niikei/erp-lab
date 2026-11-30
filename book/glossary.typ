@@ -2,13 +2,16 @@
 
 = 英和用語辞典 <dictionary>
 
-英語の見出しとその直下の一文を本書の定義とする。日本語は訳語と注解、末尾の「例」は定義を使うための設例である。SAP の設定や処理に限った定義には *SAP* と添えた。用語の射程は、たとえば settlement のように同じ綴りが複数の分野で使われる場合に殊に重要である。
+英語の見出しとその直下の一文を本書の定義とする。日本語には訳語と注解を付す。各項の末尾では、同じ取引を英語の *Example* と日本語の「例」で読む。SAP の設定や処理に限った定義には *SAP* と添えた。用語の射程は、たとえば settlement のように同じ綴りが複数の分野で使われる場合に殊に重要である。
 
 同じ定義を DuckDB でも引ける。リポジトリのルートで `mise exec -- duckdb -readonly book/dictionary.duckdb` を開き、次の SQL を実行する。英語・日本語・別名の完全一致は説明文の部分一致に先立つ。
 
 ```sql
 SELECT english, japanese, definition
 FROM lookup('GR/IR') LIMIT 1;
+
+SELECT english, example_en, example_ja
+FROM lookup('residual item') LIMIT 1;
 
 SELECT english, japanese
 FROM terms WHERE list_contains(areas, 'FI-AR')
@@ -88,6 +91,7 @@ SAP S/4HANA Cloud Public Edition 2608 のアプリを ID 順に掲げる。同�
       #strong(item.english)　#item.japanese #h(0.4em) #text(size: 8pt)[#item.domain · #item.areas.join(" / ")] \
       #item.definition \
       #item.definition_ja \
+      *Example*　#text(lang: "en", item.example_en) \
       *例*　#item.example_ja #h(0.3em)
       #box(text(size: 8pt)[資料#for (i, id) in item.sources.enumerate() {
           if i > 0 { [・] }

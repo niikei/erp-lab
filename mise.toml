@@ -29,6 +29,7 @@ run = [
   "python3 exam/test_grade.py",
   "python3 exam/test_year_end.py",
   "python3 checks/workbench.py target/debug/erp",
+  "python3 checks/textbook_examples.py target/debug/erp",
   "python3 checks/longitudinal.py target/debug/erp --months 14",
   "mise run proof",
   "duckdb -readonly -bail book/dictionary.duckdb < book/check-dictionary.sql",

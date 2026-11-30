@@ -40,6 +40,7 @@ function score(e, query) {
 	const body = [
 		e.definition,
 		e.definition_ja,
+		e.example_en,
 		e.example_ja,
 		e.decision_ja,
 		e.lab_ja,
@@ -81,12 +82,16 @@ function display(e) {
 		element("p", e.japanese || e.symptom_ja, "translation"),
 	);
 	if (e.type === "term") {
+		const definition = element("p", e.definition, "definition");
+		const example = element("p", e.example_en, "example-en");
+		definition.lang = example.lang = "en";
 		detail.append(
 			element("p", e.domain + "　" + e.areas.join(" / "), "area"),
-			element("p", e.definition, "definition"),
+			definition,
 			element("p", e.definition_ja),
-			element("h3", "例"),
-			element("p", e.example_ja),
+			element("h3", "Example · 用例"),
+			example,
+			element("p", e.example_ja, "example-ja"),
 		);
 	} else if (e.type === "app") {
 		detail.append(
@@ -199,8 +204,14 @@ function render() {
 	}
 	display(selected);
 }
-q.addEventListener("input", render);
-group.addEventListener("change", render);
+function searchChanged() {
+	render();
+	const anchor = selected?.anchor || "";
+	if (location.hash.slice(1) !== anchor)
+		history.replaceState(null, "", "#" + anchor);
+}
+q.addEventListener("input", searchChanged);
+group.addEventListener("change", searchChanged);
 window.addEventListener("hashchange", () =>
 	jumpTo(byKey.get(location.hash.slice(1)) || entries[0], false),
 );

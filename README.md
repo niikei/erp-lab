@@ -111,8 +111,9 @@ mise run erp trace desk.db MATCH-02
 応用試験では年末の外貨評価、仕入請求の保留、税、固定資産、電力費の見越しが同じ帳簿に重なる。自分用の証憑綴りを作り、日付順に処理する。金額と換算レートは演習ごとに変わる。
 
 ```sh
+mise exec -- cargo build --locked --bin erp
 python3 exam/year_end.py start .lab/winter
-mise run erp serve .lab/winter/ledger.db
+mise run erp serve .lab/winter/ledger.db 0
 # .lab/winter/evidence.md に従って処理した後
 python3 exam/year_end.py grade .lab/winter
 ```
@@ -121,11 +122,11 @@ python3 exam/year_end.py grade .lab/winter
 
 クローンしたリポジトリの `output/reference.html` をブラウザで開くと、124語、9症例、18件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
-124項の英語見出しと定義を正本とし、和訳、使用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+124項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"
-mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese FROM lookup('PP')"
+mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, example_en, example_ja FROM lookup('residual item') LIMIT 1"
 ```
 
 「支払済みなのに督促された」など九つの症状から、調べる証憑・判断の分岐・関連する用語も引ける。

@@ -60,7 +60,7 @@ python3 exam/grade.py exam.db
 
 ```sh
 python3 exam/year_end.py start .lab/winter --seed 43
-mise run erp serve .lab/winter/ledger.db
+mise run erp serve .lab/winter/ledger.db 0
 python3 exam/year_end.py grade .lab/winter
 ```
 

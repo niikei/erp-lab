@@ -71,8 +71,21 @@ async function readManufacturing(page, address) {
 		.getByRole("heading", { name: "Reset Cleared Items", exact: true })
 		.waitFor();
 	await page.setViewportSize({ width: 390, height: 844 });
+	await page.locator("#q").fill("a new debit item for 40");
+	await page
+		.getByRole("heading", { name: "residual item", exact: true })
+		.waitFor();
+	assert.match(
+		await page.locator("article .example-en[lang=en]").textContent(),
+		/invoice for 100/,
+	);
+	assert.match(
+		await page.locator("article .example-ja").textContent(),
+		/借方40/,
+	);
 	await page.locator("#q").fill("借越");
 	assert.ok((await page.locator("#list button").count()) > 0);
+	assert.match(page.url(), /#case-statement-assignment$/);
 	assert.ok(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= innerWidth,

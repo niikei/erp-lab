@@ -26,7 +26,8 @@ CREATE OR REPLACE TABLE terms (
     aliases VARCHAR[] NOT NULL,
     definition VARCHAR NOT NULL,
     definition_ja VARCHAR NOT NULL,
-    example_ja VARCHAR NOT NULL,
+    example_en VARCHAR NOT NULL CHECK (length(trim(example_en)) > 0),
+    example_ja VARCHAR NOT NULL CHECK (length(trim(example_ja)) > 0),
     sources VARCHAR[] NOT NULL CHECK (len(sources) > 0)
 );
 
@@ -63,7 +64,7 @@ WITH needle AS (
     FROM terms AS t CROSS JOIN needle WHERE q <> ''
 )
 SELECT * EXCLUDE (q, rank) FROM matches
-WHERE rank < 3 OR contains(lower(concat_ws(' ', definition, definition_ja, example_ja)), q)
+WHERE rank < 3 OR contains(lower(concat_ws(' ', definition, definition_ja, example_en, example_ja)), q)
 ORDER BY rank, lower(english);
 
 CREATE OR REPLACE TABLE diagnostic_cases (

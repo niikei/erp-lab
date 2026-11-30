@@ -35,6 +35,8 @@ SELECT CASE
         THEN error('An English, Japanese or abbreviation lookup failed')
     WHEN NOT EXISTS (SELECT 1 FROM lookup('PP') WHERE key = 'production-order')
         OR NOT EXISTS (SELECT 1 FROM lookup('同じ得意先の別請求') WHERE key = 'reset-clearing')
+        OR NOT EXISTS (SELECT 1 FROM lookup('a new debit item for 40') WHERE key = 'residual-item')
+        OR EXISTS (FROM terms WHERE trim(example_en)='' OR trim(example_ja)='' OR example_en=example_ja)
         THEN error('A domain or example lookup failed')
     WHEN (SELECT count(*) FROM term_sources) <> (SELECT sum(len(sources)) FROM terms)
         THEN error('A citation is missing')
