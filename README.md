@@ -118,6 +118,17 @@ mise run erp serve .lab/winter/ledger.db 0
 python3 exam/year_end.py grade .lab/winter
 ```
 
+## 仕入先への支払を決める
+
+[四月の支払案](cases/payment-run.erp)では、一社の五請求を、期日、支払保留、貸方票、早期割引で選ぶ。四月十日に銀行から出る予定は118,200円である。予定額が零の三件を「保留」「次回の支払」「貸方票で消込済み」に分類し、どの伝票がその証拠になるかを調べる。
+
+```sh
+mise run erp init payment.db
+mise run erp run payment.db cases/payment-run.erp
+mise run erp report payment.db 2026-04-10 payment-history
+mise run erp trace payment.db RUN 2026-04-10
+```
+
 ## 英語から、日本語から引く
 
 クローンしたリポジトリの `output/reference.html` をブラウザで開くと、124語、9症例、22組の英日会話、18件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。

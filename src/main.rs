@@ -7,6 +7,7 @@ mod factory;
 mod finance;
 mod fx;
 mod ledger;
+mod payments;
 mod practice;
 mod procurement;
 mod report;
@@ -23,7 +24,7 @@ erp init DB
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|dunning|dunning-history|terms|paylist|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|dunning|dunning-history|terms|paylist|payment-history|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp statement DB AS_OF VERSION.json [summary|map] [0L|MG]   apply a financial statement version
 erp serve DB [PORT]                     open local browser workbench (default 8765)
@@ -51,6 +52,7 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   fx-value INVOICE JPY_PER_USD     fx-receipt INVOICE JPY_PER_USD
   acquire TAG VENDOR REF DOC_DATE DUE COST SALVAGE LIFE_MONTHS START_YYYY-MM
   depreciate TAG                   dispose TAG PROCEEDS
+  pay-propose SUPPLIER NEXT_RUN_DATE     pay-run PROPOSAL
   block BILL REASON                release BILL REASON
   dun-block INVOICE REASON         dun-release INVOICE REASON
   dun-propose CUSTOMER             dun-notice PROPOSAL
@@ -112,6 +114,7 @@ fn run(args: &[&str]) -> Result<()> {
                 ("movements", preview.movements),
                 ("cleared items", preview.clearing),
                 ("payment controls", preview.controls),
+                ("payment proposal", preview.payments),
                 ("dunning", preview.dunning),
             ] {
                 if table.lines().count() > 1 {

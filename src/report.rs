@@ -335,14 +335,8 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
           CASE WHEN m.due IS NULL THEN NULL ELSE max(0,CAST(julianday(?1)-julianday(m.due) AS INTEGER)) END AS days_overdue,
           o.amount AS signed_open_JPY FROM ({OPEN}) o LEFT JOIN maturities m ON o.doc=m.doc
           ORDER BY o.account,o.party,m.due NULLS LAST,o.doc"),[day]),
-        "paylist" => table(db,&format!("WITH latest AS (SELECT c.*,row_number() OVER (PARTITION BY item ORDER BY d.seq DESC) AS rn
-          FROM payment_controls c JOIN documents d ON d.id=c.doc WHERE d.day<=?1), outstanding AS ({OPEN}),
-          credits AS (SELECT n.invoice,sum(i.amount) AS credited FROM credit_notes n JOIN outstanding i ON i.doc=n.doc GROUP BY n.invoice)
-          SELECT o.doc,o.party,m.due,-o.amount-coalesce(n.credited,0) AS payable_JPY,
-          CASE WHEN c.blocked=1 THEN 'blocked' WHEN m.due<=?1 THEN 'due' ELSE 'not due' END AS status,
-          coalesce(c.reason,'') AS last_reason,-o.amount AS face_JPY,coalesce(n.credited,0) AS credit_JPY
-          FROM outstanding o LEFT JOIN credits n ON n.invoice=o.doc JOIN maturities m ON m.doc=o.doc
-          LEFT JOIN latest c ON c.item=o.doc AND c.rn=1 WHERE o.account='2000' AND o.amount<0 ORDER BY m.due,o.doc"),[day]),
+        "paylist" => table(db,&format!("SELECT * FROM ({}) ORDER BY due,doc",crate::payments::paylist()),[day]),
+        "payment-history" => crate::payments::history(db,day),
         "dunning" => crate::dunning::current(db,day),
         "dunning-history" => crate::dunning::history(db,day),
         "bank" => table(db,&crate::bank::unmatched(),[day]),
@@ -399,6 +393,28 @@ pub fn account(db: &Connection, day: &str, code: &str, ledger: Ledger) -> Result
     )
 }
 
+pub fn posting_entries(db: &Connection, id: &str) -> Result<String> {
+    let extension: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM extension_documents WHERE doc=?1)",
+        [id],
+        |r| r.get(0),
+    )?;
+    let journal = journal_sql(if extension {
+        Ledger::Management
+    } else {
+        Ledger::Base
+    });
+    table(
+        db,
+        &format!(
+            "{journal} WHERE d.id IN (SELECT payment FROM payment_run_entries WHERE run=?1)
+        OR (d.id=?1 AND NOT EXISTS(SELECT 1 FROM payment_run_entries WHERE run=?1))
+        ORDER BY d.seq,l.ordinal"
+        ),
+        [id],
+    )
+}
+
 pub fn trace_tables(db: &Connection, id: &str, day: &str) -> Result<Vec<String>> {
     let exists: bool = db.query_row(
         "SELECT EXISTS(SELECT 1 FROM documents WHERE id=?1 AND day<=?2)",
@@ -406,27 +422,13 @@ pub fn trace_tables(db: &Connection, id: &str, day: &str) -> Result<Vec<String>>
         |r| r.get(0),
     )?;
     ensure!(exists, "unknown document at {day}: {id}");
-    let extension: bool = db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM extension_documents WHERE doc=?1)",
-        [id],
-        |r| r.get(0),
-    )?;
-    let journal = if extension {
-        journal_sql(Ledger::Management)
-    } else {
-        journal_sql(Ledger::Base)
-    };
     let mut sections = vec![
         table(
             db,
             "SELECT day,id,kind,arguments FROM documents WHERE id=?1",
             [id],
         )?,
-        table(
-            db,
-            &format!("{journal} WHERE d.id=?1 ORDER BY l.ordinal"),
-            [id],
-        )?,
+        posting_entries(db, id)?,
     ];
     for (left, right) in [("doc", "source"), ("source", "doc")] {
         sections.push(table(db, &format!("WITH RECURSIVE related(id) AS (

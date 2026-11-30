@@ -50,6 +50,8 @@
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/e042e6cb0bae4718ba0e025825f73e88.html",
 )
 
+演習帳簿の #link(<payment-run>)[支払案の選定表]では、同じ transaction で確定する各支払伝票と後日届く bank statement を照合できる。
+
 売手が用いる *dunning procedure*（督促手続）には固有の間隔がある。SAP のトルコ向け標準手順 J59 は、例として14日間隔・四段階の手続を customer master に割り当て、延滞の有無と前回実行日を調べてから提案を生成する。*My Dunning Proposals*（F2435）で対象と通知案を確認する。個別テナントの設定は *Define Dunning Procedures* と *Define Dunning Block Reasons* で調べる。
 #src(
   [手続と実行履歴、89頁],

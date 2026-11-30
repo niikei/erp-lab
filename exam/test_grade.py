@@ -95,6 +95,10 @@ class PracticumTests(unittest.TestCase):
         self.submit(self.solution)
         with sqlite3.connect(self.db) as db:
             for table in (
+                "payment_run_entries",
+                "payment_runs",
+                "payment_proposal_rows",
+                "payment_proposals",
                 "dunning_notices",
                 "dunning_rows",
                 "dunning_proposals",

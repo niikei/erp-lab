@@ -5,7 +5,7 @@ use crate::{
 };
 use anyhow::{Result, bail, ensure};
 use chrono::Days;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 use std::collections::BTreeSet;
 
 fn invoice_kind(p: &Posting<'_>, invoice: &str) -> Result<String> {
@@ -110,22 +110,33 @@ fn terms(p: &Posting<'_>, invoice: &str, baseline: &str, tiers: &[&str]) -> Resu
     p.link(invoice)
 }
 
-fn rebate(p: &Posting<'_>, invoice: &str, net: i64) -> Result<i64> {
-    let rate: Option<i64> =
-        p.db.query_row(
-            "SELECT b.basis_points FROM discount_tiers b JOIN discount_terms t ON t.doc=b.terms
-      WHERE t.invoice=?1 AND t.baseline<=?2 AND b.last_day>=?2 ORDER BY b.last_day LIMIT 1",
-            params![invoice, p.day],
-            |r| r.get(0),
-        )
-        .optional()?;
-    let rate = rate.ok_or_else(|| anyhow::anyhow!("no discount tier applies on {}", p.day))?;
-    let discount = ((i128::from(net) * i128::from(rate) + 5000) / 10000) as i64;
-    ensure!(
-        discount > 0 && discount < net,
-        "rounded discount must be between zero and the open amount"
+/// Contractual discount at a specified date, before checking that the resulting
+/// cash is a positive whole-yen payment. A zero rate also covers invoices without terms.
+pub fn quoted_discount(
+    db: &rusqlite::Connection,
+    invoice: &str,
+    day: &str,
+    net: i64,
+) -> Result<i64> {
+    let rate: i64 = db.query_row(
+        "SELECT coalesce((SELECT b.basis_points FROM discount_tiers b JOIN discount_terms t ON t.doc=b.terms
+          WHERE t.invoice=?1 AND t.baseline<=?2 AND b.last_day>=?2 ORDER BY b.last_day LIMIT 1),0)",
+        params![invoice, day], |r| r.get(0))?;
+    Ok(((i128::from(net) * i128::from(rate) + 5000) / 10000) as i64)
+}
+
+pub fn open_notes(
+    db: &rusqlite::Connection,
+    day: &str,
+    invoice: &str,
+) -> Result<Vec<(String, i64)>> {
+    let query = format!(
+        "SELECT c.doc,o.amount FROM credit_notes c JOIN ({OPEN}) o ON o.doc=c.doc WHERE c.invoice=?2 ORDER BY c.doc"
     );
-    Ok(discount)
+    let mut stmt = db.prepare(&query)?;
+    Ok(stmt
+        .query_map(params![day, invoice], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?)
 }
 
 fn settlement(
@@ -161,26 +172,25 @@ fn settlement(
             "invoice is blocked for payment"
         );
     }
-    let query = format!(
-        "SELECT c.doc,o.amount FROM credit_notes c JOIN ({OPEN}) o ON o.doc=c.doc WHERE c.invoice=?2"
-    );
-    let mut stmt = p.db.prepare(&query)?;
-    let mut needed = BTreeSet::new();
-    let mut base = face.abs();
-    for note in stmt.query_map(params![p.day, invoice], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
-    })? {
-        let (id, amount) = note?;
-        needed.insert(id);
-        base -= amount.abs();
-    }
+    let open_notes = open_notes(p.db, p.day, invoice)?;
+    let base = face.abs()
+        - open_notes
+            .iter()
+            .map(|(_, amount)| amount.abs())
+            .sum::<i64>();
+    let needed: BTreeSet<_> = open_notes.into_iter().map(|(id, _)| id).collect();
     let provided: BTreeSet<_> = notes.iter().map(|id| (*id).to_string()).collect();
     ensure!(
         provided.len() == notes.len() && provided == needed,
         "specify each open credit note of this invoice exactly once: {needed:?}"
     );
     let discount = if let Some(actual) = actual {
-        let amount = rebate(p, invoice, base)?;
+        let amount = quoted_discount(p.db, invoice, p.day, base)?;
+        ensure!(
+            amount > 0 && amount < base,
+            "no usable discount tier applies on {}: rounded discount must be between zero and the open amount",
+            p.day
+        );
         ensure!(
             number(actual)? == base - amount,
             "actual cash differs from contractual net {}",

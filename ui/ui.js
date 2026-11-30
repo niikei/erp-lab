@@ -49,7 +49,16 @@ const sections = {
 	open: [
 		"債権・債務",
 		"Open items",
-		["aging", "open", "paylist", "dunning", "dunning-history", "terms", "fx"],
+		[
+			"aging",
+			"open",
+			"paylist",
+			"payment-history",
+			"dunning",
+			"dunning-history",
+			"terms",
+			"fx",
+		],
 	],
 	stock: [
 		"製造・在庫",
@@ -90,6 +99,7 @@ const reports = {
 	aging: "Aging · 滞留日数",
 	open: "Open items · 未消込明細",
 	paylist: "支払候補",
+	"payment-history": "支払案と実行履歴",
 	dunning: "督促対象の判定",
 	"dunning-history": "督促提案と通知の履歴",
 	terms: "早期支払条件",
@@ -105,7 +115,7 @@ const reports = {
 };
 const headings = {
 	debit_JPY: "Debit · 借方",
-	credit_JPY: "Credit · 貸方",
+	journal_credit_JPY: "Credit · 貸方",
 	code: "科目番号",
 	account: "Account",
 	name: "科目名",
@@ -125,13 +135,19 @@ const headings = {
 	doc: "伝票番号",
 	party: "取引先",
 	item: "明細伝票",
-	proposal: "督促提案",
+	proposal: "提案番号",
 	notice: "通知記録",
 	previous_notice: "直前の通知",
+	supplier: "仕入先",
+	next_run: "次回支払日",
+	payment: "支払伝票",
+	terms_doc: "条件の伝票",
+	proposed_cash_JPY: "予定支払額 JPY",
+	offered_discount_JPY: "当日割引額 JPY",
 	block_doc: "保留伝票",
 	disposition: "判定",
 	level: "督促段階",
-	credit_JPY: "未充当の貸方 JPY",
+	credit_JPY: "充当可能額 JPY",
 	outstanding_JPY: "請求残 JPY",
 	days_overdue: "期日からの日数",
 	reference: "対象",
@@ -169,6 +185,8 @@ const docColumns = new Set([
 	"item",
 	"proposal",
 	"notice",
+	"payment",
+	"terms_doc",
 	"previous_notice",
 	"block_doc",
 ]);
@@ -200,7 +218,7 @@ function journalSides(data) {
 	const at = data.columns.indexOf("debit_minus_credit");
 	if (at < 0) return data;
 	const columns = [...data.columns];
-	columns.splice(at, 1, "debit_JPY", "credit_JPY");
+	columns.splice(at, 1, "debit_JPY", "journal_credit_JPY");
 	const rows = data.rows
 		.filter((row) => row[3])
 		.map((row) => {
@@ -472,6 +490,8 @@ const forms = {
 	],
 	pay: ["支払", ["請求伝票", "貸方票（任意・複数可）"]],
 	block: ["支払保留", ["請求伝票", "理由コード"]],
+	"pay-propose": ["支払案を作成", ["仕入先", "次回支払日 YYYY-MM-DD"]],
+	"pay-run": ["支払案を実行", ["支払案の番号"]],
 	"dun-propose": ["督促提案を保存", ["得意先"]],
 	"dun-notice": ["督促通知を帳簿に記録", ["督促提案の番号"]],
 	"dun-block": ["督促保留", ["請求または残余明細", "理由コード"]],
@@ -585,6 +605,8 @@ const groups = [
 			"clear",
 			"residual",
 			"reset",
+			"pay-propose",
+			"pay-run",
 			"dun-propose",
 			"dun-notice",
 			"dun-block",
@@ -800,6 +822,7 @@ function posting() {
 					["在庫数量の増減", res.movements],
 					["消込対象", res.clearing],
 					["支払保留", res.controls],
+					["支払案の判定", res.payments],
 					["督促判定", res.dunning],
 				])
 					if (data.rows.length) msg.append(block(title, grid(data, "preview")));

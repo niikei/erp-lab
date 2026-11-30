@@ -115,35 +115,60 @@ async function readManufacturing(page, address) {
 	assert.equal((await response.body()).subarray(0, 5).toString(), "%PDF-");
 }
 
+async function postVoucher(page, address, voucher) {
+	const form = page.locator("form.form");
+	const [date, id, action, ...args] = voucher.split(/\s+/);
+	await form
+		.getByRole("combobox", { name: "取引", exact: true })
+		.selectOption(action);
+	await form.getByLabel(/Posting date/).fill(date);
+	await form.getByLabel(/Document ID/).fill(id);
+	const fields = form.locator(".fields").nth(1).locator("input,select");
+	for (const [i, value] of args.entries()) await fields.nth(i).fill(value);
+	await form.getByRole("button", { name: "転記をシミュレート" }).click();
+	await form.getByText("シミュレーション結果", { exact: true }).waitFor();
+	const afterPreview = await page.request.get(address + "/api/documents", {
+		params: { day: date, q: id },
+	});
+	assert.equal((await afterPreview.json()).count, 0);
+	await form.getByRole("button", { name: "帳簿に転記" }).click();
+	await form.getByRole("button", { name: "伝票 " + id + " を照会" }).waitFor();
+}
 async function sitExam(page, address) {
 	await page.getByRole("button", { name: "伝票を転記", exact: true }).click();
-	const form = page.locator("form.form");
 	const vouchers = readFileSync(
 		path.join(root, "exam/answers/solution.erp"),
 		"utf8",
 	)
 		.trim()
 		.split("\n");
-	for (const voucher of vouchers) {
-		const [date, id, action, ...args] = voucher.split(/\s+/);
-		await form
-			.getByRole("combobox", { name: "取引", exact: true })
-			.selectOption(action);
-		await form.getByLabel(/Posting date/).fill(date);
-		await form.getByLabel(/Document ID/).fill(id);
-		const fields = form.locator(".fields").nth(1).locator("input,select");
-		for (const [i, value] of args.entries()) await fields.nth(i).fill(value);
-		await form.getByRole("button", { name: "転記をシミュレート" }).click();
-		await form.getByText("シミュレーション結果", { exact: true }).waitFor();
-		const afterPreview = await page.request.get(address + "/api/documents", {
-			params: { day: date, q: id },
-		});
-		assert.equal((await afterPreview.json()).count, 0);
-		await form.getByRole("button", { name: "帳簿に転記" }).click();
-		await form
-			.getByRole("button", { name: "伝票 " + id + " を照会" })
-			.waitFor();
-	}
+	for (const voucher of vouchers) await postVoucher(page, address, voucher);
+}
+async function paySupplier(page, address) {
+	await page.getByRole("button", { name: "債権・債務", exact: true }).click();
+	await page.getByLabel("帳票").selectOption("payment-history");
+	await page.getByRole("button", { name: "RUN.2", exact: true }).click();
+	const dialog = page.getByRole("dialog");
+	await dialog
+		.getByRole("columnheader", { name: "Credit · 貸方", exact: true })
+		.waitFor();
+	await dialog.getByRole("button", { name: "CN", exact: true }).waitFor();
+	await dialog.getByRole("button", { name: "閉じる" }).click();
+	await page.getByRole("button", { name: "伝票を転記", exact: true }).click();
+	await postVoucher(
+		page,
+		address,
+		"2026-05-01 MAYPLAN pay-propose PINE 2026-05-12",
+	);
+	await postVoucher(page, address, "2026-05-01 MAYRUN pay-run MAYPLAN");
+	const trace = await page.request.get(address + "/api/trace", {
+		params: { id: "MAYRUN", day: "2026-05-01" },
+	});
+	assert.ok(
+		(await trace.json()).entries.rows.some(
+			(r) => r[1] === "MAYRUN.1" && r.at(-1) === "-4000",
+		),
+	);
 }
 
 async function main() {
@@ -160,6 +185,12 @@ async function main() {
 			["cases/month-one.erp", "cases/month-two.erp"],
 			readManufacturing,
 		);
+		await workbench(
+			browser,
+			path.join(folder, "payment.db"),
+			["cases/payment-run.erp"],
+			paySupplier,
+		);
 		const db = path.join(folder, "exam.db");
 		await workbench(browser, db, ["exam/starter.erp"], sitExam);
 		const grade = execFileSync(
@@ -169,7 +200,7 @@ async function main() {
 		);
 		assert.match(grade, /^100\/100$/m);
 		console.log(
-			"Chromium: manufacturing, financial statement drill-down, dictionary, PDF and ten monthly exam postings verified (100/100).",
+			"Chromium: manufacturing, financial statement drill-down, dictionary, PDF, supplier payment run and ten monthly exam postings verified (100/100).",
 		);
 	} finally {
 		await browser.close();

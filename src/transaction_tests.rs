@@ -627,3 +627,127 @@ fn selecting_an_extension_ledger_keeps_the_same_presentation_rules() {
         )));
     }
 }
+
+#[test]
+fn payment_run_selects_due_items_and_discounts_and_links_each_settlement() {
+    let mut db = fresh();
+    let scenario = include_str!("../cases/payment-run.erp");
+    let (setup, tail) = scenario.split_once("2026-04-10 RUN pay-run PLAN").unwrap();
+    replay(&mut db, setup);
+    let before = open_report(&db, "2026-04-10");
+    let draft = store::simulate(&mut db, &["2026-04-10", "RUN", "pay-run", "PLAN"]).unwrap();
+    assert!(
+        draft
+            .payments
+            .contains("B-EARLY\t2026-05-01\t100000\t10000\t1800\tdiscount-expires\t88200")
+    );
+    assert!(
+        draft
+            .payments
+            .contains("E-ZERO\t2026-04-15\t2000\t2000\t0\tcredit-offset\t0")
+    );
+    assert!(draft.entries.contains("RUN.2\tdiscount-pay"));
+    assert!(draft.clearing.contains("ZERO-CN"));
+    assert_eq!(open_report(&db, "2026-04-10"), before);
+    assert!(report::trace(&db, "RUN.1", "9999-12-31").is_err());
+    assert!(post(&mut db, "2026-04-10 RUN pay-run PLAN").unwrap());
+    assert!(!post(&mut db, "2026-04-10 RUN pay-run PLAN").unwrap());
+    replay(&mut db, tail);
+    assert!(
+        report::run(&db, "2026-04-10", "balance")
+            .unwrap()
+            .contains("asset\tBank\t181800\n")
+    );
+    assert!(
+        report::run(&db, "2026-04-30", "balance")
+            .unwrap()
+            .contains("asset\tBank\t119800\n")
+    );
+    assert_eq!(
+        open_report(&db, "2026-04-30"),
+        "doc\taccount\tparty\tamount\nOTHER\t2000\tPINE\t-4000\n"
+    );
+    let history = report::run(&db, "2026-04-10", "payment-history").unwrap();
+    assert!(
+        history
+            .lines()
+            .any(|l| l.contains("C-HOLD") && l.contains("blocked") && l.contains("HOLD"))
+    );
+    assert!(
+        history
+            .lines()
+            .any(|l| l.contains("D-NEXT") && l.contains("wait"))
+    );
+    assert!(!history.contains("PLAN2"));
+    assert!(
+        !report::run(&db, "2026-04-11", "bank")
+            .unwrap()
+            .contains("RUN.")
+    );
+    assert!(
+        report::trace(&db, "RUN.2", "9999-12-31")
+            .unwrap()
+            .contains("CN\tcredit-note")
+    );
+    assert!(!post(&mut db, "2026-04-10 RUN pay-run PLAN").unwrap());
+}
+
+#[test]
+fn stale_payment_proposal_and_second_child_collision_roll_back_the_batch() {
+    let mut db = fresh();
+    let scenario = include_str!("../cases/payment-run.erp");
+    replay(
+        &mut db,
+        scenario
+            .split_once("2026-04-10 RUN pay-run PLAN")
+            .unwrap()
+            .0,
+    );
+    post(&mut db, "2026-04-10 LATE block A-DUE Need-proof").unwrap();
+    assert!(
+        post(&mut db, "2026-04-10 NO pay-run PLAN")
+            .unwrap_err()
+            .to_string()
+            .contains("stale")
+    );
+    assert!(report::trace(&db, "NO", "9999-12-31").is_err());
+    post(&mut db, "2026-04-10 CLEAR release A-DUE Proof-received").unwrap();
+    post(&mut db, "2026-04-10 PLAN-B pay-propose RIM 2026-04-20").unwrap();
+    post(&mut db, "2026-04-10 BAD.2 expense 50").unwrap();
+    let before = open_report(&db, "2026-04-10");
+    assert!(post(&mut db, "2026-04-10 BAD pay-run PLAN-B").is_err());
+    assert_eq!(before, open_report(&db, "2026-04-10"));
+    assert!(report::trace(&db, "BAD.1", "9999-12-31").is_err());
+    assert!(report::trace(&db, "BAD", "9999-12-31").is_err());
+    post(&mut db, "2026-04-10 GOOD pay-run PLAN-B").unwrap();
+    assert!(post(&mut db, "2026-04-10 AGAIN pay-run PLAN-B").is_err());
+    assert!(
+        post(&mut db, "2026-04-11 TOMORROW pay-run PLAN")
+            .unwrap_err()
+            .to_string()
+            .contains("payment date")
+    );
+}
+
+#[test]
+fn proposal_retains_automatic_invoice_block_and_accepts_a_long_run_id() {
+    let mut db = fresh();
+    replay(
+        &mut db,
+        include_str!("../cases/partial-invoices.erp")
+            .split_once("2026-08-03 AP-82")
+            .unwrap()
+            .0,
+    );
+    post(&mut db, "2026-08-02 PLAN pay-propose RIMWORKS 2026-08-10").unwrap();
+    let snapshot = report::run(&db, "2026-08-02", "payment-history").unwrap();
+    assert!(
+        snapshot
+            .lines()
+            .any(|row| row.contains("AP-81") && row.contains("blocked"))
+    );
+    let id = "X".repeat(64);
+    assert!(post(&mut db, &format!("2026-08-02 {id} pay-run PLAN")).unwrap());
+    let trace = report::trace(&db, &id, "2026-08-02").unwrap();
+    assert!(trace.contains("AP-71") && trace.contains("PAY."));
+}

@@ -3720,7 +3720,7 @@
       "japanese": "支払提案と支払実行を識別する",
       "area": "FI-AP",
       "evidence_ja": "run date と identification で実行を特定し、会社、対象仕入先、提案の状態と採否を読む。",
-      "lab_ja": "paylist に表示される期日と保留理由を調べる。送金媒体の作成は実機で扱う。",
+      "lab_ja": "payment-run.erp の PLAN に記録した五件の判定と、RUN が生成した三件の精算伝票を照合する。",
       "term_keys": [
         "payment-proposal",
         "payment-block",
@@ -3933,7 +3933,7 @@
       "japanese": "支払対象から外れた理由をログで読む",
       "area": "FI-AP",
       "evidence_ja": "支払実行を特定し、期日の選択、支払方法や銀行の設定に関するメッセージを対象請求と対応させる。",
-      "lab_ja": "finance-desk.erp の paylist から AP82 の不採用理由を説明する。銀行設定は比較章で扱う。",
+      "lab_ja": "payment-history で四月十日の C-HOLD と D-NEXT を引き、当日の支払を見送った各々の理由を説明する。",
       "term_keys": [
         "payment-proposal",
         "payment-block",
