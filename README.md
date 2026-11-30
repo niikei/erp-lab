@@ -208,4 +208,6 @@ mise run book
 
 Chrome と npm がある環境では `mise run browser-check` で、財務諸表から元伝票への照会と、月次実技十伝票のシミュレーション・転記・採点までをブラウザ経由で再現する。演習用の一時 DB を使う。
 
+[連続記帳・移行・ブラウザの検証記録](checks/RESULTS.md)には、九つの演習用 SQLite 帳簿と基準日ごとの観測を収めた。記録を取得すれば、自分の端末で元帳の移行、月末残高、同時実行後の伝票数をもう一度照合できる。
+
 辞典の再構築は `mise run dictionary`。金額の独立検算、異常系と原子性、複数クライアントによる連続稼働の手順は、それぞれ[会計テスト](tests/accounting_oracle.rs)、[取引テスト](src/transaction_tests.rs)、[連続試験](checks/endurance.py)にある。
