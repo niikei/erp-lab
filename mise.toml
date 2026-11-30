@@ -12,7 +12,7 @@ duckdb = "2.0.1"
 run = "cargo run --locked --quiet --bin fi-ledger-lab --"
 
 [tasks.fmt]
-run = ["cargo fmt", "typstyle -i book/*.typ", "biome format --write ui/ book/reference.css book/reference.js config/industrial-fsv.json checks/browser/verify.cjs checks/browser/package.json", "ruff format checks exam scripts"]
+run = ["cargo fmt", "typstyle -i book/*.typ", "biome format --write ui/ book/reference.css book/reference.js config/industrial-fsv.json checks/browser/verify.cjs checks/browser/package.json", "ruff format checks exam scripts migration"]
 
 [tasks.proof]
 run = "lean proof/Journal.lean"
@@ -22,11 +22,12 @@ run = [
   "cargo fmt --check",
   "typstyle --check book/*.typ",
   "biome format ui/ book/reference.css book/reference.js config/industrial-fsv.json checks/browser/verify.cjs checks/browser/package.json",
-  "ruff format --check checks exam scripts",
+  "ruff format --check checks exam scripts migration",
   "cargo clippy --locked --all-targets -- -D warnings",
   "cargo test --locked",
   "cargo build --locked --bin erp",
   "python3 exam/test_grade.py",
+  "python3 migration/test_reconcile.py",
   "python3 exam/test_year_end.py",
   "python3 checks/workbench.py target/debug/erp",
   "python3 checks/textbook_examples.py target/debug/erp",

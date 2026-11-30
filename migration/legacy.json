@@ -1,0 +1,100 @@
+{
+  "company": "L001",
+  "ledger": "0L",
+  "currency": "JPY",
+  "key_date": "2026-03-31",
+  "balances": [
+    {
+      "account": "B01",
+      "debit": 107000,
+      "credit": 0
+    },
+    {
+      "account": "C01",
+      "debit": 41000,
+      "credit": 0
+    },
+    {
+      "account": "V01",
+      "debit": 0,
+      "credit": 40000
+    },
+    {
+      "account": "EQ1",
+      "debit": 0,
+      "credit": 100000
+    },
+    {
+      "account": "SALE",
+      "debit": 0,
+      "credit": 48000
+    },
+    {
+      "account": "OPX",
+      "debit": 40000,
+      "credit": 0
+    }
+  ],
+  "items": [
+    {
+      "document": "L-341",
+      "account": "C01",
+      "party": "C-17",
+      "debit": 20000,
+      "credit": 0,
+      "document_date": "2026-03-20",
+      "reference": "S-1001",
+      "due": "2026-04-05"
+    },
+    {
+      "document": "L-347",
+      "account": "C01",
+      "party": "C-17",
+      "debit": 20000,
+      "credit": 0,
+      "document_date": "2026-03-22",
+      "reference": "S-1002",
+      "due": "2026-04-25"
+    },
+    {
+      "document": "L-359",
+      "account": "C01",
+      "party": "C-23",
+      "debit": 8000,
+      "credit": 0,
+      "document_date": "2026-03-23",
+      "reference": "S-1003",
+      "due": "2026-04-30"
+    },
+    {
+      "document": "L-372",
+      "account": "V01",
+      "party": "V-13",
+      "debit": 0,
+      "credit": 35000,
+      "document_date": "2026-03-24",
+      "reference": "V-77",
+      "due": "2026-04-07"
+    },
+    {
+      "document": "L-379",
+      "account": "V01",
+      "party": "V-18",
+      "debit": 0,
+      "credit": 5000,
+      "document_date": "2026-03-25",
+      "reference": "V-81",
+      "due": "2026-04-28"
+    },
+    {
+      "document": "L-388",
+      "account": "C01",
+      "party": "C-17",
+      "debit": 0,
+      "credit": 7000,
+      "document_date": null,
+      "reference": null,
+      "due": null
+    }
+  ]
+}

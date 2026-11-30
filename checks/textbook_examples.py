@@ -63,6 +63,17 @@ def run_example(args, directory, binary):
         checked([binary, *event], directory)
     elif args == ["mise", "exec", "--", "cargo", "build", "--locked", "--bin", "erp"]:
         checked([binary, "help"], directory)
+    elif (
+        args[:4] == ["mise", "exec", "--", "python3"]
+        and args[4] == "migration/reconcile.py"
+    ):
+        result = run(
+            [sys.executable, ROOT / args[4], *args[5:], "--erp", binary], directory
+        )
+        if args[-1] == "migration/review-mapping.json":
+            assert result.returncode == 1 and "A-R1\tdue" in result.stdout, result
+        else:
+            assert result.returncode == 0, result
     elif args[:2] == ["python3", "exam/grade.py"]:
         # Between the starter and grading blocks the learner records the October evidence.
         checked([binary, "run", args[2], ROOT / "exam/answers/solution.erp"], directory)
@@ -90,7 +101,7 @@ def exercise(binary):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         # Relative fixture names are the same ones printed in the book.
-        for name in ("cases", "exam"):
+        for name in ("cases", "exam", "migration"):
             (directory / name).symlink_to(ROOT / name, target_is_directory=True)
         fixed_inputs(directory)
         for source in sorted((ROOT / "book").glob("*.typ")):

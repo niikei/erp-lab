@@ -1,6 +1,7 @@
 mod assets;
 mod bank;
 mod closing;
+mod cutover;
 mod discounts;
 mod dunning;
 mod factory;
@@ -26,6 +27,7 @@ erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting e
 erp post DB DATE ID ACTION [ARGS...]    post one event
 erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|open|aging|dunning|dunning-history|terms|paylist|payment-history|bank|fx|assets|stock|orders|costing|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
+erp cutover-export DB AS_OF                 export G/L balances and open-item evidence as JSON
 erp statement DB AS_OF VERSION.json [summary|map] [0L|MG]   apply a financial statement version
 erp serve DB [PORT]                     open local browser workbench (default 8765)
 erp trace DB DOCUMENT_ID [AS_OF]                sources, entries and subsequent documents
@@ -70,6 +72,10 @@ fn run(args: &[&str]) -> Result<()> {
         [] | ["help" | "--help" | "-h"] => print!("{HELP}"),
         ["serve", path, rest @ ..] if rest.len() <= 1 => {
             web::serve(Path::new(path), rest.first().unwrap_or(&"8765").parse()?)?;
+        }
+        ["cutover-export", path, day] => {
+            let mut db = store::database(Path::new(path), false, true)?;
+            println!("{}", cutover::extract(&mut db, day)?);
         }
         ["init", path] => {
             store::database(Path::new(path), true, false)?;

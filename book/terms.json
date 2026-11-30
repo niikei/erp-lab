@@ -485,6 +485,30 @@
       "publisher": "SAP Support",
       "title": "KBA 2671294 · Payment method exception in Manage Automatic Payments",
       "url": "https://userapps.support.sap.com/sap/support/knowledge/en/2671294"
+    },
+    {
+      "id": "migration-app",
+      "publisher": "SAP Help Portal",
+      "title": "Migrate Your Data – Migration Cockpit (F3473)",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/d5699934e7004d048c4801b552f3b013/121b34742a904d10bca907bbf2fd5617.html"
+    },
+    {
+      "id": "migration-ar",
+      "publisher": "SAP Help Portal",
+      "title": "FI – Accounts receivable open item",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/d5699934e7004d048c4801b552f3b013/c633ded541d44facae2a4938fd3c2e3c.html"
+    },
+    {
+      "id": "migration-ap",
+      "publisher": "SAP Help Portal",
+      "title": "FI – Accounts payable open item",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/d5699934e7004d048c4801b552f3b013/3178ae18e33b49fa9fb440352a2cdcfa.html"
+    },
+    {
+      "id": "migration-posting",
+      "publisher": "SAP Help Portal",
+      "title": "Posting Logic During Migration",
+      "url": "https://help.sap.com/docs/DATAMIG_S4HANA/0a51c1b7a2e14c1ab54ff8115ff110a1/af8751b510ca4550aeb1ed503eafa50e.html"
     }
   ],
   "terms": [
@@ -1028,6 +1052,27 @@
       "sources": [
         "fsv-create",
         "fsv-node"
+      ]
+    },
+    {
+      "key": "control-total",
+      "english": "control total",
+      "japanese": "照合用合計",
+      "reading": "しょうごうようごうけい",
+      "domain": "会計情報システム",
+      "areas": [
+        "FI-GL",
+        "Migration"
+      ],
+      "aliases": [
+        "合計による照合"
+      ],
+      "definition": "A separately established count or amount used to check a defined population of records.",
+      "definition_ja": "母集団を定めて別経路で求めた照合用の件数または金額。",
+      "example_en": "The signed control total for receivables is ¥41,000, including the unapplied credit.",
+      "example_ja": "未消込の貸方を含め、売掛金の照合用合計は借方41,000円である。",
+      "sources": [
+        "migration-posting"
       ]
     },
     {
@@ -2040,6 +2085,28 @@
       ]
     },
     {
+      "key": "legacy-system",
+      "english": "legacy system",
+      "japanese": "旧システム",
+      "reading": "きゅうしすてむ",
+      "domain": "会計情報システム",
+      "areas": [
+        "FI-GL",
+        "Migration"
+      ],
+      "aliases": [
+        "source system",
+        "旧帳簿"
+      ],
+      "definition": "The pre-existing system from which business data or responsibilities are transferred.",
+      "definition_ja": "業務データや処理を引き渡す従前のシステム。",
+      "example_en": "The legacy system identifies HILL as C-17. The receiving ledger uses HILL as its customer key.",
+      "example_ja": "旧システムで HILL の取引先番号は C-17、新帳簿の得意先キーは HILL である。",
+      "sources": [
+        "migration-app"
+      ]
+    },
+    {
       "key": "liability",
       "english": "liability",
       "japanese": "負債",
@@ -2172,6 +2239,50 @@
       "sources": [
         "domains",
         "grir"
+      ]
+    },
+    {
+      "key": "migration-key-date",
+      "english": "migration key date",
+      "japanese": "移行基準日",
+      "reading": "いこうきじゅんび",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL",
+        "Migration"
+      ],
+      "aliases": [
+        "移行日付"
+      ],
+      "definition": "The reference date used to establish the financial position transferred from a source system.",
+      "definition_ja": "旧帳簿から引き継ぐ財務状態を確定する基準日。",
+      "example_en": "Although the April payment is already in the target, March 31 is the migration key date.",
+      "example_ja": "新帳簿には四月の支払があるが、移行基準日は三月三十一日である。",
+      "sources": [
+        "migration-posting",
+        "migration-ar"
+      ]
+    },
+    {
+      "key": "migration-object",
+      "english": "migration object",
+      "japanese": "移行オブジェクト",
+      "reading": "いこうおぶじぇくと",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL",
+        "Migration"
+      ],
+      "aliases": [
+        "移行対象"
+      ],
+      "definition": "In the SAP migration cockpit, a unit that specifies which business data can be transferred and how to process them.",
+      "definition_ja": "SAP の migration cockpit で、移行する業務データとその処理方法を定める単位。",
+      "example_en": "The FI accounts payable open item object carries supplier items that remain open at cutover.",
+      "example_ja": "FI の買掛未消込明細オブジェクトは、切替時点で残る仕入先明細を扱う。",
+      "sources": [
+        "migration-app",
+        "migration-ap"
       ]
     },
     {
@@ -3302,6 +3413,29 @@
       ]
     },
     {
+      "key": "value-mapping",
+      "english": "value mapping",
+      "japanese": "値の対応付け",
+      "reading": "あたいのたいおうづけ",
+      "domain": "会計情報システム",
+      "areas": [
+        "FI-GL",
+        "Migration"
+      ],
+      "aliases": [
+        "code mapping",
+        "対応表",
+        "crosswalk"
+      ],
+      "definition": "An explicit correspondence that translates source values into the values used by the target system.",
+      "definition_ja": "旧システムの値を新システムの値に変換するために明示した対応関係。",
+      "example_en": "Mapping L-341 to A-R2 keeps the total unchanged but assigns the wrong due date to the invoice.",
+      "example_ja": "L-341 を A-R2 に対応させると総額は同じでも、その請求の期日を取り違える。",
+      "sources": [
+        "migration-app"
+      ]
+    },
+    {
       "key": "work-in-process",
       "english": "work in process",
       "japanese": "仕掛品",
@@ -3612,6 +3746,39 @@
         "fsv-create",
         "fsv-key-date"
       ]
+    },
+    {
+      "key": "cutover-items",
+      "english": "The migration totals agree but invoice dates differ",
+      "symptom_ja": "移行後に残高は合うが請求の期日が違う",
+      "keywords": [
+        "移行",
+        "cutover",
+        "migration totals",
+        "旧伝票",
+        "移行照合"
+      ],
+      "evidence_ja": [
+        "同じ会社・元帳・通貨・基準日の旧試算表と未消込一覧を取り出す。",
+        "原票、明細番号、移行時の対応表、新側の期日を突き合わせる。"
+      ],
+      "decision_ja": "取引先別件数と金額が合えば、同額明細の対応と期日・証憑番号を確かめる。元帳が正しく対応表に誤りがあれば、原票に従って対応を直し、同一基準日の照合を再実行する。",
+      "term_keys": [
+        "control-total",
+        "legacy-system",
+        "migration-key-date",
+        "migration-object",
+        "value-mapping",
+        "key-date",
+        "open-item",
+        "reconciliation-account"
+      ],
+      "sources": [
+        "migration-app",
+        "migration-posting",
+        "migration-ar",
+        "migration-ap"
+      ]
     }
   ],
   "apps": [
@@ -3908,6 +4075,33 @@
       ],
       "sources": [
         "help-f3425a"
+      ]
+    },
+    {
+      "key": "f3473",
+      "english": "Migrate Your Data – Migration Cockpit",
+      "japanese": "移行対象とシミュレーションの結果を確かめる",
+      "area": "Data Migration / FI",
+      "evidence_ja": "移行プロジェクト、対象オブジェクト、値の対応付け、実行段階とメッセージを確かめる。",
+      "lab_ja": "cutover.erp の三月末抽出を旧帳簿と比べ、二枚の請求に残る期日差を解く。",
+      "term_keys": [
+        "control-total",
+        "legacy-system",
+        "migration-key-date",
+        "migration-object",
+        "value-mapping",
+        "key-date",
+        "open-item",
+        "reconciliation-account"
+      ],
+      "case_keys": [
+        "cutover-items"
+      ],
+      "sources": [
+        "migration-app",
+        "migration-posting",
+        "migration-ar",
+        "migration-ap"
       ]
     },
     {
@@ -5144,6 +5338,62 @@
       "sources": [
         "journal",
         "trial"
+      ]
+    },
+    {
+      "key": "cutover-signoff",
+      "english": "Can finance sign off on the opening balances?",
+      "japanese": "残高が合えば移行を受け入れてよいか",
+      "keywords": [
+        "sign off",
+        "受入確認",
+        "旧帳簿",
+        "cutover",
+        "期日差"
+      ],
+      "turns": [
+        {
+          "role_en": "Migration lead",
+          "role_ja": "移行責任者",
+          "en": "The trial balance ties and HILL has three open items for ¥33,000. Can finance sign off?",
+          "ja": "試算表が合い、HILL も三件33,000円です。経理で受入確認を終えられますか。"
+        },
+        {
+          "role_en": "AR accountant",
+          "role_ja": "売掛担当",
+          "en": "S-1001 is due April 5. Your mapping sends it to A-R2, due April 25. Please compare both original invoices before we sign.",
+          "ja": "S-1001 の期日は四月五日です。今の対応表だと四月二十五日期日の A-R2 になります。受入前に二枚とも原票と照合してください。"
+        },
+        {
+          "role_en": "Migration lead",
+          "role_ja": "移行責任者",
+          "en": "I have exchanged the two mappings and rerun the March 31 comparison. All six open items now match. Here are the source list and the revised crosswalk.",
+          "ja": "二件の対応を入れ替え、三月末で再照合しました。六明細がすべて合っています。旧側の一覧と修正版の対応表を添付します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "control-total",
+        "legacy-system",
+        "migration-key-date",
+        "migration-object",
+        "value-mapping",
+        "key-date",
+        "open-item",
+        "reconciliation-account"
+      ],
+      "case_keys": [
+        "cutover-items"
+      ],
+      "app_keys": [
+        "f3473",
+        "f0711"
+      ],
+      "sources": [
+        "migration-app",
+        "migration-posting",
+        "migration-ar",
+        "migration-ap"
       ]
     }
   ]

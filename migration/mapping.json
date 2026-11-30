@@ -1,0 +1,72 @@
+{
+  "accounts": [
+    {
+      "legacy": "B01",
+      "target": "1000"
+    },
+    {
+      "legacy": "C01",
+      "target": "1100"
+    },
+    {
+      "legacy": "V01",
+      "target": "2000"
+    },
+    {
+      "legacy": "EQ1",
+      "target": "3000"
+    },
+    {
+      "legacy": "SALE",
+      "target": "4000"
+    },
+    {
+      "legacy": "OPX",
+      "target": "5100"
+    }
+  ],
+  "parties": [
+    {
+      "legacy": "C-17",
+      "target": "HILL"
+    },
+    {
+      "legacy": "C-23",
+      "target": "PINE"
+    },
+    {
+      "legacy": "V-13",
+      "target": "RIM"
+    },
+    {
+      "legacy": "V-18",
+      "target": "TOOL"
+    }
+  ],
+  "documents": [
+    {
+      "legacy": "L-341",
+      "target": "A-R1"
+    },
+    {
+      "legacy": "L-347",
+      "target": "A-R2"
+    },
+    {
+      "legacy": "L-359",
+      "target": "A-R3"
+    },
+    {
+      "legacy": "L-372",
+      "target": "B-V1"
+    },
+    {
+      "legacy": "L-379",
+      "target": "B-V2"
+    },
+    {
+      "legacy": "L-388",
+      "target": "RECEIPT"
+    }
+  ]
+}

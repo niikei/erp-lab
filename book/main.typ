@@ -65,6 +65,7 @@
 #include "sap.typ"
 #include "fi-reference.typ"
 #include "field-guide.typ"
+#include "cutover.typ"
 #include "practicum.typ"
 #include "glossary.typ"
 
