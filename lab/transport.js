@@ -139,6 +139,8 @@ document.querySelector("#import-ledger").onchange = async (event) => {
 	const control = event.target;
 	control.disabled = true;
 	try {
+		if (file.size > 64 * 1024 * 1024)
+			throw new Error("ブラウザで開ける SQLite 帳簿は64 MiBまでです。");
 		const bytes = new Uint8Array(await file.arrayBuffer());
 		const key = await call({ op: "import", name: file.name, bytes }, [
 			bytes.buffer,
