@@ -171,19 +171,21 @@ function showPoolRegister(target, day, history, save) {
 		const form = element("form", ""),
 			fields = element("div", "");
 		fields.className = "proposal-fields";
-		const field = (text, value) => {
-			const label = element("label", text),
-				input = element("input", "");
+		const field = (text, value, key) => {
+			const input = element("input", "");
 			input.value = value;
-			label.append(input);
-			fields.append(label);
+			fields.append(glossaryField(text, input, key));
 			return input;
 		};
 		const ref = field("契約参照", row?.ref || "");
 		ref.readOnly = Boolean(row);
 		ref.maxLength = 32;
-		const from = field("有効開始日", row?.from || day),
-			to = field("有効終了日（空欄で期限なし）", row?.to || "");
+		const from = field("有効開始日", row?.from || day, "validity-period"),
+			to = field(
+				"有効終了日（空欄で期限なし）",
+				row?.to || "",
+				"validity-period",
+			);
 		const terms = poolTermFields(row || defaultPoolTerms);
 		const submitButton = element("button", row ? "変更を記録" : "契約を登録");
 		submitButton.type = "submit";

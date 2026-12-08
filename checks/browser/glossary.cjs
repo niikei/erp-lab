@@ -8,7 +8,8 @@ async function main() {
 		"http://127.0.0.1:" + server.address().port + "/erp-lab/play/academy.html";
 	try {
 		const page = await browser.newPage({
-				viewport: { width: 375, height: 812 },
+				viewport: { width: 320, height: 704 },
+				hasTouch: true,
 			}),
 			errors = [];
 		page.on("pageerror", (e) => errors.push(e.message));
@@ -30,7 +31,25 @@ async function main() {
 		assert.match(await definition.innerText(), /journal entry type/);
 		assert.match(await definition.innerText(), /document type/i);
 		assert.match(await definition.innerText(), /伝票タイプ SA/);
-		const external = definition.getByRole("link");
+		const external = definition.getByRole("link", {
+			name: "辞典全体でこの項目を開く ↗",
+		});
+		const duplicate = definition
+			.locator("details")
+			.filter({ hasText: "応答が途切れた請求の二重計上を防ぐ" });
+		await duplicate.locator("summary").press("Enter");
+		assert.match(await duplicate.innerText(), /F5 117/);
+		assert.match(
+			await duplicate.locator("p[lang=en]").first().innerText(),
+			/document has already been entered/i,
+		);
+		assert.ok(
+			(
+				await duplicate
+					.getByRole("link", { name: "SAP の出典 ↗" })
+					.getAttribute("href")
+			).endsWith("/3135711"),
+		);
 		assert.ok(
 			(await external.getAttribute("href")).endsWith(
 				"/erp-lab/#glossary-journal-entry-type",
@@ -55,9 +74,31 @@ async function main() {
 		await page.locator("#term-search").press("Enter");
 		const q = page.locator("#term-query"),
 			results = page.locator("#term-results");
+		assert.equal(await results.inputValue(), "");
+		assert.equal(await definition.innerText(), "");
+		await q.press("ArrowDown");
+		assert.ok(await results.inputValue());
 		for (const query of ["document type", "伝票タイプ", "でんぴょうたいぷ"]) {
 			await q.fill(query);
 			assert.equal(await results.inputValue(), "journal-entry-type");
+		}
+		for (const [needle, key, code] of [
+			["ｆ５１１７", "duplicate-invoice", "F5 117"],
+			["F5  903", "period-queue", "F5 903"],
+			["M8147", "missing-account", "M8 147"],
+			[
+				"No valid payment method found",
+				"payment-exception",
+				"F0770 exception 006",
+			],
+		]) {
+			await q.fill(needle);
+			assert.equal(await results.inputValue(), "dialogue-" + key);
+			assert.ok((await definition.innerText()).includes(code));
+			assert.equal(
+				await definition.getByRole("link", { name: "SAP の出典 ↗" }).count(),
+				1,
+			);
 		}
 		await q.fill("該当しない語xyza");
 		assert.match(await definition.innerText(), /ありません/);
@@ -74,7 +115,40 @@ async function main() {
 			),
 		);
 		await dialog.press("Escape");
-		await page.locator("#wb-home").press("Enter");
+		const choices = form.getByRole("combobox", {
+			name: "Document Type の候補",
+		});
+		await choices.press("F1");
+		assert.equal(
+			await definition.locator("h3").innerText(),
+			"journal entry type",
+		);
+		await dialog.press("Escape");
+		assert.ok(await choices.evaluate((e) => e === document.activeElement));
+		await page.goto(url);
+		const command = page.locator("#company-code");
+		await command.fill("F3266A 2026-11-01");
+		await command.press("Enter");
+		const start = page.getByLabel("有効開始日", { exact: true });
+		await start.fill("2026-11-0");
+		await page.getByRole("link", { name: "有効開始日", exact: true }).tap();
+		assert.equal(await definition.locator("h3").innerText(), "validity period");
+		const months = definition
+			.locator("details")
+			.filter({ hasText: "月末の振替案にどの契約を使うか" });
+		await months.locator("summary").tap();
+		assert.match(await months.innerText(), /OCT-26/);
+		assert.ok(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth));
+		await page.locator("#term-close").tap();
+		assert.equal(await start.inputValue(), "2026-11-0");
+		assert.ok(await start.evaluate((e) => e === document.activeElement));
+		const targetBalance = page.getByLabel("子口座の目標残高（円）");
+		await targetBalance.press("F1");
+		assert.equal(await definition.locator("h3").innerText(), "target balance");
+		await dialog.press("Escape");
+		assert.ok(
+			await targetBalance.evaluate((e) => e === document.activeElement),
+		);
 		await page.goto(url + "?station=fb01");
 		await page.locator("#cmd").fill("FB01");
 		await page.locator("#cmd").press("Enter");
@@ -115,7 +189,7 @@ async function main() {
 		}
 		assert.deepEqual(errors, []);
 		console.log(
-			"Field and ticket links, aliases, kana search, keyboard return to unfinished input, mobile dialog and exact dictionary destination passed.",
+			"Field help, compact and spaced SAP message numbers, bilingual dialogue, source links, keyboard and touch return to unfinished entries, and mobile layout passed.",
 		);
 	} finally {
 		await browser.close();

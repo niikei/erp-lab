@@ -98,21 +98,23 @@ function poolTermFields(initial) {
 	])
 		direction.add(new Option(label, value));
 	direction.value = initial.direction;
-	function field(caption, input) {
-		const label = element("label", caption);
-		label.append(input);
-		fields.append(label);
+	function field(caption, input, key) {
+		fields.append(glossaryField(caption, input, key));
 		return input;
 	}
-	field("契約の振替方向", direction);
-	function amount(label, initial) {
+	field("契約の振替方向", direction, "physical-cash-pooling");
+	function amount(label, initial, key) {
 		const input = element("input", "");
 		input.inputMode = "numeric";
 		input.value = initial;
 		input.maxLength = 19;
-		return field(label, input);
+		return field(label, input, key);
 	}
-	const targetBalance = amount("子口座の目標残高（円）", initial.target),
+	const targetBalance = amount(
+			"子口座の目標残高（円）",
+			initial.target,
+			"target-balance",
+		),
 		minimum = amount("一回の下限（円）", initial.minimum),
 		maximum = amount("一回の上限（円）", initial.maximum);
 	return {
@@ -137,9 +139,6 @@ function showCashProposal(target, asOf, read, agreement) {
 				"　L001・H001 ／ JPY。勘定1000の帳簿残高から、一回の振替を当座貸越なしで試算します。",
 		),
 	);
-	const definition = element("p", "");
-	definition.append(termLink("目標残高", "target-balance"), "と契約条件");
-	section.append(definition);
 	if (agreement !== undefined) {
 		section.append(
 			element(

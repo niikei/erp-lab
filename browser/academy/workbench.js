@@ -50,6 +50,7 @@ function voucherForm(root, fields, defaults, actionLabel, accept) {
 			const picker = element("select", "");
 			picker.setAttribute("aria-label", en + " の候補");
 			picker.title = ja + "の候補";
+			if (key) picker.dataset.term = key;
 			picker.append(new Option("", ""));
 			for (const [code, description] of options)
 				picker.append(new Option(code + "　" + description, code));

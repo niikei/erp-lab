@@ -672,6 +672,10 @@ pre {
 	background: #050b15b8;
 }
 .term-bar {
+	position: sticky;
+	top: 0;
+	background: var(--panel);
+	z-index: 1;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -704,6 +708,21 @@ pre {
 }
 #term-content p {
 	margin: 0.3rem 0;
+}
+#term-content details {
+	margin-block: 0.45rem;
+}
+#term-content summary {
+	cursor: pointer;
+}
+.term-conversation {
+	padding-inline-start: 0.8rem;
+	border-inline-start: 2px solid var(--line);
+	overflow-wrap: anywhere;
+}
+.term-conversation h5 {
+	font-size: 0.92rem;
+	margin: 0.8rem 0 0;
 }
 #term-content a {
 	display: inline-block;
@@ -1189,7 +1208,8 @@ pre {
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 	gap: 0.65rem;
 }
-.proposal-fields label {
+.proposal-fields label,
+.proposal-term-field {
 	display: grid;
 	gap: 0.2rem;
 }
