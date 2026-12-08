@@ -245,9 +245,15 @@ async function receiveBankFile(page, address) {
 	await page.getByLabel("帳票").selectOption("bank-files");
 	let form = page.locator("form.form");
 	await form.getByLabel("取込日").fill("2026-06-04");
-	await form
-		.getByLabel("camt.053.001.08 ファイル")
-		.setInputFiles(path.join(root, "cases/bank-day.xml"));
+	const bankFile = form.getByLabel("camt.053.001.08 ファイル");
+	await bankFile.setInputFiles({
+		name: "oversized.xml",
+		mimeType: "application/xml",
+		buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
+	});
+	await form.getByRole("button", { name: "明細をプレビュー" }).click();
+	await form.getByText("教材で読み込める XML は2 MiBまでです。").waitFor();
+	await bankFile.setInputFiles(path.join(root, "cases/bank-day.xml"));
 	await form.getByRole("button", { name: "明細をプレビュー" }).click();
 	await form.getByText("プレビュー · 帳簿保存前").waitFor();
 	await form.getByText("REF-FEE-611", { exact: true }).waitFor();

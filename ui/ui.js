@@ -1198,7 +1198,10 @@ function bankFileForm() {
 		post.disabled = preview.disabled = date.disabled = file.disabled = true;
 		message.replaceChildren();
 		try {
-			const xml = await file.files[0].text();
+			const chosen = file.files[0];
+			if (chosen.size > 2 * 1024 * 1024)
+				throw new Error("教材で読み込める XML は2 MiBまでです。");
+			const xml = await chosen.text();
 			const result = await api("/api/bank-file", null, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },

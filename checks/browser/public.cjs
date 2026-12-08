@@ -245,6 +245,11 @@ async function exchangeLedger(page, folder) {
 		),
 	);
 	const attach = page.getByLabel("SQLite 帳簿を開く");
+	const oversized = path.join(folder, "oversized.db");
+	fs.writeFileSync(oversized, "");
+	fs.truncateSync(oversized, 64 * 1024 * 1024 + 1);
+	await attach.setInputFiles(oversized);
+	await page.getByRole("status").filter({ hasText: "64 MiBまで" }).waitFor();
 	await attach.setInputFiles({
 		name: "wrong.db",
 		mimeType: "application/octet-stream",
