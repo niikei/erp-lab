@@ -294,7 +294,7 @@ function workDate() {
 	must(calendarDate(date), "業務日を YYYY-MM-DD で入力してください。");
 	return date;
 }
-function activateTransaction(code) {
+function activateTransaction(code, args = "") {
 	rememberCommand(code);
 	const area = $("workbench").querySelector(".workspace-grid"),
 		tool = $("company-tool");
@@ -325,6 +325,14 @@ function activateTransaction(code) {
 	const [label, hint] =
 		companyFunctions[code] || operations[code.toLowerCase()];
 	tool.append(element("h2", code + "　" + label));
+	if (code === "SM37") {
+		const output = element("div", "");
+		output.id = "company-output";
+		tool.append(output);
+		showJobMonitor(output, basisLogbook(saved.seed).runs, args);
+		output.querySelector("input").focus();
+		return;
+	}
 	if (code === "FF_5" || code === "F1680") {
 		bankImportForm(tool);
 		return;
@@ -609,12 +617,12 @@ async function runCompany(raw, entered = false) {
 			practiceState.draft = null;
 		}
 		if (!entered || practiceState.transaction !== code)
-			activateTransaction(code);
+			activateTransaction(code, args.join(" "));
 		if (code === "FF_5" || code === "F1680") {
 			must(!args.length, "画面で教材例または XML ファイルを選択してください。");
 			return;
 		}
-		if (code === "MENU" || code === "FB01") return;
+		if (code === "MENU" || code === "FB01" || code === "SM37") return;
 		companyMessage("");
 		const autoList = [
 			"F1520",

@@ -790,7 +790,11 @@ function render() {
 		courseVoucherEditor(record.i);
 	if (active.id === "bank-items" && current.bankItem)
 		courseBankWorklist(current.bankItem);
-	else $("cmd").focus();
+	else {
+		if (current.jobMonitor)
+			showJobMonitor($("screen"), basisLogbook(saved.seed).runs);
+		$("cmd").focus();
+	}
 	meter();
 }
 function courseBankWorklist(item) {
@@ -988,7 +992,9 @@ async function runCommand(raw) {
 					),
 			);
 			must(target, "先に該当ログを調べてください。");
-			result("", target.check(cmd.slice(4)).grid);
+			if (cmd === "LOG SM37")
+				showJobMonitor($("screen"), basisLogbook(saved.seed).runs);
+			else result("", target.check(cmd.slice(4)).grid);
 			return;
 		}
 		if (
@@ -1116,6 +1122,8 @@ async function runCommand(raw) {
 			$("buttons").replaceChildren();
 			$("feedback").textContent = "✓ 引継ぎに記録しました。";
 			result(record.last.message, record.last.grid);
+			if (active.id === "triage" && cmd === "SM37")
+				showJobMonitor($("screen"), basisLogbook(saved.seed).runs);
 			addButton(
 				$("buttons"),
 				!currentStep() ? "当番の結果を見る　↵" : "次の作業へ　↵",

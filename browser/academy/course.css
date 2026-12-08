@@ -1115,3 +1115,68 @@ pre {
 	border: 2px solid currentColor;
 	font-weight: bold;
 }
+
+.job-monitor {
+	min-width: 0;
+}
+.job-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	margin-block: 0.8rem;
+}
+.job-filters label {
+	display: grid;
+	gap: 0.2rem;
+	min-width: 0;
+}
+.job-filters input,
+.job-filters select {
+	min-width: 0;
+	max-width: 100%;
+}
+.job-monitor details {
+	border-block-start: 1px solid #8296a5;
+	padding-block: 0.5rem;
+}
+.job-monitor summary {
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+.job-monitor summary small {
+	display: block;
+	margin: 0.25rem 0 0 1rem;
+}
+.job-monitor h4 {
+	margin: 0.8rem 0 0.3rem;
+}
+.job-monitor ol {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+.job-monitor li {
+	padding: 0.35rem 0.5rem;
+	border-inline-start: 2px solid #819caf;
+	overflow-wrap: anywhere;
+}
+.job-monitor li span {
+	display: block;
+}
+.job-canceled,
+.job-finished {
+	padding: 0.05rem 0.35rem;
+	border-radius: 0.25rem;
+}
+.job-canceled {
+	color: #75231c;
+	background: #ffe2d9;
+}
+.job-finished {
+	color: #115742;
+	background: #d8efe4;
+}
+#screen:has(.job-monitor) {
+	max-height: none;
+	white-space: normal;
+}

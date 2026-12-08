@@ -48,6 +48,10 @@ python3 exam/recovery.py accept .lab/restore
 
 *設例.*　RIM-10 の銀行明細は一件、対応する支払伝票は二件である。担当者は支払案 PLAN、実行 RUN、二件の支払、2026-04-11の明細と照合伝票を順に示せるか。実行時刻を尋ねられたときは、元帳の転記日と、基盤がジョブを実行した時刻の区別も要る。本教材が保存する日付と伝票順から、現実の送金の秒単位の時刻を復元することはできない。
 
+*同名ジョブの照合.*　ABAP の SM37 で FI_CLOSE を選ぶと、二回の実行が同じ名で並ぶことがある。ジョブ名 $n$ と実行番号 $k$ の組 $j=(n,k)$ で一回の実行を定める。教材の例では 22:10 の実行は Finished、23:07 の実行 00230701 は Canceled である。後者の job log には、ステップ 01 の更新確定に続いてステップ 02 の出力中断が記録されている。FI 担当は業務参照 DOC-75 から確定伝票を確かめる。更新済みであれば、再処理の候補は一覧の出力に限られる。#link("https://help.sap.com/docs/ABAP_PLATFORM_2020/b07e7195f03f438b8e7ed273099d74f3/4b2bbd0f4c594ba2e10000000a42189c.html")[SAP · Displaying a Job Log]
+
+SM13 の成功行を読むには、そのシステムが処理済み更新要求を保持する設定かを確かめる。演習用 QAS は成功記録を保持する。実機で該当行が見つからないという観察だけから、更新の成否は決まらない。#link("https://help.sap.com/saphelp_snc700_ehp01/helpdata/en/3c/7ad8b964b74aac9e1d3e709b33e794/content.htm")[SAP · Update Statuses]
+
 *Public Edition.*　SAP S/4HANA Cloud Public Edition 2608 の Application Jobs では、ジョブのテンプレートと実行詳細を確認できる。application log は業務ステップの結果を照会する手掛かりになる。SAP Cloud ALM の Job & Automation Monitoring を利用する場合は、接続先のシステムとジョブ監視データ収集の有効化を確認する。買掛担当へ引き渡すときは会社、対象日、支払実行の識別子、確定伝票、銀行参照の判明分を併記する。
 #link("https://help.sap.com/doc/7c9e0bbbd1664c2581b2038a1c7ae4b3/2608.500/en-US/FSD_CE2608.pdf")[SAP · Feature Scope Description, Job Scheduling]　／　#link("https://support.sap.com/en/alm/sap-cloud-alm/operations/expert-portal/job-monitoring/job-automation-monitoring-details.html")[SAP · Job ＆ Automation Monitoring]
 

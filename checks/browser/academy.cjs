@@ -181,6 +181,31 @@ async function main() {
 		assert.match(await read("screen"), /U447|U331/);
 		await pass(seed % 2 ? "UPDATE U447 DOC-91" : "OUTPUT U331 DOC-75");
 		await pass("3 12");
+		const jobResults = p.locator("#screen .job-monitor");
+		const canceled = jobResults
+			.locator("details")
+			.filter({ has: p.locator("summary", { hasText: "Canceled" }) });
+		await canceled.locator("summary").focus();
+		await p.keyboard.press("Enter");
+		const number = (await canceled.locator("summary").innerText()).match(
+			/FI_CLOSE\s+(\d{8})/,
+		)[1];
+		const stop = await canceled
+			.locator("li")
+			.filter({ hasText: /A\s+Step/ })
+			.innerText();
+		const stepNumber = stop.match(/Step (\d{2})/)[1];
+		const program = (
+			await canceled
+				.locator("li")
+				.filter({ hasText: new RegExp("^" + stepNumber + "\\s+ZFI_") })
+				.innerText()
+		).match(/ZFI_\w+/)[0];
+		const reference = stop.match(/DOC-\d+/)[0];
+		await enter(["00221001", stepNumber, program, reference].join(" "));
+		assert.ok(await p.locator("#line").isVisible());
+		assert.match(await read("feedback"), /確認/);
+		await pass([number, stepNumber, program, reference].join(" "));
 		await home();
 		await open("basis");
 		const req = "UP" + (200 + (seed % 600)),

@@ -1099,25 +1099,37 @@ function basisLogbook(seed) {
 		pid = which ? "U447" : "U331",
 		time = which ? "23:19" : "23:07",
 		doc = which ? "DOC-91" : "DOC-75";
+	const runs = basisJobRuns({ which, job, batch, app, pid, time, doc });
 	const logs = {
 		SM37: {
-			cols: ["ジョブ", "時刻", "結果", "利用者", "インスタンス"],
-			rows: [
-				[job, time, "Canceled", batch, app],
-				["MM_PRINT", "22:41", "Finished", "MM_BATCH", "APP02"],
+			cols: [
+				"ジョブ",
+				"実行番号",
+				"日付",
+				"開始時刻",
+				"結果",
+				"利用者",
+				"インスタンス",
 			],
+			rows: runs.map(jobOverviewRow),
 		},
 		ST22: {
 			cols: ["時刻", "利用者", "インスタンス", "結果"],
 			rows: [
-				[time, batch, app, which ? "該当ダンプなし" : "ZFI_RENDER 出力例外"],
+				...(which ? [] : [[time, batch, app, "ZFI_RENDER 出力例外"]]),
 				["23:04", "DIALOG_A", "APP02", "別利用者の帳票ダンプ"],
 			],
 		},
 		SM13: {
 			cols: ["番号", "時刻", "利用者", "参照", "更新結果"],
 			rows: [
-				[pid, time, batch, doc, which ? "更新中断・未確定" : "更新成功・確定"],
+				[
+					pid,
+					time,
+					batch,
+					doc,
+					which ? "更新中断・未確定" : "更新成功・確定（QAS は成功記録を保持）",
+				],
 				["U004", "20:04", "OTHER", "OLD-1", "更新中断・未確定"],
 			],
 		},
@@ -1133,10 +1145,15 @@ function basisLogbook(seed) {
 			rows: [["DIALOG_A", "OTHER-45", "既存セッションが編集中"]],
 		},
 	};
-	return { logs, which, job, batch, app, pid, time, doc };
+	return { runs, logs, which, job, batch, app, pid, time, doc };
 }
 function basisTriage(seed) {
-	const { logs, which, job, batch, app, pid, time, doc } = basisLogbook(seed);
+	const { runs, logs, which, job, pid, doc } = basisLogbook(seed);
+	const canceled = runs.find(
+		(run) => run.name === job && run.status === "Canceled",
+	);
+	const abort = canceled.log.find((entry) => entry[1] === "A");
+	const failedStep = canceled.steps.find((step) => step.number === abort[2]);
 	const views = Object.entries(logs).map(([code, l]) =>
 		step(
 			"証跡を収集　" +
@@ -1174,6 +1191,21 @@ function basisTriage(seed) {
 			"3 12",
 			"RPO/RTO は許容目標。ここで測るのは復元点との実績差と業務再開までの実績時間。承認済み目標値と比較する。",
 		),
+		{
+			...exact(
+				"停止ステップを引き継ぐ",
+				"FI_CLOSE のうち今回 Canceled になった実行を開く。ジョブログの中断行と実行ステップを照合し、翌朝の当番に四項目を引き継ぐ。",
+				"実行番号 ステップ番号 プログラム 業務参照",
+				[
+					canceled.count,
+					failedStep.number,
+					failedStep.program,
+					canceled.reference,
+				].join(" "),
+				"中断を表す種別 A の行にステップ番号と業務参照がある。同じ実行のステップ一覧から ABAP プログラム名を引く。",
+			),
+			jobMonitor: true,
+		},
 	];
 }
 

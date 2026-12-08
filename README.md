@@ -16,7 +16,7 @@
 
 実在の顧客情報・口座情報・本番の証憑は入力しないこと。保存はこのプロジェクトの GitHub Pages、ローカルホスト、ダウンロードして開く HTML で利用できる。他の配信元では会社帳簿と進捗をメモリ上に置く。
 
-たとえば `POST 2026-07-31 PO7 ME21N RIM WHEEL 4`、`POST 2026-07-31 GR7 MIGO PO7 4`、`POST 2026-07-31 INV7 MIRO GR7 12000` で発注、入庫、仕入請求を登録する。`FBL1N RIM` で残った仕入債務を照合できる。「機能一覧・入力例」に取引コードと業務操作を収めた。BASIS の障害調査には QAS の訓練ログを用いる。
+たとえば `POST 2026-07-31 PO7 ME21N RIM WHEEL 4`、`POST 2026-07-31 GR7 MIGO PO7 4`、`POST 2026-07-31 INV7 MIRO GR7 12000` で発注、入庫、仕入請求を登録する。`FBL1N RIM` で残った仕入債務を照合できる。「機能一覧・入力例」に取引コードと業務操作を収めた。BASIS の障害調査には QAS の訓練ログを用いる。取引コード欄に `SM37 FI_CLOSE` と入力すると、同名ジョブを実行番号で選び、ステップとメッセージを照合できる。[障害切り分け当番](https://niikei.github.io/erp-lab/play/academy.html?station=triage)では、中断したプログラムと業務参照を引き継ぐ。
 
 [初心者ガイド](https://niikei.github.io/erp-lab/play/academy.html?mode=guide)は600円の銀行通知を使い、[当直演習](https://niikei.github.io/erp-lab/play/academy.html?mode=course)は配属された課題に取り組む。どちらも通常業務から独立した帳簿を使う。
 

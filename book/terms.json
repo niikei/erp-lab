@@ -689,6 +689,18 @@
       "publisher": "SAP",
       "title": "Document Display · SAP S/4HANA on-premise",
       "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/e950d7531a4d424de10000000a174cb4-760.html"
+    },
+    {
+      "id": "sm37-job-log",
+      "publisher": "SAP",
+      "title": "Displaying a Job Log · Background Processing",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_2020/b07e7195f03f438b8e7ed273099d74f3/4b2bbd0f4c594ba2e10000000a42189c.html"
+    },
+    {
+      "id": "abap-job-id",
+      "publisher": "SAP",
+      "title": "Displaying a Job Log · Application Development on AS ABAP",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/7bfe8cdcfbb040dcb6702dada8c3e2f0/4d914750e637497fe10000000a15822b.html"
     }
   ],
   "terms": [
@@ -4241,6 +4253,28 @@
         "fiori-app-library",
         "reprocess-statement"
       ]
+    },
+    {
+      "key": "job-log",
+      "english": "job log",
+      "japanese": "ジョブログ",
+      "reading": "じょぶろぐ",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "SM37",
+        "ジョブ実行ログ"
+      ],
+      "definition": "The chronological record of messages for one background job run. In ABAP background processing, the job name and job ID identify the log.",
+      "definition_ja": "一回のバックグラウンドジョブの実行中に出力されたメッセージの時系列記録。ABAP のジョブログはジョブ名と実行番号の組で特定する。",
+      "example_en": "Open the job log for FI_CLOSE 00230701 and check which step ended abnormally.",
+      "example_ja": "FI_CLOSE の実行番号 00230701 のジョブログを開き、異常終了したステップを確認する。",
+      "sources": [
+        "sm37-job-log",
+        "abap-job-id"
+      ]
     }
   ],
   "cases": [
@@ -7129,6 +7163,48 @@
         "fiori-app-library",
         "reprocess-statement",
         "s4-document-display"
+      ]
+    },
+    {
+      "key": "which-job-run",
+      "english": "Which run of FI_CLOSE failed?",
+      "japanese": "同名ジョブのどの実行が停止したか",
+      "keywords": [
+        "SM37",
+        "Job Overview",
+        "Canceled",
+        "ステップ",
+        "実行番号"
+      ],
+      "turns": [
+        {
+          "role_en": "FI analyst",
+          "role_ja": "FI 担当",
+          "en": "I see a finished FI_CLOSE run at 22:10. Which run did the alert refer to?",
+          "ja": "22:10 の FI_CLOSE は終了しています。アラートの対象はどの実行ですか。"
+        },
+        {
+          "role_en": "BASIS operator",
+          "role_ja": "基盤当番",
+          "en": "Run 00230701 at 23:07. Step 02 stopped in ZFI_RENDER while printing the list for DOC-75.",
+          "ja": "23:07 の実行番号 00230701 です。DOC-75 の一覧を印刷する途中で、ステップ 02 の ZFI_RENDER が停止しました。"
+        },
+        {
+          "role_en": "FI analyst",
+          "role_ja": "FI 担当",
+          "en": "I will check the posting for DOC-75 before we decide what to repeat.",
+          "ja": "どの処理をやり直すか決める前に、DOC-75 の転記結果を確認します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "job-log"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "sm37-job-log",
+        "abap-job-id"
       ]
     }
   ]
