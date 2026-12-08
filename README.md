@@ -62,6 +62,8 @@
 
 月末夜勤局は、一晩に届く四件の照会を解く FI のゲーム。Enter で出勤し、T-code と番号を入力して証憑を読む。返答は ↑ ↓ と Enter で選び、伝票番号や金額を添えて引き継ぐ。手帳は `?`、端末へ戻るには Esc。時間制限はない。再挑戦すると証憑が変わる。`?shift=42` のように当直番号を指定すれば同じ問題を再現できる。ローカルでは [ゲームの入口](browser/night-desk/index.html) をブラウザで開く。
 
+案件中に F1 を押すか、依頼文の下の英語の用語を選ぶと、辞典の定義と英日用例が別タブで開く。たとえば工場経理の当番では [GR/IR clearing account（入庫・請求仮勘定）](https://niikei.github.io/erp-lab/#glossary-gr-ir-clearing-account) を引ける。元のタブには入力途中のコードと照会済みの証憑が残る。公開版の当直は最初の画面に四件分の資料を収めており、回線を切っても引継ぎまで進められる。
+
 ## 最初に試す
 
 公開演習はインストール不要で、Rust と SQLite がブラウザ内で動く。4月末の仕掛品から伝票をたどることも、自分で転記することもできる。記録はブラウザの演習帳簿ごとに残る。「SQLite 帳簿を保存」で手元に取り出せる。「SQLite 帳簿を開く」で端末の ERP Lab 帳簿を選ぶと、ブラウザに演習用の写しを作る。同一ファイルを開き直せば、加筆した写しから再開できる。[工場の配賦図](https://niikei.github.io/erp-lab/lab/?case=plant-services&report=distribution) · [月次試験の引継帳簿](https://niikei.github.io/erp-lab/lab/?case=monthly-exam) · [年度決算の初見試験](https://niikei.github.io/erp-lab/lab/?case=year-end-17821)

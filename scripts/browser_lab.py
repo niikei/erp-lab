@@ -13,7 +13,7 @@ import tarfile
 import tempfile
 import urllib.request
 
-from academy import bundle
+from academy import bundle, content_hash
 from case import CASES, PREREQUISITES, ROOT, TITLES
 
 TARGET = ROOT / "target"
@@ -230,6 +230,34 @@ def case_catalog():
     return cases
 
 
+def publish_night_desk(site):
+    source = ROOT / "browser/night-desk"
+    out = site / "night-desk"
+    shutil.copytree(source, out, dirs_exist_ok=True)
+    html = (source / "index.html").read_text()
+    style = (source / "desk.css").read_text()
+    script = "\n".join((source / name).read_text() for name in ("cases.js", "desk.js"))
+    if "</script" in script.lower() or "</style" in style.lower():
+        raise ValueError("embedded night desk asset contains a closing tag")
+    policy = (
+        f"default-src 'none'; script-src 'sha256-{content_hash(script)}'; "
+        f"style-src 'sha256-{content_hash(style)}'; connect-src 'none'; "
+        "base-uri 'none'; form-action 'none'; object-src 'none'"
+    )
+    html = html.replace(
+        '<link rel="stylesheet" href="desk.css">',
+        f'<meta http-equiv="Content-Security-Policy" content="{policy}"><style>{style}</style>',
+    )
+    for name in ("cases.js", "desk.js"):
+        html = html.replace(f'<script src="{name}" defer></script>', "")
+    html = html.replace("</body>", f"<script>{script}</script></body>")
+    (out / "index.html").write_text(
+        html.replace("../../play/academy.html", "../play/academy.html").replace(
+            "../../output/reference.html", "../index.html"
+        )
+    )
+
+
 def main():
     site = TARGET / "reading"
     out = site / "lab"
@@ -254,7 +282,17 @@ def main():
         .replace('href="/style.css"', 'href="./style.css"')
         .replace('src="/ui.js"', 'src="./ui.js"')
     )
-    html = html.replace("</head>", '<link rel="stylesheet" href="./lab.css"></head>')
+    # The page loads modules, styles, the exercise catalog and two local workers.
+    # The Rust engine and Python grader run in those external workers.
+    policy = (
+        "default-src 'none'; script-src 'self'; style-src 'self'; "
+        "worker-src 'self'; connect-src 'self'; base-uri 'none'; "
+        "form-action 'none'; object-src 'none'"
+    )
+    html = html.replace(
+        "<title>",
+        f'<meta http-equiv="Content-Security-Policy" content="{policy}">\n<title>',
+    ).replace("</head>", '<link rel="stylesheet" href="./lab.css"></head>')
     controls = """<section class="exercise-bar" aria-label="演習帳簿">
       <label>演習帳簿<select id="exercise" aria-label="演習帳簿"></select></label>
       <label class="open-file">SQLite 帳簿を開く<input type="file" id="import-ledger" accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3"></label>
@@ -273,14 +311,8 @@ def main():
     (out / "cases.json").write_text(
         json.dumps(case_catalog(), ensure_ascii=False, separators=(",", ":"))
     )
-    shutil.copytree(
-        ROOT / "browser/night-desk", site / "night-desk", dirs_exist_ok=True
-    )
+    publish_night_desk(site)
     bundle(out, site / "play/academy.html")
-    entry = site / "night-desk/index.html"
-    entry.write_text(
-        entry.read_text().replace("../../play/academy.html", "../play/academy.html")
-    )
     (site / "pdf").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "output/reference.html", site / "index.html")
     shutil.copyfile(ROOT / "output/pdf/erp-lab.pdf", site / "pdf/erp-lab.pdf")

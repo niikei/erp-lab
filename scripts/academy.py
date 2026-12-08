@@ -18,6 +18,10 @@ sys.path.insert(0, str(ROOT / "exam"))
 from year_end import Case  # noqa: E402
 
 
+def content_hash(content):
+    return base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()
+
+
 def events(path):
     return [
         line
@@ -270,8 +274,7 @@ def bundle(runtime, output):
     )
     for marker, tag in [("MODULEHASH", 'script type="module"'), ("STYLEHASH", "style")]:
         content = template.split(f"<{tag}>", 1)[1].split(f"</{tag.split()[0]}>", 1)[0]
-        digest = base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()
-        template = template.replace(f"@@{marker}@@", digest)
+        template = template.replace(f"@@{marker}@@", content_hash(content))
     assert not re.search(r"@@[A-Z]+@@", template)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(template)

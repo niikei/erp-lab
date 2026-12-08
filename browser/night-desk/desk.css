@@ -159,6 +159,7 @@ blockquote {
 	background: var(--panel);
 }
 #context,
+#game .case-word,
 #trail,
 .toolbar span {
 	color: var(--muted);

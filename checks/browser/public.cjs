@@ -6,6 +6,7 @@ const http = require("node:http");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { chromium, firefox, webkit } = require("playwright-core");
+const { observePolicy, checkDocumentPolicy } = require("./document-policy.cjs");
 const {
 	query,
 	postVoucher,
@@ -334,12 +335,16 @@ async function main() {
 		});
 		const errors = [],
 			network = [];
+		const violations = await observePolicy(context);
+		const lab = new URL("lab/", site).href;
 		context.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
 		context.on("request", (r) => {
 			const u = new URL(r.url());
 			if (
-				u.pathname.includes("/api/") ||
-				(u.protocol.startsWith("http") && u.origin !== new URL(site).origin)
+				u.protocol.startsWith("http") &&
+				(!u.href.startsWith(lab) ||
+					u.pathname.includes("/api/") ||
+					r.method() !== "GET")
 			)
 				network.push(r.url());
 		});
@@ -355,6 +360,7 @@ async function main() {
 			.getByRole("row")
 			.filter({ has: page.getByRole("button", { name: "NEG", exact: true }) })
 			.filter({ has: page.getByRole("button", { name: "5100", exact: true }) });
+		await checkDocumentPolicy(page, false);
 		await negativeRow.getByRole("button", { name: "NEG", exact: true }).click();
 		const figures = page
 			.getByRole("dialog")
@@ -550,6 +556,7 @@ async function main() {
 		await annualExam(page, site, folder);
 		assert.deepEqual(errors, []);
 		assert.deepEqual(network, []);
+		assert.deepEqual(violations, []);
 		console.log(
 			"Static workbench: cost distribution, concurrent tabs, conflict recovery, case isolation, bank file, version-17 native import, retained file edits, evidence and monthly and seeded annual exams completed through the forms and graded in-browser and from downloaded SQLite ledgers (100/100 each).",
 		);

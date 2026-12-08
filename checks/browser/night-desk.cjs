@@ -1,10 +1,46 @@
 // Play exclusively through the keyboard. Derive the answers from visible vouchers.
 const assert = require("node:assert/strict");
 const { serve, launchBrowser } = require("./public.cjs");
-async function play(page, url, seed, retry) {
+const { observePolicy, checkDocumentPolicy } = require("./document-policy.cjs");
+async function play(page, url, seed, retry, dictionaries) {
 	await page.goto(url + "?shift=" + seed);
+	if (retry) {
+		await checkDocumentPolicy(page, true);
+		await page.context().setOffline(true);
+	}
 	const key = (k) => page.keyboard.press(k),
 		text = (id) => page.locator(id).innerText();
+	async function lookupTerm(term, shortcut = false) {
+		if (!dictionaries) return;
+		const link = page.locator("#case-term");
+		assert.ok((await link.getAttribute("href")).endsWith("#glossary-" + term));
+		const field = page.locator("#cmd");
+		await field.fill("FB");
+		const pendingPage = page.context().waitForEvent("page");
+		if (shortcut) await field.press("F1");
+		else await link.press("Enter");
+		const article = await pendingPage;
+		try {
+			await article.waitForURL((u) => u.hash === "#glossary-" + term);
+			const heading = await article.locator("#detail h2").innerText();
+			assert.ok((await link.innerText()).startsWith(heading + "（"));
+			const translation = await article
+				.locator("#detail .translation")
+				.innerText();
+			assert.ok((await link.innerText()).includes("（" + translation + "）"));
+			for (const selector of [".definition", ".example-en", ".example-ja"])
+				assert.ok(
+					(await article.locator("#detail " + selector).innerText()).length > 0,
+				);
+			assert.equal(await article.evaluate(() => window.opener === null), true);
+		} finally {
+			await article.close();
+		}
+		assert.equal(await field.inputValue(), "FB");
+		if (shortcut)
+			assert.equal(await page.locator(":focus").getAttribute("id"), "cmd");
+		await field.fill("");
+	}
 	async function enter(s) {
 		await page.keyboard.type(String(s));
 		await key("Enter");
@@ -46,6 +82,7 @@ async function play(page, url, seed, retry) {
 	await key("Escape");
 	await key("Enter");
 	assert.equal(await page.locator(":focus").getAttribute("id"), "cmd");
+	await lookupTerm("payment-advice", true);
 	await enter("REPLY");
 	assert.match(await text(".notice"), /未確認/);
 	await enter("bogus");
@@ -63,6 +100,7 @@ async function play(page, url, seed, retry) {
 	if (invoice) assert.ok(ar.slice(0, 2).some((r) => r[0] === invoice));
 	await submit(invoice ? "送金通知" : "入金を", invoice || receipt, retry);
 	const vendor = (await text("#context")).match(/\d{6}/)[0];
+	await lookupTerm("payment-proposal");
 	await enter("FBL1N " + vendor);
 	const [[invoiceId, amount, , block]] = await rows();
 	await enter("FB03 " + invoiceId);
@@ -71,6 +109,7 @@ async function play(page, url, seed, retry) {
 	assert.match(await text("#output"), /支払実行前/);
 	await submit(block === "A" ? "検収" : "今回", num(amount));
 	const [po, account] = (await text("#context")).match(/\d{6,10}/g);
+	await lookupTerm("gr-ir-clearing-account", true);
 	await enter("ME23N " + po);
 	const [, gr, ir] = await rows(),
 		net = (Number(gr[1]) - Number(ir[1])) * num(gr[2]);
@@ -79,6 +118,7 @@ async function play(page, url, seed, retry) {
 	assert.equal(num(mm[0][2]) - num(mm[1][1]), net);
 	await submit(net > 0 ? "入庫が" : "請求が", Math.abs(net));
 	const gl = (await text("#context")).match(/\d{6}/)[0];
+	await lookupTerm("reversal");
 	await enter("FBL3N " + gl);
 	const [first, last] = await rows();
 	const expense = num(first[2]) + num(last[2]) - num(last[3]);
@@ -95,6 +135,7 @@ async function play(page, url, seed, retry) {
 	);
 	await key("Enter");
 	assert.match(await text("#position"), /案件 1/);
+	if (retry) await page.context().setOffline(false);
 	return [
 		invoice === ar[0][0] ? "A" : invoice ? "B" : "none",
 		block,
@@ -116,9 +157,14 @@ async function main() {
 			}),
 			errors = [];
 		page.on("pageerror", (e) => errors.push(e.message));
+		const violations = await observePolicy(page.context());
+		const resources = [];
+		page.on("request", (r) => {
+			if (!r.isNavigationRequest()) resources.push(r.url());
+		});
 		const outcomes = [new Set(), new Set(), new Set(), new Set()];
 		for (const seed of [42, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
-			const row = await play(page, url, seed, seed === 42);
+			const row = await play(page, url, seed, seed === 42, seed === 1);
 			row.forEach((v, i) => outcomes[i].add(v));
 			if (outcomes.every((s, i) => s.size === (i ? 2 : 3))) break;
 		}
@@ -127,8 +173,10 @@ async function main() {
 			[3, 2, 2, 2],
 		);
 		assert.deepEqual(errors, []);
+		assert.deepEqual(violations, []);
+		assert.deepEqual(resources, []);
 		console.log(
-			"Keyboard-only shifts completed. All evidence variants, incorrect entries, help, scoring and replay verified.",
+			"Keyboard-only shifts completed, including a disconnected shift, four bilingual dictionary lookups, all evidence variants, incorrect entries, help, scoring and replay.",
 		);
 	} finally {
 		await browser?.close();

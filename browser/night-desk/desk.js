@@ -130,6 +130,11 @@ function caseStart() {
 	$("title").textContent = c.title;
 	$("message").textContent = c.message;
 	$("context").textContent = c.context;
+	const [termKey, english, japanese] = c.term;
+	const word = $("case-term");
+	word.hash = "glossary-" + termKey;
+	word.textContent = english + "（" + japanese + "）↗";
+	word.title = "辞典を別タブで開く";
 	$("position").textContent = "案件 " + (index + 1) + " / 4　" + turns[index];
 	$("points").textContent = score + " pt";
 	skyline(index);
@@ -349,6 +354,11 @@ $("command-form").addEventListener("submit", (e) => {
 document.addEventListener("keydown", (e) => {
 	if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || $("manual").open)
 		return;
+	if (e.key === "F1" && !$("game").hidden) {
+		e.preventDefault();
+		if (!e.repeat) $("case-term").click();
+		return;
+	}
 	if (e.key === "?") {
 		e.preventDefault();
 		guide();
