@@ -54,6 +54,7 @@ const sections = {
 		[
 			"aging",
 			"open",
+			"partner-items",
 			"cash-matches",
 			"advance-requests",
 			"advances",
@@ -116,6 +117,7 @@ const reports = {
 	income: "Income statement · 損益計算書",
 	"cash-bridge": "利益から預金へ",
 	aging: "Aging · 滞留日数",
+	"partner-items": "得意先・仕入先明細の消込履歴",
 	"cash-matches": "入金と消込候補",
 	open: "Open items · 未消込明細",
 	"advance-requests": "前払依頼の支払残",
@@ -151,6 +153,12 @@ const matchBasis = {
 	"no-exact-amount": "同額の候補なし",
 };
 const headings = {
+	posting_date: "転記日",
+	clearing: "消込伝票",
+	clearing_date: "消込日",
+	last_reset: "直近の消込取消",
+	reset_date: "取消日",
+	reset_target: "取消対象の消込",
 	match_id: "照合伝票",
 	received_JPY: "入金額 JPY",
 	advance: "前払伝票",
@@ -248,6 +256,9 @@ const amountColumns = new Set([
 	"residual",
 ]);
 const docColumns = new Set([
+	"clearing",
+	"last_reset",
+	"reset_target",
 	"match_id",
 	"advance",
 	"request",
