@@ -352,6 +352,30 @@ async function main() {
 		assert.doesNotMatch(await evidence.innerText(), /LCR-02/);
 		await pass("HDB-01 LCR-01");
 		await home();
+		await open("authorization-desk");
+		const qas = p.locator("#screen .qas-desk");
+		await qas.getByRole("heading", { name: /001.*MIKA.*FB01.*L001/ }).waitFor();
+		await pass("F_BKPF_BUK L001 01");
+		await qas
+			.getByRole("combobox", { name: "操作", exact: true })
+			.selectOption("FB03");
+		await qas.getByLabel("対象会社").selectOption("L001");
+		await qas.getByRole("button", { name: "権限を検査" }).press("Enter");
+		await p.locator("#line").waitFor({ state: "hidden" });
+		await next();
+		await pass("ZFI_AUTH MIKA FB03 H001");
+		await pass("F_BKPF_BUK H001 03");
+		await qas.getByText("HQ-CHANGE　F_BKPF_BUK").waitFor();
+		await pass("PLANT-DISPLAY HQ-CHANGE");
+		await pass("ZFI_AUTH REN FB02 H001");
+		await pass("S_TCODE FB02");
+		await pass("ZFI_AUTH MIKA FB02 H001");
+		await enter("SU53 REN");
+		await qas.getByRole("heading", { name: /004.*REN/ }).waitFor();
+		await enter("SU53 MIKA");
+		await qas.getByRole("heading", { name: /003.*MIKA/ }).waitFor();
+		await pass("003 FB03 H001 03");
+		await home();
 		await open("pool-interest-desk");
 		const interest = p.locator("#interest-lesson");
 		await interest.getByRole("button", { name: "利息を試算" }).press("Enter");

@@ -3,6 +3,8 @@ use fi_ledger_lab::{bank_file, cutover, ledger, report, statement, store, web};
 use std::{env, fs, path::Path, process::ExitCode};
 
 const HELP: &str = r#"ERP Lab · JPY
+erp qas-buffer USER                      display the fictitious QAS user buffer
+erp qas-check USER TCODE COMPANY         evaluate one QAS exercise request
 erp init DB [COMPANY_CODE]
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
@@ -66,6 +68,16 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
 
 fn run(args: &[&str]) -> Result<()> {
     match args {
+        ["qas-buffer", user] => println!(
+            "{}",
+            serde_json::to_string_pretty(fi_ledger_lab::authorization::buffer(user)?)?
+        ),
+        ["qas-check", user, tcode, company] => println!(
+            "{}",
+            serde_json::to_string_pretty(&fi_ledger_lab::authorization::check(
+                user, tcode, company
+            )?)?
+        ),
         [] | ["help" | "--help" | "-h"] => print!("{HELP}"),
         ["serve", path, rest @ ..] if rest.len() <= 1 => {
             web::serve(Path::new(path), rest.first().unwrap_or(&"8765").parse()?)?;

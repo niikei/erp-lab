@@ -211,6 +211,7 @@ def bundle(runtime, output):
         ("TRANSFERS", "transfer-requests.js"),
         ("PROPOSAL", "cash-proposal.js"),
         ("JOBMONITOR", "job-monitor.js"),
+        ("AUTHORIZATION", "authorization.js"),
         ("COMMANDPICKER", "command-picker.js"),
         ("BANKFILES", "bank-files.js"),
         ("BANKITEMS", "bank-items.js"),

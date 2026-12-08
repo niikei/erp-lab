@@ -42,6 +42,8 @@ function initCommandPicker() {
 		SE16H: "table browser BKPF ACDOCA",
 		SM37: "background job ジョブ監視",
 		SU53: "authorization 権限エラー",
+		SU56: "user authorization buffer 利用者バッファ",
+		ZFI_AUTH: "会社別活動 QAS 権限検算",
 		ST22: "ABAP runtime error",
 	};
 	const fold = (value) => value.normalize("NFKC").toLowerCase().trim();

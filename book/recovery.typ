@@ -61,3 +61,34 @@ SM13 の成功行を読むには、そのシステムが処理済み更新要求
 *問.*　総額の一致後にも残る照会を、基盤当番から買掛担当への英文一文で書け。
 
 *一例.*　“The payment job has finished. Which posted payments make up the ¥118,200 debit under bank reference RIM-10?”　「支払ジョブは終了しました。銀行参照 RIM-10 の引落 118,200 円は、どの支払伝票の合計ですか。」
+
+#pagebreak(weak: true)
+== 「工場の伝票は表示できるが親会社の伝票は開けない」 <case-company-auth-denied>
+
+対象を SAP GUI の ABAP トランザクションとする。教材の QAS は品質保証用の架空システムである。利用者 MIKA が FB03 で工場の伝票を照会すると成功し、同じ操作で親会社の伝票を照会すると拒否された。伝票番号だけを控えても、この差を説明できない。利用者、システムとクライアント、操作時刻、取引コード、対象会社を一組として記録する。
+
+*定義.*　#term("authorization-object") は検査対象の項目を定める。一件の権限は、それぞれの項目に許された値を与える。会計伝票の会社別検査なら、会社の集合を $C_i$、活動の集合を $A_i$ と書く。権限 $i$ が許す会社と活動の組は直積 $C_i times A_i$ である。利用者のもつ権限全体が許す範囲は
+$ U = union.big_i (C_i times A_i) $
+となる。したがって $(c,a) in U$ であるための必要十分条件は、$c in C_i$ かつ $a in A_i$ を満たす同一の $i$ が存在することである。
+
+*反例.*　次の二件を MIKA の #term("user-authorization-buffer") から読んだとする。活動 02 は変更、03 は表示である。
+
+#table(
+  columns: (1.2fr, 1.2fr, 1fr, 1fr),
+  table.header([*権限*], [*オブジェクト*], [*BUKRS*], [*ACTVT*]),
+  [PLANT-DISPLAY], [F_BKPF_BUK], [L001（工場）], [03（表示）],
+  [HQ-CHANGE], [F_BKPF_BUK], [H001（親会社）], [02（変更）],
+)
+H001 も 03 も表の中にある。しかし $("H001", "03")$ を含む行はない。項目ごとに値を集めてから直積を作ると、本来は許されない「親会社を表示する」という組が加わる。変更と表示を同時に付与するかはロールの設計で決まる。活動コードの大小から包含関係は導けない。
+
+*照会の順序.*　取引の起動時には S_TCODE の TCD を調べる。起動後の業務チェックはプログラムと操作に依存する。SAP Learning の FB02 の例では F_BKPF_BUK に対して会社と変更活動 02 を要求する。教材では FB01・FB02・FB03 をそれぞれ作成・変更・表示の一回の業務チェックで表す。最初の検査が拒否なら、後続の会社別検査についてこの実行から得られる結果はない。
+
+失敗直後に本人が SU53 を開き、対象となる失敗の検査値を控える。SU56 で同じ利用者のバッファを開き、実際に有効な権限と項目値を行ごとに照合する。教材の対象は QAS のクライアント 200 とする。画面には受付番号と UTC の時刻が残る。一つのタブの中で利用者ごとに直近の失敗一件を保持する。別の利用者の失敗も、本人の後続成功も、その一件を変更しない。実機の診断で必要なら、対象を限定した権限トレースで検査列を確かめる。引継票には必要な一組と業務目的を記し、職務分掌を踏まえて担当者が割当の要否を判断する。
+
+#link(
+  "https://learning.sap.com/courses/exploring-the-authorization-concept-for-sap-s-4hana-and-sap-business-suite/identifying-authorization-checks-in-the-sap-system",
+)[SAP Learning・FB02 の二段階の検査]
+#h(0.7em)
+#link(
+  "https://help.sap.com/docs/ABAP_PLATFORM_NEW/ad77b44570314f6d8c3a8a807273084c/526716b3439b11d1896f0000e8322d00.html",
+)[SAP Help・SU53 と SU56]

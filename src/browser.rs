@@ -53,6 +53,16 @@ impl BrowserLedger {
         Self::open(snapshot, seed, false).map_err(js_error)
     }
 
+    pub fn qas_buffer(user: &str) -> Result<String, JsValue> {
+        let buffer = crate::authorization::buffer(user).map_err(js_error)?;
+        serde_json::to_string(buffer).map_err(js_error)
+    }
+
+    pub fn qas_check(user: &str, transaction: &str, company: &str) -> Result<String, JsValue> {
+        let checks = crate::authorization::check(user, transaction, company).map_err(js_error)?;
+        serde_json::to_string(&checks).map_err(js_error)
+    }
+
     pub fn for_company(code: &str, seed: &str) -> Result<Self, JsValue> {
         let mut ledger = Self::open(&[], "", false).map_err(js_error)?;
         store::initialize_company(&ledger.db, code).map_err(js_error)?;

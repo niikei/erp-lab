@@ -252,6 +252,7 @@ function openWorkbench(mode) {
 			runCompany(
 				code + (practiceState.transferId ? " " + practiceState.transferId : ""),
 			);
+		else if (qasViews.includes(code)) runCompany(code);
 		else activateTransaction(code);
 	}
 	showPracticeReport(

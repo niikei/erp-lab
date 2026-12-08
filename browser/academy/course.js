@@ -52,6 +52,13 @@ track(
 	[...baseSeed, postFixture(money)],
 );
 track(
+	"authorization-desk",
+	"BASIS 権限診断 ─ SU53・SU56",
+	assignments,
+	"工場の伝票を表示できる担当者が、親会社の照会を拒否された。利用者・取引・会社別活動を突き合わせる。",
+	qasSteps(),
+);
+track(
 	"triage",
 	"障害の一次切り分け",
 	assignments,
@@ -815,6 +822,7 @@ function render() {
 	if (active.id === "fb01" && (record.i === 1 || record.i === 2))
 		courseVoucherEditor(record.i);
 	if (current.interestDesk) interestCourseDesk(current.interestDesk);
+	if (current.qas) qasLessonView(current.qas);
 	if (current.periodScope) showPeriodLesson(current.periodScope);
 	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
 	if (current.partnerCode) showPartnerLesson(current.partnerCode, []);
@@ -1061,6 +1069,19 @@ async function runCommand(raw) {
 		cmd = canon(raw);
 	$("feedback").textContent = "";
 	try {
+		if (cur.qas && /^(?:SU53|SU56|ZFI_AUTH)(?:\s|$)/.test(cmd)) {
+			const [view, user = cur.qas.user, ...params] = tokens(cmd);
+			must(
+				qasUsers.includes(user),
+				"担当者 MIKA・REN・AKI のいずれかを選んでください。",
+			);
+			if (!params.length) {
+				qasLessonView(cur.qas, view, user);
+				$("cmd").value = "";
+				$("cmd").focus();
+				return;
+			}
+		}
 		if (active.id === "pool-interest-desk" && /^ZPOOL_INT(?:\s|$)/.test(cmd)) {
 			const [
 				,

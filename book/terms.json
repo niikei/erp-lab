@@ -785,6 +785,24 @@
       "publisher": "Bank of England",
       "title": "Financial Stability Paper No. 2, glossary — Basis point",
       "url": "https://www.bankofengland.co.uk/-/media/boe/files/financial-stability-paper/2007/a-new-approach-to-assessing-risks-to-financial-stability.pdf#page=45"
+    },
+    {
+      "id": "abap-auth-check",
+      "publisher": "SAP",
+      "title": "Identifying Authorization Checks in the SAP System",
+      "url": "https://learning.sap.com/courses/exploring-the-authorization-concept-for-sap-s-4hana-and-sap-business-suite/identifying-authorization-checks-in-the-sap-system"
+    },
+    {
+      "id": "abap-auth-analysis",
+      "publisher": "SAP",
+      "title": "Analyzing Authorization Checks (ABAP Platform)",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/ad77b44570314f6d8c3a8a807273084c/526716b3439b11d1896f0000e8322d00.html"
+    },
+    {
+      "id": "abap-auth-fields",
+      "publisher": "SAP",
+      "title": "Managing Authorizations (ABAP Platform)",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/ad77b44570314f6d8c3a8a807273084c/625e0ed136084caf92a82bcb7923a549.html"
     }
   ],
   "terms": [
@@ -4595,6 +4613,60 @@
         "framework",
         "ihb-conditions"
       ]
+    },
+    {
+      "key": "authorization-object",
+      "english": "authorization object",
+      "japanese": "権限オブジェクト",
+      "reading": "けんげんおぶじぇくと",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "IAM",
+        "FI-GL"
+      ],
+      "aliases": [
+        "F_BKPF_BUK",
+        "S_TCODE",
+        "BUKRS",
+        "ACTVT",
+        "authorization field"
+      ],
+      "definition": "An ABAP definition that groups authorization fields checked together for an operation. A matching authorization must cover all requested field values.",
+      "definition_ja": "操作の権限を検査するとき、同時に照合する項目を定める ABAP のオブジェクト。一件の権限が要求された項目値をすべて含むと検査が通る。",
+      "example_en": "The transaction started, but the accounting authorization object did not permit display in H001.",
+      "example_ja": "取引は起動したが、会計伝票の権限オブジェクトの検査で H001 の表示が拒否された。",
+      "sources": [
+        "abap-auth-check",
+        "abap-auth-fields"
+      ]
+    },
+    {
+      "key": "user-authorization-buffer",
+      "english": "user authorization buffer",
+      "japanese": "利用者権限バッファ",
+      "reading": "りようしゃけんげんばっふぁ",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "IAM",
+        "FI-GL"
+      ],
+      "aliases": [
+        "user buffer",
+        "authorization buffer",
+        "SU56",
+        "利用者バッファ",
+        "ユーザバッファ"
+      ],
+      "definition": "The runtime buffer of effective authorizations for an ABAP user. SU56 displays the buffered authorizations and their field values.",
+      "definition_ja": "ABAP 利用者について実行時に有効な権限を保持するバッファ。SU56 で権限とその項目値を照会できる。",
+      "example_en": "I checked your user authorization buffer. Display is assigned for the plant, and change is assigned for headquarters.",
+      "example_ja": "利用者権限バッファを確認しました。工場には表示、親会社には変更が割り当てられています。",
+      "sources": [
+        "abap-auth-analysis",
+        "abap-auth-check"
+      ]
     }
   ],
   "cases": [
@@ -5147,6 +5219,33 @@
       "sources": [
         "cfonb-statement",
         "reprocess-statement"
+      ]
+    },
+    {
+      "key": "company-auth-denied",
+      "english": "Document display denied for one company code",
+      "symptom_ja": "工場では表示できる伝票が親会社では開けない",
+      "keywords": [
+        "SU53",
+        "SU56",
+        "FB03",
+        "ACTVT",
+        "BUKRS",
+        "権限エラー"
+      ],
+      "evidence_ja": [
+        "本人の利用者名、システムとクライアント、操作時刻、取引コードと会社コードをそろえる。",
+        "SU53 の失敗オブジェクトと項目値を控え、SU56 の有効な権限と一件ずつ照合する。"
+      ],
+      "decision_ja": "起動時と業務検査を区別し、同じ権限に会社と活動がそろうか照合する。必要な業務範囲を示して割当の要否を判断する。",
+      "term_keys": [
+        "authorization-object",
+        "user-authorization-buffer",
+        "transaction-code"
+      ],
+      "sources": [
+        "abap-auth-analysis",
+        "abap-auth-check"
       ]
     }
   ],
@@ -8015,6 +8114,58 @@
       "sources": [
         "ihb-rates",
         "fpml-day-count"
+      ]
+    },
+    {
+      "key": "which-company-display",
+      "english": "Why can I display the plant document only?",
+      "japanese": "工場の伝票だけ表示できます",
+      "keywords": [
+        "SU53",
+        "SU56",
+        "H001",
+        "QAS",
+        "authorization object"
+      ],
+      "turns": [
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "I can display the plant document. The same transaction stops at headquarters.",
+          "ja": "工場の伝票は表示できます。同じ操作が親会社では止まります。"
+        },
+        {
+          "role_en": "BASIS analyst",
+          "role_ja": "BASIS 担当",
+          "en": "Which user, transaction and company code were you using? Please capture the failed check in SU53.",
+          "ja": "利用者、取引コード、会社コードを教えてください。SU53 で失敗した検査も控えてください。"
+        },
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "MIKA, FB03, H001. The failed authorization object shows activity 03.",
+          "ja": "MIKA、FB03、H001 です。失敗した権限オブジェクトの活動は 03 です。"
+        },
+        {
+          "role_en": "BASIS analyst",
+          "role_ja": "BASIS 担当",
+          "en": "Your user buffer grants display for L001 and change for H001. I will record the exact display request for the role owner.",
+          "ja": "バッファでは L001 に表示、H001 に変更が割り当てられています。親会社での表示が必要という依頼をロール担当に引き継ぎます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "authorization-object",
+        "user-authorization-buffer",
+        "business-role"
+      ],
+      "case_keys": [
+        "company-auth-denied"
+      ],
+      "app_keys": [],
+      "sources": [
+        "abap-auth-check",
+        "abap-auth-analysis"
       ]
     }
   ]

@@ -318,3 +318,24 @@ example : roundedJPY (1460000 + 1460000) = 1 ∧
     roundedJPY 1460000 + roundedJPY 1460000 = 0 := by decide
 
 end PoolInterest
+
+namespace Authorization
+
+def allowed (grants : List (List String × List String)) (company activity : String) : Bool :=
+  grants.any fun g => g.1.contains company && g.2.contains activity
+
+-- Projecting both fields independently admits extra pairs.
+private def exampleGrants : List (List String × List String) :=
+  [(["L001"], ["03"]), (["H001"], ["02"])]
+
+theorem allowed_iff (grants : List (List String × List String)) (company activity : String) :
+    allowed grants company activity = true ↔
+    ∃ grant ∈ grants, company ∈ grant.1 ∧ activity ∈ grant.2 := by
+  simp [allowed]
+
+example :
+    (exampleGrants.any fun g => g.1.contains "H001") = true ∧
+    (exampleGrants.any fun g => g.2.contains "03") = true ∧
+    allowed exampleGrants "H001" "03" = false := by decide
+
+end Authorization

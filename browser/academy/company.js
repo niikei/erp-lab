@@ -283,7 +283,12 @@ const companyFunctions = {
 			],
 		]),
 	),
-	SU53: ["権限チェック", "QAS の利用者 MIKA"],
+	SU53: ["直近の権限エラー", "[QAS 利用者]"],
+	SU56: ["利用者の権限バッファ", "[QAS 利用者]"],
+	ZFI_AUTH: [
+		"QAS 伝票操作の権限を検算",
+		"[利用者 [FB01|FB02|FB03 会社コード]]",
+	],
 	REPORT: [
 		"元帳レポート",
 		"帳票名 または YYYY-MM-DD 帳票名　例 2026-07-31 trial",
@@ -337,7 +342,9 @@ function activateTransaction(code, args = "") {
 	tool.append(element("h2", code + "　" + label));
 	if (
 		Object.hasOwn(partnerAccounts, code) ||
-		["ZPOOL_INT", "F2293", "F2547A", "F2728", "F2729"].includes(code)
+		["ZPOOL_INT", "F2293", "F2547A", "F2728", "F2729", ...qasViews].includes(
+			code,
+		)
 	) {
 		const output = element("div", "");
 		output.id = "company-output";
@@ -734,7 +741,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"SE16H",
 			"F110",
 			"F150",
-			"SU53",
+			...qasViews,
 			...logCodes,
 			...Object.keys(reportCodes),
 		];
@@ -1022,14 +1029,12 @@ async function runCompany(raw, entered = false, proposal = null) {
 			companyMessage("QAS 訓練システムの証跡");
 			return;
 		}
-		if (code === "SU53") {
-			companyGrid({
-				columns: ["QAS 利用者", "会社", "活動", "結果"],
-				rows:
-					!input || input.toUpperCase() === "MIKA"
-						? [["MIKA", "L001", "01", "直前の伝票作成を拒否"]]
-						: [],
-			});
+		if (qasViews.includes(code)) {
+			normalQas(
+				code,
+				args.map((arg) => arg.toUpperCase()),
+				entered,
+			);
 			return;
 		}
 		if (Object.hasOwn(reportCodes, code)) {

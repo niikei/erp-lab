@@ -952,6 +952,28 @@ pre {
 #screen:has(#interest-lesson) {
 	max-height: none;
 }
+#screen:has(.qas-desk) {
+	max-height: none;
+}
+.qas-desk .qas-grant {
+	padding: 0.55rem 0.75rem;
+	margin-block: 0.6rem;
+	border-left: 3px solid var(--line);
+}
+.qas-grant p {
+	margin: 0.25rem 0;
+	overflow-wrap: anywhere;
+}
+.qas-desk .partner-filter select {
+	min-height: 2.75rem;
+	width: 100%;
+	padding-inline: 0.55rem;
+	border: 1px solid var(--line);
+	border-radius: 0.25rem;
+	background: var(--bg);
+	color: inherit;
+	font: inherit;
+}
 .bank-totals {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));

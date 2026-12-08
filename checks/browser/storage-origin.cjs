@@ -157,6 +157,22 @@ async function main() {
 		await cmd.fill("F0691");
 		await cmd.press("Enter");
 		await transfers.getByText("登録済みの依頼　0件").waitFor();
+		await cmd.fill("ZFI_AUTH MIKA FB03 H001");
+		await cmd.press("Enter");
+		await page
+			.locator(".qas-desk")
+			.getByRole("heading", { name: /002.*MIKA.*H001/ })
+			.waitFor();
+		await cmd.fill("SU53 MIKA");
+		await cmd.press("Enter");
+		await page.locator(".qas-desk").getByText("BUKRS=H001　ACTVT=03").waitFor();
+		await page.reload();
+		await cmd.fill("SU53 MIKA");
+		await cmd.press("Enter");
+		await page
+			.locator(".qas-desk")
+			.getByRole("heading", { name: /001.*MIKA.*L001/ })
+			.waitFor();
 		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
 		console.log(
 			"Static asset hashes and network-free posting in separate browser profiles passed. Shared-origin normal work, guide and course ran without opening IndexedDB or reading or writing Web Storage; records stayed in memory.",

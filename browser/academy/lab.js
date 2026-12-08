@@ -599,12 +599,27 @@ function basisSteps(seed) {
 			"0 " + failed + " 118200",
 			"会計復元と銀行の再送を区別し、元ジョブの失敗記録も保管する。",
 		),
-		named(
+		step(
 			"権限エラーを切り分ける",
 			"担当 MIKA は帳票を表示できるが L001 の転記を拒否された。本人の失敗直後の診断を開く。",
-			"SU53 MIKA",
+			"取引コード 利用者",
 			basisNotes,
-			"教材ログ　会社 L001・会計伝票作成 ACTVT 01 が不足。表示 03 は許可。",
+			(raw) => {
+				must(
+					canon(raw).replace(/^\/N/, "") === "SU53 MIKA",
+					"失敗した本人の利用者名で SU53 を照会してください。",
+				);
+				const attempt = startQas().failures.MIKA;
+				const checks = checkQas(
+					attempt.user,
+					attempt.transaction,
+					attempt.company,
+				);
+				return {
+					message: qasAttemptName(attempt),
+					grid: qasCheckGrid(checks, true),
+				};
+			},
 		),
 		exact(
 			"権限の依頼票",
