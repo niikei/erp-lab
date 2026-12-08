@@ -827,6 +827,12 @@
       "publisher": "SAP",
       "title": "Bank Statement Monitor · Advanced Cash Operations (J78_GB), SAP S/4HANA Cloud Public Edition 2608",
       "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-gb/bank-statement-monitor?locale=en-US&state=PRODUCTION&version=2608"
+    },
+    {
+      "id": "help-f0707a",
+      "publisher": "SAP Help Portal",
+      "title": "Display G/L Account Balances",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/7a0c8054747b053de10000000a441470.html"
     }
   ],
   "terms": [
@@ -864,8 +870,8 @@
         "balance",
         "残高"
       ],
-      "definition": "The cumulative net amount of postings to one account at a given date.",
-      "definition_ja": "ある日までの同一勘定の記入を貸借で相殺した値。本書では借方残高を正に取る。",
+      "definition": "The opening balance of one account plus the net effect of its debits and credits through a specified date.",
+      "definition_ja": "一つの勘定の期首残高に、基準日までの借方・貸方記入による純増減を加えた額。本書では借方残高を正とする。",
       "example_en": "An account opens at zero. A debit of 10 and a credit of 6 leave a debit balance of 4.",
       "example_ja": "期首零で借方に10、貸方に6を記入した勘定の残高は借方4である。",
       "sources": [
@@ -6107,6 +6113,26 @@
       "sources": [
         "monitor-j78"
       ]
+    },
+    {
+      "key": "f0707a",
+      "english": "Display G/L Account Balances",
+      "japanese": "総勘定元帳の勘定別残高を照会する",
+      "area": "FI-GL",
+      "evidence_ja": "元帳、会社コード、会計年度と期間を指定し、借方取引高・貸方取引高・残高を照合する。期間の明細から金額の根拠を調べる。",
+      "lab_ja": "F0707A 5100 2027-01-02 0L を実行する。1月の費用勘定の借方取引高を減らした明細を開き、取り消された12月の伝票を特定する。FAGLB03 でも同じ帳簿を引ける。",
+      "term_keys": [
+        "general-ledger-account",
+        "account-balance",
+        "transaction-figures",
+        "balance-carryforward"
+      ],
+      "case_keys": [
+        "negative-turnover"
+      ],
+      "sources": [
+        "help-f0707a"
+      ]
     }
   ],
   "dialogues": [
@@ -7603,7 +7629,8 @@
       ],
       "app_keys": [
         "f0717a",
-        "f0718"
+        "f0718",
+        "f0707a"
       ],
       "sources": [
         "negative-postings",
@@ -8490,6 +8517,19 @@
         "case-payment-recovery",
         "dialogue-restored-payment",
         "glossary-payment-proposal"
+      ]
+    },
+    {
+      "station": "balance-desk",
+      "title": "勘定残高を期間、明細、元伝票の順に照合する",
+      "articles": [
+        "app-f0707a",
+        "glossary-account-balance",
+        "glossary-transaction-figures",
+        "glossary-negative-posting",
+        "glossary-balance-carryforward",
+        "case-negative-turnover",
+        "dialogue-negative-turnover"
       ]
     }
   ]

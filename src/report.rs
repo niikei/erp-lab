@@ -1,3 +1,4 @@
+pub use crate::year_end::account_periods;
 use crate::{finance::OPEN, ledger::Ledger};
 use anyhow::{Result, ensure};
 use rusqlite::{Connection, Params, types::ValueRef};
@@ -410,18 +411,50 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
     }
 }
 
-pub fn account(db: &Connection, day: &str, code: &str, ledger: Ledger) -> Result<String> {
+fn require_account(db: &Connection, code: &str) -> Result<()> {
     let exists: bool = db.query_row(
         "SELECT EXISTS(SELECT 1 FROM accounts WHERE code=?1)",
         [code],
         |r| r.get(0),
     )?;
     ensure!(exists, "unknown account: {code}");
+    Ok(())
+}
+
+pub fn account(db: &Connection, day: &str, code: &str, ledger: Ledger) -> Result<String> {
+    require_account(db, code)?;
     let journal = journal_sql(ledger);
     table(
         db,
         &format!("{journal} WHERE d.day<=?1 AND l.account=?2 ORDER BY d.seq,l.ordinal"),
         [day, code],
+    )
+}
+
+pub fn account_period_items(
+    db: &Connection,
+    day: &str,
+    code: &str,
+    ledger: Ledger,
+    period: &str,
+) -> Result<String> {
+    crate::store::date(day)?;
+    require_account(db, code)?;
+    let first = format!("{period}-01");
+    crate::store::date(&first)?;
+    ensure!(
+        period.starts_with(&day[..4]) && first.as_str() <= day,
+        "choose a period in the selected fiscal year through {day}"
+    );
+    table(
+        db,
+        &format!(
+            "SELECT day,doc,kind,ordinal,account,debit_figure AS debit_JPY,
+         credit_figure AS journal_credit_JPY,ledger AS storage_ledger
+         FROM {} WHERE account=?1 AND substr(day,1,7)=?2 AND day<=?3 ORDER BY seq,ordinal",
+            ledger.figures()
+        ),
+        [code, period, day],
     )
 }
 

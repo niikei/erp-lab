@@ -1,5 +1,6 @@
 use crate::store::{Posting, date, number};
 use anyhow::{Result, bail, ensure};
+use chrono::Datelike;
 use rusqlite::{Connection, params};
 use std::fmt::Write;
 
@@ -113,6 +114,51 @@ pub fn fiscal_balances(
         })
     })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Calendar periods through the key date. The fiscal opening is the same
+/// balance used in the annual statement, including a zero opening for P&L.
+pub fn account_periods(
+    db: &Connection,
+    day: &str,
+    code: &str,
+    ledger: crate::ledger::Ledger,
+) -> Result<String> {
+    let at = date(day)?;
+    let balance = fiscal_balances(db, day, ledger)?
+        .into_iter()
+        .find(|row| row.code == code)
+        .ok_or_else(|| anyhow::anyhow!("unknown account: {code}"))?;
+    let start = format!("{}-01-01", &day[..4]);
+    let mut stmt = db.prepare(&format!(
+        "SELECT cast(substr(day,6,2) AS INTEGER), sum(debit_figure), sum(credit_figure)
+         FROM {} WHERE account=?1 AND day BETWEEN ?2 AND ?3 GROUP BY 1",
+        ledger.figures()
+    ))?;
+    let activity = stmt
+        .query_map([code, &start, day], |r| {
+            Ok((
+                r.get::<_, u32>(0)?,
+                (r.get::<_, i64>(1)?, r.get::<_, i64>(2)?),
+            ))
+        })?
+        .collect::<rusqlite::Result<std::collections::BTreeMap<_, _>>>()?;
+    let mut output = String::from(
+        "code\taccount\tperiod\topening_signed_JPY\tdebit_turnover\tcredit_turnover\tclosing_signed_JPY\n",
+    );
+    let mut opening = balance.opening();
+    for month in 1..=at.month() {
+        let (debit, credit) = activity.get(&month).copied().unwrap_or_default();
+        let closing = opening + i128::from(debit) - i128::from(credit);
+        writeln!(
+            output,
+            "{code}\t{}\t{}-{month:02}\t{opening}\t{debit}\t{credit}\t{closing}",
+            balance.name,
+            &day[..4]
+        )?;
+        opening = closing;
+    }
+    Ok(output)
 }
 
 pub fn fiscal(

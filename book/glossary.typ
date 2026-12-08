@@ -58,7 +58,7 @@ WHERE dialogue_key = 'wrong-invoice' ORDER BY turn_number;
 
 SAP S/4HANA Cloud Public Edition 2608 のアプリを ID 順に掲げる。同じ金額でも照会する会社、元帳、基準日が違えば母集団が異なる。各項の第一文は画面で確かめる証跡、第二文は本書の帳簿で解く対応問題である。表示できる機能は業務ロールとその制限に従う。
 
-#let apps = json("terms.json").apps
+#let apps = json("terms.json").apps.sorted(key: a => a.key)
 #for item in apps {
   block(width: 100%, breakable: false, inset: (bottom: 0.6em))[
     #metadata(item.key)#label("app-" + item.key)

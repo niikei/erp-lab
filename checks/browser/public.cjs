@@ -375,6 +375,25 @@ async function main() {
 			null,
 			"2027-02-01 NEG-WEB negative-reverse DUP-WEB DUPLICATE",
 		);
+		await openCase(page, site, "negative-posting", "fiscal", "2027-01-02");
+		await page.getByRole("button", { name: "5100", exact: true }).click();
+		const periodView = page.getByRole("dialog");
+		await periodView
+			.getByRole("button", { name: "2027-01", exact: true })
+			.click();
+		await periodView
+			.getByRole("button", { name: "ORD", exact: true })
+			.waitFor();
+		assert.doesNotMatch(await periodView.innerText(), /DUP-A|DUP-B|NEG-WEB/);
+		await periodView.getByRole("button", { name: "NEG", exact: true }).click();
+		await periodView
+			.getByRole("button", { name: "DUP-B", exact: true })
+			.waitFor();
+		await periodView.getByRole("button", { name: /前の照会/ }).click();
+		await periodView
+			.getByRole("button", { name: "ORD", exact: true })
+			.waitFor();
+		await periodView.getByRole("button", { name: "閉じる" }).click();
 		for (const [day, cancelled] of [
 			["2026-08-31", false],
 			["2026-09-02", true],

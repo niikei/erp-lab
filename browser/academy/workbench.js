@@ -250,7 +250,14 @@ function openWorkbench(mode) {
 					.join(" "),
 			);
 		else if (["ZPOOL_INT", "MR11", "MR11SHOW"].includes(code)) runCompany(code);
-		else if (["F110", "F0770", "F6782"].includes(code)) {
+		else if (balanceCodes.includes(code)) {
+			const scope = practiceState.balanceInquiry;
+			runCompany(
+				scope
+					? [code, scope.account, scope.asOf, scope.ledger].join(" ")
+					: code,
+			);
+		} else if (["F110", "F0770", "F6782"].includes(code)) {
 			const scope = practiceState.paymentInquiry;
 			runCompany(
 				[

@@ -225,7 +225,7 @@ function markNavigation(name) {
 	}
 }
 const postingCodes = { ...alias, FB60: "ap-invoice", FB70: "ar-invoice" };
-const reportCodes = { "F.01": "fsv", FAGLB03: "trial", ME23N: "purchases" };
+const reportCodes = { "F.01": "fsv", ME23N: "purchases" };
 const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const menuCodes = ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"];
 const companyFunctions = {
@@ -278,7 +278,8 @@ const companyFunctions = {
 	],
 	F150: ["督促", "PROPOSE 得意先 ／ ISSUE 督促案ID ／ HISTORY"],
 	"F.01": ["財務諸表", ""],
-	FAGLB03: ["G/L 勘定残高", "勘定番号（省略時は全勘定）"],
+	FAGLB03: ["G/L 勘定残高", "[勘定|*] [基準日] [0L|MG]"],
+	F0707A: ["Display G/L Account Balances", "[勘定|*] [基準日] [0L|MG]"],
 	ME23N: ["購買発注照会", "発注ID（省略時は全件）"],
 	...Object.fromEntries(
 		Object.entries(postingCodes).map(([c, v]) => [c, operations[v]]),
@@ -354,6 +355,7 @@ function activateTransaction(code, args = "") {
 	tool.append(element("h2", code + "　" + label));
 	if (
 		Object.hasOwn(partnerAccounts, code) ||
+		balanceCodes.includes(code) ||
 		[
 			"F0770",
 			"F6782",
@@ -770,6 +772,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			...qasViews,
 			...logCodes,
 			...Object.keys(reportCodes),
+			...balanceCodes,
 		];
 		if (!args.length && !entered && !autoList.includes(code)) return;
 		const date = workDate(),
@@ -957,6 +960,19 @@ async function runCompany(raw, entered = false, proposal = null) {
 					"　" +
 					asOf +
 					" 現在　銀行照合表",
+			);
+			return;
+		}
+		if (balanceCodes.includes(code)) {
+			const scope = balanceSelection(args, date);
+			practiceState.balanceInquiry = scope;
+			savePractice();
+			accountBalanceDesk(
+				$("company-output"),
+				() => practiceLedger,
+				companyCode,
+				scope,
+				(opts) => runCompany([code, ...opts].join(" ")),
 			);
 			return;
 		}
@@ -1280,6 +1296,7 @@ async function receiveCompanyChange(code) {
 		syncCompany();
 		output?.refreshPartnerItems?.();
 		output?.refreshPaymentEvidence?.();
+		output?.refreshBalances?.();
 		output?.refreshPeriods?.();
 		output?.refreshInterest?.();
 		output?.refreshGrir?.();

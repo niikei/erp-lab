@@ -10,6 +10,7 @@ erp run DB FILE                         replay whitespace-delimited events (# co
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
 erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-interest|pool-rates|pool-loans|posting-figures|open|posting-periods|journal-verification|partner-items|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|payment-evidence|bank|bank-files|bank-monitor|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|grir-position|grir-maintenance|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp account-periods DB AS_OF CODE [0L|MG]        monthly opening, debit, credit and closing
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
 erp pool-plan PLANT_DB HEADER_DB AS_OF both|up|down TARGET_JPY MIN_JPY MAX_JPY
@@ -163,7 +164,7 @@ fn run(args: &[&str]) -> Result<()> {
             );
         }
         [
-            action @ ("report" | "trace" | "account" | "statement"),
+            action @ ("report" | "trace" | "account" | "account-periods" | "statement"),
             path,
             args @ ..,
         ] => {
@@ -189,6 +190,14 @@ fn run(args: &[&str]) -> Result<()> {
                     store::date(day)?;
                     let ledger = ledger::Ledger::parse(rest.get(1).unwrap_or(&"0L"))?;
                     report::run_in(&snapshot, day, rest.first().unwrap_or(&"all"), ledger)?
+                }
+                ("account-periods", [day, code, rest @ ..]) if rest.len() <= 1 => {
+                    report::account_periods(
+                        &snapshot,
+                        day,
+                        code,
+                        ledger::Ledger::parse(rest.first().unwrap_or(&"0L"))?,
+                    )?
                 }
                 ("account", [day, code, rest @ ..]) if rest.len() <= 1 => {
                     store::date(day)?;

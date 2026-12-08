@@ -112,6 +112,14 @@ track(
 	],
 );
 track(
+	"balance-desk",
+	"勘定残高の照合 ─ FAGLB03・F0707A",
+	assignments,
+	"12月の費用が二重に記帳された。翌年の二件の取消を、預金と費用の両方から確かめる。",
+	balanceLessonSteps(),
+	book.cases["negative-posting"].events,
+);
+track(
 	"payment-review",
 	"自動支払の照会 ─ F0770・F6782",
 	assignments,
@@ -847,6 +855,7 @@ function render() {
 	if (current.grir) grirLessonView(current.grir);
 	if (current.periodScope) showPeriodLesson(current.periodScope);
 	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
+	if (current.balanceDesk) showBalanceLesson("FAGLB03", []);
 	if (current.paymentDesk) showPaymentLesson(current.paymentDesk, []);
 	if (current.partnerCode) showPartnerLesson(current.partnerCode, []);
 	if (active.id === "bank-items" && current.bankItem)
@@ -1242,6 +1251,15 @@ async function runCommand(raw) {
 			$("cmd").value = "";
 			$("cmd").focus();
 			return;
+		}
+		if (cur.balanceDesk) {
+			const [code, ...args] = tokens(cmd.replace(/^\/N/, ""));
+			if (balanceCodes.includes(code)) {
+				showBalanceLesson(code, args);
+				$("cmd").value = "";
+				$("cmd").focus();
+				return;
+			}
 		}
 		if (cur.paymentDesk && /^(?:\/N)?(?:F0770|F6782)(?:\s|$)/.test(cmd)) {
 			const [code, ...args] = tokens(

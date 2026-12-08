@@ -83,7 +83,20 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
                 "history":grid(&report::run(db,day,"posting-periods")?)}),
             )
         }
-        "/api/account" => Ok(grid(&report::account(db, day, field("code")?, ledger)?)),
+        "/api/account-periods" => Ok(grid(&report::account_periods(
+            db,
+            day,
+            field("code")?,
+            ledger,
+        )?)),
+        "/api/account" => {
+            let code = field("code")?;
+            let result = match q.get("period") {
+                Some(period) => report::account_period_items(db, day, code, ledger, period)?,
+                None => report::account(db, day, code, ledger)?,
+            };
+            Ok(grid(&result))
+        }
         "/api/journal-entry" => {
             let id = field("id")?;
             db.execute_batch(include_str!("training.sql"))?;

@@ -228,10 +228,20 @@ $
 )
 1月の費用勘定は当期借方 −2,400 円、当期貸方 2,400 円、差引 −4,800 円となる。設立以来の同じ勘定を調べれば借方・貸方の取引高は各 2,400 円、残高は零である。12月末日を基準日に戻すと、費用はなお 4,800 円である。期間の選択を取引高の二つの数字とともに記せ。
 
+月 $m$ の借方・貸方取引高を $D_m,C_m$、月末の借方を正とする残高を $B_m$ とおく。年度期首残高を $B_0$ とすれば
+$ B_m = B_(m-1) + D_m - C_m. $
+月の途中に基準日を置くときは、最後の月の和をその日で打ち切る。1月2日の預金勘定 1000 は前年から 45,200 円を引き継ぎ、$45 200 + 2 400 - (-2 400) = 50 000$ 円となる。費用勘定 5100 の年度期首は零であり、同じ日に $0 + (-2 400) - 2 400 = -4 800$ 円となる。1月1日に照会した場合の二つの残高はいくらか。
+
+SAP の *Display G/L Account Balances*（F0707A）では、会社コード、元帳、会計年度、期間を選び、期間の取引高から明細に進める。本書では暦年の1月から12月を通常期間とし、金額は JPY で表示する。演習画面で `FAGLB03 1000 2027-01-02 0L` を実行し、1月の貸方から NEG、その参照元から DUP-B をたどれ。
+#link(
+  "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/7a0c8054747b053de10000000a441470.html",
+)[SAP Help · Display G/L Account Balances]
+
 ```sh
 mise run erp init correction.db
 mise run erp run correction.db cases/negative-posting.erp
 mise run erp report correction.db 2027-01-31 posting-figures
+mise run erp account-periods correction.db 2027-01-02 1000 0L
 mise run erp report correction.db 2027-01-31 fiscal
 mise run erp report correction.db 2026-12-31 trial
 mise run erp trace correction.db NEG

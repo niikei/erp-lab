@@ -538,6 +538,27 @@ async function main() {
 		assert.match(await read("screen"), /75000/);
 		await pass("40000 5000 45000");
 		await home();
+		await open("balance-desk");
+		await enter("50000 4800 45200");
+		assert.match(await read("feedback"), /先に指定された勘定/);
+		await enter("FAGLB03 1000 2026-12-31");
+		await pass("50000 4800 45200");
+		await enter("F0707A 1000 2027-01-01");
+		await p
+			.locator("#balance-investigation")
+			.getByText("この期間の転記は0件です。")
+			.waitFor();
+		await pass("45200 0");
+		await enter("FAGLB03 5100 2027-01-02");
+		const negative = p
+			.locator("#balance-investigation details details")
+			.filter({ has: p.locator("summary", { hasText: /NEG$/ }) });
+		await negative.locator("summary").press("Enter");
+		await negative.getByRole("cell", { name: "DUP-B", exact: true }).waitFor();
+		await pass("NEG DUP-B -4800");
+		await enter("F0707A 1000 2027-01-02 0L");
+		await pass("2400 -2400 50000");
+		await home();
 		await open("payment-review");
 		await enter("HOLD MISSING-RECEIPT");
 		assert.match(await read("feedback"), /先に指定の支払案/);

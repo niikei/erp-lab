@@ -98,7 +98,7 @@ mise run workbench
 
 [仕入先前払金の帳簿](https://niikei.github.io/erp-lab/lab/?case=supplier-advance&report=advances&day=2026-09-15)では、前払依頼、送金、請求への充当、残金の返還を別々に追える。仕入先の貸方票と前払の充当で費用がどう変わるかを確かめる。
 
-[取消後の取引高](https://niikei.github.io/erp-lab/lab/?case=negative-posting&day=2027-01-31&report=posting-figures)では、二千四百円ずつの重複入力を二つの方法で取り消した。通常の取消とマイナス転記が、同じ期末残高と異なる借方・貸方取引高を生む理由を明細で調べられる。
+[取消後の取引高](https://niikei.github.io/erp-lab/lab/?case=negative-posting&day=2027-01-31&report=posting-figures)では、二千四百円ずつの重複入力を二つの方法で取り消した。通常の取消とマイナス転記が、同じ期末残高と異なる借方・貸方取引高を生む理由を明細で調べられる。 [期間別残高の演習](https://niikei.github.io/erp-lab/play/academy.html?station=balance-desk)では、`FAGLB03` または `F0707A` で勘定・基準日・元帳を指定し、年度をまたいだ預金と費用の動きを元伝票までたどる。
 
 年度決算では、各自の演習番号から、入荷金額、償却月数、外貨の期末・決済レート、電力費の見積りと実額を定める。「別の年度決算に挑戦」で新たな証憑と独立した帳簿が開く。12月と1月の転記を終えたら「年度決算を採点」で六項目の結果を確認できる。
 

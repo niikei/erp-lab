@@ -1147,6 +1147,18 @@ fn negative_reversal_reduces_original_turnover_even_in_the_following_fiscal_year
         assert!(fiscal("2026-12-31").contains("5100\tOperating expenses\t0\t4800\t0\t4800"));
         assert!(fiscal("2027-01-31").contains("5100\tOperating expenses\t0\t-2400\t2400\t-4800"));
         assert!(fiscal("2027-01-31").contains("1000\tBank\t45200\t2400\t-2400\t50000"));
+        let periods = |day, code| report::account_periods(&db, day, code, ledger).unwrap();
+        let december = periods("2026-12-31", "1000");
+        assert_eq!(december.lines().count(), 13);
+        assert!(december.ends_with("2026-12\t0\t50000\t4800\t45200\n"));
+        assert!(periods("2027-01-01", "1000").ends_with("2027-01\t45200\t0\t0\t45200\n"));
+        assert!(periods("2027-01-02", "5100").ends_with("2027-01\t0\t-2400\t2400\t-4800\n"));
+        let items = |day, period| report::account_period_items(&db, day, "5100", ledger, period);
+        assert_eq!(items("2027-01-01", "2027-01").unwrap().lines().count(), 1);
+        assert_eq!(items("2027-01-02", "2027-01").unwrap().lines().count(), 3);
+        assert!(items("2027-01-02", "2026-12").is_err());
+        assert!(items("2027-01-02", "2027-02").is_err());
+        assert!(report::account_periods(&db, "2027-01-02", "9999", ledger).is_err());
         let trial = report::run_in(&db, "2027-01-31", "trial", ledger).unwrap();
         assert!(trial.contains("5100\tOperating expenses\t2400\t2400\t0\t0"));
         let lines = report::run_in(&db, "2027-01-31", "posting-figures", ledger).unwrap();
