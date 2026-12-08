@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#11172a"><title>月末夜勤局 ｜ ERP Lab</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r0uIwIoouerWQ34QlQp4e9Gh1ao7vfREZ0CadXAWA/U='; style-src 'sha256-BhgQyMow/JLgd9hu+I0Xa4Rx/CSv0MrPM3N8u6+L0po='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><style>:root {
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/fn1qf6xNtFQeHcHW2pzrcasvtU643ffYVBERXx8kQ0='; style-src 'sha256-BhgQyMow/JLgd9hu+I0Xa4Rx/CSv0MrPM3N8u6+L0po='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><style>:root {
 	color-scheme: dark;
 	--bg: #101628;
 	--panel: #172036;
@@ -397,7 +397,7 @@ dd {
 </style>
 </head>
 <body>
-<header><a href="https://niikei.github.io/erp-lab/">ERP LAB</a><span class="section-name">財務会計 ／ 調査演習</span><div class="desk-audio" role="group" aria-label="操作音の設定"><button class="quiet" type="button" id="sound-toggle" aria-pressed="true">操作音 オン</button><label for="sound-volume">音量</label><input type="range" id="sound-volume" min="0" max="100" step="5" value="35"><span id="sound-level" aria-hidden="true">35%</span></div></header>
+<header><a href="https://niikei.github.io/erp-lab/">ERP LAB</a><span class="section-name">財務会計 ／ 調査演習</span><div class="desk-audio" role="group" aria-label="操作音の設定"><button class="quiet" type="button" id="sound-toggle" disabled aria-pressed="true">操作音 オン</button><label for="sound-volume">音量</label><input type="range" id="sound-volume" disabled min="0" max="100" step="5" value="35"><span id="sound-level" aria-hidden="true">35%</span></div></header>
 <main>
 <div class="window"><canvas id="sky" width="960" height="124" aria-hidden="true"></canvas><div class="sign"><i></i> 月末夜勤局</div></div>
 <section id="welcome" class="cover">
@@ -689,6 +689,8 @@ function deskSound() {
 			sound("key");
 	});
 	settings();
+	toggle.disabled = false;
+	slider.disabled = false;
 	return sound;
 }
 const playDeskSound = deskSound();
