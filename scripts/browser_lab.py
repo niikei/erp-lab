@@ -216,7 +216,7 @@ def case_catalog():
             "events": "\n".join((CASES / (f + ".erp")).read_text() for f in fixtures),
         }
     cases["monthly-exam"] = {
-        "title": "月次実技試験・九月の引継帳簿",
+        "title": "月次実技試験・9月の引継帳簿",
         "events": (ROOT / "exam/starter.erp").read_text(),
     }
     with (ROOT / "exam/evidence.csv").open(encoding="utf-8", newline="") as source:

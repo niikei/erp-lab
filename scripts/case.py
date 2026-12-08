@@ -15,8 +15,8 @@ PREREQUISITES = {
     "reset-clearing": ["month-one", "wrong-clearing"],
 }
 TITLES = {
-    "month-one": "四月の製造と決算",
-    "month-two": "四月の製造と五月の入出金",
+    "month-one": "4月の製造と決算",
+    "month-two": "4月の製造と5月の入出金",
     "wrong-customer": "入金先を誤った帳簿",
     "correct-customer": "得意先を訂正した帳簿",
     "wrong-clearing": "同額の別請求を消し込んだ帳簿",

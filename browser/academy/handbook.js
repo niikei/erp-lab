@@ -102,7 +102,9 @@ function portableHandbook() {
 	const checksum = (text) => digest(new TextEncoder().encode(text));
 	$("handbook-save").onclick = async () => {
 		try {
-			const data = JSON.stringify(saved),
+			const data = await exclusiveBook(() =>
+					JSON.stringify(readBook() || saved),
+				),
 				sha256 = await checksum(data);
 			const blob = new Blob([JSON.stringify({ format, sha256, data })], {
 				type: "application/json",
@@ -154,10 +156,16 @@ function portableHandbook() {
 			if (choice === revision) status.textContent = e.message || String(e);
 		}
 	};
-	apply.onclick = () => {
+	apply.onclick = async () => {
 		if (!pending) return;
 		try {
-			localStorage.setItem(saveKey, pending);
+			const imported = JSON.parse(pending);
+			imported.generation = handbookId();
+			await exclusiveBook(() => {
+				if (sessionOnly) throw Error("storage unavailable");
+				writeBook(imported);
+				if (sessionOnly) throw Error("storage unavailable");
+			});
 			if (new URLSearchParams(location.search).has("station")) {
 				const entry = new URL(location.href);
 				entry.searchParams.delete("station");

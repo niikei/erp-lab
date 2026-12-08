@@ -2,7 +2,7 @@
 
 本章の票は、依頼を受け取った時点の言葉から引く。金額の誤り、選択条件の誤り、閲覧範囲の違いは、いずれも画面上で「見えない」と報告される。比較する二つの画面で company code、ledger、通貨、対象日、伝票番号をそろえ、初めて金額の比較ができる。
 
-対象は *SAP S/4HANA Cloud Public Edition 2608.3*（2026年11月30日調査）。各票のアプリ・設定・処理条件は SAP の公式資料による。数値は教材のための例である。各票の是正は原因が確認できた後の処理を示す。実際に転記する担当者と許される期間は各社の業務分掌・締め手順に従う。
+対象は *SAP S/4HANA Cloud Public Edition 2608.3*（2026-11-30調査）。各票のアプリ・設定・処理条件は SAP の公式資料による。数値は教材のための例である。各票の是正は原因が確認できた後の処理を示す。実際に転記する担当者と許される期間は各社の業務分掌・締め手順に従う。
 #let cite-field(title, url) = link(url, text(size: 0.88em)[〔#title〕])
 #let symptom-index(key) = link(label("symptom-" + key))[症状索引へ]
 
@@ -93,7 +93,7 @@
 
 *受け取る証跡*　supplier、invoice 番号、due date、登録日、金額、F0770 の run date・identification・対象 company code・Docs Entered Up To、payment block の有無、提案と本実行のどの段階かを控える。
 
-*照会順*　① F0712（Manage Supplier Line Items）で対象 invoice が未決済か確認する。② F0770 の選択条件を照合する。5月1日付の請求を5月7日に登録した場合、Docs Entered Up To が5月6日なら選外となる。③ *Display Automatic Payments Logs*（F6782）で run を特定し、due date check と payment method determination のメッセージを区別する。前者は期日、後者は支払方法と house bank の組合せ、必要な銀行情報を担当者と照合する。④ invoice 自体の保留なら F1060A（Supplier Invoices List）から明細の差異理由を調べる。
+*照会順*　① F0712（Manage Supplier Line Items）で対象 invoice が未決済か確認する。② F0770 の選択条件を照合する。2026-05-01付の請求を2026-05-07に登録した場合、Docs Entered Up To が2026-05-06なら選外となる。③ *Display Automatic Payments Logs*（F6782）で run を特定し、due date check と payment method determination のメッセージを区別する。前者は期日、後者は支払方法と house bank の組合せ、必要な銀行情報を担当者と照合する。④ invoice 自体の保留なら F1060A（Supplier Invoices List）から明細の差異理由を調べる。
 #cite-field(
   [実登録日・支払方法の FAQ],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/031c345485b84c8c94265be9ef61d3a8/0bf4918dd83a4e92bc87fc575166e93f.html",

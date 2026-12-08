@@ -42,13 +42,14 @@ async function main() {
 			.locator("#catalog")
 			.evaluate((e) => JSON.parse(e.textContent));
 		const seed = await p.evaluate(
-				() => JSON.parse(localStorage.getItem("erp-lab-academy-1")).seed,
+				() => JSON.parse(localStorage.getItem("erp-lab-academy-2")).seed,
 			),
 			amount = 600 + (seed % 2900);
 		const read = (id) => p.locator("#" + id).innerText();
 		async function enter(s) {
 			await p.locator("#cmd").fill(String(s));
 			await p.keyboard.press("Enter");
+			await p.locator('#station[aria-busy="false"]').waitFor();
 		}
 		async function next() {
 			await p.locator("#buttons button").first().waitFor();
@@ -84,6 +85,7 @@ async function main() {
 			}
 			await b.focus();
 			await p.keyboard.press("Enter");
+			await p.locator('#station[aria-busy="false"]').waitFor();
 		}
 		await open("fb01");
 		await pass("FB01");
@@ -116,7 +118,7 @@ async function main() {
 		await pass("SIMULATE");
 		// v2.2 could save a simulated draft with the right net but extra offsetting lines.
 		await p.evaluate(() => {
-			const key = "erp-lab-academy-1",
+			const key = "erp-lab-academy-2",
 				saved = JSON.parse(localStorage.getItem(key));
 			saved.records.fb01.draft.lines.push(["40", "5100", 1], ["50", "5100", 1]);
 			localStorage.setItem(key, JSON.stringify(saved));
@@ -456,7 +458,7 @@ assert sum(m[0] for m in marks)==100,marks`;
 		);
 		assert.equal(
 			await other.evaluate(
-				() => JSON.parse(localStorage.getItem("erp-lab-academy-1")).seed,
+				() => JSON.parse(localStorage.getItem("erp-lab-academy-2")).seed,
 			),
 			seed,
 		);

@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const codes = {
 	FBL5N: "得意先番号",
-	F110: "7月31日付の支払案 ID",
+	F110: "2026-07-31付の支払案 ID",
 	FBL1N: "仕入先番号",
 	FBL3N: "G/L 勘定番号",
 	FB03: "会計伝票番号",
@@ -134,7 +134,7 @@ function caseStart() {
 	$("points").textContent = score + " pt";
 	skyline(index);
 	trail();
-	output("基準日　2026年7月31日");
+	output("基準日　2026-07-31");
 	say(
 		index === 0
 			? "得意先明細を調べよう。手帳は ?、添付メールは MAIL で開けます。"
@@ -177,7 +177,7 @@ function lookup(code, key) {
 		say(
 			"この当直資料には該当する明細がありません。番号または照会先を確認してください。",
 		);
-	say("会社コード L001　／　会計年度 2026　／　基準日 07/31");
+	say("会社コード L001　／　会計年度 2026　／　基準日 2026-07-31");
 	command(codes[code], "照会キーを入力　／　Esc で戻る");
 }
 function desk() {

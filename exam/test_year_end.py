@@ -12,6 +12,15 @@ from year_end import Case, assess, start
 
 
 class YearEndTests(unittest.TestCase):
+    def test_displayed_evidence_dates_match_ledger_days(self):
+        case = Case.generate(7)
+        displayed = {
+            day for row in case.evidence_rows() for day in row["date"].split("、")
+        }
+        posted = {line.split()[0] for line in case.starter() + case.solution()}
+        self.assertTrue(displayed <= posted)
+        self.assertTrue({"2026-12-31", "2027-01-01", "2027-01-31"} <= displayed)
+
     def marks(self, folder, case):
         original = folder / "ledger.db"
         before = sha256(original.read_bytes()).digest()

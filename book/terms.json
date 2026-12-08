@@ -904,7 +904,7 @@
       "definition": "The calendar date from which payment terms determine discount dates and the due date.",
       "definition_ja": "支払条件の日数を数え始める日。請求日・転記日・入金日をそのまま起算日とするには、その条件を確かめる必要がある。",
       "example_en": "With a baseline date of April 3 and payment due 30 days later, the net due date is May 3.",
-      "example_ja": "4月3日起算、30日後満期という単純な条件では、5月3日が満期となる。",
+      "example_ja": "2026-04-03起算、30日後満期という単純な条件では、2026-05-03が満期となる。",
       "sources": [
         "payterms"
       ]
@@ -971,7 +971,7 @@
       "definition": "The date on which the account servicer records an entry on the account.",
       "definition_ja": "銀行等の口座管理者が当該口座の明細を記帳した日。",
       "example_en": "The bank booked the ¥30,000 credit on June 2. Finance received the statement on June 4.",
-      "example_ja": "銀行が30,000円の入金を記帳したのは六月二日、経理が明細を受け取ったのは六月四日である。",
+      "example_ja": "銀行が30,000円の入金を記帳したのは2026-06-02、経理が明細を受け取ったのは2026-06-04である。",
       "sources": [
         "camt-mdr",
         "camt-format"
@@ -1646,7 +1646,7 @@
       "definition": "A set of rules that governs how an account is assessed for reminders of overdue payments.",
       "definition_ja": "どの時点でいかなる強さの督促を行うかを定める一組の規則。取引先に適用する手続とその設定を確かめる。",
       "example_en": "Under the exercise company's procedure, customer TOWN first becomes eligible for a notice seven days after the payment due date.",
-      "example_ja": "本書の得意先 TOWN には、初回を期日後七日とする演習会社の規則を用いる。",
+      "example_ja": "本書の得意先 TOWN には、初回を期日後7日とする演習会社の規則を用いる。",
       "sources": [
         "dunning",
         "dunning-settings"
@@ -1735,7 +1735,7 @@
       "definition": "Recognition of an expense already incurred and the corresponding obligation before the related invoice or payment is recorded.",
       "definition_ja": "すでに生じた費用と対応する債務を、請求書の計上または支払に先立って認識すること。",
       "example_en": "Cleaning services were received in December and the final invoice will arrive in January. The company accrues JPY 3,000 at the end of December.",
-      "example_ja": "十二月中に受けた清掃の確定請求が一月に届くため、十二月末に3,000円を見越す。",
+      "example_ja": "12月中に受けた清掃の確定請求が1月に届くため、12月末に3,000円を見越す。",
       "sources": [
         "accrual-reverse"
       ]
@@ -1864,7 +1864,7 @@
       "definition": "The SAP rule defining fiscal periods and their calendar boundaries.",
       "definition_ja": "会計年度の期間数と各期間の日付上の範囲を定める設定。転記を受け付ける期間は posting period variant で管理する。",
       "example_en": "In a fiscal year beginning in April, period 1 falls in April.",
-      "example_ja": "四月に始まる会計年度では、四月が第1期間になる。",
+      "example_ja": "4月に始まる会計年度では、4月が第1期間になる。",
       "sources": [
         "period"
       ]
@@ -2249,7 +2249,7 @@
       "definition": "The date on the original document represented by a journal entry.",
       "definition_ja": "原資料に記載された発行日。たとえば請求書を受け取って後日入力した場合、入力日と伝票日付は異なり得る。",
       "example_en": "An invoice dated March 31 is received on April 2. Its document date remains March 31.",
-      "example_ja": "3月31日付の請求書を4月2日に受領しても、請求書に記された日付は3月31日である。",
+      "example_ja": "2026-03-31付の請求書を2026-04-02に受領しても、請求書に記された日付は2026-03-31である。",
       "sources": [
         "date"
       ]
@@ -2320,7 +2320,7 @@
       "definition": "A record organizing posted entries by account so that movements and balances can be examined.",
       "definition_ja": "転記を勘定別にまとめ、各勘定の増減と残高を調べられるようにした帳簿。",
       "example_en": "Posting three receipt documents on the same day gives three entries in the bank account.",
-      "example_ja": "同一日に三枚の入金伝票を登録すれば、預金勘定では三つの記入として集計できる。",
+      "example_ja": "同じ日に三枚の入金伝票を登録すれば、預金勘定では三つの記入として集計できる。",
       "sources": [
         "journal",
         "gl"
@@ -2499,7 +2499,7 @@
       "definition": "The reference date used to establish the financial position transferred from a source system.",
       "definition_ja": "旧帳簿から引き継ぐ財務状態を確定する基準日。",
       "example_en": "Although the April payment is already in the target, March 31 is the migration key date.",
-      "example_ja": "新帳簿には四月の支払があるが、移行基準日は三月三十一日である。",
+      "example_ja": "新帳簿には4月の支払があるが、移行基準日は2026-03-31である。",
       "sources": [
         "migration-posting",
         "migration-ar"
@@ -3349,7 +3349,7 @@
       "definition": "Accumulated profits and losses retained in the entity after distributions to owners, subject to applicable equity adjustments.",
       "definition_ja": "所有者への分配等を加減した後に企業に留保された累積の損益。",
       "example_en": "A company paying no dividends earns JPY 15,000 in December. That amount is carried into opening equity the following year.",
-      "example_ja": "配当のない会社で十二月の利益が15,000円なら、翌年の期首にその金額を引き継ぐ。",
+      "example_ja": "配当のない会社で12月の利益が15,000円なら、翌年の期首にその金額を引き継ぐ。",
       "sources": [
         "statements",
         "balance-carry"
@@ -3902,7 +3902,7 @@
       "definition": "The date on which a credit becomes available to the account owner, or a debit ceases to be available, for value purposes.",
       "definition_ja": "入金または出金が口座名義人に対して価値上効力をもつ日。預金利息の計算等に用いる。",
       "example_en": "The receipt was booked on June 2 with a value date of June 3.",
-      "example_ja": "この入金の銀行記帳日は六月二日、起算日は六月三日である。",
+      "example_ja": "この入金の銀行記帳日は2026-06-02、起算日は2026-06-03である。",
       "sources": [
         "camt-mdr",
         "camt-format"
@@ -4457,7 +4457,7 @@
         "得意先、基準日、二件の銀行記帳番号と金額を控える。各入金に指定された請求番号と、当日の未消込明細を照合する。",
         "一件の入金に請求候補がいくつあるか、各請求が何件の入金から参照されているかをともに数える。"
       ],
-      "decision_ja": "AO の八月三日は四つの候補辺がある。五日の送金通知を読めば、最初の入金の相手を A-102 に定められる。二本の消込伝票を照会し、三日時点の候補と比較する。",
+      "decision_ja": "AO の2026-08-03は四つの候補辺がある。5日の送金通知を読めば、最初の入金の相手を A-102 に定められる。二本の消込伝票を照会し、3日時点の候補と比較する。",
       "term_keys": [
         "payment-advice",
         "open-item",
@@ -4558,7 +4558,7 @@
       "japanese": "財務諸表の構造と基準日を確かめる",
       "area": "FI-GL",
       "evidence_ja": "会社コード、元帳、期間、FSV と階層基準日をそろえる。試算表の金額と照合する前に表示先と集計単位を調べる。",
-      "lab_ja": "bank-presentation.erp の十二月末と一月四日の fsv と fsv-map を比較する。",
+      "lab_ja": "bank-presentation.erp の12月末と2027-01-04の fsv と fsv-map を比較する。",
       "term_keys": [
         "financial-statement-version",
         "financial-statement-item",
@@ -4678,7 +4678,7 @@
       "japanese": "得意先の入金に対応する未消込明細を選ぶ",
       "area": "FI-AR",
       "evidence_ja": "得意先勘定で未消込明細を表示する。支払参照による候補検索は設定に従う。入金額、請求額、参照と消込対象を照合する。",
-      "lab_ja": "cash-matching.erp の八月三日で cash-matches を開き、AO と YUZU で候補が重なる理由を比べる。",
+      "lab_ja": "cash-matching.erp の2026-08-03で cash-matches を開き、AO と YUZU で候補が重なる理由を比べる。",
       "term_keys": [
         "payment-advice",
         "open-item",
@@ -4847,7 +4847,7 @@
       "japanese": "外貨評価の対象と転記差額を読む",
       "area": "FI-GL",
       "evidence_ja": "ジョブの基準日と元帳を確認し、外貨建明細について当初額・前回評価・今回の換算額からログの差額を検算する。",
-      "lab_ja": "foreign-currency.erp の八月末と九月末について fx の評価差額を比較する。",
+      "lab_ja": "foreign-currency.erp の8月末と9月末について fx の評価差額を比較する。",
       "term_keys": [
         "foreign-currency-valuation",
         "ledger",
@@ -4905,7 +4905,7 @@
       "japanese": "督促候補に載った請求を調べる",
       "area": "FI-AR",
       "evidence_ja": "督促提案の基準日と対象先を控え、その日時点の請求残と入金・消込の証拠を照合する。",
-      "lab_ja": "dunning.erp の四月九日の督促提案を比較する。午前に適格だった三万円の請求を午後に留保した根拠を示す。",
+      "lab_ja": "dunning.erp の2026-04-09の督促提案を比較する。午前に適格だった三万円の請求を午後に留保した根拠を示す。",
       "term_keys": [
         "dunning",
         "key-date",
@@ -5006,7 +5006,7 @@
       "japanese": "移行対象とシミュレーションの結果を確かめる",
       "area": "Data Migration / FI",
       "evidence_ja": "移行プロジェクト、対象オブジェクト、値の対応付け、実行段階とメッセージを確かめる。",
-      "lab_ja": "cutover.erp の三月末抽出を旧帳簿と比べ、二枚の請求に残る期日差を解く。",
+      "lab_ja": "cutover.erp の3月末抽出を旧帳簿と比べ、二枚の請求に残る期日差を解く。",
       "term_keys": [
         "control-total",
         "legacy-system",
@@ -5091,7 +5091,7 @@
       "japanese": "支払対象から外れた理由をログで読む",
       "area": "FI-AP",
       "evidence_ja": "支払実行を特定し、期日の選択、支払方法や銀行の設定に関するメッセージを対象請求と対応させる。",
-      "lab_ja": "payment-history で四月十日の C-HOLD と D-NEXT を引き、当日の支払を見送った各々の理由を説明する。",
+      "lab_ja": "payment-history で2026-04-10の C-HOLD と D-NEXT を引き、当日の支払を見送った各々の理由を説明する。",
       "term_keys": [
         "payment-proposal",
         "payment-block",
@@ -5244,7 +5244,7 @@
           "role_en": "AR accountant",
           "role_ja": "売掛担当",
           "en": "REST cleared INV-A and BANK-IN on April 10. I will send you the new item number and its due date.",
-          "ja": "四月十日、REST で INV-A と BANK-IN を消し込みました。残余明細の番号と期日を送ります。"
+          "ja": "2026-04-10、REST で INV-A と BANK-IN を消し込みました。残余明細の番号と期日を送ります。"
         }
       ],
       "system_messages": [],
@@ -5282,19 +5282,19 @@
           "role_en": "Collections specialist",
           "role_ja": "債権管理担当",
           "en": "Our first notice for REST went out on April 10. It is April 23. Can I send level two?",
-          "ja": "REST の初回督促は四月十日です。今日は四月二十三日ですが、二回目を送れますか。"
+          "ja": "REST の初回督促は2026-04-10です。今日は2026-04-23ですが、二回目を送れますか。"
         },
         {
           "role_en": "AR accountant",
           "role_ja": "売掛担当",
           "en": "Our procedure allows the next level after fourteen days. Run tomorrow’s proposal and keep the disputed INV-B on hold.",
-          "ja": "この手続の間隔は十四日です。明日の督促案を確認し、係争中の INV-B は保留のままにしてください。"
+          "ja": "この手続の間隔は14日です。明日の督促案を確認し、係争中の INV-B は保留のままにしてください。"
         },
         {
           "role_en": "Collections specialist",
           "role_ja": "債権管理担当",
           "en": "The April 24 proposal lists REST only. I have kept the proposal and recorded the notice separately.",
-          "ja": "四月二十四日の案には REST だけが載っています。案を保存し、発行した通知も別に記録しました。"
+          "ja": "2026-04-24の案には REST だけが載っています。案を保存し、発行した通知も別に記録しました。"
         }
       ],
       "system_messages": [],
@@ -5626,7 +5626,7 @@
           "role_en": "General ledger accountant",
           "role_ja": "総勘定元帳担当",
           "en": "PO-7 still has a ¥3,200 credit in GR/IR on August 31. Which receipt is it?",
-          "ja": "八月末、PO-7 の GR/IR に貸方3,200円が残っています。どの入荷分ですか。"
+          "ja": "8月末、PO-7 の GR/IR に貸方3,200円が残っています。どの入荷分ですか。"
         },
         {
           "role_en": "Receiving clerk",
@@ -5782,19 +5782,19 @@
           "role_en": "Treasury analyst",
           "role_ja": "資金担当",
           "en": "We billed USD 1,000 at ¥145. August shows a ¥5,000 gain, but I cannot find a bank receipt.",
-          "ja": "1ドル145円で1,000ドルを請求しました。八月に5,000円の利益がありますが、入金が見当たりません。"
+          "ja": "1ドル145円で1,000ドルを請求しました。8月に5,000円の利益がありますが、入金が見当たりません。"
         },
         {
           "role_en": "General ledger accountant",
           "role_ja": "総勘定元帳担当",
           "en": "The invoice was still open on August 31. At ¥150 its carrying amount had risen to ¥150,000. The ¥5,000 was a valuation entry.",
-          "ja": "八月末は未消込でした。150円で換算した帳簿価額は150,000円です。5,000円は期末評価の仕訳です。"
+          "ja": "8月末は未消込でした。150円で換算した帳簿価額は150,000円です。5,000円は期末評価の仕訳です。"
         },
         {
           "role_en": "Treasury analyst",
           "role_ja": "資金担当",
           "en": "I found the October receipt at ¥148.50. I will reconcile ¥148,500 to the bank and trace the valuation releases separately.",
-          "ja": "十月の入金レート148円50銭を確認しました。銀行とは148,500円で照合し、評価差額の戻しは元の仕訳から追います。"
+          "ja": "10月の入金レート148円50銭を確認しました。銀行とは148,500円で照合し、評価差額の戻しは元の仕訳から追います。"
         }
       ],
       "system_messages": [],
@@ -5832,7 +5832,7 @@
           "role_en": "Asset accountant",
           "role_ja": "固定資産担当",
           "en": "The job says finished, but I cannot see August depreciation for METER. Was this a test run?",
-          "ja": "ジョブは終了していますが、METER の八月償却が見えません。テスト実行でしたか。"
+          "ja": "ジョブは終了していますが、METER の8月償却が見えません。テスト実行でしたか。"
         },
         {
           "role_en": "System administrator",
@@ -5844,7 +5844,7 @@
           "role_en": "Asset accountant",
           "role_ja": "固定資産担当",
           "en": "I am checking the posting area for August. After the scheduled posting run I will match the asset movement to its G/L entry.",
-          "ja": "八月の転記対象償却領域を見ています。本実行後、資産の増減を元帳の仕訳と照合します。"
+          "ja": "8月の転記対象償却領域を見ています。本実行後、資産の増減を元帳の仕訳と照合します。"
         }
       ],
       "system_messages": [],
@@ -5885,19 +5885,19 @@
           "role_en": "Close lead",
           "role_ja": "決算責任者",
           "en": "December power has been used. The invoice will arrive in January. What estimate can we support?",
-          "ja": "十二月分の電力は使用済みです。請求は一月着ですが、いくらなら根拠を示せますか。"
+          "ja": "12月分の電力は使用済みです。請求は1月着ですが、いくらなら根拠を示せますか。"
         },
         {
           "role_en": "General ledger accountant",
           "role_ja": "総勘定元帳担当",
           "en": "The meter reading supports ¥12,000. I will post the December accrual, then link the January reversal and actual invoice.",
-          "ja": "検針記録から12,000円です。十二月に見越計上し、一月の戻入と確定請求を関連付けます。"
+          "ja": "検針記録から12,000円です。12月に見越計上し、1月の戻入と確定請求を関連付けます。"
         },
         {
           "role_en": "Close lead",
           "role_ja": "決算責任者",
           "en": "The invoice is ¥12,500. Show me the ¥500 difference in January and the opening liability before the reversal.",
-          "ja": "請求は12,500円でした。一月の差額500円と、戻入前の期首負債を見せてください。"
+          "ja": "請求は12,500円でした。1月の差額500円と、戻入前の期首負債を見せてください。"
         }
       ],
       "system_messages": [],
@@ -5938,13 +5938,13 @@
           "role_en": "Controller",
           "role_ja": "管理会計担当",
           "en": "My November report shows ¥32,500 profit. Finance sent ¥40,000 for the same company. Which ledger did they use?",
-          "ja": "十一月の利益は32,500円ですが、経理からは同じ会社で40,000円と届きました。どの元帳を使いましたか。"
+          "ja": "11月の利益は32,500円ですが、経理からは同じ会社で40,000円と届きました。どの元帳を使いましたか。"
         },
         {
           "role_en": "General ledger accountant",
           "role_ja": "総勘定元帳担当",
           "en": "The base ledger is 0L. MG inherits those postings and adds the ¥7,500 warranty estimate. Both figures are in yen at November 30.",
-          "ja": "基礎元帳は0Lです。MG はその転記を引き継ぎ、保証費用の見積7,500円を加えています。どちらも十一月末の円表示です。"
+          "ja": "基礎元帳は0Lです。MG はその転記を引き継ぎ、保証費用の見積7,500円を加えています。どちらも11月末の円表示です。"
         },
         {
           "role_en": "Controller",
@@ -5990,7 +5990,7 @@
           "role_en": "Auditor",
           "role_ja": "監査担当",
           "en": "The bank line disappeared from current assets in December. Can you trace the ¥20,000?",
-          "ja": "十二月、流動資産から銀行の行が消えました。20,000円の行方をたどれますか。"
+          "ja": "12月、流動資産から銀行の行が消えました。20,000円の行方をたどれますか。"
         },
         {
           "role_en": "General ledger accountant",
@@ -6249,13 +6249,13 @@
           "role_en": "Treasury analyst",
           "role_ja": "資金担当",
           "en": "The original bill is ¥100,000, and we have a ¥10,000 credit. How much do we send on September 11?",
-          "ja": "元の請求は100,000円で、10,000円の貸方票があります。九月十一日の送金額はいくらですか。"
+          "ja": "元の請求は100,000円で、10,000円の貸方票があります。2026-09-11の送金額はいくらですか。"
         },
         {
           "role_en": "AP accountant",
           "role_ja": "買掛担当",
           "en": "Our terms start September 1 and include day ten. Two percent of ¥90,000 is ¥1,800. Send ¥88,200.",
-          "ja": "起算日は九月一日で十日目を含みます。90,000円の二パーセントが1,800円です。88,200円を送ってください。"
+          "ja": "起算日は2026-09-01で10日目を含みます。90,000円の二パーセントが1,800円です。88,200円を送ってください。"
         },
         {
           "role_en": "Treasury analyst",
@@ -6364,13 +6364,13 @@
           "role_en": "AR accountant",
           "role_ja": "売掛担当",
           "en": "S-1001 is due April 5. Your mapping sends it to A-R2, due April 25. Please compare both original invoices before we sign.",
-          "ja": "S-1001 の期日は四月五日です。今の対応表だと四月二十五日期日の A-R2 になります。受入前に二枚とも原票と照合してください。"
+          "ja": "S-1001 の期日は2026-04-05です。今の対応表だと2026-04-25期日の A-R2 になります。受入前に二枚とも原票と照合してください。"
         },
         {
           "role_en": "Migration lead",
           "role_ja": "移行責任者",
           "en": "I have exchanged the two mappings and rerun the March 31 comparison. All six open items now match. Here are the source list and the revised crosswalk.",
-          "ja": "二件の対応を入れ替え、三月末で再照合しました。六明細がすべて合っています。旧側の一覧と修正版の対応表を添付します。"
+          "ja": "二件の対応を入れ替え、3月末で再照合しました。六明細がすべて合っています。旧側の一覧と修正版の対応表を添付します。"
         }
       ],
       "system_messages": [],
@@ -6414,13 +6414,13 @@
           "role_en": "Treasury analyst",
           "role_ja": "資金担当",
           "en": "Statement 63 shows the credit on June 2. Why is it absent from the June 3 import register?",
-          "ja": "明細表63番では入金が六月二日に記帳されています。なぜ三日現在の取込台帳に見当たらないのですか。"
+          "ja": "明細表63番では入金が2026-06-02に記帳されています。なぜ3日現在の取込台帳に見当たらないのですか。"
         },
         {
           "role_en": "Cash accountant",
           "role_ja": "出納担当",
           "en": "We received the file on June 4. The booking date is June 2 and the value date is June 3. Here is the bank reference for the ¥30,000 credit.",
-          "ja": "ファイルが届いたのは四日です。銀行記帳日は二日、起算日は三日です。30,000円の入金の銀行参照番号を送ります。"
+          "ja": "ファイルが届いたのは4日です。銀行記帳日は2日、起算日は3日です。30,000円の入金の銀行参照番号を送ります。"
         },
         {
           "role_en": "Treasury analyst",
@@ -6521,7 +6521,7 @@
           "role_en": "Packing supervisor",
           "role_ja": "梱包責任者",
           "en": "Packing had ¥900 on July 25. Why does my July report now show ¥2,567 on the same account?",
-          "ja": "二十五日時点で梱包の費用は900円でした。同じ勘定の七月の金額が2,567円になった理由を教えてください。"
+          "ja": "25日時点で梱包の費用は900円でした。同じ勘定の7月の金額が2,567円になった理由を教えてください。"
         },
         {
           "role_en": "Cost accountant",
@@ -6581,7 +6581,7 @@
           "role_en": "Customer accountant",
           "role_ja": "得意先経理",
           "en": "Yes. Our August 5 advice assigns the first transfer to A-102 and the second to A-101. Both transfers reached your bank on August 3.",
-          "ja": "はい。八月五日付の通知で、一件目は A-102、二件目は A-101 と指定しました。どちらも三日にそちらの銀行へ着金しています。"
+          "ja": "はい。2026-08-05付の通知で、一件目は A-102、二件目は A-101 と指定しました。どちらも3日にそちらの銀行へ着金しています。"
         },
         {
           "role_en": "Receivables clerk",
@@ -6614,7 +6614,7 @@
       "english": "Why is debit turnover negative this year?",
       "japanese": "年明けの費用勘定に負の借方取引高が出た",
       "keywords": [
-        "一月",
+        "1月",
         "負の借方",
         "取消理由",
         "turnover",
@@ -6625,19 +6625,19 @@
           "role_en": "Closing accountant",
           "role_ja": "決算担当",
           "en": "January shows minus ¥2,400 in debit turnover for expenses. Which entry reduced that side?",
-          "ja": "一月の費用の借方取引高がマイナス二千四百円です。どの伝票でこの側を減らしましたか。"
+          "ja": "1月の費用の借方取引高がマイナス二千四百円です。どの伝票でこの側を減らしましたか。"
         },
         {
           "role_en": "General ledger accountant",
           "role_ja": "総勘定元帳担当",
           "en": "NEG reverses the December duplicate DUP-B by negative posting. ORD reverses the other duplicate by crediting expenses.",
-          "ja": "十二月の重複入力 DUP-B を NEG でマイナス転記しました。もう一件を取り消した ORD は費用の貸方に記入しています。"
+          "ja": "12月の重複入力 DUP-B を NEG でマイナス転記しました。もう一件を取り消した ORD は費用の貸方に記入しています。"
         },
         {
           "role_en": "Closing accountant",
           "role_ja": "決算担当",
           "en": "Both return the cash to the books. I can reconcile January by keeping the debit and credit figures separate and the December report at its original key date.",
-          "ja": "帳簿の預金は二件とも戻っていますね。十二月の基準日をそのままにして、一月の借方と貸方を別々に照合できます。"
+          "ja": "帳簿の預金は二件とも戻っていますね。12月の基準日をそのままにして、1月の借方と貸方を別々に照合できます。"
         }
       ],
       "system_messages": [],

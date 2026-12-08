@@ -3,7 +3,7 @@
 
 == 銀行が記帳した日と帳簿に取り込んだ日 <case-statement-import>
 
-六月二日、CORAL の役務代金30,000円が入った。銀行の #term("booking-date") は二日、#term("value-date") は三日である。銀行は三日に手数料300円を差し引いた。明細表63番が経理に届いたのは四日である。この一日の違いは、三日現在の照合票を読み返すときに問題になる。
+2026-06-02、CORAL の役務代金30,000円が入った。銀行の #term("booking-date") は2日、#term("value-date") は3日である。銀行は3日に手数料300円を差し引いた。明細表63番が経理に届いたのは4日である。この1日の違いは、3日現在の照合票を読み返すときに問題になる。
 
 #matrix(
   ([明細表], [期首記帳残高], [明細の符号付合計], [期末記帳残高]),
@@ -30,7 +30,7 @@ mise run erp post feed.db 2026-06-04 M3 reconcile BS-2026-06-03-63.2 FEE
 mise run erp report feed.db 2026-06-04 bank
 ```
 
-*答.*　明細表62番の一点は出資金100,000円に対応する。63番の一点目は入金30,000円、二点目は手数料300円に対応する。三日現在の取込台帳には62番だけがある。63番を四日に取り込んで照合しても、売掛金、Bank、手数料の残高は動かない。三照合後の `bank` に未突合の行はない。
+*答.*　明細表62番の一点は出資金100,000円に対応する。63番の一点目は入金30,000円、二点目は手数料300円に対応する。3日現在の取込台帳には62番だけがある。63番を4日に取り込んで照合しても、売掛金、Bank、手数料の残高は動かない。三照合後の `bank` に未突合の行はない。
 
 *取込の境界.*　標本は ISO 20022 の camt.053.001.08 で、二通とも公開されている同版の XML Schema で検証した。ERP Lab の取込対象は単一の円口座 L001-JPY、1ファイル1明細表、ページ分割のない BOOK 明細である。明細表番号は先頭の任意の番号から連続させる。OPBD と CLBD は各一件、取引の金額は各 Ntry の Amt から一度だけ取る。銀行の参照番号には英数字・ハイフン・アンダースコア・ピリオドを使う。`preview` は同じ検査を行って保存前に戻す。`post` はヘッダと全件を一括で保存する。明細が再送されても、同一の識別子と取込項目なら元の取込記録を返す。演習画面では「決算レビュー」から「銀行明細ファイル」を選んで試せる。#link("https://www.iso20022.org/sites/default/files/documents/messages/mdr_part_2/ISO20022_MDRPart2_BankToCustomerCashManagement_2018_2019_v1_0.pdf")[ISO 20022 · Bank-to-Customer Cash Management] ／ #link("https://www.rabobank.com/products/manage-my-trade-and-cash/transaction-banking/swift-for-corporates/Downloads")[Rabobank · XSD files for validation]
 

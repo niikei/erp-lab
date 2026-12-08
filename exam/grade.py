@@ -142,7 +142,7 @@ class Submission:
         )
         require(
             len(reversals) == 1,
-            "手数料の重複行に対する10月2日の reversal を確認できない。",
+            "手数料の重複行に対する2026-10-02の reversal を確認できない。",
         )
         resets = list(
             self.db.execute("""
@@ -174,7 +174,7 @@ class Submission:
         bill = bills[0][0]
         require(
             self.items("2026-10-03").get(bill) == ("2000", "METAL", -49200),
-            "METAL の invoice が10月3日の open item と一致しない。",
+            "METAL の invoice が2026-10-03の open item と一致しない。",
         )
         pl = self.amounts("2026-10-03", "income", "month_to_date_JPY")
         require(
@@ -188,7 +188,7 @@ class Submission:
         ]
         require(
             len(payments) == 1 and bill not in self.items("2026-10-08"),
-            "M-104 と10月8日の支払いの関係が成立していない。",
+            "M-104 と2026-10-08の支払いの関係が成立していない。",
         )
         goods = self.report(OCT, "grir")
         require(
@@ -229,7 +229,7 @@ class Submission:
             "2026-10-07",
             "clear",
             ["INV-411", last],
-            "A-77 の支払指定と10月7日の消込関係が一致しない。",
+            "A-77 の支払指定と2026-10-07の消込関係が一致しない。",
         )
         require(
             all(row[1] != "SORA" for row in self.items(OCT).values()),

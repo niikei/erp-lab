@@ -126,10 +126,10 @@ function sqlTask(title, brief, notes, reference, amount) {
 		},
 	);
 }
-function draftEvent(draft) {
+function draftEvent(draft, id = "JV-731") {
 	return [
 		draft.postingDate,
-		"JV-731",
+		id,
 		"journal",
 		draft.reference,
 		draft.docDate,
@@ -260,7 +260,7 @@ function postingSteps(amount) {
 	return [
 		named(
 			"一枚の伝票",
-			"7月31日。銀行から手数料 " +
+			"2026-07-31。銀行から手数料 " +
 				n +
 				" 円の通知 BK-731 が届いた。会計伝票を入力する取引を開こう。",
 			"FB01",
@@ -451,7 +451,7 @@ function basisSteps(seed) {
 		[
 			"SM37 " + id,
 			"支払ジョブの結果",
-			"ジョブ " + id + "（04/10 22:13）のログを調べる。",
+			"ジョブ " + id + "（2026-04-10 22:13）のログを調べる。",
 			"22:13:07 Canceled　" +
 				server +
 				" ／ " +
@@ -510,7 +510,7 @@ function basisSteps(seed) {
 		),
 		step(
 			"会計側だけを回復",
-			"教材のオフライン元帳で4/10付の伝票 RUN を再構成する。外部送信は行われない。",
+			"教材のオフライン元帳で2026-04-10付の伝票 RUN を再構成する。外部送信は行われない。",
 			"POST 日付 ID pay-run 案",
 			"確定済み支払案は PLAN。",
 			(raw) => {
@@ -543,7 +543,7 @@ function basisSteps(seed) {
 		),
 		step(
 			"銀行明細を復元",
-			"銀行から取得した参照 RIM-10 を4/11付の明細 ST に記録。引落118,200円。",
+			"銀行から取得した参照 RIM-10 を2026-04-11付の明細 ST に記録。引落118,200円。",
 			"POST 日付 ID bank-line 銀行参照 IN/OUT 円額",
 			"口座の実際の引落から銀行側明細を再構成する。",
 			(raw) => {
@@ -576,7 +576,7 @@ function basisSteps(seed) {
 		),
 		step(
 			"基準日の再照会",
-			"今朝の復旧作業後に4月10日の支払履歴をもう一度読む。",
+			"今朝の復旧作業後に2026-04-10の支払履歴をもう一度読む。",
 			"REPORT 2026-04-10 payment-history",
 			"当時の支払案・実行・純支払額を確認する。",
 			(raw, env) => {
@@ -1195,7 +1195,7 @@ function recoverySteps() {
 	return [
 		step(
 			"昨夜のバックアップを取る",
-			"7/30に引き継いだ預金10,000円の帳簿を FI0730 として保存する。別の当番の帳簿には触れない。",
+			"2026-07-30に引き継いだ預金10,000円の帳簿を FI0730 として保存する。別の当番の帳簿には触れない。",
 			"BACKUP 名前",
 			"SQLite の実バイト列と SHA-256 をこの演習に保存する。",
 			async (raw, env) => {
@@ -1213,7 +1213,7 @@ function recoverySteps() {
 		),
 		step(
 			"翌日の手数料を転記",
-			"7/31、銀行通知F71。650円の引落を帳簿に記録する。",
+			"2026-07-31、銀行通知F71。650円の引落を帳簿に記録する。",
 			"POST 日付 ID expense 金額",
 			"expense は手数料等の費用／預金。",
 			(raw) => {
@@ -1270,7 +1270,7 @@ function recoverySteps() {
 		),
 		step(
 			"銀行通知から再記帳",
-			"7/31の銀行通知F71を復元済み帳簿へ反映する。",
+			"2026-07-31の銀行通知F71を復元済み帳簿へ反映する。",
 			"POST 日付 ID expense 金額",
 			"実在した業務事実に対応する同じIDを使う。",
 			(raw) => {
@@ -1283,9 +1283,9 @@ function recoverySteps() {
 		),
 		step(
 			"再開前の照合",
-			"7/31時点の預金残高を報告する。REPORT 2026-07-31 balance で調べられる。",
+			"2026-07-31時点の預金残高を報告する。REPORT 2026-07-31 balance で調べられる。",
 			"銀行残高（円）",
-			"10,000円から650円の引落が一件。7/30残高は元のまま。",
+			"10,000円から650円の引落が一件。2026-07-30残高は元のまま。",
 			(raw, env) => {
 				const check = (date) =>
 					report(env.db, date, "balance").rows.find((r) => r[1] === "Bank")[2];
@@ -1411,7 +1411,7 @@ function poolSteps(seed) {
 		header = 30000,
 		plant = target + sweep;
 	const refs =
-		"価値日 10/31、JPY、工場 PLANT と親会社 HQ。SW-31 は同じ銀行指図を示す。開始時の会社間貸借はゼロ。";
+		"価値日 2026-10-31、JPY、工場 PLANT と親会社 HQ。SW-31 は同じ銀行指図を示す。開始時の会社間貸借はゼロ。";
 	function posting(title, brief, company, id, body, help) {
 		return step(title, brief, "法人 業務コマンド 引数", help, (raw) => {
 			must(
@@ -1632,7 +1632,7 @@ function poolReturnSteps() {
 	return [
 		step(
 			"親会社の借入を照会",
-			"朝の引継ぎ。10月末、工場からの借入は二件あり、額は同じ。HQ の10月31日現在の貸借台帳を開く。",
+			"朝の引継ぎ。10月末、工場からの借入は二件あり、額は同じ。HQ の2026-10-31現在の貸借台帳を開く。",
 			"LOANS HQ YYYY-MM-DD",
 			docNote,
 			(raw, env) => {
@@ -1666,7 +1666,7 @@ function poolReturnSteps() {
 		),
 		step(
 			"元本を基準日別に引き継ぐ",
-			"SW-31B の10月末元本と11月1日残元本、11月1日の二件の残元本合計を答える。",
+			"SW-31B の10月末元本と2026-11-01残元本、2026-11-01の二件の残元本合計を答える。",
 			"月末 当日 二件合計",
 			"LOANS HQ 2026-11-01 または LOANS PLANT 2026-10-31 で台帳を再照会できる。",
 			(raw, env) => {

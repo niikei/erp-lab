@@ -2,17 +2,21 @@
 
 自転車を十台組み立て始め、八台が完成し、五台を引き渡した。月末に残る二台と三台は、決算書のどこに現れるか。Rust と SQLite の帳簿で一社の取引を記録し、数量・金額・元伝票を突き合わせる。
 
-**[ブラウザで帳簿を開く](https://niikei.github.io/erp-lab/lab/)** · **[教科書を読む（日本語 PDF）](https://github.com/niikei/erp-lab/releases/latest/download/erp-lab.pdf)** · **[FI 用語・症状辞典で引く](https://niikei.github.io/erp-lab/)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
+**[ブラウザで帳簿を開く](https://niikei.github.io/erp-lab/lab/)** · **[教科書を読む（日本語 PDF）](https://github.com/niikei/erp-lab/releases/latest/download/erp-lab.pdf)** · **[FI 用語・症状辞典で引く](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/output/reference.html)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
+
+伝票・帳票・教材の日付は `YYYY-MM-DD` で表す。たとえば FB01 の転記日には `2026-07-31` と入力する。SAP S/4HANA Cloud の業務ユーザー設定では、この表示は日付書式コード `6` に当たる。[SAP Help · DateFormatCode](https://help.sap.com/docs/SAP_S4HANA_CLOUD/f1531d40f450474dbf95f0404cb62007/640fb5fa26664a7486de073b1882405c.html)
 
 ## キーボードで遊ぶ
 
-**[工場経理の当直手帳で遊ぶ](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.3/play/academy.html)** · [オフライン版を保存](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
+**[工場経理の当直手帳で遊ぶ](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html)** · [オフライン版を保存](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
 
-Enter で最初の当直に入る。銀行から届いた手数料通知を読み、`FB01` で転記キー・勘定・金額を入力する。入力途中の行は `DRAFT` で一覧に戻り、`EDIT 行番号 転記キー 勘定 円額` で訂正できる。借方・貸方の合計と、証憑が裏付ける勘定別の取引高を順に照合する。転記した伝票は `FB03` で開き、`SE16H` と自分の SQL で元帳明細まで照合できる。証憑の読み方や操作に迷ったら `?` で手帳を開く。Esc で配属先に戻れる。進捗と入力途中の仕訳は同じブラウザに保存される。打鍵、Enter、転記、銀行照合で異なる音が鳴る。「打鍵音」と音量はキーボードでも調整でき、次回に引き継がれる。「別の端末に手帳を持ち出す」から進捗と仕掛中の帳簿を一ファイルに保存し、別のブラウザで再開できる。
+[初めての仕訳](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html?mode=guide)では600円の銀行通知を使い、ヘッダ入力、明細、試算、転記を順に進める。[自由演習](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html?mode=free)では任意の仕訳を繰り返し記帳し、試算表と伝票番号から明細を開ける。どちらも当直コースと別の帳簿を使う。
+
+当直コースでは Enter で最初の当直に入る。銀行から届いた手数料通知を読み、`FB01` で転記キー・勘定・金額を入力する。入力途中の行は `DRAFT` で一覧に戻り、`EDIT 行番号 転記キー 勘定 円額` で訂正できる。借方・貸方の合計と、証憑が裏付ける勘定別の取引高を順に照合する。転記した伝票は `FB03` で開き、`SE16H` と自分の SQL で元帳明細まで照合できる。証憑の読み方や操作に迷ったら `?` で手帳を開く。Esc で配属先に戻れる。進捗と入力途中の仕訳は同じブラウザに保存される。別のタブで同じ仕訳を更新すると、次の入力時に先に保存された明細が表示される。旧版の手帳は初回起動時に引き継ぐ。その後、旧版で進めた分は手帳ファイルで持ち込める。打鍵、Enter、転記、銀行照合で異なる音が鳴る。「打鍵音」と音量はキーボードでも調整でき、次回に引き継がれる。「別の端末に手帳を持ち出す」から進捗と仕掛中の帳簿を一ファイルに保存し、別のブラウザで再開できる。
 
 製造業の27帳簿、各節の判断・計算、英和辞典、月次と年度の実技試験まで、教科書を開かずに進める。BASIS 当番では支払ジョブの失敗を追い、銀行への二重送信を防ぐ。復旧当番では SQLite のバックアップを実際に戻し、復元点で欠けた仕訳を回復する。SAP の画面・ログと移送は簡略化した演習で、対応する版や出典をゲーム内で引ける。
 
-[資金集中の当番を開く](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.3/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。[翌日の返済当番](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.3/play/academy.html?station=pool-return)では、同額の借入二件から返済通知が指定する一件を探す。親会社と工場で伝票番号は異なる。
+[資金集中の当番を開く](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。[翌日の返済当番](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html?station=pool-return)では、同額の借入二件から返済通知が指定する一件を探す。親会社と工場で伝票番号は異なる。
 
 ダウンロードした `academy.html` は一ファイルで動く。手元のソースから再作成するには Poppler（`pdftotext`）を入れて `mise run academy` を実行する。
 
@@ -24,7 +28,7 @@ Enter で最初の当直に入る。銀行から届いた手数料通知を読�
 
 ## 最初に試す
 
-公開演習はインストール不要で、Rust と SQLite がブラウザ内で動く。四月末の仕掛品から伝票をたどることも、自分で転記することもできる。記録はブラウザの演習帳簿ごとに残る。「SQLite 帳簿を保存」で手元に取り出せる。「SQLite 帳簿を開く」で端末の ERP Lab 帳簿を選ぶと、ブラウザに演習用の写しを作る。同一ファイルを開き直せば、加筆した写しから再開できる。[工場の配賦図](https://niikei.github.io/erp-lab/lab/?case=plant-services&report=distribution) · [月次試験の引継帳簿](https://niikei.github.io/erp-lab/lab/?case=monthly-exam) · [年度決算の初見試験](https://niikei.github.io/erp-lab/lab/?case=year-end-17821)
+公開演習はインストール不要で、Rust と SQLite がブラウザ内で動く。4月末の仕掛品から伝票をたどることも、自分で転記することもできる。記録はブラウザの演習帳簿ごとに残る。「SQLite 帳簿を保存」で手元に取り出せる。「SQLite 帳簿を開く」で端末の ERP Lab 帳簿を選ぶと、ブラウザに演習用の写しを作る。同一ファイルを開き直せば、加筆した写しから再開できる。[工場の配賦図](https://niikei.github.io/erp-lab/lab/?case=plant-services&report=distribution) · [月次試験の引継帳簿](https://niikei.github.io/erp-lab/lab/?case=monthly-exam) · [年度決算の初見試験](https://niikei.github.io/erp-lab/lab/?case=year-end-17821)
 
 手元の端末では、mise と rustup があれば次の一回で二か月分のローカル帳簿が開く。二回目は記録済みの伝票を識別し、同じ帳簿のまま再開できる。
 
@@ -34,20 +38,20 @@ mise install
 mise run workbench
 ```
 
-端末に表示される [演習画面](http://127.0.0.1:8765/) を開く。最初の基準日は四月三十日である。**仕掛品 ¥40,000** を選ぶと、材料の払出、賃金、完成振替の三件に分かれる。それぞれの伝票から元の製造指図へ進める。基準日を五月三十一日に変え、伝票検索で `PAY-K` を開くと、購買から支払までをたどれる。転記画面で証憑を入力し、「転記をシミュレート」で予定仕訳・消込対象・在庫増減を確認できる。「帳簿に転記」で同じ SQLite DB に記帳する。サーバーの停止は Ctrl+C。
+端末に表示される [演習画面](http://127.0.0.1:8765/) を開く。最初の基準日は2026-04-30である。**仕掛品 ¥40,000** を選ぶと、材料の払出、賃金、完成振替の三件に分かれる。それぞれの伝票から元の製造指図へ進める。基準日を2026-05-31に変え、伝票検索で `PAY-K` を開くと、購買から支払までをたどれる。転記画面で証憑を入力し、「転記をシミュレート」で予定仕訳・消込対象・在庫増減を確認できる。「帳簿に転記」で同じ SQLite DB に記帳する。サーバーの停止は Ctrl+C。
 
 特定の課題から始めるには `mise run case` で一覧を開く。たとえば `mise run case plant-services` は工場の電力費を配賦した帳簿を起動する。「製造・在庫」→「配賦の根拠」で、組立・仕上・梱包への配賦図を開ける。課題ごとに `.lab/cases/` の独立した DB を使う。再度起動すれば、自分で追加した伝票も残る。
 
-端末だけで演習するには `mise run workshop`、続いて `mise run erp trace .lab/cycle.db PAY-K` を実行する。`PAY-K` は五月の支払である。照会の元伝票をたどると四月の発注 PK と入荷 GRK に至る。以下は自分で空の帳簿から始める場合の手順である。
+端末だけで演習するには `mise run workshop`、続いて `mise run erp trace .lab/cycle.db PAY-K` を実行する。`PAY-K` は5月の支払である。照会の元伝票をたどると4月の発注 PK と入荷 GRK に至る。以下は自分で空の帳簿から始める場合の手順である。
 
-同額の二つの入金を扱うには、[八月三日の消込候補](https://niikei.github.io/erp-lab/lab/?case=cash-matching&report=cash-matches&day=2026-08-03)を開く。得意先 AO の六万四千円には候補が四本ある。請求や入金を選ぶと実際の伝票に戻れる。基準日を五日に変え、送金通知が届いた後の違いを確かめられる。
+同額の二つの入金を扱うには、[2026-08-03の消込候補](https://niikei.github.io/erp-lab/lab/?case=cash-matching&report=cash-matches&day=2026-08-03)を開く。得意先 AO の六万四千円には候補が四本ある。請求や入金を選ぶと実際の伝票に戻れる。基準日を5日に変え、送金通知が届いた後の違いを確かめられる。
 
 ## 学習の道筋
 
 | 到達点 | 課題 | 自分で説明できること |
 | --- | --- | --- |
 | 貸借と残高 | [最初の二伝票](lessons/first-journal.md)を手で記帳し、実行結果と照合する | 借貸が一致していても勘定や相手先を取り違えうる理由 |
-| 製造業の月次 | 四月の十台のうち、未完成・在庫・引渡済みの各数量から WIP・製品・売上原価を算出する | 一台分の材料と賃金がどの伝票で次の勘定へ移るか |
+| 製造業の月次 | 4月の十台のうち、未完成・在庫・引渡済みの各数量から WIP・製品・売上原価を算出する | 一台分の材料と賃金がどの伝票で次の勘定へ移るか |
 | 原価センタの配賦 | [工場の共通費](book/cost-centers.typ)を検針値で配り、演習画面で送り手から受け手へたどる | 元の費用、部門の負担、製造指図に集まる原価の違い |
 | 担当者の照会 | [症例辞典](https://niikei.github.io/erp-lab/#case-paid-invoice-dunned)から一件選び、基準日と照会先を記録する | 入金・消込・銀行照合のどこで食い違ったか、次に誰がどの証憑を確認するか |
 | 独力で決算 | 月次試験と年度末試験を異なる証憑で解き、提出した帳簿を採点する | 総額・消込先・未払費用・外貨差額から、成立した処理と未解決の差異を特定する方法 |
@@ -58,9 +62,9 @@ mise run workbench
 
 [取消後の取引高](https://niikei.github.io/erp-lab/lab/?case=negative-posting&day=2027-01-31&report=posting-figures)では、二千四百円ずつの重複入力を二つの方法で取り消した。通常の取消とマイナス転記が、同じ期末残高と異なる借方・貸方取引高を生む理由を明細で調べられる。
 
-年度決算では、各自の演習番号から、入荷金額、償却月数、外貨の期末・決済レート、電力費の見積りと実額を定める。「別の年度決算に挑戦」で新たな証憑と独立した帳簿が開く。十二月と一月の転記を終えたら「年度決算を採点」で六項目の結果を確認できる。
+年度決算では、各自の演習番号から、入荷金額、償却月数、外貨の期末・決済レート、電力費の見積りと実額を定める。「別の年度決算に挑戦」で新たな証憑と独立した帳簿が開く。12月と1月の転記を終えたら「年度決算を採点」で六項目の結果を確認できる。
 
-## 四月を記帳する
+## 4月を記帳する
 
 mise、rustup と C コンパイラを用意する。SQLite は Rust のビルドに含まれる。リポジトリの先頭で以下を実行する。
 
@@ -72,7 +76,7 @@ mise run erp run cycle.db cases/month-one.erp
 mise run erp report cycle.db 2026-04-30 all
 ```
 
-四月末の bank は **310,000円**、profit は **50,000円**。材料36,000円、仕掛品40,000円、製品60,000円が資産に残り、販売した五台の100,000円が cost of goods sold になる。全額未請求の部材216,000円は GR/IR に残る。別の端末から同じ DB を開いても再現できる。
+4月末の bank は **310,000円**、profit は **50,000円**。材料36,000円、仕掛品40,000円、製品60,000円が資産に残り、販売した五台の100,000円が cost of goods sold になる。全額未請求の部材216,000円は GR/IR に残る。別の端末から同じ DB を開いても再現できる。
 
 ```sh
 mise run erp run cycle.db cases/month-two.erp
@@ -96,9 +100,9 @@ mise run erp post practice.db 2026-04-02 PK po CASTING KIT 12
 mise run erp trace practice.db PK
 ```
 
-日付は発生日順とし、同日には入力順を使う。同じ内容と ID の再送は記録済みとして返す。`run` は一行ずつ commit するので、途中の入力に誤りがあれば、訂正後に同じファイルを再送できる。単独明細の誤りを訂正する演習、同額の別請求に入金を割り当てた演習は、それぞれ別の新しい DB で四月から始める。
+日付は発生日順とし、同日には入力順を使う。同じ内容と ID の再送は記録済みとして返す。`run` は一行ずつ commit するので、途中の入力に誤りがあれば、訂正後に同じファイルを再送できる。単独明細の誤りを訂正する演習、同額の別請求に入金を割り当てた演習は、それぞれ別の新しい DB で4月から始める。
 
-| 演習 | 四月の後に適用するファイル | 確認するもの |
+| 演習 | 4月の後に適用するファイル | 確認するもの |
 | --- | --- | --- |
 | 得意先を誤って入金 | [誤記帳](cases/wrong-customer.erp) → [反対仕訳と再転記](cases/correct-customer.erp) | bank は合っていても、得意先別残高が変わる |
 | 同じ得意先の別請求を消込 | [誤消込](cases/wrong-clearing.erp) → [消込取消と再消込](cases/reset-clearing.erp) | 総額が同じでも、未消込の請求と支払期日が変わる |
@@ -126,7 +130,7 @@ mise run erp trace desk.db MATCH-02
 
 [税込と税抜の演習](cases/invoice-tax.erp)では、翌月に貸方票と早期支払割引が重なる。月ごとの `tax-summary` と全期間の `tax` から、売上税と控除可能な仕入税を原請求まで追える。
 
-[年をまたぐ費用と残高繰越](cases/new-year-close.erp)では、十二月末の見積りを一月に戻し、確定請求との差を証憑別に調べる。
+[年をまたぐ費用と残高繰越](cases/new-year-close.erp)では、12月末の見積りを1月に戻し、確定請求との差を証憑別に調べる。
 `accruals` は戻入と確定請求への対応、`fiscal` と `carryforward` は当年度の試算表と期首残高の内訳を示す。
 
 [基礎元帳と管理調整](cases/management-ledger.erp)では、同じ販売について 0L と MG の損益を比較する。
@@ -138,7 +142,7 @@ mise run erp trace desk.db MATCH-02
 
 ## 初見の証憑で実技を試す
 
-[月次決算の実技試験](exam/README.md)には銀行の明細、送金通知、仕入請求など九点の証憑がある。受講者は誤りのある九月末帳簿を読み、十月に訂正し、自分の伝票番号で締める。公開版では「月次試験を採点」で七項目の点数と再確認箇所が出る。端末版と共通の採点器が帳簿の写しを読み、残高・消込先・基準日の再現性を100点で評価する。SAP 上での操作・設定・権限を確認する演習経路は [FI の照会と訂正](book/field-guide.typ)に収録した。
+[月次決算の実技試験](exam/README.md)には銀行の明細、送金通知、仕入請求など九点の証憑がある。受講者は誤りのある9月末帳簿を読み、10月に訂正し、自分の伝票番号で締める。公開版では「月次試験を採点」で七項目の点数と再確認箇所が出る。端末版と共通の採点器が帳簿の写しを読み、残高・消込先・基準日の再現性を100点で評価する。SAP 上での操作・設定・権限を確認する演習経路は [FI の照会と訂正](book/field-guide.typ)に収録した。
 
 応用試験では年末の外貨評価、仕入請求の保留、税、固定資産、電力費の見越しが同じ帳簿に重なる。自分用の証憑綴りを作り、日付順に処理する。金額と換算レートは演習ごとに変わる。
 
@@ -152,7 +156,7 @@ python3 exam/year_end.py grade .lab/winter
 
 ## 仕入先への支払を決める
 
-[四月の支払案](cases/payment-run.erp)では、一社の五請求を、期日、支払保留、貸方票、早期割引で選ぶ。四月十日に銀行から出る予定は118,200円である。予定額が零の三件を「保留」「次回の支払」「貸方票で消込済み」に分類し、どの伝票がその証拠になるかを調べる。
+[4月の支払案](cases/payment-run.erp)では、一社の五請求を、期日、支払保留、貸方票、早期割引で選ぶ。2026-04-10に銀行から出る予定は118,200円である。予定額が零の三件を「保留」「次回の支払」「貸方票で消込済み」に分類し、どの伝票がその証拠になるかを調べる。
 
 ```sh
 mise run erp init payment.db
@@ -176,7 +180,7 @@ mise run erp report feed.db 2026-06-04 bank-files
 
 ## 移行を受け入れる前に
 
-[三月末の旧帳簿](migration/legacy.json)と Rust の基準日抽出を DuckDB で照合する。六つの open items のうち、同じ得意先の同額請求二件を入れ替えた。G/L と取引先別件数・金額の一致を確かめた後で、どの請求の期日と証憑が違うかを調べる。第一の対応表は差異を報告して終了値1、原票に基づく第二の対応表は終了値0を返す。
+[3月末の旧帳簿](migration/legacy.json)と Rust の基準日抽出を DuckDB で照合する。六つの open items のうち、同じ得意先の同額請求二件を入れ替えた。G/L と取引先別件数・金額の一致を確かめた後で、どの請求の期日と証憑が違うかを調べる。第一の対応表は差異を報告して終了値1、原票に基づく第二の対応表は終了値0を返す。
 
 ```sh
 mise run erp init cutover.db

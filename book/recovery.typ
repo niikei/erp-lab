@@ -2,7 +2,7 @@
 
 = 支払翌日の復旧を受け入れる <case-payment-recovery>
 
-四月十一日、支払後に経理の帳簿が停止した。復元できたバックアップの最後の伝票は前日の支払提案 PLAN である。銀行からは RIM 宛ての118,200円を一度引き落としたとの通知が届いている。帳簿をこのまま担当者に戻してよいか。
+2026-04-11、支払後に経理の帳簿が停止した。復元できたバックアップの最後の伝票は前日の支払提案 PLAN である。銀行からは RIM 宛ての118,200円を一度引き落としたとの通知が届いている。帳簿をこのまま担当者に戻してよいか。
 
 == 残った資料
 
@@ -35,9 +35,9 @@ python3 exam/recovery.py accept .lab/restore
 
 一度目は三件を記録し、二度目は同じ三件を記録済みと返す。受入票には物理的整合、最後の伝票、預金額、支払の内訳、銀行との対応、未払三明細が別々に載る。各欄について、その一致を確かめる資料を一つ挙げよ。銀行の引落総額だけから E-ZERO の相殺を導くことはできるか。
 
-*中断箇所を一つ変える.*　別名の演習用ディレクトリに同じバックアップを復元し、依頼の先頭 RUN 一件だけを記帳したとする。預金は181,800円になり、未払三明細の控えにも合う。ここで受入票のどの欄がまだ不合格か。四月十一日の銀行明細を登録し、二つの支払との対応を記録した後ではどうか。受入票を閉じる根拠は引落額・相手・銀行参照番号と二つの決済伝票をつなぐ一組の記録である。
+*中断箇所を一つ変える.*　別名の演習用ディレクトリに同じバックアップを復元し、依頼の先頭 RUN 一件だけを記帳したとする。預金は181,800円になり、未払三明細の控えにも合う。ここで受入票のどの欄がまだ不合格か。2026-04-11の銀行明細を登録し、二つの支払との対応を記録した後ではどうか。受入票を閉じる根拠は引落額・相手・銀行参照番号と二つの決済伝票をつなぐ一組の記録である。
 
-*時間の記録.*　#term("recovery-point-objective") は障害後に業務データをどの時点まで取り戻す必要があるかを定める。#term("recovery-time-objective") は業務を復旧するまでに許容する時間を定める。四月十日という転記日だけから、障害直前の何分間の処理が失われたかを求めることはできない。運用担当は停止時刻、復元点、再開時刻を時刻帯付きで引き渡す。経理は最後の受理番号と、復元点をまたぐ外部決済の証憑を引き渡す。
+*時間の記録.*　#term("recovery-point-objective") は障害後に業務データをどの時点まで取り戻す必要があるかを定める。#term("recovery-time-objective") は業務を復旧するまでに許容する時間を定める。2026-04-10という転記日だけから、障害直前の何分間の処理が失われたかを求めることはできない。運用担当は停止時刻、復元点、再開時刻を時刻帯付きで引き渡す。経理は最後の受理番号と、復元点をまたぐ外部決済の証憑を引き渡す。
 
 *SAP での分担.*　S/4HANA Cloud Public Edition のデータベースバックアップは SAP が管理する。復旧を依頼するときは、希望する時点、影響する処理、伝票での訂正が可能かをサポートに伝える。顧客側の FI 担当には、復旧点の前後に確定した取引を銀行・取引先の記録と照合する仕事がある。SAP HANA Platform で管理者が特定時点への復旧を実施する場合には、基になる data backup または snapshot と、その時点をカバーする log backup 等が取り上げられる。本演習の依頼列はアプリケーションレベルの記録である。#link("https://userapps.support.sap.com/sap/support/knowledge/en/3396152")[SAP KBA 3396152] ／ #link("https://help.sap.com/docs/SAP_HANA_PLATFORM/6b94445c94ae495c83a19646e7c3fd56/c4ac52fbbb5710148b85b71c4a8c1183.html")[SAP HANA Administration Guide · Point-in-Time Recovery] ／ #link("https://www.sqlite.org/backup.html")[SQLite Online Backup API]
 
@@ -46,12 +46,12 @@ python3 exam/recovery.py accept .lab/restore
 
 基盤当番から「支払ジョブが終了した」と連絡が届いた。ここで三つの事実を分ける。ジョブの実行が終了したこと、支払伝票が確定したこと、銀行が指図を受け付けたことである。実行識別子を $j$、支払伝票を $p$、銀行参照を $b$ と書く。運用記録で確認するのは $j$ の状態と時刻であり、業務の受入に際しては $(j,p)$ と $(p,b)$ の対応を調べる。一つの銀行明細が複数の支払伝票をまとめるとき、$(p,b)$ は一対一とは限らない。
 
-*設例.*　RIM-10 の銀行明細は一件、対応する支払伝票は二件である。担当者は支払案 PLAN、実行 RUN、二件の支払、四月十一日の明細と照合伝票を順に示せるか。実行時刻を尋ねられたときは、元帳の転記日と、基盤がジョブを実行した時刻の区別も要る。本教材が保存する日付と伝票順から、現実の送金の秒単位の時刻を復元することはできない。
+*設例.*　RIM-10 の銀行明細は一件、対応する支払伝票は二件である。担当者は支払案 PLAN、実行 RUN、二件の支払、2026-04-11の明細と照合伝票を順に示せるか。実行時刻を尋ねられたときは、元帳の転記日と、基盤がジョブを実行した時刻の区別も要る。本教材が保存する日付と伝票順から、現実の送金の秒単位の時刻を復元することはできない。
 
 *Public Edition.*　SAP S/4HANA Cloud Public Edition 2608 の Application Jobs では、ジョブのテンプレートと実行詳細を確認できる。application log は業務ステップの結果を照会する手掛かりになる。SAP Cloud ALM の Job & Automation Monitoring を利用する場合は、接続先のシステムとジョブ監視データ収集の有効化を確認する。買掛担当へ引き渡すときは会社、対象日、支払実行の識別子、確定伝票、銀行参照の判明分を併記する。
 #link("https://help.sap.com/doc/7c9e0bbbd1664c2581b2038a1c7ae4b3/2608.500/en-US/FSD_CE2608.pdf")[SAP · Feature Scope Description, Job Scheduling]　／　#link("https://support.sap.com/en/alm/sap-cloud-alm/operations/expert-portal/job-monitoring/job-automation-monitoring-details.html")[SAP · Job ＆ Automation Monitoring]
 
-*製品版と担当範囲.*　Public Edition のソフトウェア更新は SAP が管理する。新リリースを受けたテストシステムで従来の業務ロール、照会範囲、支払・締めの処理を試す仕事が利用企業に残る。Private Edition とオンプレミスでは対象リリースを別に特定する。たとえば 2026 年十月版の Operations Guide の対象は SAP S/4HANA および SAP S/4HANA Cloud Private Edition 2025 FPS02 である。復元、更新、連絡を誰が行うかは、利用形態と運用契約に照らして定める。
+*製品版と担当範囲.*　Public Edition のソフトウェア更新は SAP が管理する。新リリースを受けたテストシステムで従来の業務ロール、照会範囲、支払・締めの処理を試す仕事が利用企業に残る。Private Edition とオンプレミスでは対象リリースを別に特定する。たとえば 2026 年10月版の Operations Guide の対象は SAP S/4HANA および SAP S/4HANA Cloud Private Edition 2025 FPS02 である。復元、更新、連絡を誰が行うかは、利用形態と運用契約に照らして定める。
 #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD_PE/b89b8b9026e1456bb2a1df7c0d59c937/1485d139460246d2a4b936c0bb0ca272.html")[SAP · Offering Comparison]　／　#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/53e36b5493804bcdb3f6f14de8b487dd/465872ddedb84716bfd068f4c691a345.html")[SAP · テスト環境更新後の IAM]　／　#link("https://help.sap.com/doc/6c3b63ec437f421cbfd92d10131cd685/2025/en-US/OPS_OP2025.pdf")[SAP · Operations Guide]
 
 *問.*　総額の一致後にも残る照会を、基盤当番から買掛担当への英文一文で書け。

@@ -11,26 +11,11 @@ function addButton(parent, text, fn) {
 	parent.append(b);
 	return b;
 }
-const saveKey = "erp-lab-academy-1";
-function load() {
-	try {
-		return JSON.parse(localStorage.getItem(saveKey) || "null") || {};
-	} catch {
-		return {};
-	}
-}
-const saved = load();
-if (!Number.isSafeInteger(saved.seed))
-	saved.seed = Math.floor(Math.random() * 1000000);
-saved.records ??= {};
 function save() {
-	try {
-		localStorage.setItem(saveKey, JSON.stringify(saved));
-		$("storage").textContent = "この端末に保存済み";
-	} catch {
-		$("storage").textContent = "この環境では今回のセッション中だけ記録します";
-	}
+	if (active) saved.last = active.id;
+	writeBook(saved);
 }
+
 const money = 600 + (saved.seed % 2900);
 const annual = book.annual[saved.seed % book.annual.length];
 const tracks = [];
@@ -339,6 +324,58 @@ let active = null,
 	db = null,
 	peer = null,
 	busy = false;
+// Merge other stations before writing. A command typed against an older draft
+// must be reviewed against the new screen instead of being silently replayed.
+function sourceVoucher(state) {
+	return state.records.fb01?.events?.find((e) => e.line)?.line;
+}
+function changedStation(latest) {
+	return (
+		active &&
+		(JSON.stringify(latest.records[active.id]) !== JSON.stringify(record) ||
+			(["abap", "se16h"].includes(active.id) &&
+				sourceVoucher(saved) !== sourceVoucher(latest)))
+	);
+}
+function refreshBook(checkActive = false) {
+	const latest = readBook();
+	if (!latest) return true;
+	if (latest.generation !== saved.generation) {
+		location.reload();
+		return false;
+	}
+	const changed = changedStation(latest);
+	saved.records = latest.records;
+	saved.last = latest.last;
+	if (active) record = saved.records[active.id] ??= { i: 0, events: [] };
+	if (changed && checkActive) {
+		const typed = $("cmd").value;
+		rehydrate();
+		render();
+		if (!$("line").hidden) {
+			$("cmd").value = typed;
+			$("cmd").select();
+		}
+		$("feedback").textContent =
+			"別のタブでこの当番が更新されました。最新の帳簿と作業を確認してから入力してください。";
+		storageStatus();
+		return false;
+	}
+	return true;
+}
+async function withBook(action, checkActive = false) {
+	if (busy) return;
+	busy = true;
+	$("station").setAttribute("aria-busy", "true");
+	try {
+		return await exclusiveBook(() => {
+			if (refreshBook(checkActive)) return action();
+		});
+	} finally {
+		busy = false;
+		$("station").setAttribute("aria-busy", "false");
+	}
+}
 function progress(t) {
 	const r = saved.records[t.id];
 	return Math.max(
@@ -418,14 +455,15 @@ function nextTrack() {
 	return ordered.find((t) => progress(t) < t.steps.length);
 }
 function resume() {
+	if (busy || !refreshBook()) return;
 	const last = tracks.find(
 		(t) => t.id === saved.last && progress(t) < t.steps.length,
 	);
 	const t = last || nextTrack();
-	if (t) openTrack(t);
+	if (t) beginTrack(t);
 }
 function home(focus = true) {
-	if (busy) return;
+	if (busy || !refreshBook()) return;
 	const last = active?.id || saved.last;
 	active = null;
 	document.body.classList.remove("on-duty");
@@ -435,14 +473,6 @@ function home(focus = true) {
 	peer = null;
 	$("dispatch").hidden = false;
 	$("station").hidden = true;
-	meter();
-	const target =
-		tracks.find((t) => t.id === last && progress(t) < t.steps.length) ||
-		nextTrack();
-	$("resume").hidden = !target;
-	if (target)
-		$("resume").textContent =
-			(saved.last ? "当直を続ける　" : "初日に出勤　") + "↵　" + target.title;
 	const root = $("chapters");
 	root.replaceChildren();
 	for (const group of [assignments, theory, postings, indexGroup, exams]) {
@@ -451,27 +481,14 @@ function home(focus = true) {
 		det.className = "group";
 		det.open =
 			group === (tracks.find((t) => t.id === last)?.group || assignments);
-		det.append(
-			element(
-				"summary",
-				group +
-					"　" +
-					list.filter((t) => progress(t) === t.steps.length).length +
-					" / " +
-					list.length +
-					" 当番",
-			),
-		);
+		det.append(element("summary", ""));
 		root.append(det);
 		for (const t of list) {
-			const count = progress(t),
-				b = addButton(det, t.title + "　" + count + "/" + t.steps.length, () =>
-					openTrack(t),
-				);
+			const b = addButton(det, "", () => openTrack(t));
 			b.dataset.track = t.id;
-			if (count === t.steps.length) b.className = "done";
 		}
 	}
+	refreshHomeCounts(last);
 	if (focus) {
 		if (last) {
 			root.querySelector('[data-track="' + last + '"]')?.focus();
@@ -480,11 +497,58 @@ function home(focus = true) {
 		}
 	}
 }
+function refreshHomeCounts(last) {
+	meter();
+	const target =
+		tracks.find((t) => t.id === last && progress(t) < t.steps.length) ||
+		nextTrack();
+	$("resume").hidden = !target;
+	if (target) {
+		$("resume-task").textContent = "次の当番　" + target.title;
+		$("resume").textContent = saved.last ? "当直を続ける　↵" : "初日に出勤　↵";
+	} else
+		$("resume-task").textContent =
+			"全課程を修了しました。配属先から再練習できます。";
+	for (const det of $("chapters").children) {
+		const buttons = Array.from(det.querySelectorAll("[data-track]"));
+		let group,
+			done = 0;
+		for (const button of buttons) {
+			const t = trackMap.get(button.dataset.track),
+				n = progress(t);
+			group = t.group;
+			if (n === t.steps.length) done++;
+			const label = t.title + "　" + n + "/" + t.steps.length;
+			if (button.textContent !== label) button.textContent = label;
+			button.classList.toggle("done", n === t.steps.length);
+		}
+		det.querySelector("summary").textContent =
+			group + "　" + done + " / " + buttons.length + " 当番";
+	}
+}
+const trackMap = new Map(tracks.map((t) => [t.id, t]));
+window.addEventListener("storage", (event) => {
+	if (event.key !== saveKey || busy || !Ledger) return;
+	const latest = readBook();
+	if (!latest) return;
+	if (latest.generation !== saved.generation) {
+		location.reload();
+		return;
+	}
+	if (active) {
+		if (changedStation(latest))
+			$("storage").textContent = "同じ当番の帳簿が別のタブで更新されました。";
+	} else {
+		saved.records = latest.records;
+		saved.last = latest.last;
+		refreshHomeCounts(saved.last);
+	}
+});
 function rehydrate() {
 	db?.free();
 	peer?.free();
 	peer = active.partner ? openLedger(active.partner.starter) : null;
-	const actual = saved.records.fb01?.events?.find((e) => e.line)?.line;
+	const actual = sourceVoucher(saved);
 	db = openLedger(
 		actual && ["abap", "se16h"].includes(active.id)
 			? [...baseSeed, actual]
@@ -507,11 +571,23 @@ function importFile(name) {
 	);
 }
 function openTrack(t) {
+	if (!busy && refreshBook()) beginTrack(t);
+}
+function beginTrack(t) {
 	document.body.classList.add("on-duty");
 	active = t;
 	record = saved.records[t.id] ??= { i: 0, events: [] };
 	saved.last = t.id;
-	save();
+	$("station").setAttribute("aria-busy", "false");
+	exclusiveBook(() => {
+		const latest = readBook() || saved;
+		if (latest.generation !== saved.generation || active !== t) return;
+		latest.records[t.id] ??= { i: 0, events: [] };
+		latest.last = t.id;
+		writeBook(latest);
+	}).catch((e) => {
+		$("storage").textContent = String(e);
+	});
 	$("dispatch").hidden = true;
 	$("station").hidden = false;
 	$("area").textContent = t.group;
@@ -524,7 +600,7 @@ function openTrack(t) {
 		$("home").focus();
 	}
 }
-function drawGrid(grid) {
+function drawGrid(grid, target = $("screen")) {
 	if (!grid) return;
 	const table = element("table", "");
 	const header = table.createTHead().insertRow();
@@ -534,7 +610,7 @@ function drawGrid(grid) {
 		const tr = body.insertRow();
 		for (const v of row) tr.append(element("td", v ?? "NULL"));
 	}
-	$("screen").append(table);
+	target.append(table);
 }
 function result(text, grid) {
 	$("screen").replaceChildren();
@@ -550,6 +626,8 @@ function captureDoc(id, ledger = db) {
 	);
 }
 function render() {
+	$("voucher-editor").replaceChildren();
+	$("voucher-editor").hidden = true;
 	$("receipt-seal").hidden = true;
 	const current = currentStep();
 	$("buttons").replaceChildren();
@@ -582,18 +660,20 @@ function render() {
 			).focus();
 		const homeButton = addButton($("buttons"), "配属先へ", () => home());
 		if (!next) homeButton.focus();
-		addButton($("buttons"), "この当番をもう一度練習", () => {
-			record.i = 0;
-			record.events = [];
-			record.review = [];
-			delete record.draft;
-			delete record.backup;
-			delete record.restored;
-			record.last = null;
-			save();
-			rehydrate();
-			render();
-		});
+		addButton($("buttons"), "この当番をもう一度練習", () =>
+			withBook(() => {
+				record.i = 0;
+				record.events = [];
+				record.review = [];
+				delete record.draft;
+				delete record.backup;
+				delete record.restored;
+				record.last = null;
+				save();
+				rehydrate();
+				render();
+			}, true),
+		);
 		if (peer) {
 			addButton($("buttons"), "工場の SQLite を保存", () =>
 				download(db, "pool-PLANT"),
@@ -619,6 +699,8 @@ function render() {
 	result(record.last?.message || "", record.last?.grid);
 	for (const [i, opt] of (current.options || []).entries())
 		addButton($("buttons"), i + 1 + "　" + opt, () => submit(String(i + 1)));
+	if (active.id === "fb01" && (record.i === 1 || record.i === 2))
+		courseVoucherEditor(record.i);
 	$("cmd").focus();
 	meter();
 }
@@ -664,9 +746,11 @@ function guide() {
 				.join("　"),
 	);
 }
-async function submit(raw) {
-	if (!active || busy || !raw.trim() || !currentStep()) return;
-	busy = true;
+function submit(raw) {
+	if (!active || !raw.trim() || !currentStep()) return;
+	return withBook(() => runCommand(raw), true);
+}
+async function runCommand(raw) {
 	const cur = currentStep(),
 		cmd = canon(raw);
 	$("feedback").textContent = "";
@@ -676,6 +760,7 @@ async function submit(raw) {
 			return;
 		}
 		if (cmd === "?") {
+			flagReview();
 			$("notebook").open = true;
 			result(cur.notes);
 			return;
@@ -789,6 +874,7 @@ async function submit(raw) {
 								? "complete"
 								: "confirmed";
 			receiptEffect(kind);
+			$("voucher-editor").hidden = true;
 			$("line").hidden = true;
 			$("buttons").replaceChildren();
 			$("feedback").textContent = "✓ 引継ぎに記録しました。";
@@ -804,6 +890,7 @@ async function submit(raw) {
 			$("cmd").value = "";
 			$("cmd").focus();
 		}
+		return true;
 	} catch (e) {
 		flagReview();
 		if (
@@ -816,7 +903,6 @@ async function submit(raw) {
 		$("feedback").textContent = e.message || String(e);
 		$("cmd").select();
 	} finally {
-		busy = false;
 		if (!$("line").hidden) {
 			$("cmd").select();
 			$("cmd").focus();
@@ -824,7 +910,7 @@ async function submit(raw) {
 	}
 }
 $("notebook").addEventListener("toggle", () => {
-	if ($("notebook").open) flagReview();
+	if ($("notebook").open && recallTrack()) withBook(flagReview, true);
 });
 $("line").onsubmit = (e) => {
 	e.preventDefault();
@@ -849,12 +935,15 @@ try {
 	module.initSync({ module: bytes });
 	Ledger = module.BrowserLedger;
 	portableHandbook();
-	save();
+	initWorkbench();
 	home();
 	const target = new URLSearchParams(location.search).get("station");
 	if (target) {
 		const t = tracks.find((t) => t.id === target);
 		if (t) openTrack(t);
+	} else {
+		const mode = new URLSearchParams(location.search).get("mode");
+		if (["guide", "free"].includes(mode)) openWorkbench(mode);
 	}
 } catch (e) {
 	$("overall").textContent = "起動エラー　" + String(e);

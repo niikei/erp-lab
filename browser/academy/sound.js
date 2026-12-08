@@ -168,7 +168,9 @@ function deskSound() {
 		else if (e.key === "Backspace" && e.target.id === "cmd") sound("key");
 	});
 	// input also covers soft keyboards and committed composition on mobile.
-	document.getElementById("cmd").addEventListener("input", (e) => {
+	document.addEventListener("input", (e) => {
+		if (!(e.target instanceof HTMLInputElement) || e.target.type !== "text")
+			return;
 		if (!e.isComposing && (e.inputType || "").startsWith("insert"))
 			sound("key");
 	});
@@ -176,8 +178,7 @@ function deskSound() {
 	return sound;
 }
 const playDeskSound = deskSound();
-function receiptEffect(kind) {
-	const seal = document.getElementById("receipt-seal");
+function receiptEffect(kind, seal = document.getElementById("receipt-seal")) {
 	seal.textContent = {
 		posted: "転記済",
 		matched: "照合済",

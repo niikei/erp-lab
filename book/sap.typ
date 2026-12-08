@@ -5,7 +5,7 @@
 
 倉庫係が車輪の *goods receipt*（入庫）を登録した。経理係はその日の *accounts payable*（買掛金、AP）を調べたが、その納品に対する仕入先の請求明細はまだ載っていない。材料の在庫は増えている。この二つの観察は両立する。本章では、物の動き、同じ取引から生じる journal entry（会計伝票）、および期末の照会条件を順に調べる。
 
-比較対象は *SAP S/4HANA Cloud Public Edition 2608.3 (HFC6)* である。2026年11月30日を調査基準日とした。SAP は同版の顧客向けリリース資料を11月5日に公表した。以下は英語版の製品ヘルプ、SAP Learning、国・地域別 Best Practices 手順に基づく資料上の照合である。本書の実行記録は Rust 版に限る。各テナントの有効な業務範囲・権限・設定に従って、表示されるアプリと実際の転記先は変わる。
+比較対象は *SAP S/4HANA Cloud Public Edition 2608.3 (HFC6)* である。2026-11-30を調査基準日とした。SAP は同版の顧客向けリリース資料を2026-11-05に公表した。以下は英語版の製品ヘルプ、SAP Learning、国・地域別 Best Practices 手順に基づく資料上の照合である。本書の実行記録は Rust 版に限る。各テナントの有効な業務範囲・権限・設定に従って、表示されるアプリと実際の転記先は変わる。
 #source(
   [2608.3 の変更履歴],
   "https://help.sap.com/doc/ce01d82756b947a1a043a5d5a3204226/2608.06/en-US/WN_CE2608.3_EN.pdf",
@@ -30,6 +30,8 @@ Journal entry を照会するときは、*company code*（会社コード）、*
 )
 
 *Journal entry type*（伝票タイプ）はヘッダに属する。使用できる勘定種別と伝票番号範囲を規定する。対して *posting key*（転記キー）は各明細の勘定種別・借貸の側に関わる。G/L account（総勘定元帳の勘定）の場合、40 が debit（借方）、50 が credit（貸方）である。アプリが入力された debit・credit の金額から posting key を決める場合、画面に 40 や 50 を手で入力する必要はない。document date（証憑の日付）、posting date（転記日）、勘定、金額などを検査し、貸借差額が零であれば転記の金額条件を満たす。
+*伝票ヘッダを入力する.*　銀行通知 BK-731 が 2026-07-31 の引落を示す。Company Code は L001、Document Type は SA、Currency は JPY とする。Document Date には証憑に記された日を、Posting Date には記帳する日を入力する。本例では両方が 2026-07-31 である。Reference に BK-731 を写せば、転記後に銀行通知から仕訳へ戻れる。SAP で Reference や Document Header Text の入力が必須かは伝票タイプなどの設定による。本演習では銀行通知との照合に Reference を用いる。Posting Key・G/L Account・Amount は明細ごとに入力する。預金から引き落とされた600円の手数料なら、借方は 40・5100・600、貸方は 50・1000・600 となる。#link("https://help.sap.com/docs/SAP_ERP/34e83d3c59844048bb8289f00ce23ddd/fe4ad953189a424de10000000a174cb4.html")[SAP Help · Entering Document Headers]
+
 #source(
   [伝票タイプ],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/2394c05557191d22e10000000a44147b.html",
@@ -184,7 +186,7 @@ AR 担当者は *Post Incoming Payments*（F1345）で company code、posting da
   "https://help.sap.com/docs/s4hana-cloud-best-practices/accounts-receivable-j59-mx/overview-table?version=2608",
 )
 
-*未消込と支払期日*　3月10日に発行した請求に対し、baseline date（支払期日計算の基準日）を3月10日、payment terms（支払条件）を割引なし・30日後払いとする。net due date（全額の支払期日）は4月9日である。3月31日に open item であっても延滞は生じていない。同じ金額でも、誤ってどちらの請求を消し込んだかにより督促の対象は変わりうる。SAP の *My Dunning Proposals*（F2435）は督促案の通知書をプレビューできる。dunning block（督促保留）は自動督促を抑制する。したがって、未消込残高から直ちに作った一覧を督促状として用いることはできない。
+*未消込と支払期日*　2026-03-10に発行した請求に対し、baseline date（支払期日計算の基準日）を2026-03-10、payment terms（支払条件）を割引なし・30日後払いとする。net due date（全額の支払期日）は2026-04-09である。2026-03-31に open item であっても延滞は生じていない。同じ金額でも、誤ってどちらの請求を消し込んだかにより督促の対象は変わりうる。SAP の *My Dunning Proposals*（F2435）は督促案の通知書をプレビューできる。dunning block（督促保留）は自動督促を抑制する。したがって、未消込残高から直ちに作った一覧を督促状として用いることはできない。
 #source(
   [期日計算],
   "https://help.sap.com/docs/sap_s4hana_cloud/918bca53037f408f91a2295d04ac16bc/912acc557b8d8809e10000000a441470.html",
