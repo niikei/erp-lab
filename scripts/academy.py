@@ -1,6 +1,7 @@
 """Build the self-contained keyboard course with the same Rust/SQLite engine as the lab."""
 
 import base64
+import hashlib
 import csv
 import json
 import re
@@ -92,6 +93,44 @@ def field_library(lessons):
     return [p.strip() for p in pages if p.strip()]
 
 
+def expression_worker():
+    project = ROOT / "browser/expression-runtime"
+    output = ROOT / "target/expression-worker.js"
+    lock = project / "package-lock.json"
+    installed = project / "node_modules/.erp-lab-lock"
+    fingerprint = hashlib.sha256(lock.read_bytes()).hexdigest()
+    if not installed.exists() or installed.read_text() != fingerprint:
+        subprocess.run(
+            ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+            cwd=project,
+            check=True,
+        )
+        installed.write_text(fingerprint)
+    subprocess.run(
+        [
+            project / "node_modules/.bin/esbuild",
+            "worker.js",
+            "--bundle",
+            "--platform=browser",
+            "--format=iife",
+            "--minify",
+            "--log-level=warning",
+            f"--outfile={output}",
+        ],
+        cwd=project,
+        check=True,
+    )
+    packages = [
+        "quickjs-emscripten-core",
+        "@jitl/quickjs-singlefile-browser-release-sync",
+    ]
+    notices = "\n\n".join(
+        name + "\n" + (project / "node_modules" / name / "LICENSE").read_text()
+        for name in packages
+    )
+    return base64.b64encode(output.read_bytes()).decode(), notices
+
+
 def bundle(runtime, output):
     lex = json.loads((ROOT / "book/terms.json").read_text())
     cases = {}
@@ -154,6 +193,8 @@ def bundle(runtime, output):
         ("HANDBOOK", "handbook.js"),
         ("STORAGE", "storage.js"),
         ("WORKBENCH", "workbench.js"),
+        ("GLOSSARY", "glossary.js"),
+        ("COMPANY", "company.js"),
     ]:
         template = template.replace("@@" + marker + "@@", (SOURCE / file).read_text())
     template = template.replace(
@@ -172,9 +213,15 @@ def bundle(runtime, output):
         )
     from html import escape
 
+    worker, notices = expression_worker()
+    template = template.replace("@@EXPRESSION@@", worker)
     template = template.replace(
-        "@@NOTICES@@", escape((runtime / "third-party.txt").read_text())
+        "@@NOTICES@@",
+        escape((runtime / "third-party.txt").read_text() + "\n\n" + notices),
     )
+    module = re.search(r'<script type="module">(.*?)</script>', template, re.S)[1]
+    script_hash = base64.b64encode(hashlib.sha256(module.encode()).digest()).decode()
+    template = template.replace("@@MODULEHASH@@", script_hash)
     assert not re.search(r"@@[A-Z]+@@", template)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(template)

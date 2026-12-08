@@ -635,6 +635,18 @@
       "publisher": "SAP Help",
       "title": "Intercompany Process for Cash Concentration (2U8), Manage Cash Pools (Version 2)",
       "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/intercompany-process-for-cash-concentration-2u8-de/manage-cash-pools-version2"
+    },
+    {
+      "id": "je-header-reference",
+      "publisher": "SAP Help Portal",
+      "title": "Journal Entry · DocumentReferenceID",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/b978f98fc5884ff2aeb10c8fdeb8a43b/92fed0579212c525e10000000a4450e5-28.html"
+    },
+    {
+      "id": "je-transaction-amount",
+      "publisher": "SAP Help Portal",
+      "title": "Journal Entry Item (Cost Controlling) · AmountInTransactionCurrency",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/1e3c2c0366834d1fb76461f439248880/0af7f3a8aa7c486ca43cecb56ad9d117.html"
     }
   ],
   "terms": [
@@ -2270,8 +2282,8 @@
       ],
       "definition": "An SAP classification of a journal entry’s business purpose, also used to control attributes such as document numbering.",
       "definition_ja": "会計伝票を業務の性質で分類する設定。付番などの伝票単位の制御にも用いる。",
-      "example_en": "A report can select supplier invoices separately from general journal entries by document type.",
-      "example_ja": "仕入先請求と一般仕訳を別のタイプとして抽出できる。",
+      "example_en": "The bank fee is entered with document type SA. Its two G/L items use posting keys 40 and 50.",
+      "example_ja": "銀行手数料の一般仕訳には伝票タイプ SA を指定する。その伝票の借方明細には転記キー40、貸方明細には転記キー50を用いる。",
       "sources": [
         "keys",
         "date"
@@ -4023,6 +4035,51 @@
       "sources": [
         "pool-hsbc"
       ]
+    },
+    {
+      "key": "reference-document-number",
+      "english": "reference document number",
+      "japanese": "参照伝票番号",
+      "reading": "さんしょうでんぴょうばんごう",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "Reference",
+        "XBLNR",
+        "DocumentReferenceID",
+        "参照番号"
+      ],
+      "definition": "An identifier copied from business evidence into the journal entry header so that the entry can be matched to its source.",
+      "definition_ja": "元の証憑と仕訳を照合するため、会計伝票のヘッダに記録する識別子。仕入先の請求書番号や銀行通知の番号を用いる。",
+      "example_en": "The bank calls the notice BK-731. Search the Reference field for BK-731, then read the accounting document number.",
+      "example_ja": "銀行通知の番号は BK-731 である。Reference に BK-731 を指定して検索し、該当する会計伝票の番号を読む。",
+      "sources": [
+        "je-header-reference"
+      ]
+    },
+    {
+      "key": "amount-in-transaction-currency",
+      "english": "amount in transaction currency",
+      "japanese": "取引通貨額",
+      "reading": "とりひきつうかがく",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "Amount",
+        "AmountInTransactionCurrency",
+        "伝票通貨額"
+      ],
+      "definition": "The monetary value of a line item expressed in the currency of the transaction.",
+      "definition_ja": "取引の通貨単位で表した伝票明細の金額。同じ明細について会社コード通貨での評価額を別に持つことがある。",
+      "example_en": "For a USD 200 invoice in a JPY company, 200 USD is the transaction-currency amount. At 150 JPY per USD its value is 30,000 JPY.",
+      "example_ja": "円を会社コード通貨とする会社が200ドルを請求した。取引通貨額は200 USD であり、1 USD を150円とすれば会社コード通貨額は30,000 JPY である。",
+      "sources": [
+        "je-transaction-amount"
+      ]
     }
   ],
   "cases": [
@@ -5416,7 +5473,8 @@
         "business-partner",
         "idempotency",
         "atomic-commit",
-        "journal-entry-type"
+        "journal-entry-type",
+        "reference-document-number"
       ],
       "case_keys": [
         "payment-excluded"
@@ -5803,7 +5861,8 @@
         "company-code-currency",
         "transaction-currency",
         "income-statement",
-        "account-balance"
+        "account-balance",
+        "amount-in-transaction-currency"
       ],
       "case_keys": [
         "fx-difference"

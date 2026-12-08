@@ -2,27 +2,35 @@
 
 自転車を十台組み立て始め、八台が完成し、五台を引き渡した。月末に残る二台と三台は、決算書のどこに現れるか。Rust と SQLite の帳簿で一社の取引を記録し、数量・金額・元伝票を突き合わせる。
 
-**[ブラウザで帳簿を開く](https://niikei.github.io/erp-lab/lab/)** · **[教科書を読む（日本語 PDF）](https://github.com/niikei/erp-lab/releases/latest/download/erp-lab.pdf)** · **[FI 用語・症状辞典で引く](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/output/reference.html)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
+**[ブラウザで帳簿を開く](https://niikei.github.io/erp-lab/lab/)** · **[教科書を読む（日本語 PDF）](https://github.com/niikei/erp-lab/releases/latest/download/erp-lab.pdf)** · **[FI 用語・症状辞典で引く](https://niikei.github.io/erp-lab/)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
 
 伝票・帳票・教材の日付は `YYYY-MM-DD` で表す。たとえば FB01 の転記日には `2026-07-31` と入力する。SAP S/4HANA Cloud の業務ユーザー設定では、この表示は日付書式コード `6` に当たる。[SAP Help · DateFormatCode](https://help.sap.com/docs/SAP_S4HANA_CLOUD/f1531d40f450474dbf95f0404cb62007/640fb5fa26664a7486de073b1882405c.html)
 
-## キーボードで遊ぶ
+## 工場経理システムを開く
 
-**[工場経理の当直手帳で遊ぶ](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html)** · [オフライン版を保存](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
+**[会社 L001 の業務端末](https://niikei.github.io/erp-lab/play/academy.html)** · [オフライン版](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
 
-[初めての仕訳](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html?mode=guide)では600円の銀行通知を使い、ヘッダ入力、明細、試算、転記を順に進める。[自由演習](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html?mode=free)では任意の仕訳を繰り返し記帳し、試算表と伝票番号から明細を開ける。どちらも当直コースと別の帳簿を使う。
+取引コードを打ち、Enter で業務を開く。`FB01` で一般仕訳を転記し、`FB03` で伝票番号を選ぶ。`SE16H ACDOCA RACCT=5100` では同じ会社の費用勘定を調べられる。`FBL3N 1000` は業務日までの預金明細を表示する。`Ctrl+K`（Mac は ⌘K）で取引コード欄に戻る。会社帳簿はブラウザに保存され、同じオリジンの別タブでも使える。SQLite の書き出しにも対応する。
+
+この公開の業務端末は架空の会社で会計を学ぶための単一利用者用システムである。実在の顧客情報・銀行口座・本番の証憑は入力しないこと。保存はこのプロジェクトの GitHub Pages、ローカルホスト、ダウンロードして開く HTML で利用できる。他の配信元では会社帳簿と進捗をメモリ上に置く。書き出した SQLite 帳簿と手帳ファイルには入力内容が含まれる。
+
+たとえば `POST 2026-07-31 PO7 ME21N RIM WHEEL 4`、`POST 2026-07-31 GR7 MIGO PO7 4`、`POST 2026-07-31 INV7 MIRO GR7 12000` で発注、入庫、仕入請求を登録する。`FBL1N RIM` で残った仕入債務を照合できる。「機能一覧・入力例」に取引コードと業務操作を収めた。BASIS の障害調査には QAS の訓練ログを用いる。
+
+[初心者ガイド](https://niikei.github.io/erp-lab/play/academy.html?mode=guide)は600円の銀行通知を使い、[当直演習](https://niikei.github.io/erp-lab/play/academy.html?mode=course)は配属された課題に取り組む。どちらも通常業務から独立した帳簿を使う。
+
+下線のある用語を選ぶと、その場で英日辞典を引ける。「伝票タイプ」には英語の見出し、別名 Document Type、定義、仕訳例が載る。Esc で元の入力欄に戻る。右上の「用語辞典」では読みや略語でも検索できる。初心者ガイドの最後は基準日を変えて預金と費用の残高を照合する。
 
 当直コースでは Enter で最初の当直に入る。銀行から届いた手数料通知を読み、`FB01` で転記キー・勘定・金額を入力する。入力途中の行は `DRAFT` で一覧に戻り、`EDIT 行番号 転記キー 勘定 円額` で訂正できる。借方・貸方の合計と、証憑が裏付ける勘定別の取引高を順に照合する。転記した伝票は `FB03` で開き、`SE16H` と自分の SQL で元帳明細まで照合できる。証憑の読み方や操作に迷ったら `?` で手帳を開く。Esc で配属先に戻れる。進捗と入力途中の仕訳は同じブラウザに保存される。別のタブで同じ仕訳を更新すると、次の入力時に先に保存された明細が表示される。旧版の手帳は初回起動時に引き継ぐ。その後、旧版で進めた分は手帳ファイルで持ち込める。打鍵、Enter、転記、銀行照合で異なる音が鳴る。「打鍵音」と音量はキーボードでも調整でき、次回に引き継がれる。「別の端末に手帳を持ち出す」から進捗と仕掛中の帳簿を一ファイルに保存し、別のブラウザで再開できる。
 
 製造業の27帳簿、各節の判断・計算、英和辞典、月次と年度の実技試験まで、教科書を開かずに進める。BASIS 当番では支払ジョブの失敗を追い、銀行への二重送信を防ぐ。復旧当番では SQLite のバックアップを実際に戻し、復元点で欠けた仕訳を回復する。SAP の画面・ログと移送は簡略化した演習で、対応する版や出典をゲーム内で引ける。
 
-[資金集中の当番を開く](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。[翌日の返済当番](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.4/play/academy.html?station=pool-return)では、同額の借入二件から返済通知が指定する一件を探す。親会社と工場で伝票番号は異なる。
+[資金集中の当番を開く](https://niikei.github.io/erp-lab/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。[翌日の返済当番](https://niikei.github.io/erp-lab/play/academy.html?station=pool-return)では、同額の借入二件から返済通知が指定する一件を探す。親会社と工場で伝票番号は異なる。
 
 ダウンロードした `academy.html` は一ファイルで動く。手元のソースから再作成するには Poppler（`pdftotext`）を入れて `mise run academy` を実行する。
 
 ### 四件で遊ぶ短編
 
-[月末夜勤局を開く](https://rawcdn.githack.com/niikei/erp-lab/8b08c47925f991fe29cb595ab004e622733081ae/browser/night-desk/index.html)。配信元の確認画面が出たら、Tab で「Open the page」を選んで Enter。
+[月末夜勤局を開く](https://niikei.github.io/erp-lab/night-desk/)。
 
 月末夜勤局は、一晩に届く四件の照会を解く FI のゲーム。Enter で出勤し、T-code と番号を入力して証憑を読む。返答は ↑ ↓ と Enter で選び、伝票番号や金額を添えて引き継ぐ。手帳は `?`、端末へ戻るには Esc。時間制限はない。再挑戦すると証憑が変わる。`?shift=42` のように当直番号を指定すれば同じ問題を再現できる。ローカルでは [ゲームの入口](browser/night-desk/index.html) をブラウザで開く。
 
@@ -191,11 +199,11 @@ mise exec -- python3 migration/reconcile.py cutover.db migration/legacy.json mig
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、148語、17症例、30組の英日会話、30件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、150語、17症例、30組の英日会話、30件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
 [入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全28組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
 
-148項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+150項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"
@@ -233,3 +241,5 @@ Chrome と npm がある環境では `mise run browser-check` で、財務諸表
 [連続記帳・移行・ブラウザの検証記録](checks/RESULTS.md)には、九つの演習用 SQLite 帳簿と基準日ごとの観測を収めた。記録を取得すれば、自分の端末で元帳の移行、月末残高、同時実行後の伝票数をもう一度照合できる。
 
 辞典の再構築は `mise run dictionary`。金額の独立検算、異常系と原子性、複数クライアントによる連続稼働の手順は、それぞれ[会計テスト](tests/accounting_oracle.rs)、[取引テスト](src/transaction_tests.rs)、[連続試験](checks/endurance.py)にある。
+
+公開版の配信元は GitHub Pages の `gh-pages` ブランチである。`mise run book` と `mise run browser-lab-check` を通した `target/reading/` の内容を同ブランチのルートに置き、ルートの `.nojekyll` とともに公開する。

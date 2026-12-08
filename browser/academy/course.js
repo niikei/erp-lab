@@ -464,6 +464,7 @@ function resume() {
 }
 function home(focus = true) {
 	if (busy || !refreshBook()) return;
+	markNavigation("course");
 	const last = active?.id || saved.last;
 	active = null;
 	document.body.classList.remove("on-duty");
@@ -574,6 +575,7 @@ function openTrack(t) {
 	if (!busy && refreshBook()) beginTrack(t);
 }
 function beginTrack(t) {
+	markNavigation("course");
 	document.body.classList.add("on-duty");
 	active = t;
 	record = saved.records[t.id] ??= { i: 0, events: [] };
@@ -688,9 +690,12 @@ function render() {
 		return;
 	}
 	$("ticket").textContent = current.brief;
+	if (active.group !== indexGroup && active.group !== theory)
+		linkTerms($("ticket"));
 	$("work-title").textContent = current.title;
 	$("label").textContent = current.prompt;
 	$("notes").textContent = current.notes;
+	linkTerms($("notes"));
 	$("field-library").replaceChildren();
 	if (current.page) paper(current.page, false);
 	$("notebook").hidden = false;
@@ -920,7 +925,7 @@ $("home").onclick = () => home();
 $("resume").onclick = resume;
 document.addEventListener("keydown", (e) => {
 	if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-	if (e.key === "Escape" && active) {
+	if (e.key === "Escape" && active && !$("term-dialog").open) {
 		e.preventDefault();
 		home();
 	}
@@ -936,15 +941,15 @@ try {
 	Ledger = module.BrowserLedger;
 	portableHandbook();
 	initWorkbench();
-	home();
-	const target = new URLSearchParams(location.search).get("station");
-	if (target) {
-		const t = tracks.find((t) => t.id === target);
-		if (t) openTrack(t);
-	} else {
-		const mode = new URLSearchParams(location.search).get("mode");
-		if (["guide", "free"].includes(mode)) openWorkbench(mode);
-	}
+	initGlossary();
+	await prepareCompany();
+	initCompany();
+	home(false);
+	const params = new URLSearchParams(location.search);
+	const t = trackMap.get(params.get("station"));
+	if (t) openTrack(t);
+	else if (params.get("mode") === "course") home();
+	else openWorkbench(params.get("mode") === "guide" ? "guide" : "free");
 } catch (e) {
 	$("overall").textContent = "起動エラー　" + String(e);
 	console.error(e);

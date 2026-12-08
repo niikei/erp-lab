@@ -84,12 +84,13 @@ async function run(browser, url, fallback) {
 		assert.equal(exported.records.fb01.draft.lines.length, 2);
 		assert.equal(exported.records.pool.i, 1);
 		await b.locator("#handbook-file").setInputFiles(path);
+		const restored = a.waitForEvent("load");
 		await b.locator("#handbook-apply").click();
 		await a.waitForFunction(
 			([k, g]) => JSON.parse(localStorage.getItem(k)).generation !== g,
 			[key, state.generation],
 		);
-		await a.waitForLoadState("load");
+		await restored;
 		await open(a, url + "?station=fb01");
 		await enter(a, "DRAFT");
 		assert.match(await a.locator("#screen").innerText(), /75/);

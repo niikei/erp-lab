@@ -38,7 +38,7 @@ async function main() {
 			await val("amount", amount);
 			await submit();
 		}
-		await click("ガイドで始める");
+		await p.locator("#nav-guide").press("Enter");
 		await header("BK-731", "2026-07-31", "2026-07-30");
 		assert.match(await state(), /証憑日以降/);
 		await header("BK-731", "2026-07-31", "2026-07-31");
@@ -63,7 +63,47 @@ async function main() {
 		await click("0000000002");
 		assert.match(await p.locator("#wb-result").innerText(), /5100/);
 		assert.equal(await p.locator("#meter").evaluate((e) => e.value), 0);
-		await click("自由演習で別の仕訳を作る");
+		assert.equal(
+			await p.getByRole("button", { name: "業務端末へ進む" }).count(),
+			0,
+		);
+		await val("before", "100,000");
+		await val("after", "100000");
+		await val("fee", "600");
+		await submit();
+		assert.match(await state(), /1000 預金の借方残高/);
+		assert.equal(await p.locator("#wb-asof").inputValue(), "2026-07-31");
+		await click("1000");
+		assert.match(
+			await p.locator("#wb-result").innerText(),
+			/2026-07-31\s+FI-1\s+2\s+600/,
+		);
+		await p.locator("#wb-asof").fill("2026-07-30");
+		await click("試算表");
+		const bank = p
+			.locator("#wb-result tbody tr")
+			.filter({ has: p.getByRole("button", { name: "1000", exact: true }) });
+		assert.equal(await bank.locator("td").nth(4).innerText(), "100000");
+		await click("1000");
+		assert.doesNotMatch(
+			await p.locator("#wb-result").innerText(),
+			/2026-07-31\s+FI-1\s+2\s+600/,
+		);
+		await click("伝票一覧");
+		assert.doesNotMatch(await p.locator("#wb-result").innerText(), /BK-731/);
+		await val("after", "９９，４００");
+		await val("fee", "6,00");
+		await submit();
+		assert.match(await state(), /5100 費用の借方残高/);
+		await val("fee", "600");
+		await submit();
+		assert.equal(await p.locator("#wb-receipt").innerText(), "照合済");
+		await p.reload();
+		await p.getByRole("button", { name: "業務端末へ進む" }).waitFor();
+		assert.match(await p.locator("#wb-form").innerText(), /照合済/);
+		await click("業務端末へ進む");
+		await p.locator("#company-code").fill("FB01");
+		await p.locator("#company-code").press("Enter");
 		await header("COUNTER-1", "2026-08-12", "2026-08-13");
 		await item("40", "1000", "1250");
 		await item("50", "4000", "1250");
@@ -79,8 +119,27 @@ async function main() {
 		await item("50", "1000", "50");
 		await click("試算する");
 		await click("元帳に転記");
+		await p
+			.locator("#wb-status")
+			.filter({ hasText: /TRAVEL を転記/ })
+			.waitFor();
 		await click("試算表");
 		assert.match(await p.locator("#wb-result").innerText(), /101200/);
+		await p.locator("#wb-asof").fill("2026-08-12");
+		await click("伝票一覧");
+		assert.doesNotMatch(
+			await p.locator("#wb-result").innerText(),
+			/COUNTER-1|TRAVEL/,
+		);
+		await p.locator("#wb-asof").fill("2026-08-13");
+		await click("試算表");
+		assert.equal(await bank.locator("td").nth(4).innerText(), "101250");
+		await click("1000");
+		assert.doesNotMatch(await p.locator("#wb-result").innerText(), /FI-2/);
+		await p.locator("#wb-asof").fill("2026-02-30");
+		await click("試算表");
+		assert.match(await p.locator("#wb-query-status").innerText(), /暦/);
+		assert.equal(await p.locator("#wb-result table").count(), 0);
 		const pending = p.waitForEvent("download");
 		await click("SQLite を保存");
 		const download = await pending;
@@ -95,7 +154,7 @@ async function main() {
 			),
 		);
 		await p.keyboard.press("Escape");
-		await click("ガイドで始める");
+		await p.locator("#nav-guide").press("Enter");
 		await click("試算表");
 		assert.match(await p.locator("#wb-result").innerText(), /99400/);
 		await click("見本の帳簿で初めから練習");

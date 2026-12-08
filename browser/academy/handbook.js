@@ -169,6 +169,7 @@ function portableHandbook() {
 			if (new URLSearchParams(location.search).has("station")) {
 				const entry = new URL(location.href);
 				entry.searchParams.delete("station");
+				entry.searchParams.set("mode", "course");
 				location.replace(entry.href);
 			} else location.reload();
 		} catch {

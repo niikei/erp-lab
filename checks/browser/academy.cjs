@@ -25,7 +25,7 @@ async function main() {
 		});
 		const errors = [];
 		p.on("pageerror", (e) => errors.push(e.message));
-		await p.goto(url);
+		await p.goto(url + "?mode=course");
 		const gate = p.getByRole("button", { name: "Open the page" });
 		if (await gate.isVisible()) {
 			for (
@@ -169,7 +169,9 @@ async function main() {
 		await p.waitForFunction(() =>
 			document.querySelector("#feedback").textContent.includes("検算"),
 		);
-		await pass("rows.reduce((a,b)=>a+b,0)");
+		await pass(
+			'typeof fetch==="undefined" && typeof indexedDB==="undefined" && typeof postMessage==="undefined" ? rows.reduce((a,b)=>a+b,0) : NaN',
+		);
 		await pass('rows.filter(x=>x.acct==="1000").reduce((a,b)=>a+b.amt,0)');
 		await home();
 		await open("triage");
@@ -431,7 +433,7 @@ assert sum(m[0] for m in marks)==100,marks`;
 		const hand = JSON.parse(fs.readFileSync(handbook));
 		assert.ok(JSON.parse(hand.data).records.restore.backup);
 		const other = await browser.newPage();
-		await other.goto(url);
+		await other.goto(url + "?mode=course");
 		const gate2 = other.getByRole("button", { name: "Open the page" });
 		if (await gate2.isVisible()) await gate2.click();
 		await other.locator("#resume").waitFor();

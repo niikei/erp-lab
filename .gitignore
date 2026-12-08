@@ -7,3 +7,5 @@
 __pycache__/
 /.lab/
 /checks/browser/node_modules/
+
+/browser/expression-runtime/node_modules/

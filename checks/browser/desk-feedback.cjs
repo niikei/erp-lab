@@ -1,5 +1,6 @@
 // Observe the real Web Audio output graph and native keyboard events.
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const { launchBrowser, serve } = require("./public.cjs");
 async function main() {
 	const server = await serve(),
@@ -33,23 +34,30 @@ async function main() {
 				return gain;
 			};
 		});
-		await page.route("**/play/academy.html", async (route) => {
+		await page.route("**/play/academy.html*", async (route) => {
 			const fetched = await route.fetch();
 			const html = (await fetched.text()).replace(
 				"const book = JSON.parse",
 				"await new Promise(resolve=>window.finishBoot=resolve); const book = JSON.parse",
 			);
-			await route.fulfill({ response: fetched, body: html });
+			const script = html.match(
+				/<script type="module">([\s\S]*?)<\/script>/,
+			)[1];
+			const hash = createHash("sha256").update(script).digest("base64");
+			await route.fulfill({
+				response: fetched,
+				body: html.replace(/'sha256-[^']+'/, "'sha256-" + hash + "'"),
+			});
 		});
 		await page.goto(
 			"http://127.0.0.1:" +
 				server.address().port +
-				"/erp-lab/play/academy.html",
+				"/erp-lab/play/academy.html?mode=course",
 			{ waitUntil: "commit" },
 		);
 		await page.waitForFunction(() => typeof window.finishBoot === "function");
 		assert.equal(await page.locator("#dispatch").isVisible(), false);
-		await page.unroute("**/play/academy.html");
+		await page.unroute("**/play/academy.html*");
 		await page.evaluate(() => window.finishBoot());
 		await page.locator("#resume").waitFor();
 		await page.waitForFunction(() => document.activeElement.id === "resume");

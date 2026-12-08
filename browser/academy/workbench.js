@@ -42,7 +42,9 @@ function voucherForm(root, fields, defaults, actionLabel, accept) {
 		}
 		if (name === "amount") input.inputMode = "numeric";
 		label.htmlFor = input.id;
-		label.append(element("span", ja));
+		const key = fieldTerms[name];
+		if (key) input.dataset.term = key;
+		else label.append(element("span", ja));
 		row.append(input);
 		if (options) {
 			const picker = element("select", "");
@@ -67,7 +69,9 @@ function voucherForm(root, fields, defaults, actionLabel, accept) {
 			});
 			row.append(picker);
 		}
-		field.append(label, row);
+		field.append(label);
+		if (key) field.append(termLink(ja, key, input));
+		field.append(row);
 		form.append(field);
 	}
 	const button = element("button", actionLabel + "　↵");
@@ -122,10 +126,15 @@ function newPractice() {
 }
 function savePractice() {
 	practiceMemory[practiceMode] = practiceState;
+	if (!localRecordsAllowed) return;
 	try {
 		sessionStorage.setItem(
 			"erp-lab-practice-" + practiceMode,
-			JSON.stringify(practiceState),
+			JSON.stringify(
+				practiceMode === "free"
+					? { ...practiceState, events: [] }
+					: practiceState,
+			),
 		);
 	} catch {
 		$("wb-storage").textContent =
@@ -136,71 +145,117 @@ function practiceNotice(message) {
 	$("wb-status").textContent = message;
 }
 function practiceAction(fn) {
-	return (...args) => {
+	return async (...args) => {
 		try {
-			fn(...args);
+			await fn(...args);
 		} catch (e) {
 			practiceNotice(e.message || String(e));
 		}
 	};
 }
 function openWorkbench(mode) {
-	if (busy) return;
+	if (busy || companyPosting) return;
+	if (active) home(false);
 	practiceMode = mode;
-	practiceLastButton = "start-" + mode;
+
 	const url = new URL(location.href);
 	url.searchParams.delete("station");
-	url.searchParams.set("mode", mode);
+	if (mode === "free") url.searchParams.delete("mode");
+	else url.searchParams.set("mode", mode);
 	history.replaceState(null, "", url);
 	let stored = practiceMemory[mode];
 	try {
-		stored ??= JSON.parse(sessionStorage.getItem("erp-lab-practice-" + mode));
+		if (localRecordsAllowed)
+			stored ??= JSON.parse(sessionStorage.getItem("erp-lab-practice-" + mode));
 	} catch {}
 	practiceState = stored || newPractice();
+	if (mode === "free") practiceState.events = companyEvents();
 	practiceLedger?.free();
 	practiceLedger = openLedger([practiceStart, ...practiceState.events]);
 	document.body.classList.add("on-duty", "in-practice");
 	$("dispatch").hidden = true;
 	$("station").hidden = true;
 	$("workbench").hidden = false;
+	markNavigation(mode === "free" ? "system" : "guide");
+	$("company-shell").hidden = mode !== "free";
+	$("wb-home").textContent =
+		mode === "free" ? "取引メニュー　Esc" : "← 業務端末　Esc";
 	$("wb-slip").hidden = mode !== "guide";
 	$("wb-brief").hidden = mode === "guide";
-	$("wb-mode").textContent = mode === "guide" ? "初心者ガイド" : "自由演習";
+	$("wb-mode").textContent = mode === "guide" ? "初心者ガイド" : "通常業務";
 	$("wb-title").textContent =
-		mode === "guide" ? "銀行手数料を記帳する" : "工場の自由帳簿";
+		mode === "guide" ? "銀行手数料を記帳する" : "一般仕訳　FB01";
 	$("wb-brief").textContent =
 		mode === "guide"
 			? "銀行通知 BK-731　2026-07-31。預金口座から手数料600円が引き落とされた。"
-			: "会社 L001、通貨 JPY。開始時の預金と資本金は各100,000円。収入や費用の伝票を作り、借方・貸方と残高を確かめてください。";
+			: "会社 L001 の一般仕訳を登録します。Reference には元の証憑の番号を入力してください。";
 	$("wb-storage").textContent =
-		"このタブ専用の練習帳簿。登録済みの内容は再読み込み後も続けられます。";
+		mode === "free"
+			? temporaryEvents === null
+				? "転記済みの伝票はこのブラウザの会社帳簿に保存されます。"
+				: "この配信先ではメモリに記帳します。閉じる前に SQLite を保存してください。"
+			: localRecordsAllowed
+				? "このタブ専用の練習帳簿。登録済みの内容は再読み込み後も続けられます。"
+				: "この配信先では閉じると練習帳簿が消えます。";
 	$("wb-receipt").hidden = true;
 	$("wb-result").replaceChildren();
 	practiceNotice("");
-	renderPractice();
-	showPracticeReport("docs");
+	$("wb-asof").value = practiceState.events.reduce(
+		(last, line) => (line.slice(0, 10) > last ? line.slice(0, 10) : last),
+		practiceStart.slice(0, 10),
+	);
+	if (mode === "guide") {
+		$("workbench").querySelector(".workspace-grid").hidden = false;
+		$("workbench").querySelector(".bar").hidden = false;
+		renderPractice();
+	} else {
+		$("company-day").value = practiceState.workDay || day;
+		activateTransaction(practiceState.transaction || "MENU");
+	}
+	showPracticeReport(
+		practiceMode === "guide" && practiceState.stage === "posted"
+			? "trial"
+			: "docs",
+	);
 }
-function closeWorkbench() {
+function leavePractice() {
+	if (!practiceMode) return;
 	savePractice();
 	practiceLedger.free();
 	practiceLedger = null;
 	practiceMode = null;
 	document.body.classList.remove("in-practice");
-	const url = new URL(location.href);
-	url.searchParams.delete("mode");
-	history.replaceState(null, "", url);
 	$("workbench").hidden = true;
-	home(false);
-	$(practiceLastButton).focus();
 }
-let practiceLastButton = "start-guide";
+function closeWorkbench() {
+	if (companyPosting) return;
+	if (practiceMode === "free") activateTransaction("MENU");
+	else openWorkbench("free");
+}
+
 function showPracticeReport(view) {
-	const box = $("wb-result");
+	const box = $("wb-result"),
+		asOf = $("wb-asof").value;
 	box.replaceChildren();
+	$("wb-query-status").textContent = "";
+	if (!calendarDate(asOf)) {
+		$("wb-query-status").textContent =
+			"基準日には暦にある日付を YYYY-MM-DD で入力してください。";
+		$("wb-asof").focus();
+		return;
+	}
+	box.append(
+		element(
+			"p",
+			asOf + " 現在　" + (view === "docs" ? "伝票一覧" : "試算表（円）"),
+		),
+	);
 	if (view === "docs") {
 		const docs = sql(
 			practiceLedger,
-			"SELECT BELNR, substr(BUDAT,1,4)||'-'||substr(BUDAT,5,2)||'-'||substr(BUDAT,7), XBLNR, LAB_ID FROM BKPF ORDER BY BELNR DESC",
+			"SELECT BELNR, substr(BUDAT,1,4)||'-'||substr(BUDAT,5,2)||'-'||substr(BUDAT,7), XBLNR, LAB_ID FROM BKPF WHERE BUDAT <= '" +
+				asOf.replaceAll("-", "") +
+				"' ORDER BY BELNR DESC",
 		);
 		drawGrid(
 			{
@@ -221,28 +276,79 @@ function showPracticeReport(view) {
 		}
 		box.append(detail);
 	} else {
-		const asOf = practiceState.events.reduce(
-			(date, line) => (line.slice(0, 10) > date ? line.slice(0, 10) : date),
-			practiceStart.slice(0, 10),
+		const trial = report(practiceLedger, asOf, "trial");
+		const rows = trial.rows.filter(
+			(r) => r[0] === "TOTAL" || r.slice(2).some((n) => n !== "0"),
 		);
-		box.append(element("p", "基準日 " + asOf));
-		drawGrid(report(practiceLedger, asOf, "trial"), box);
+		drawGrid(
+			{
+				columns: [
+					"勘定",
+					"名称",
+					"借方取引高",
+					"貸方取引高",
+					"借方残高",
+					"貸方残高",
+				],
+				rows,
+			},
+			box,
+		);
+		const detail = element("div", "");
+		for (const tr of box.querySelectorAll("tbody tr")) {
+			const cell = tr.cells[0],
+				code = cell.textContent;
+			if (code === "TOTAL") continue;
+			cell.replaceChildren();
+			addButton(cell, code, () => {
+				const lines = JSON.parse(
+					practiceLedger.query(
+						"/api/account",
+						new URLSearchParams({ code, day: asOf }).toString(),
+					),
+				);
+				detail.replaceChildren(
+					element("h4", code + "　" + asOf + " までの仕訳明細"),
+				);
+				drawGrid(
+					{
+						columns: ["転記日", "教材伝票", "明細", "借方 JPY", "貸方 JPY"],
+						rows: lines.rows.map(([date, id, , ordinal, , , signed]) => [
+							date,
+							id,
+							ordinal,
+							signed.startsWith("-") ? "" : signed,
+							signed.startsWith("-") ? signed.slice(1) : "",
+						]),
+					},
+					detail,
+				);
+			});
+		}
+		box.append(detail);
 	}
 }
 function initWorkbench() {
 	for (const mode of ["guide", "free"]) {
 		$("start-" + mode).onclick = () => {
-			practiceLastButton = "start-" + mode;
 			openWorkbench(mode);
 		};
 	}
 	$("wb-home").onclick = closeWorkbench;
-	$("wb-trial").onclick = () => showPracticeReport("trial");
-	$("wb-docs").onclick = () => showPracticeReport("docs");
+	$("wb-query").onsubmit = (e) => {
+		e.preventDefault();
+		showPracticeReport(e.submitter?.id === "wb-docs" ? "docs" : "trial");
+	};
+	$("wb-asof").oninput = () => {
+		$("wb-result").replaceChildren();
+		$("wb-query-status").textContent =
+			"基準日を変更しました。照会する帳票を選んでください。";
+	};
 	$("wb-export").onclick = () =>
 		download(practiceLedger, "erp-" + practiceMode);
 	document.addEventListener("keydown", (e) => {
 		if (
+			!$("term-dialog").open &&
 			practiceMode &&
 			e.key === "Escape" &&
 			!e.isComposing &&
@@ -253,19 +359,21 @@ function initWorkbench() {
 		}
 	});
 }
+function calendarDate(d) {
+	const t = new Date(d + "T00:00:00Z");
+	return (
+		/^\d{4}-\d\d-\d\d$/.test(d) &&
+		!d.startsWith("0000-") &&
+		Number.isFinite(+t) &&
+		t.toISOString().slice(0, 10) === d
+	);
+}
 function practiceHeader(h) {
 	must(h.company === "L001", "Company Code は L001 です。");
 	must(h.type === "SA", "この帳簿では G/L 伝票 SA を使用します。");
 	must(h.currency === "JPY", "Currency は JPY です。");
-	for (const d of [h.docDate, h.postingDate]) {
-		const t = new Date(d + "T00:00:00Z");
-		must(
-			/^\d{4}-\d\d-\d\d$/.test(d) &&
-				Number.isFinite(+t) &&
-				t.toISOString().slice(0, 10) === d,
-			"暦にある日付を YYYY-MM-DD で入力してください。",
-		);
-	}
+	for (const d of [h.docDate, h.postingDate])
+		must(calendarDate(d), "暦にある日付を YYYY-MM-DD で入力してください。");
 	must(
 		h.docDate <= h.postingDate,
 		"この練習帳簿では証憑日以降を転記日に指定します。",
@@ -318,7 +426,7 @@ function renderPractice() {
 			],
 			[
 				"元帳で確かめる",
-				"試算表を開き、預金が100,000円から99,400円に減り、費用が600円増えたことを確認します。",
+				"2026-07-30 と 2026-07-31 の試算表を引き、預金の借方残高を比べます。31日の費用は 5100 の行で確認します。勘定番号を開くと内訳が出ます。",
 			],
 		];
 		const ix = ["header", "items", "simulated", "posted"].indexOf(stage);
@@ -327,23 +435,31 @@ function renderPractice() {
 			element("p", hints[ix][1]),
 		);
 	}
+	linkTerms(instructions.querySelector("p"));
 	const action = (title, fn) => addButton(buttons, title, practiceAction(fn));
 	if (stage === "posted") {
-		const btn = action(
-			guided ? "自由演習で別の仕訳を作る" : "次の伝票を入力",
-			() => {
-				if (guided) {
-					practiceLastButton = "start-free";
-					openWorkbench("free");
-					return;
-				}
-				practiceState.draft = null;
-				practiceState.stage = "header";
-				savePractice();
-				renderPractice();
-				practiceNotice("");
-			},
-		);
+		if (guided && !practiceState.reconciled) {
+			guideReconciliation(root);
+			return;
+		}
+		if (guided)
+			root.append(
+				element(
+					"p",
+					"照合済　銀行通知 BK-731 の引落額と預金・費用の動きが一致しました。",
+				),
+			);
+		const btn = action(guided ? "業務端末へ進む" : "次の伝票を入力", () => {
+			if (guided) {
+				openWorkbench("free");
+				return;
+			}
+			practiceState.draft = null;
+			practiceState.stage = "header";
+			savePractice();
+			renderPractice();
+			practiceNotice("");
+		});
 		if (guided)
 			action("見本の帳簿で初めから練習", () => {
 				practiceState = newPractice();
@@ -439,14 +555,20 @@ function renderPractice() {
 		});
 		return;
 	}
-	action("元帳に転記", () => {
-		const line = practiceEvent();
-		practiceLedger.replay(line);
-		practiceState.events.push(line);
+	action("元帳に転記", async () => {
+		if (guided) {
+			const line = practiceEvent();
+			practiceLedger.replay(line);
+			practiceState.events.push(line);
+		} else if (
+			!(await postCompany((events) => draftEvent(draft, nextCompanyId(events))))
+		)
+			return;
 		practiceState.stage = "posted";
 		savePractice();
+		$("wb-asof").value = draft.postingDate;
 		renderPractice();
-		showPracticeReport("docs");
+		showPracticeReport(guided ? "trial" : "docs");
 		receiptEffect("posted", $("wb-receipt"));
 		practiceNotice(draft.reference + " を転記しました。");
 	}).focus();
@@ -456,9 +578,65 @@ function renderPractice() {
 		renderPractice();
 	});
 }
-function practiceEvent() {
-	return draftEvent(
-		practiceState.draft,
-		"FREE-" + (practiceState.events.length + 1),
+function guideReconciliation(root) {
+	const checks = [
+		[
+			"before",
+			"Bank · 2026-07-30",
+			"1000 預金の借方残高",
+			"2026-07-30",
+			"1000",
+		],
+		["after", "Bank · 2026-07-31", "1000 預金の借方残高", "2026-07-31", "1000"],
+		[
+			"fee",
+			"Expenses · 2026-07-31",
+			"5100 費用の借方残高",
+			"2026-07-31",
+			"5100",
+		],
+	];
+	const form = voucherForm(
+		root,
+		checks.map(([name, en, ja]) => [name, en, ja]),
+		{},
+		"残高を照合",
+		(entries, form) => {
+			for (const [name, , label, date, code] of checks) {
+				const trial = report(practiceLedger, date, "trial");
+				const row = trial.rows.find((r) => r[0] === code);
+				const typed = entries[name];
+				if (
+					!/^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$/.test(typed) ||
+					BigInt(typed.replaceAll(",", "")) !==
+						BigInt(row[trial.columns.indexOf("debit_balance")])
+				) {
+					$("wb-asof").value = date;
+					showPracticeReport("trial");
+					practiceNotice(
+						date +
+							" の試算表を表示しました。" +
+							label +
+							"を読み直してください。借方取引高から貸方取引高を引くと、この勘定の残高になります。",
+					);
+					form.elements.namedItem(name).select();
+					form.elements.namedItem(name).focus();
+					return;
+				}
+			}
+			practiceState.reconciled = true;
+			savePractice();
+			renderPractice();
+			receiptEffect("matched", $("wb-receipt"));
+			practiceNotice(
+				"照合できました。手数料の分だけ預金が減り、同額の費用が増えています。",
+			);
+		},
 	);
+	for (const input of form.querySelectorAll("input"))
+		input.inputMode = "numeric";
+	form.elements.namedItem("before").focus();
+}
+function practiceEvent() {
+	return draftEvent(practiceState.draft, nextCompanyId(practiceState.events));
 }

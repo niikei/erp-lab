@@ -2,7 +2,7 @@
 // key so an open tab running an earlier release cannot undo a later posting.
 const saveKey = "erp-lab-academy-2",
 	legacySaveKey = "erp-lab-academy-1";
-let sessionOnly = false,
+let sessionOnly = !localRecordsAllowed,
 	mutexDb,
 	webLocksUnavailable = false;
 function handbookId() {
@@ -16,7 +16,7 @@ function storageStatus() {
 		: "この端末に保存済み";
 }
 function readBook(key = saveKey, initial = false) {
-	if (sessionOnly && !initial) return null;
+	if (!localRecordsAllowed || (sessionOnly && !initial)) return null;
 	try {
 		return JSON.parse(localStorage.getItem(key) || "null");
 	} catch {

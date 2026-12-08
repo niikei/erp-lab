@@ -96,4 +96,7 @@ run = [
   "node checks/browser/academy.cjs",
   "node checks/browser/handbook-tabs.cjs",
   "node checks/browser/workbench-modes.cjs",
+  "node checks/browser/glossary.cjs",
+  "node checks/browser/company.cjs",
+  "node checks/browser/storage-origin.cjs",
 ]

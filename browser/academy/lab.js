@@ -1,4 +1,9 @@
 const book = JSON.parse(document.getElementById("catalog").textContent);
+// Shared HTML mirrors must never receive the company's browser storage.
+const localRecordsAllowed =
+	location.protocol === "file:" ||
+	location.origin === "https://niikei.github.io" ||
+	["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const day = "2026-07-31";
 const blank = new Uint8Array();
 let Ledger;
@@ -753,9 +758,11 @@ function scenarioSteps(key, c) {
 	return steps;
 }
 function codeTest(raw, examples) {
-	// Use a temporary worker so a learner's loop cannot freeze the desk.
-	const script =
-		'self.onmessage=({data})=>{try{const fn=new Function("rows","return ("+data.source+")");self.postMessage({values:data.examples.map(rows=>fn(rows))})}catch(e){self.postMessage({error:String(e.message)})}}';
+	must(raw.length <= 4096, "式は4096文字以内で入力してください。");
+	const script = Uint8Array.from(
+		atob(document.getElementById("expression-engine").textContent.trim()),
+		(c) => c.charCodeAt(0),
+	);
 	const url = URL.createObjectURL(
 		new Blob([script], { type: "text/javascript" }),
 	);
@@ -770,7 +777,7 @@ function codeTest(raw, examples) {
 		const timer = setTimeout(
 			() =>
 				finish(reject, Error("実行時間を超えました。式を簡単にしてください。")),
-			2000,
+			5000,
 		);
 		worker.onerror = (e) => finish(reject, Error(e.message));
 		worker.onmessage = (e) =>
@@ -968,7 +975,7 @@ function abapSteps(amount) {
 		),
 	];
 }
-function basisTriage(seed) {
+function basisLogbook(seed) {
 	const which = seed % 2,
 		job = "FI_CLOSE",
 		batch = "BATCH_FI",
@@ -1010,6 +1017,10 @@ function basisTriage(seed) {
 			rows: [["DIALOG_A", "OTHER-45", "既存セッションが編集中"]],
 		},
 	};
+	return { logs, which, job, batch, app, pid, time, doc };
+}
+function basisTriage(seed) {
+	const { logs, which, job, batch, app, pid, time, doc } = basisLogbook(seed);
 	const views = Object.entries(logs).map(([code, l]) =>
 		step(
 			"証跡を収集　" +

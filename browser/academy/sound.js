@@ -3,7 +3,8 @@ function deskSound() {
 	const setting = "erp-lab-desk-audio";
 	let prefs = { enabled: true, volume: 35 };
 	try {
-		const old = JSON.parse(localStorage.getItem(setting));
+		const old =
+			localRecordsAllowed && JSON.parse(localStorage.getItem(setting));
 		if (
 			old &&
 			typeof old.enabled === "boolean" &&
@@ -35,7 +36,8 @@ function deskSound() {
 	function save() {
 		settings();
 		try {
-			localStorage.setItem(setting, JSON.stringify(prefs));
+			if (localRecordsAllowed)
+				localStorage.setItem(setting, JSON.stringify(prefs));
 		} catch {}
 	}
 	function unlock() {
