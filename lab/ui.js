@@ -88,6 +88,7 @@ const sections = {
 			"audit",
 			"bank",
 			"bank-files",
+			"bank-evidence",
 			"pool-loans",
 			"assets",
 			"tax-summary",
@@ -135,6 +136,7 @@ const reports = {
 	"close-review": "月末確認事項",
 	audit: "統制勘定の照合",
 	"bank-files": "銀行明細ファイル",
+	"bank-evidence": "銀行照合表",
 	"pool-loans": "資金プールの貸借台帳",
 	bank: "銀行の未照合明細",
 	assets: "固定資産台帳",
@@ -149,6 +151,7 @@ const matchBasis = {
 	"no-exact-amount": "同額の候補なし",
 };
 const headings = {
+	match_id: "照合伝票",
 	received_JPY: "入金額 JPY",
 	advance: "前払伝票",
 	request: "前払依頼",
@@ -245,6 +248,7 @@ const amountColumns = new Set([
 	"residual",
 ]);
 const docColumns = new Set([
+	"match_id",
 	"advance",
 	"request",
 	"candidate_invoice",
