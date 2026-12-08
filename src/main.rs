@@ -7,7 +7,7 @@ erp init DB [COMPANY_CODE]
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-loans|posting-figures|open|posting-periods|journal-verification|partner-items|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|bank|bank-files|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-interest|pool-rates|pool-loans|posting-figures|open|posting-periods|journal-verification|partner-items|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|bank|bank-files|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
 erp pool-plan PLANT_DB HEADER_DB AS_OF both|up|down TARGET_JPY MIN_JPY MAX_JPY
@@ -54,6 +54,8 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   reverse-adjust MG_DOCUMENT
   accrue VENDOR SERVICE_REF AMOUNT PLANNED_REVERSAL
   reverse-accrual ACCRUAL [ACCRUAL...]     match-accrual ACCRUAL SUPPLIER_INVOICE
+  pool-rate LOAN EFFECTIVE_DATE RATE_BP       pool-interest LOAN NOTICE FIRST_DAY EXCLUSIVE_END
+  pool-interest-pay ACCRUAL BANK_REFERENCE AMOUNT    pool-interest-receive ACCRUAL BANK_REFERENCE AMOUNT
   pool-lend BORROWER BANK_REFERENCE AMOUNT     pool-borrow LENDER BANK_REFERENCE AMOUNT
   pool-repay BORROWING BANK_REFERENCE AMOUNT    pool-collect LOAN BANK_REFERENCE AMOUNT
   bank-line REFERENCE IN|OUT AMOUNT

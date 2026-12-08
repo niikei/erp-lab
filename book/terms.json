@@ -755,6 +755,36 @@
       "publisher": "SAP",
       "title": "Opening and Closing Posting Periods — SAP S/4HANA Cloud Public Edition",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/a11940e4f97143d98a82e4741827e580.html"
+    },
+    {
+      "id": "ihb-rates",
+      "publisher": "SAP",
+      "title": "Manage In-House Bank Conditions — scope item 6BP, release 2608",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/in-house-banking-6bp-cl/manage-in-house-bank-conditions?locale=en-US&state=PRODUCTION&version=2608"
+    },
+    {
+      "id": "ihb-conditions",
+      "publisher": "SAP",
+      "title": "Conditions, Withholding Taxes, Fees, and Limits",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/b8e68a90bfff4ff0906d5db5342bdece/18202df7dbf04fde9ca1e5c07766b074.html"
+    },
+    {
+      "id": "bank-interest-2608",
+      "publisher": "SAP",
+      "title": "Calculating Bank Account Interest",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/186460fdc35a4b64a713da9bb00deb1e/d4884a84e4534ebd9f78284fe0f7e1cb.html"
+    },
+    {
+      "id": "fpml-day-count",
+      "publisher": "FpML",
+      "title": "FpML 1.0 Recommendation, section 8.2.8 — Day Count Fraction Scheme",
+      "url": "https://www.fpml.org/spec/2001/rec-fpml-1-0-2001-05-14/pdf/rec-fpml-1-0-2001-05-14.pdf#page=127"
+    },
+    {
+      "id": "boe-bp",
+      "publisher": "Bank of England",
+      "title": "Financial Stability Paper No. 2, glossary — Basis point",
+      "url": "https://www.bankofengland.co.uk/-/media/boe/files/financial-stability-paper/2007/a-new-approach-to-assessing-risks-to-financial-stability.pdf#page=45"
     }
   ],
   "terms": [
@@ -4495,6 +4525,76 @@
         "review-roles",
         "review-processor-2608"
       ]
+    },
+    {
+      "key": "basis-point",
+      "english": "basis point",
+      "japanese": "ベーシスポイント",
+      "reading": "べーしすぽいんと",
+      "domain": "財務",
+      "areas": [
+        "FI-GL",
+        "Treasury"
+      ],
+      "aliases": [
+        "bp",
+        "bps"
+      ],
+      "definition": "One hundredth of a percentage point, equal to 0.0001 as a fraction.",
+      "definition_ja": "1パーセントポイントの100分の1に等しい単位。割合では0.0001である。",
+      "example_en": "A rise from 3.65% to 7.30% is an increase of 365 basis points.",
+      "example_ja": "年率3.65%から7.30%への改定は365 bpの上昇である。",
+      "sources": [
+        "boe-bp"
+      ]
+    },
+    {
+      "key": "act-365-fixed",
+      "english": "Actual/365 Fixed",
+      "japanese": "実日数／365固定",
+      "reading": "じつにっすうさんびゃくろくじゅうごこてい",
+      "domain": "財務",
+      "areas": [
+        "FI-GL",
+        "Treasury"
+      ],
+      "aliases": [
+        "ACT/365F",
+        "A/365F",
+        "Actual/365 (Fixed)"
+      ],
+      "definition": "A day-count convention whose year fraction is the actual number of days in the calculation interval divided by 365.",
+      "definition_ja": "対象区間の暦日数を365で割って年の割合を求める日数計算規則。閏日を含む区間でも分母は365である。",
+      "example_en": "From February 28, 2028 up to but excluding March 1, the fraction is 2/365.",
+      "example_ja": "2028年2月28日から3月1日未満なら、閏日を含むので年の割合は2/365となる。",
+      "sources": [
+        "fpml-day-count"
+      ]
+    },
+    {
+      "key": "accrued-interest",
+      "english": "accrued interest",
+      "japanese": "経過利息",
+      "reading": "けいかりそく",
+      "domain": "財務",
+      "areas": [
+        "FI-GL",
+        "Treasury"
+      ],
+      "aliases": [
+        "未収利息",
+        "未払利息",
+        "interest receivable",
+        "interest payable"
+      ],
+      "definition": "Interest earned by the lender or incurred by the borrower for the elapsed part of a contract period. The unpaid balance is a receivable or payable.",
+      "definition_ja": "契約期間の経過に応じて貸手に発生した収益または借手に発生した費用に対応する利息。未決済額は貸手の債権、借手の債務となる。",
+      "example_en": "The plant recognized JPY 362 in August and cleared the interest receivable when cash arrived in September.",
+      "example_ja": "工場は8月に362円を収益として計上し、9月に着金した時点で未収利息を消し込んだ。",
+      "sources": [
+        "framework",
+        "ihb-conditions"
+      ]
     }
   ],
   "cases": [
@@ -5771,6 +5871,27 @@
         "review-1ga-2608",
         "review-processor-2608",
         "review-roles"
+      ]
+    },
+    {
+      "key": "f5941",
+      "english": "Manage In-House Bank Conditions",
+      "japanese": "社内銀行の利息条件を管理する",
+      "area": "Treasury",
+      "evidence_ja": "適用レベル、通貨、利率、計算方法と有効期間を契約に突き合わせる。",
+      "lab_ja": "ZPOOL_INT で会社間貸借を選び、元本返済日と利率改定日で計算が分かれることを確かめる。教材の条件は貸借伝票ごとに管理する。",
+      "term_keys": [
+        "basis-point",
+        "act-365-fixed",
+        "accrued-interest",
+        "cash-pooling"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "sources": [
+        "ihb-rates",
+        "ihb-conditions"
       ]
     }
   ],
@@ -7836,6 +7957,64 @@
       "sources": [
         "help-f2293",
         "period-control-cloud"
+      ]
+    },
+    {
+      "key": "pool-interest-in-transit",
+      "english": "Why does the plant still show interest receivable?",
+      "japanese": "送金したのに工場に未収利息が残っている",
+      "keywords": [
+        "INT-0831",
+        "ZPOOL_INT",
+        "F5941",
+        "利息",
+        "元本返済",
+        "value date",
+        "cash in transit"
+      ],
+      "turns": [
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "財務担当",
+          "en": "My August calculation is JPY 372. Which balance did you use on August 3?",
+          "ja": "こちらの8月分の試算は372円です。8月3日の元本はいくらで計算しましたか。"
+        },
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "JPY 60,000 after the principal repayment. The new rate of 730 basis points starts on August 4. The three intervals give JPY 20, 6 and 336.",
+          "ja": "元本返済後の60,000円です。新利率730 bpの適用は8月4日からです。区間ごとの利息は20円、6円、336円になります。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "財務担当",
+          "en": "Agreed. We paid JPY 362 on September 1. Why does your month-to-date report still show the receivable that evening?",
+          "ja": "362円で合います。9月1日に送金しました。同日夕方のそちらの帳簿で未収利息が残っている理由は分かりますか。"
+        },
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "Our statement shows the credit on September 2 under IX-902. I matched it to the interest receipt. The loan principal is still JPY 60,000.",
+          "ja": "当方の明細では9月2日付で IX-902 が入金されています。利息の回収伝票に照合しました。貸付元本は60,000円のままです。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "accrued-interest",
+        "act-365-fixed",
+        "value-date",
+        "bank-reconciliation",
+        "basis-point"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "app_keys": [
+        "f5941"
+      ],
+      "sources": [
+        "ihb-rates",
+        "fpml-day-count"
       ]
     }
   ]

@@ -161,6 +161,15 @@ track(
 	{ starter: book.pool_return.hq, asOf: "2026-11-01" },
 );
 track(
+	"pool-interest-desk",
+	"資金集中 ─ 利率改定と親子の着金差",
+	assignments,
+	"会社間貸借の利息を検算し、月末計上と翌月の入出金を両社で照合する。",
+	poolInterestSteps(),
+	book.pool_interest.plant,
+	{ starter: book.pool_interest.hq, asOf: "2026-09-02" },
+);
+track(
 	"transfer-evidence",
 	"銀行振替 ─ 同額二件の着金照会",
 	assignments,
@@ -805,6 +814,7 @@ function render() {
 	if (peer) bankEvidenceButtons();
 	if (active.id === "fb01" && (record.i === 1 || record.i === 2))
 		courseVoucherEditor(record.i);
+	if (current.interestDesk) interestCourseDesk(current.interestDesk);
 	if (current.periodScope) showPeriodLesson(current.periodScope);
 	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
 	if (current.partnerCode) showPartnerLesson(current.partnerCode, []);
@@ -1051,6 +1061,30 @@ async function runCommand(raw) {
 		cmd = canon(raw);
 	$("feedback").textContent = "";
 	try {
+		if (active.id === "pool-interest-desk" && /^ZPOOL_INT(?:\s|$)/.test(cmd)) {
+			const [
+				,
+				company = cur.interestDesk?.company || "PLANT",
+				asOf = cur.interestDesk?.day || "2026-09-01",
+				...more
+			] = tokens(cmd);
+			must(
+				["PLANT", "HQ"].includes(company) && calendarDate(asOf) && !more.length,
+				"ZPOOL_INT PLANT または HQ に基準日を続けてください。",
+			);
+			const task = cur.interestDesk;
+			interestCourseDesk({
+				company,
+				day: asOf,
+				action:
+					task?.company === company && task.day === asOf
+						? task.action
+						: "inquire",
+			});
+			$("cmd").value = "";
+			$("cmd").focus();
+			return;
+		}
 		if (cmd === "HELP") {
 			guide();
 			return;

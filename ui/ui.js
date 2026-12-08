@@ -93,6 +93,8 @@ const sections = {
 			"bank-files",
 			"bank-evidence",
 			"pool-loans",
+			"pool-rates",
+			"pool-interest",
 			"assets",
 			"tax-summary",
 			"tax",
@@ -118,6 +120,8 @@ const reports = {
 	balance: "Balance sheet · 貸借対照表",
 	income: "Income statement · 損益計算書",
 	"cash-bridge": "利益から預金へ",
+	"pool-rates": "会社間貸借の契約利率",
+	"pool-interest": "会社間利息の計上と決済",
 	"posting-periods": "月末締めの履歴",
 	"journal-verification": "仕訳の申請・審査履歴",
 	aging: "Aging · 滞留日数",
@@ -370,7 +374,8 @@ function grid(data, mode = "") {
 			} else if (mode === "trial" && code !== "TOTAL" && (i <= 1 || number)) {
 				td.append(button(text, () => inspect("account", code)));
 			} else if (
-				(docColumns.has(key) ||
+				((docColumns.has(key) &&
+					!(mode === "pool-interest" && key === "notice")) ||
 					(mode === "journal-verification" &&
 						["event", "submission", "journal"].includes(key))) &&
 				value &&

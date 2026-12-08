@@ -1,0 +1,16 @@
+# Physical intercompany loan, simple fixed-denominator interest in JPY.
+2026-08-01 OPEN capital 150000
+2026-08-01 ST0 bank-line OPENING IN 150000
+2026-08-01 M0 reconcile ST0 OPEN
+2026-08-01 L-80 pool-lend H001 SW-801 100000
+2026-08-01 SWST bank-line SW-801 OUT 100000
+2026-08-01 MSW reconcile SWST L-80
+2026-08-01 RATE-A pool-rate L-80 2026-08-01 365
+2026-08-02 RATE-B pool-rate L-80 2026-08-04 730
+2026-08-03 L-RET pool-collect L-80 SW-803 40000
+2026-08-03 RETST bank-line SW-803 IN 40000
+2026-08-03 MRET reconcile RETST L-RET
+2026-08-31 INT-A pool-interest L-80 INT-0831 2026-08-01 2026-09-01
+2026-09-02 CREDIT-02 bank-line IX-902 IN 362
+2026-09-02 RECEIPT pool-interest-receive INT-A IX-902 362
+2026-09-02 CLEAR-02 reconcile CREDIT-02 RECEIPT

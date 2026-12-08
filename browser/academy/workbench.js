@@ -241,6 +241,7 @@ function openWorkbench(mode) {
 					.filter(Boolean)
 					.join(" "),
 			);
+		else if (code === "ZPOOL_INT") runCompany(code);
 		else if (code === "F2293") {
 			const scope = practiceState.periodInquiry;
 			runCompany(scope ? [code, scope.posting, scope.asOf].join(" ") : code);

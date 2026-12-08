@@ -172,6 +172,10 @@ def bundle(runtime, output):
         seminars=syllabus(),
         dictionary=lex,
         cases=cases,
+        pool_interest={
+            company: events(CASES / "treasury" / f"interest-{company}.erp")
+            for company in ("plant", "hq")
+        },
         pool_return={
             company: events(CASES / "treasury" / f"return-{company}.erp")
             for company in ("plant", "hq")
@@ -211,6 +215,7 @@ def bundle(runtime, output):
         ("BANKFILES", "bank-files.js"),
         ("BANKITEMS", "bank-items.js"),
         ("PARTNERITEMS", "partner-items.js"),
+        ("POOLINTEREST", "pool-interest.js"),
         ("PERIODS", "posting-periods.js"),
         ("VERIFICATION", "journal-verification.js"),
     ]:

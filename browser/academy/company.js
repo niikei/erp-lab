@@ -256,6 +256,7 @@ const companyFunctions = {
 	],
 	FBL1N: ["仕入先明細", "仕入先 状態 基準日"],
 	F2547A: ["仕訳の申請・再申請", "[申請番号]"],
+	ZPOOL_INT: ["会社間貸借の利率・未収未払利息・決済", "[元の貸借伝票]"],
 	F2293: ["転記期間と締め履歴を照会", "[転記日 [照会の基準日]]"],
 	F2729: ["仕訳の審査結果（送信箱）", "[申請番号]"],
 	F2728: ["仕訳の審査（受信箱）", "[申請番号]"],
@@ -336,7 +337,7 @@ function activateTransaction(code, args = "") {
 	tool.append(element("h2", code + "　" + label));
 	if (
 		Object.hasOwn(partnerAccounts, code) ||
-		["F2293", "F2547A", "F2728", "F2729"].includes(code)
+		["ZPOOL_INT", "F2293", "F2547A", "F2728", "F2729"].includes(code)
 	) {
 		const output = element("div", "");
 		output.id = "company-output";
@@ -441,21 +442,32 @@ function poolDetailButton(cell, code, asOf, doc) {
 function drawPoolTransfer(
 	target,
 	asOf,
-	{ ref, lender, borrower, asset, liability },
+	{ ref, lender, borrower, asset, liability, notice },
 ) {
 	const table = element("table", "");
 	table.className = "pool-transfer";
 	const caption = table.createCaption();
 	const heading = element("div", "");
 	heading.className = "pool-heading";
-	let status = "元本一致";
+	const matched = notice ? "利息一致" : "元本一致";
+	let status = matched;
 	if (!asset) status = "貸手の伝票を確認";
 	else if (!liability) status = "借手の伝票を確認";
-	else if (asset.original !== liability.original) status = "当初元本に差異";
-	else if (asset.outstanding !== liability.outstanding) status = "残元本に差異";
+	else if (notice && asset.interval !== liability.interval)
+		status = "計算期間に差異";
+	else if (asset.original !== liability.original)
+		status = notice ? "計上利息に差異" : "当初元本に差異";
+	else if (asset.outstanding !== liability.outstanding)
+		status = notice ? "未決済利息に差異" : "残元本に差異";
 	const verdict = element("strong", status);
-	verdict.className = status === "元本一致" ? "pool-match" : "pool-review";
-	heading.append(element("span", "原振替参照 " + ref), verdict);
+	verdict.className = status === matched ? "pool-match" : "pool-review";
+	heading.append(
+		element(
+			"span",
+			"原振替参照 " + ref + (notice ? " ／ 利息通知 " + notice : ""),
+		),
+		verdict,
+	);
 	caption.append(heading);
 	const header = table.createTHead().insertRow();
 	for (const label of ["項目", "貸手 " + lender, "借手 " + borrower]) {
@@ -464,11 +476,20 @@ function drawPoolTransfer(
 		header.append(cell);
 	}
 	const body = table.createTBody();
-	for (const [key, label] of [
-		["doc", "元伝票"],
-		["original", "当初元本"],
-		["outstanding", "残元本"],
-	]) {
+	const fields = notice
+		? [
+				["doc", "利息伝票"],
+				["interval", "開始日 ～ 終了日未満"],
+				["original", "計上利息"],
+				["settled", "決済額"],
+				["outstanding", "未決済利息"],
+			]
+		: [
+				["doc", "元伝票"],
+				["original", "当初元本"],
+				["outstanding", "残元本"],
+			];
+	for (const [key, label] of fields) {
 		const row = body.insertRow();
 		const name = element("th", label);
 		name.scope = "row";
@@ -480,7 +501,11 @@ function drawPoolTransfer(
 			const cell = row.insertCell();
 			if (!side) cell.textContent = "—";
 			else if (key === "doc") poolDetailButton(cell, code, asOf, side.doc);
-			else cell.textContent = BigInt(side[key]).toLocaleString("ja-JP");
+			else
+				cell.textContent =
+					key === "interval"
+						? side.interval
+						: BigInt(side[key]).toLocaleString("ja-JP");
 		}
 	}
 	target.append(table);
@@ -501,6 +526,7 @@ async function showCompanyPool(asOf) {
 	)
 		return;
 	const loans = new Map(),
+		interest = new Map(),
 		summary = [];
 	for (const [code, events] of snapshots) {
 		const ledger = companyLedger(code, events);
@@ -530,6 +556,35 @@ async function showCompanyPool(asOf) {
 				const pair = loans.get(key) || { lender, borrower, ref };
 				pair[lend ? "asset" : "liability"] = { doc, original, outstanding };
 				loans.set(key, pair);
+			}
+			for (const row of interestRegister(ledger, asOf, "pool-interest")) {
+				const other =
+					row.counterparty === "HQ"
+						? "H001"
+						: row.counterparty === "PLANT"
+							? "L001"
+							: row.counterparty;
+				if (!Object.hasOwn(companies, other) || code === other) continue;
+				const lend = row.side === "receivable",
+					lender = lend ? code : other,
+					borrower = lend ? other : code;
+				const key = [lender, borrower, row.loan_reference, row.notice].join(
+					"/",
+				);
+				const pair = interest.get(key) || {
+					ref: row.loan_reference,
+					notice: row.notice,
+					lender,
+					borrower,
+				};
+				pair[lend ? "asset" : "liability"] = {
+					doc: row.doc,
+					interval: row.first_day + " ～ " + row.until_day,
+					original: row.interest_JPY,
+					settled: row.settled_JPY,
+					outstanding: row.outstanding_interest_JPY,
+				};
+				interest.set(key, pair);
 			}
 		} finally {
 			ledger.free();
@@ -576,6 +631,11 @@ async function showCompanyPool(asOf) {
 		for (const loan of loans.values()) drawPoolTransfer(contracts, asOf, loan);
 		output.append(contracts);
 	}
+	if (interest.size) {
+		output.append(element("h3", "会社間利息（JPY）"));
+		for (const pair of interest.values()) drawPoolTransfer(output, asOf, pair);
+	}
+	addButton(output, "利率・未収未払利息を照会", () => runCompany("ZPOOL_INT"));
 	if (focusKey) focusPoolButton(focusKey, true);
 }
 async function runCompany(raw, entered = false, proposal = null) {
@@ -670,6 +730,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"F2728",
 			"F2729",
 			"F2293",
+			"ZPOOL_INT",
 			"SE16H",
 			"F110",
 			"F150",
@@ -856,6 +917,41 @@ async function runCompany(raw, entered = false, proposal = null) {
 			);
 			return;
 		}
+		if (code === "ZPOOL_INT") {
+			must(args.length <= 1, "元の貸借伝票を一つ指定してください。");
+			if (input)
+				must(
+					report(practiceLedger, date, "pool-loans").rows.some(
+						(r) => r[0] === input,
+					),
+					"この基準日に照会できる貸借伝票を指定してください。",
+				);
+			const savedScope = practiceState.interestView || {};
+			interestDesk(
+				$("company-output"),
+				() => practiceLedger,
+				{ ...savedScope, loan: input || savedScope.loan, day: date },
+				async (kind, values, actionDay, checked) => {
+					must(workDate() === actionDay, "現在の業務日で照会してください。");
+					must(
+						values.every((v) => /^[A-Za-z0-9._-]{1,64}$/.test(v)),
+						"各項目に空白を含まない識別子・日付・数値を入力してください。",
+					);
+					const r = await postCompany((events, candidate) => {
+						checked?.(candidate);
+						return [actionDay, nextCompanyId(events), kind, ...values].join(
+							" ",
+						);
+					});
+					return r && splitEvent(r.line).id;
+				},
+				(scope) => {
+					practiceState.interestView = scope;
+					savePractice();
+				},
+			);
+			return;
+		}
 		if (code === "F2293") {
 			const scope = { posting: args[0] || date, asOf: args[1] || date };
 			const remember = (value) => {
@@ -1030,6 +1126,7 @@ async function receiveCompanyChange(code) {
 		syncCompany();
 		output?.refreshPartnerItems?.();
 		output?.refreshPeriods?.();
+		output?.refreshInterest?.();
 		output?.refreshVerification?.();
 		showPracticeReport("docs");
 		$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
@@ -1104,6 +1201,7 @@ function initCompany() {
 		if (calendarDate($("company-day").value)) {
 			practiceState.workDay = $("company-day").value;
 			$("company-output")?.refreshVerification?.(practiceState.workDay);
+			$("company-output")?.refreshInterest?.(practiceState.workDay);
 			savePractice();
 		}
 	};

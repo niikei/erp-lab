@@ -43,6 +43,15 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
                 amount <= outstanding,
                 "return {amount} exceeds outstanding principal {outstanding} on {source}"
             );
+            let priced: bool = p.db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pool_interest WHERE loan=?1 AND until_day>?2)",
+                [source, p.day],
+                |r| r.get(0),
+            )?;
+            ensure!(
+                !priced,
+                "this value day has already been included in recorded interest"
+            );
             p.link(source)?;
             (debit, credit, party)
         }

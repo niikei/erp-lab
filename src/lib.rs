@@ -15,6 +15,7 @@ mod finance;
 mod fx;
 pub mod ledger;
 mod payments;
+mod pool_interest;
 mod pooling;
 pub use pooling::concentration;
 mod practice;

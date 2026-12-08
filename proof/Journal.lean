@@ -296,3 +296,25 @@ theorem future_closes_preserve_inquiry (posting asOf : Nat) (history later : Lis
   rw [absent, Option.or_none]
 
 end PeriodClose
+
+namespace PoolInterest
+
+-- The exact numerator is JPY times basis points times actual days.
+theorem split_interval (balance rate days₁ days₂ : Nat) :
+    balance * rate * (days₁ + days₂) =
+    balance * rate * days₁ + balance * rate * days₂ := by
+  exact Nat.mul_add (balance * rate) days₁ days₂
+
+def roundedJPY (weighted : Nat) : Nat := (weighted + 1825000) / 3650000
+
+-- The rounded statement is within half a yen of its exact amount.
+theorem rounding_bound (weighted : Nat) :
+    weighted ≤ roundedJPY weighted * 3650000 + 1825000 ∧
+    roundedJPY weighted * 3650000 ≤ weighted + 1825000 := by
+  unfold roundedJPY
+  omega
+
+example : roundedJPY (1460000 + 1460000) = 1 ∧
+    roundedJPY 1460000 + roundedJPY 1460000 = 0 := by decide
+
+end PoolInterest

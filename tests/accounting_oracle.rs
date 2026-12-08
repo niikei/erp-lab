@@ -193,6 +193,10 @@ impl Scenario {
             ("1110", 0, 0),
             ("1150", 0, 0),
             ("1160", 0, 0),
+            ("1161", 0, 0),
+            ("2161", 0, 0),
+            ("4100", 0, 0),
+            ("5600", 0, 0),
             ("2160", 0, 0),
             ("1300", 0, 0),
             ("1310", 0, 0),
@@ -248,6 +252,8 @@ impl Scenario {
             ("Supplier down payments", 0),
             ("Intercompany pool loans receivable", 0),
             ("Intercompany pool loans payable", 0),
+            ("Intercompany interest receivable", 0),
+            ("Intercompany interest payable", 0),
             ("Equipment at cost", 0),
             ("Accumulated depreciation", 0),
             ("Deductible input tax", 0),
@@ -290,6 +296,8 @@ impl Scenario {
             0,
             0,
             if settled { -wheel_variance } else { profit },
+            0,
+            0,
         ];
         let names = [
             "Sales revenue",
@@ -303,6 +311,8 @@ impl Scenario {
             "Depreciation expense",
             "Loss on disposal (gain if negative)",
             "Profit for the month",
+            "Intercompany interest income",
+            "Intercompany interest expense",
         ];
         assert_eq!(
             numeric_rows(&books.report(day, "income"), 1),

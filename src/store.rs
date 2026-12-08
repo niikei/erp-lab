@@ -7,7 +7,33 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 23;
+pub(crate) const SCHEMA_VERSION: i64 = 24;
+
+pub(crate) const UPGRADES: [&str; (SCHEMA_VERSION - 1) as usize] = [
+    include_str!("terms.sql"),
+    include_str!("turnover.sql"),
+    include_str!("operations.sql"),
+    include_str!("costing.sql"),
+    include_str!("fx.sql"),
+    include_str!("assets.sql"),
+    include_str!("wip.sql"),
+    include_str!("credit_terms.sql"),
+    include_str!("taxes.sql"),
+    include_str!("purchases.sql"),
+    include_str!("year_end.sql"),
+    include_str!("extension.sql"),
+    include_str!("dunning.sql"),
+    include_str!("payment_runs.sql"),
+    include_str!("bank_files.sql"),
+    include_str!("centers.sql"),
+    include_str!("negative_postings.sql"),
+    include_str!("advances.sql"),
+    include_str!("pooling.sql"),
+    include_str!("company.sql"),
+    include_str!("bank_transaction_refs.sql"),
+    include_str!("journal_verification.sql"),
+    include_str!("pool_interest.sql"),
+];
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -34,35 +60,11 @@ pub(crate) fn configure(mut db: Connection, initialize: bool) -> Result<Connecti
         let app: i64 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
         let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
         ensure!(app == APP_ID, "expected an ERP Lab database");
-        let upgrades = [
-            include_str!("terms.sql"),
-            include_str!("turnover.sql"),
-            include_str!("operations.sql"),
-            include_str!("costing.sql"),
-            include_str!("fx.sql"),
-            include_str!("assets.sql"),
-            include_str!("wip.sql"),
-            include_str!("credit_terms.sql"),
-            include_str!("taxes.sql"),
-            include_str!("purchases.sql"),
-            include_str!("year_end.sql"),
-            include_str!("extension.sql"),
-            include_str!("dunning.sql"),
-            include_str!("payment_runs.sql"),
-            include_str!("bank_files.sql"),
-            include_str!("centers.sql"),
-            include_str!("negative_postings.sql"),
-            include_str!("advances.sql"),
-            include_str!("pooling.sql"),
-            include_str!("company.sql"),
-            include_str!("bank_transaction_refs.sql"),
-            include_str!("journal_verification.sql"),
-        ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
             "unsupported ERP Lab schema {version}"
         );
-        for upgrade in upgrades.iter().skip((version - 1) as usize) {
+        for upgrade in UPGRADES.iter().skip((version - 1) as usize) {
             tx.execute_batch(upgrade)?;
         }
         verify_schema(&tx)?;
@@ -314,6 +316,9 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
         | "negative-reverse" => finance::apply(&p, kind, args)?,
         "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
             crate::practice::apply(&p, kind, args)?
+        }
+        "pool-rate" | "pool-interest" | "pool-interest-pay" | "pool-interest-receive" => {
+            crate::pool_interest::apply(&p, kind, args)?
         }
         "pool-lend" | "pool-borrow" | "pool-repay" | "pool-collect" => {
             crate::pooling::apply(&p, kind, args)?

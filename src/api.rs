@@ -60,6 +60,13 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
             ensure!(name != "all", "select one report");
             Ok(grid(&report::run_in(db, day, name, ledger)?))
         }
+        "/api/pool-interest" => Ok(serde_json::to_value(crate::pool_interest::quote(
+            db,
+            day,
+            field("loan")?,
+            field("from")?,
+            field("until")?,
+        )?)?),
         "/api/posting-period" => {
             let posting = field("posting")?;
             let date = store::date(posting)?;

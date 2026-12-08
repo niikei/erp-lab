@@ -433,6 +433,45 @@ pre {
 	font: 0.9rem / 1.6 monospace;
 	white-space: nowrap;
 }
+@media (max-width: 580px) {
+	.interest-breakdown table,
+	.interest-breakdown tbody {
+		display: block;
+		width: 100%;
+	}
+	.interest-breakdown thead {
+		position: absolute;
+		clip-path: inset(50%);
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+	.interest-breakdown tbody tr {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.25rem 0.5rem;
+		margin-block: 0.6rem;
+		padding-block: 0.4rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.interest-breakdown tbody td {
+		display: block;
+		border: 0;
+		padding: 0;
+		font-size: 0.8rem;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	.interest-breakdown tbody td:last-child {
+		grid-column: 1 / -1;
+	}
+	.interest-breakdown td::before {
+		display: block;
+		content: attr(data-label);
+		font-size: 0.7rem;
+		font-weight: 600;
+	}
+}
 .pool-contracts {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
@@ -909,7 +948,8 @@ pre {
 }
 
 #screen:has(.bank-table),
-#screen:has(.bank-work) {
+#screen:has(.bank-work),
+#screen:has(#interest-lesson) {
 	max-height: none;
 }
 .bank-totals {

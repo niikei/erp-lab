@@ -20,6 +20,16 @@ fn open_report(db: &Connection, day: &str) -> String {
     report::run(db, day, "open").unwrap()
 }
 
+fn fresh_at(version: usize) -> Connection {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("PRAGMA foreign_keys=ON").unwrap();
+    db.execute_batch(include_str!("schema.sql")).unwrap();
+    for upgrade in &store::UPGRADES[..version - 1] {
+        db.execute_batch(upgrade).unwrap();
+    }
+    db
+}
+
 #[test]
 fn source_journal_keeps_document_dates_and_negative_turnover_sides() {
     let mut db = fresh();
@@ -158,12 +168,8 @@ fn disallow_duplicates_cross_partner_and_bad_reference() {
 
 #[test]
 fn version_twenty_ledgers_keep_factory_identity_and_document_numbers() {
-    let mut db = fresh();
+    let mut db = fresh_at(20);
     post(&mut db, "2026-04-01 OLD capital 10000").unwrap();
-    db.execute_batch(
-        "DROP TABLE verification_decisions; DROP TABLE verification_submissions; DROP TABLE bank_transaction_refs; DROP TABLE company; PRAGMA user_version=20;",
-    )
-    .unwrap();
     let mut upgraded = store::configure(db, true).unwrap();
     assert_eq!(store::company(&upgraded).unwrap(), "L001");
     assert!(!post(&mut upgraded, "2026-04-01 OLD capital 10000").unwrap());
@@ -1388,14 +1394,14 @@ fn bank_transaction_references_preserve_batch_ordinal_and_old_replays() {
     let bad = xml.replace("TOP-1101", &"A".repeat(36));
     assert!(crate::bank_file::import(&mut fresh(), "2026-11-02", &bad, true).is_err());
 
-    let mut legacy = fresh();
+    let mut legacy = fresh_at(22);
     let original = include_str!("../cases/treasury/sweep-L001.xml");
     let event = crate::bank_file::import(&mut legacy, "2026-11-01", original, true)
         .unwrap()
         .event;
     assert!(!event.contains("TXREFS"));
     legacy
-        .execute_batch("DROP TABLE verification_decisions; DROP TABLE verification_submissions; DROP TABLE bank_transaction_refs; PRAGMA user_version=21;")
+        .execute_batch("DROP TABLE bank_transaction_refs; PRAGMA user_version=21;")
         .unwrap();
     let mut upgraded = store::configure(legacy, true).unwrap();
     let repeated = crate::bank_file::import(&mut upgraded, "2026-11-02", original, true).unwrap();
@@ -1525,14 +1531,13 @@ fn approved_open_period_keeps_the_requested_posting_day_and_checks_new_duplicate
 
 #[test]
 fn existing_books_gain_an_empty_verification_history_without_renumbering() {
-    let mut db = fresh();
+    let mut db = fresh_at(22);
     post(
         &mut db,
         "2026-04-30 OLD journal APR 2026-04-29 5100 D 6 1000 C 6",
     )
     .unwrap();
     let before = report::trace(&db, "OLD", "2026-04-30").unwrap();
-    db.execute_batch("DROP TABLE verification_decisions; DROP TABLE verification_submissions; PRAGMA user_version=22;").unwrap();
     let mut db = store::configure(db, true).unwrap();
     assert_eq!(before, report::trace(&db, "OLD", "2026-04-30").unwrap());
     assert_eq!(
@@ -1616,5 +1621,168 @@ fn period_inquiry_uses_the_first_effective_close_known_on_the_key_date() {
             "day=2028-04-30&posting=2028-02-30"
         )
         .is_err()
+    );
+}
+
+#[test]
+fn pool_interest_uses_each_days_principal_and_rate_and_settles_only_interest() {
+    for (company, case, loan, settle, side) in [
+        (
+            "L001",
+            include_str!("../cases/treasury/interest-plant.erp"),
+            "L-80",
+            "receive",
+            "receivable",
+        ),
+        (
+            "H001",
+            include_str!("../cases/treasury/interest-hq.erp"),
+            "H-52",
+            "pay",
+            "payable",
+        ),
+    ] {
+        let mut db = fresh();
+        store::initialize_company(&db, company).unwrap();
+        replay(&mut db, case);
+        let quote = |db: &Connection, as_of: &str, from: &str, end: &str| {
+            super::api::read(
+                db,
+                "/api/pool-interest",
+                &format!("day={as_of}&loan={loan}&from={from}&until={end}"),
+            )
+        };
+        let q = quote(&db, "2026-08-31", "2026-08-01", "2026-09-01").unwrap();
+        assert_eq!(q["amount"], 362);
+        assert_eq!(q["side"], side);
+        let segments = q["segments"].as_array().unwrap();
+        let detail: Vec<_> = segments
+            .iter()
+            .map(|v| {
+                (
+                    v["days"].as_i64().unwrap(),
+                    v["principal"].as_i64().unwrap(),
+                    v["bp"].as_i64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            detail,
+            [(2, 100000, 365), (1, 60000, 365), (28, 60000, 730)]
+        );
+        assert!(quote(&db, "2026-08-30", "2026-08-01", "2026-09-01").is_err());
+        let accrued = format!("2026-08-31 ACC pool-interest {loan} INT-0831 2026-08-01 2026-09-01");
+        assert!(post(&mut db, &accrued).unwrap());
+        assert!(!post(&mut db, &accrued).unwrap());
+        let figures: Vec<(String, i64)> = db
+            .prepare("SELECT account,amount FROM lines WHERE doc='ACC' ORDER BY ordinal")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let expected = if settle == "receive" {
+            ("1161", "4100")
+        } else {
+            ("5600", "2161")
+        };
+        assert_eq!(
+            figures,
+            [(expected.0.to_owned(), 362), (expected.1.to_owned(), -362)]
+        );
+        assert!(
+            post(
+                &mut db,
+                &format!("2026-08-31 DUP pool-interest {loan} DUP 2026-08-29 2026-09-01")
+            )
+            .is_err()
+        );
+        assert!(
+            post(
+                &mut db,
+                &format!("2026-08-31 LATE pool-rate {loan} 2026-08-20 100")
+            )
+            .is_err()
+        );
+        let principal_action = if settle == "receive" {
+            "pool-collect"
+        } else {
+            "pool-repay"
+        };
+        assert!(
+            post(
+                &mut db,
+                &format!("2026-08-31 LATE {principal_action} {loan} LATER 20")
+            )
+            .is_err()
+        );
+        post(
+            &mut db,
+            &format!("2026-09-01 PART pool-interest-{settle} ACC INT-CASH 200"),
+        )
+        .unwrap();
+        assert!(
+            post(
+                &mut db,
+                &format!("2026-09-01 OVER pool-interest-{settle} ACC BAD 163")
+            )
+            .is_err()
+        );
+        let before = report::run(&db, "2026-08-31", "pool-interest").unwrap();
+        assert!(before.contains("362\t0\t362"));
+        post(
+            &mut db,
+            &format!("2026-09-02 FINAL pool-interest-{settle} ACC INT-FINAL 162"),
+        )
+        .unwrap();
+        assert!(
+            report::run(&db, "2026-09-02", "pool-interest")
+                .unwrap()
+                .contains("362\t362\t0")
+        );
+        assert!(
+            report::run(&db, "2026-09-02", "pool-loans")
+                .unwrap()
+                .contains("100000\t40000\t60000")
+        );
+    }
+}
+
+#[test]
+fn old_pool_loans_gain_interest_conditions_without_changing_principal_and_round_once() {
+    let mut old = fresh_at(23);
+    post(&mut old, "2028-02-28 L pool-lend H001 SW 1000").unwrap();
+    let before = report::run(&old, "2028-02-28", "pool-loans").unwrap();
+    let mut db = store::configure(old, true).unwrap();
+    assert_eq!(
+        before,
+        report::run(&db, "2028-03-01", "pool-loans").unwrap()
+    );
+    assert!(
+        super::pool_interest::quote(&db, "2028-03-01", "L", "2028-02-28", "2028-03-01").is_err()
+    );
+    post(&mut db, "2028-02-28 R pool-rate L 2028-02-28 1460").unwrap();
+    let q =
+        super::pool_interest::quote(&db, "2028-02-29", "L", "2028-02-28", "2028-03-01").unwrap();
+    assert_eq!(q.amount, 1); // 0.40 + 0.40 rounds once to 1 JPY over leap day.
+    post(
+        &mut db,
+        "2028-02-29 A pool-interest L TWO 2028-02-28 2028-03-01",
+    )
+    .unwrap();
+    post(&mut db, "2028-03-01 R0 pool-rate L 2028-03-01 0").unwrap();
+    post(
+        &mut db,
+        "2028-03-01 Z pool-interest L ZERO 2028-03-01 2028-03-02",
+    )
+    .unwrap();
+    assert!(post(&mut db, "2028-03-01 X pool-interest-receive Z ZERO-BANK 1").is_err());
+    post(&mut db, "2028-03-02 BIG pool-rate L 2028-03-02 4294967295").unwrap();
+    assert!(
+        super::pool_interest::quote(&db, "2032-03-02", "L", "2028-03-02", "2032-03-02")
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("supported JPY posting size")
     );
 }

@@ -108,6 +108,30 @@
 			"label": "Depreciation and disposal",
 			"section": "expense",
 			"both": ["5500", "5510"]
+		},
+		{
+			"id": "A.POOLINT",
+			"label": "Intercompany interest receivable",
+			"section": "asset",
+			"both": ["1161"]
+		},
+		{
+			"id": "L.POOLINT",
+			"label": "Intercompany interest payable",
+			"section": "claim",
+			"both": ["2161"]
+		},
+		{
+			"id": "P.INTIN",
+			"label": "Intercompany interest income",
+			"section": "revenue",
+			"both": ["4100"]
+		},
+		{
+			"id": "P.INTOUT",
+			"label": "Intercompany interest expense",
+			"section": "expense",
+			"both": ["5600"]
 		}
 	]
 }

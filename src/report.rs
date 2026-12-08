@@ -337,6 +337,8 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
          SELECT a.code,a.name AS account,coalesce(m.base,0) AS base_signed_JPY,
          coalesce(m.delta,0) AS adjustment_JPY,coalesce(m.base+m.delta,0) AS management_signed_JPY
          FROM accounts a LEFT JOIN amounts m ON m.account=a.code ORDER BY a.code",[day]),
+        "pool-interest" => table(db,crate::pool_interest::REGISTER,[day]),
+        "pool-rates" => table(db,crate::pool_interest::RATES,[day]),
         "pool-loans" => table(db, &format!("SELECT * FROM ({}) ORDER BY loan", crate::pooling::LOANS),[day]),
         "accruals" => table(db,crate::year_end::REGISTER,[day]),
         "posting-periods" => table(db,

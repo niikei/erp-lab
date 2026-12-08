@@ -352,6 +352,42 @@ async function main() {
 		assert.doesNotMatch(await evidence.innerText(), /LCR-02/);
 		await pass("HDB-01 LCR-01");
 		await home();
+		await open("pool-interest-desk");
+		const interest = p.locator("#interest-lesson");
+		await interest.getByRole("button", { name: "利息を試算" }).press("Enter");
+		await interest.getByRole("heading", { name: /受取利息.*362円/ }).waitFor();
+		assert.match(await interest.innerText(), /730/);
+		assert.equal(
+			await interest.getByRole("button", { name: "未収利息を計上" }).count(),
+			0,
+		);
+		await pass("362");
+		for (const label of ["未収利息を計上", "未払利息を計上"]) {
+			await interest.getByRole("button", { name: "利息を試算" }).press("Enter");
+			await interest.getByLabel("利息通知の参照").fill("INT-0831");
+			await interest.getByRole("button", { name: label }).press("Enter");
+			await p.locator("#line").waitFor({ state: "hidden" });
+			await next();
+		}
+		await pass("HQ bank-line IX-902 OUT 362");
+		async function settleInterest() {
+			await interest.getByLabel("銀行参照").fill("IX-902");
+			await interest
+				.getByRole("button", { name: "利息の入出金を転記" })
+				.press("Enter");
+			await p.locator("#line").waitFor({ state: "hidden" });
+			await next();
+		}
+		await settleInterest();
+		await pass("HQ reconcile DEBIT-01 INT-OUT");
+		await enter("ZPOOL_INT HQ 2026-09-01");
+		assert.match(await interest.innerText(), /HI-831/);
+		await pass("362 0");
+		await pass("PLANT bank-line IX-902 IN 362");
+		await settleInterest();
+		await pass("PLANT reconcile CREDIT-02 INT-IN");
+		await pass("60000 0 0");
+		await home();
 		await open("pool-return");
 		await p.getByRole("button", { name: "親会社の銀行照合表" }).press("Enter");
 		assert.match(
