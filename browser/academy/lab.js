@@ -667,6 +667,31 @@ function bankItemSteps() {
 			"OLD FIX 49700",
 			"資本金100,000円、貸付80,000円、差引入金29,700円。照合伝票は既存の仕訳に対応を付す。",
 		),
+		{
+			...step(
+				"手数料の元伝票を監査担当へ渡す",
+				"差引入金 NET のうち、300円を費用に計上した根拠を求められた。対応する元伝票を開き、会社コード、会計年度、10桁の伝票番号、借方と貸方の勘定番号を順に答えよ。",
+				"会社 年度 伝票番号 借方勘定 貸方勘定",
+				"NETMATCH に対応する二件の元伝票を照会する。取引高の借方に費用がある方を選ぶ。",
+				(raw, env) => {
+					const entry = journalEntry(env.db, "FEE", "2026-11-01");
+					const { company, year, number } = entry.header;
+					const debit = entry.items.rows.find((r) => r[3] === "300")[1],
+						credit = entry.items.rows.find((r) => r[4] === "300")[1];
+					must(
+						canon(raw) === [company, year, number, debit, credit].join(" "),
+						"照合伝票番号と元伝票番号を区別し、手数料の借方・貸方を確認してください。",
+					);
+					return {
+						message:
+							"手数料の元伝票 " +
+							number +
+							" を特定しました。借方は費用、貸方は預金です。",
+					};
+				},
+			),
+			bankItem: "NET",
+		},
 	];
 }
 function bankSteps() {

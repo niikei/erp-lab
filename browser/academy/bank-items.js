@@ -32,6 +32,7 @@ function openBankWorklist(output, asOf, requested, lessonPost) {
 		}
 		chosen.clear();
 		filter = "";
+		panel.replaceChildren();
 		feedback.textContent = "";
 		seal.hidden = true;
 		refresh();
@@ -74,6 +75,12 @@ function openBankWorklist(output, asOf, requested, lessonPost) {
 		}
 	}
 	function refresh() {
+		const openDocs = new Set(
+			Array.from(
+				panel.querySelectorAll("details[open]"),
+				(el) => el.dataset.doc,
+			),
+		);
 		const active = document.activeElement;
 		const focusKey = panel.contains(active) ? active.dataset.focusKey : null;
 		const selection =
@@ -81,6 +88,28 @@ function openBankWorklist(output, asOf, requested, lessonPost) {
 				? [active.selectionStart, active.selectionEnd]
 				: null;
 		const ledger = lessonPost ? db : practiceLedger;
+		function originalDocument(doc) {
+			const details = element("details", "");
+			details.className = "bank-original";
+			details.dataset.doc = doc;
+			const summary = element("summary", "元伝票 " + doc + " を照会");
+			summary.dataset.focusKey = "original:" + doc;
+			details.append(summary);
+			const read = () => {
+				if (
+					details.open &&
+					details.isConnected &&
+					details.childElementCount === 1
+				)
+					drawJournalEntry(
+						details,
+						journalEntry(lessonPost ? db : practiceLedger, doc, asOf),
+					);
+			};
+			details.ontoggle = read;
+			details.open = openDocs.has(doc);
+			return details;
+		}
 		const movements = report(ledger, asOf, "bank-evidence").rows;
 		const bankRows = movements.filter((row) => row[1] === "bank");
 		const openCount = bankRows.filter((row) => !row[5]).length;
@@ -137,6 +166,7 @@ function openBankWorklist(output, asOf, requested, lessonPost) {
 							"p",
 							[doc, date, ref || "参照なし", displayYen(value)].join("　"),
 						),
+						originalDocument(doc),
 					);
 			addButton(panel, "この照合を取り消す", () =>
 				post("unmatch", [match]),
@@ -163,6 +193,7 @@ function openBankWorklist(output, asOf, requested, lessonPost) {
 			const rows = [];
 			const empty = element("p", "条件に該当する未照合仕訳はありません。");
 			for (const [date, , doc, ref, value] of candidates) {
+				const group = element("div", "");
 				const row = element("label", "");
 				row.className = "bank-book-option";
 				const checkbox = element("input", "");
@@ -180,8 +211,9 @@ function openBankWorklist(output, asOf, requested, lessonPost) {
 					element("span", date + "　" + (ref ? "参照 " + ref : "参照なし")),
 				);
 				row.append(checkbox, text);
-				set.append(row);
-				rows.push({ doc, ref, row });
+				group.append(row, originalDocument(doc));
+				set.append(group);
+				rows.push({ doc, ref, row: group });
 			}
 			const commit = addButton(panel, "選択した仕訳と照合する", () =>
 				post("reconcile", [id, ...chosen]),

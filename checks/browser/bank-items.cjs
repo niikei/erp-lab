@@ -13,7 +13,11 @@ async function main() {
 		const a = await context.newPage(),
 			b = await context.newPage();
 		await Promise.all([a.goto(url), b.goto(url)]);
+		await Promise.all(
+			[a, b].map((page) => page.locator("#company-code").waitFor()),
+		);
 		async function command(page, raw) {
+			await page.bringToFront();
 			const field = page.locator("#company-code");
 			await field.fill(raw);
 			await field.press("Enter");
@@ -44,6 +48,18 @@ async function main() {
 		await filter.fill("REF-B");
 		assert.equal(await choose(/LEFT/).isChecked(), true);
 		assert.equal(await choose(/RIGHT/).isVisible(), true);
+		const right = out.locator('details[data-doc="RIGHT"]');
+		await right.locator("summary").press("Enter");
+		await right.getByRole("cell", { name: /1160/ }).waitFor();
+		assert.match(
+			await right.innerText(),
+			/会社\s*L001[\s\S]*伝票番号\s*0000000003/,
+		);
+		assert.match(await right.innerText(), /参照\s*REF-B/);
+		assert.match(
+			await right.locator("tbody tr").last().innerText(),
+			/1000[\s\S]*貸方[\s\S]*40,000円[\s\S]*-40,000円/,
+		);
 		await command(b, "POST 2026-10-31 CHECK expense 7");
 		await a
 			.locator("#company-store")
@@ -51,6 +67,14 @@ async function main() {
 			.waitFor();
 		assert.equal(await choose(/LEFT/).isChecked(), true);
 		assert.equal(await filter.inputValue(), "REF-B");
+		await right.getByRole("table").waitFor();
+		assert.equal(
+			await right
+				.locator("summary")
+				.evaluate((el) => el === document.activeElement),
+			true,
+		);
+		assert.equal(await choose(/RIGHT/).isChecked(), false);
 		await accept.press("Enter");
 		await out.getByRole("button", { name: "この照合を取り消す" }).waitFor();
 		const original = (
@@ -72,6 +96,8 @@ async function main() {
 			.split(" ")
 			.at(-1);
 		assert.notEqual(corrected, original);
+		await out.locator('details[data-doc="RIGHT"] summary').press("Enter");
+		await out.locator('details[data-doc="RIGHT"]').getByRole("table").waitFor();
 		await command(b, "F1520 2026-11-01 NET");
 		await out.getByLabel("銀行明細", { exact: true }).selectOption("NET");
 		await choose(/PAY/).press("Space");
@@ -93,6 +119,13 @@ async function main() {
 		);
 		assert.match(await out.innerText(), /PAY/);
 		assert.match(await out.innerText(), /FEE/);
+		const fee = out.locator('details[data-doc="FEE"]');
+		await fee.locator("summary").press("Enter");
+		await fee.getByRole("table").waitFor();
+		assert.match(
+			await fee.locator("tbody tr").first().innerText(),
+			/5100[\s\S]*借方[\s\S]*300円/,
+		);
 		assert.ok(
 			await out.evaluate(
 				(el) =>
@@ -107,12 +140,30 @@ async function main() {
 		assert.equal(await line.locator("td").last().innerText(), original);
 		await command(a, "BANK 2026-11-01");
 		assert.equal(await line.locator("td").last().innerText(), corrected);
+		await command(a, "POST 2026-11-02 VOID negative-reverse FEE DUPLICATE");
+		await command(a, "POST 2026-11-02 REFUND bank-line REM-62 IN 300");
+		await command(a, "F1520 2026-11-02 REFUND");
+		const reversal = out.locator('details[data-doc="VOID"]');
+		await reversal.locator("summary").press("Enter");
+		await reversal.getByRole("table").waitFor();
+		assert.match(await reversal.innerText(), /マイナス転記/);
+		assert.match(
+			await reversal.locator("tbody tr").last().innerText(),
+			/1000[\s\S]*貸方[\s\S]*-300円/,
+		);
+		const number = (await reversal.innerText()).match(/伝票番号\s*(\d{10})/)[1];
+		await command(a, "FB03 L001 2026 " + number);
+		assert.match(await out.innerText(), /マイナス転記/);
+		assert.match(
+			await out.locator("tbody tr").first().innerText(),
+			/5100[\s\S]*借方[\s\S]*-300円/,
+		);
 		await command(a, "COMPANY H001");
 		await command(a, "F1520 2026-11-01 NET");
 		assert.match(await out.innerText(), /明細 NET はありません/);
 		assert.equal(await out.getByRole("checkbox").count(), 0);
 		console.log(
-			"At 320px, multi-selection, keyboard controls, signed split receipt, same-amount correction, independent companies, live tabs, key-date history and restored worklist passed.",
+			"At 320px, keyboard matching, concurrent selection and open document, dated correction, split receipt, negative posting turnover, FB03 and company isolation passed.",
 		);
 	} finally {
 		await browser.close();

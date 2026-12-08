@@ -48,4 +48,6 @@ mise run erp report feed.db 2026-06-04 bank
 
 貸付 L22 と L35 の預金仕訳がともに $-40000$ 円であれば、出金40,000円に対する解は少なくとも二つある。銀行の取引通知に #term("account-servicer-reference") DEBIT-32 と顧客参照 SW-32 が記されている。元の振替参照が SW-32 である方を求めよ。また、30,000円の入金と300円の手数料が別伝票で記帳され、銀行には29,700円の一行で現れたとき、その一行に対応する集合を示せ。
 
+手数料の計上を確かめるには、対応する各伝票の借方と貸方を読む。費用 300 円を借方、預金 300 円を貸方とする伝票がその根拠である。第三者が同じ仕訳を引き直せるよう、会社コード、会計年度、会計伝票番号を記せ。#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/c0c54048d35849128be8e872df5bea6d/deb6481153924d84845189c6827f68a4.html")[SAP · Accounting Document]
+
 「銀行照合の訂正」では `F1520` で候補を選ぶ。SAP の Reprocess Bank Statement Items は自動転記・消込が完了しなかった明細の再処理に用いられ、債権債務の未消込明細や G/L 勘定への割当も扱う。本問の操作が記録するのは、既存の預金仕訳と銀行明細の対応である。#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/031c345485b84c8c94265be9ef61d3a8/bc1fe656fe590950e10000000a44147b.html")[SAP · Reprocess Bank Statement Items]

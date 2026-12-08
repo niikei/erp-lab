@@ -370,6 +370,13 @@ async function main() {
 		await home();
 		await open("bank-items");
 		const bankPane = p.locator("#screen .bank-work");
+		const oldSource = bankPane.locator('details[data-doc="L22"]');
+		await oldSource.locator("summary").press("Enter");
+		await oldSource.getByRole("table").waitFor();
+		assert.match(
+			await oldSource.innerText(),
+			/会計年度\s*2026[\s\S]*0000000003/,
+		);
 		await bankPane
 			.getByRole("button", { name: "この照合を取り消す" })
 			.press("Enter");
@@ -399,6 +406,13 @@ async function main() {
 		await enter("BANK 2026-11-01");
 		assert.match(await read("screen"), /NETMATCH/);
 		await pass("OLD FIX 49700");
+		const feeSource = bankPane.locator('details[data-doc="FEE"]');
+		await feeSource.locator("summary").press("Enter");
+		await feeSource.getByRole("table").waitFor();
+		assert.match(await feeSource.innerText(), /REM-61/);
+		await enter("L001 2026 NETMATCH 5100 1000");
+		assert.match(await read("feedback"), /元伝票番号/);
+		await pass("L001 2026 0000000009 5100 1000");
 		await home();
 		await open("bank");
 		for (const c of [

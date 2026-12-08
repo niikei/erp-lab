@@ -21,6 +21,31 @@ fn open_report(db: &Connection, day: &str) -> String {
 }
 
 #[test]
+fn source_journal_keeps_document_dates_and_negative_turnover_sides() {
+    let mut db = fresh();
+    store::initialize_company(&db, "H001").unwrap();
+    replay(
+        &mut db,
+        "2026-10-31 FEE journal REM-61 2026-10-30 5100 D 300 1000 C 300\n2026-11-01 VOID negative-reverse FEE DUPLICATE",
+    );
+    let read = |query| super::api::read(&db, "/api/journal-entry", query);
+    let entry = read("day=2026-10-31&id=FEE").unwrap();
+    assert_eq!(entry["header"]["company"], "H001");
+    assert_eq!(entry["header"]["number"], "0000000001");
+    assert_eq!(entry["header"]["documentDate"], "2026-10-30");
+    assert_eq!(entry["header"]["postingDate"], "2026-10-31");
+    assert!(read("day=2026-10-31&id=VOID").is_err());
+    let reversed = read("day=2026-11-01&id=VOID").unwrap();
+    let rows = reversed["items"]["rows"].as_array().unwrap();
+    assert_eq!(rows[0][1], "5100");
+    assert_eq!(rows[0][3], "-300");
+    assert_eq!(rows[0][4], "0");
+    assert_eq!(rows[1][1], "1000");
+    assert_eq!(rows[1][4], "-300");
+    assert_eq!(rows[1][5], "300");
+}
+
+#[test]
 fn partial_failure_restores_header_component_and_order_progress() {
     let mut db = fresh();
     replay(

@@ -639,6 +639,66 @@ function result(text, grid) {
 	if (text) $("screen").append(element("p", text));
 	drawGrid(grid);
 }
+function journalEntry(ledger, doc, asOf) {
+	return JSON.parse(
+		ledger.query(
+			"/api/journal-entry",
+			new URLSearchParams({ id: doc, day: asOf }).toString(),
+		),
+	);
+}
+function drawJournalEntry(target, entry) {
+	const { company, year, number, reference, documentDate, postingDate, kind } =
+		entry.header;
+	const sheet = element("div", "");
+	sheet.className = "fi-entry";
+	const meta = element("div", "");
+	meta.className = "fi-entry-header";
+	for (const [label, value] of [
+		["会社", company],
+		["会計年度", year],
+		["伝票番号", number],
+		["伝票日付", documentDate],
+		["転記日", postingDate],
+		["参照", reference],
+	]) {
+		const pair = element("div", "");
+		pair.append(element("span", label), " ", element("b", value));
+		meta.append(pair);
+	}
+	sheet.append(meta);
+	if (kind === "negative-reverse")
+		sheet.append(
+			element("p", "マイナス転記。元伝票と同じ側の取引高を減額する。"),
+		);
+	const table = element("table", "");
+	table.createCaption().textContent = "仕訳明細　元帳 0L・JPY";
+	const heading = table.createTHead().insertRow();
+	for (const title of ["明細・G/L 勘定", "取引高", "借方−貸方 (HSL)"])
+		heading.append(element("th", title));
+	const body = table.createTBody();
+	for (const [ordinal, account, name, debit, credit, signed] of entry.items
+		.rows) {
+		const row = body.insertRow();
+		const label = row.insertCell();
+		label.append(element("b", ordinal + "　" + account), element("span", name));
+		const debitSide = debit !== "0";
+		row
+			.insertCell()
+			.append(
+				element("span", debitSide ? "借方" : "貸方"),
+				displayYen(debitSide ? debit : credit),
+			);
+		const net = row.insertCell();
+		const netLabel = element("span", "借方−貸方");
+		netLabel.className = "fi-mobile-label";
+		netLabel.setAttribute("aria-hidden", "true");
+		net.append(netLabel, displayYen(signed));
+	}
+	sheet.append(table);
+	target.append(sheet);
+}
+
 function captureDoc(id, ledger = db) {
 	return sql(
 		ledger,

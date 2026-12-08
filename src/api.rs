@@ -61,6 +61,35 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
             Ok(grid(&report::run_in(db, day, name, ledger)?))
         }
         "/api/account" => Ok(grid(&report::account(db, day, field("code")?, ledger)?)),
+        "/api/journal-entry" => {
+            let id = field("id")?;
+            db.execute_batch(include_str!("training.sql"))?;
+            let header = db.query_row(
+                "SELECT h.BUKRS,h.GJAHR,h.BELNR,h.XBLNR,d.day,coalesce(v.doc_date,d.day),d.kind
+                 FROM temp.BKPF h JOIN documents d ON d.id=h.LAB_ID
+                 LEFT JOIN vouchers v ON v.doc=d.id WHERE d.id=?1 AND d.day<=?2",
+                [id, day],
+                |r| {
+                    Ok(json!({
+                        "company": r.get::<_, String>(0)?,
+                        "year": r.get::<_, String>(1)?,
+                        "number": r.get::<_, String>(2)?,
+                        "reference": r.get::<_, String>(3)?,
+                        "postingDate": r.get::<_, String>(4)?,
+                        "documentDate": r.get::<_, String>(5)?,
+                        "kind": r.get::<_, String>(6)?,
+                    }))
+                },
+            )?;
+            let items = report::table(
+                db,
+                "SELECT f.ordinal,f.account,a.name,f.debit_figure,f.credit_figure,f.amount
+                 FROM posting_figures f JOIN accounts a ON a.code=f.account
+                 WHERE f.doc=?1 AND f.ledger='0L' ORDER BY f.ordinal",
+                [id],
+            )?;
+            Ok(json!({"header":header,"items":grid(&items)}))
+        }
         "/api/trace" => {
             let tables = report::trace_tables(db, field("id")?, day)?;
             Ok(

@@ -705,7 +705,9 @@ async function runCompany(raw, entered = false) {
 				g.rows.length === 1,
 				"会社・年度・番号に一致する会計伝票がありません。",
 			);
-			companyGrid(captureDoc(g.rows[0][0], practiceLedger));
+			const entry = journalEntry(practiceLedger, g.rows[0][0], "9999-12-31");
+			$("company-output").replaceChildren();
+			drawJournalEntry($("company-output"), entry);
 			companyMessage(
 				companyCode + "　" + args[1] + "　" + number + "　参照 " + g.rows[0][1],
 			);

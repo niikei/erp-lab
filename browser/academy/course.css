@@ -944,6 +944,91 @@ pre {
 .bank-book-option:has(:checked) {
 	background: var(--panel);
 }
+.bank-original {
+	margin: 0.15rem 0 0.65rem;
+}
+.bank-original summary {
+	width: fit-content;
+	padding: 0.3rem 0.45rem;
+	font-size: 0.9rem;
+}
+.fi-entry {
+	max-width: 43rem;
+	border-left: 2px solid var(--mint);
+	padding: 0.25rem 0 0.5rem 0.6rem;
+	overflow-wrap: anywhere;
+}
+.fi-entry p {
+	margin: 0.3rem 0;
+}
+.fi-entry-header {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+	gap: 0.25rem 0.7rem;
+}
+.fi-entry-header span {
+	color: #c2cee0;
+	font-size: 0.8rem;
+}
+.fi-entry-header b {
+	display: inline-block;
+	font-variant-numeric: tabular-nums;
+}
+#screen .fi-entry table,
+.grid-scroll .fi-entry table {
+	width: 100%;
+	table-layout: fixed;
+	white-space: normal;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+}
+.fi-entry caption {
+	text-align: left;
+	font-weight: bold;
+	margin: 0.65rem 0 0.25rem;
+}
+.fi-entry td,
+.fi-entry th {
+	padding: 0.3rem 0.2rem;
+	vertical-align: top;
+}
+.fi-entry td span {
+	display: block;
+	font-size: 0.85em;
+}
+.fi-entry th:first-child {
+	width: 41%;
+}
+.fi-entry td .fi-mobile-label {
+	display: none;
+}
+@media (max-width: 520px) {
+	.fi-entry thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		clip-path: inset(50%);
+		overflow: hidden;
+	}
+	.fi-entry tbody {
+		display: block;
+	}
+	.fi-entry tbody tr {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		border-top: 1px solid var(--line);
+		padding: 0.25rem 0;
+	}
+	.fi-entry td {
+		border: 0;
+	}
+	.fi-entry td:first-child {
+		grid-column: 1 / -1;
+	}
+	.fi-entry td .fi-mobile-label {
+		display: block;
+	}
+}
 .bank-work button:disabled {
 	opacity: 0.55;
 }
