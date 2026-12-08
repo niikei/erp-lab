@@ -88,17 +88,52 @@ async function main() {
 		await open("fb01");
 		await pass("FB01");
 		await pass("L001 SA 2026-07-31 2026-07-31 JPY BK-731");
-		await enter("40 5100 " + amount);
+		await enter("40 4000 " + amount);
 		await enter("50 1000 " + (amount + 1));
 		await enter("SIMULATE");
-		assert.match(await read("feedback"), /unbalanced/);
+		assert.match(await read("feedback"), /差額 1 円（貸方が多い）/);
 		await enter("SELECT COUNT(*) FROM BKPF");
 		assert.match(await read("screen"), /2/);
 		await p.reload();
 		await p.locator("[data-track=fb01]").waitFor();
 		await open("fb01");
+		await enter("DRAFT");
+		assert.match(await read("screen"), /4000 売上高/);
+		await enter("EDIT 3 50 1000 " + amount);
+		assert.match(await read("feedback"), /行番号/);
+		await enter("EDIT 2 50 1000 " + amount);
+		await enter("SIMULATE");
+		assert.match(await read("feedback"), /差額は0円.*4000 売上高/);
+		await enter("EDIT 1 40 5100 " + amount);
+		await enter("40 5100 1000000001");
+		assert.match(await read("feedback"), /10億/);
+		await enter("40 5100 1");
+		await enter("50 5100 1");
+		await enter("SIMULATE");
+		assert.match(await read("feedback"), /差額は0円/);
+		await enter("DELETE 3");
 		await enter("UNDO");
-		await enter("50 1000 " + amount);
+		await pass("SIMULATE");
+		// v2.2 could save a simulated draft with the right net but extra offsetting lines.
+		await p.evaluate(() => {
+			const key = "erp-lab-academy-1",
+				saved = JSON.parse(localStorage.getItem(key));
+			saved.records.fb01.draft.lines.push(["40", "5100", 1], ["50", "5100", 1]);
+			localStorage.setItem(key, JSON.stringify(saved));
+		});
+		await p.reload();
+		await p.locator("[data-track=fb01]").waitFor();
+		await open("fb01");
+		await enter("POST");
+		assert.match(await read("feedback"), /差額は0円/);
+		await enter("SELECT count(*) FROM BKPF");
+		assert.match(await read("screen"), /2/);
+		await enter("BACK");
+		await enter("DELETE 4");
+		await enter("DELETE 3");
+		assert.match(await read("work-title"), /明細の入力/);
+		await enter("EDIT 1 40 5100 " + (amount - 1));
+		await enter("40 5100 1");
 		await pass("SIMULATE");
 		await pass("POST");
 		await pass("FB03 L001 2026 0000000003");
@@ -106,7 +141,9 @@ async function main() {
 		await open("se16h");
 		await pass("SE16H");
 		await pass("ACDOCA");
-		await pass("RBUKRS=L001 RLDNR=0L GJAHR=2026 BELNR=0000000003");
+		await enter("RBUKRS=L001 RLDNR=0L GJAHR=2026 BELNR=0000000003");
+		assert.equal(await p.locator("#screen tbody tr").count(), 3);
+		await next();
 		await pass("GROUP RACCT SUM HSL");
 		await enter("select '0000000003'");
 		assert.match(await read("feedback"), /検算|定数|明細/);
@@ -114,7 +151,7 @@ async function main() {
 		assert.ok(await read("feedback"));
 		await pass("SELECT BELNR FROM BKPF WHERE XBLNR='BK-731'");
 		await pass(
-			"SELECT a.RACCT,a.HSL FROM ACDOCA a JOIN BKPF b ON a.RBUKRS=b.BUKRS AND a.GJAHR=b.GJAHR AND a.BELNR=b.BELNR WHERE b.XBLNR='BK-731' ORDER BY 1",
+			"SELECT a.RACCT,a.HSL FROM ACDOCA a JOIN BKPF b ON a.RBUKRS=b.BUKRS AND a.GJAHR=b.GJAHR AND a.BELNR=b.BELNR WHERE b.XBLNR='BK-731' ORDER BY a.RACCT,a.DOCLN",
 		);
 		await pass(
 			"SELECT RACCT,sum(HSL) FROM ACDOCA WHERE RLDNR='0L' GROUP BY RACCT ORDER BY 1",
@@ -122,7 +159,7 @@ async function main() {
 		await home();
 		await open("abap");
 		await pass(
-			"SELECT FROM acdoca FIELDS racct, hsl WHERE belnr = @lv_belnr ORDER BY racct INTO TABLE @DATA(lt_rows).",
+			"SELECT FROM acdoca FIELDS racct, hsl WHERE belnr = @lv_belnr ORDER BY racct, docln INTO TABLE @DATA(lt_rows).",
 		);
 		await home();
 		await open("program");

@@ -140,6 +140,121 @@ function draftEvent(draft) {
 		]),
 	].join(" ");
 }
+const draftAccounts = {
+	1000: "預金",
+	3000: "資本金",
+	4000: "売上高",
+	5100: "費用",
+};
+function draftReview(draft) {
+	let debit = 0,
+		credit = 0;
+	const rows = draft.lines.map(([key, account, amount], i) => {
+		const value = Number(amount);
+		if (key === "40") debit += value;
+		else credit += value;
+		return [
+			i + 1,
+			key,
+			account + " " + draftAccounts[account],
+			key === "40" ? value : "",
+			key === "50" ? value : "",
+		];
+	});
+	const gap = debit - credit;
+	const message =
+		"借方 " +
+		debit +
+		" 円　貸方 " +
+		credit +
+		" 円　差額 " +
+		Math.abs(gap) +
+		" 円" +
+		(gap === 0 ? "" : gap > 0 ? "（借方が多い）" : "（貸方が多い）");
+	return {
+		message,
+		grid: { columns: ["行", "キー", "勘定", "借方 JPY", "貸方 JPY"], rows },
+		gap,
+	};
+}
+function editDraft(draft, cmd) {
+	const parts = tokens(cmd);
+	let at = draft.lines.length;
+	if (parts[0] === "EDIT" || parts[0] === "DELETE") {
+		const op = parts.shift(),
+			line = parts.shift();
+		must(
+			/^[1-9]\d*$/.test(line) && Number(line) <= draft.lines.length,
+			"明細に表示された行番号を指定してください。",
+		);
+		at = Number(line) - 1;
+		if (op === "DELETE") {
+			must(!parts.length, "DELETE 行番号 で一行を外せます。");
+			draft.lines.splice(at, 1);
+			return;
+		}
+	} else if (cmd === "UNDO") {
+		must(draft.lines.length, "取り消せる入力行がありません。");
+		draft.lines.pop();
+		return;
+	} else if (cmd === "DRAFT") return;
+	const [key, account, amount, ...extra] = parts;
+	must(
+		["40", "50"].includes(key) &&
+			Object.hasOwn(draftAccounts, account) &&
+			!extra.length,
+		"転記キー 40/50、G/L 勘定、円額を入力してください。",
+	);
+	must(
+		/^[1-9]\d{0,9}$/.test(amount) && Number(amount) <= 1000000000,
+		"演習の一明細は1円から10億円までの整数です。",
+	);
+	draft.lines[at] = [key, account, Number(amount)];
+}
+function simulateFee(ledger, draft, amount) {
+	const { message, gap } = draftReview(draft);
+	must(
+		draft.lines.length >= 2,
+		"借方と貸方の明細を入力してください。" + message,
+	);
+	must(
+		gap === 0,
+		message + "。銀行通知の金額、転記キー、入力行を照合してください。",
+	);
+	const tmp = new Ledger(ledger.snapshot(), "");
+	try {
+		tmp.replay(draftEvent(draft));
+		tmp.training_tables();
+		const grid = sql(
+			tmp,
+			"SELECT RACCT,SUM(CASE WHEN HSL>0 THEN HSL ELSE 0 END) AS debit_JPY, SUM(CASE WHEN HSL<0 THEN -HSL ELSE 0 END) AS credit_JPY FROM ACDOCA WHERE LAB_ID='JV-731' GROUP BY RACCT ORDER BY RACCT",
+		);
+		must(
+			eq(grid.rows, [
+				["1000", 0, amount],
+				["5100", amount, 0],
+			]),
+			"差額は0円です。" +
+				grid.rows
+					.map(
+						([account, d, c]) =>
+							account +
+							" " +
+							draftAccounts[account] +
+							" は借方 " +
+							d +
+							" 円・貸方 " +
+							c +
+							" 円",
+					)
+					.join("、") +
+				"。手数料通知の費用と預金の動きを確かめてください。",
+		);
+		return grid;
+	} finally {
+		tmp.free();
+	}
+}
 function postingSteps(amount) {
 	const n = String(amount);
 	return [
@@ -187,71 +302,38 @@ function postingSteps(amount) {
 			"明細の入力と試算",
 			"銀行手数料 " +
 				n +
-				" 円。会社の科目は 5100 費用、1000 預金。貸借の二行を入力して SIMULATE。入力順は自由です。",
-			"転記キー 勘定 円額 ／ UNDO ／ SIMULATE",
-			"40 は G/L 借方、50 は G/L 貸方。例 40 5100 300。行を戻すには UNDO。試算するまで貸借差額が残っていても入力を続けられる。",
+				" 円。会社の科目は 5100 費用、1000 預金。借方と貸方を入力して SIMULATE。入力順は自由です。",
+			"転記キー 勘定 円額 ／ EDIT 行 キー 勘定 円額 ／ SIMULATE",
+			"40 は G/L 借方、50 は G/L 貸方。例 40 5100 300。DRAFT は入力明細の再表示。EDIT 1 40 5100 300 は1行目の訂正。DELETE 1 は1行目を取り除き、UNDO は末尾一行を取り除く。いずれも転記前の操作。",
 			(raw, env) => {
 				const draft = { ...env.draft, lines: [...env.draft.lines] },
 					cmd = canon(raw);
 				if (cmd === "SIMULATE") {
-					const tmp = new Ledger(env.db.snapshot(), "");
-					try {
-						tmp.replay(draftEvent(draft));
-						tmp.training_tables();
-						const grid = sql(
-							tmp,
-							"SELECT RACCT,SUM(HSL) FROM ACDOCA WHERE LAB_ID='JV-731' GROUP BY RACCT ORDER BY RACCT",
-						);
-						must(
-							eq(grid.rows, [
-								["1000", -amount],
-								["5100", amount],
-							]),
-							"貸借は一致しましたが、手数料の証憑と勘定別の金額が合いません。UNDO で訂正できます。",
-						);
-						return {
-							grid,
-							draft,
-							message:
-								"シミュレーションに成功。まだ預金残高は更新されていません。",
-						};
-					} finally {
-						tmp.free();
-					}
+					return {
+						draft,
+						grid: simulateFee(env.db, draft, amount),
+						message:
+							"試算できました。POST で確定するまで元帳は更新されません。",
+					};
 				}
-				if (cmd === "UNDO") {
-					must(draft.lines.length, "取り消せる入力行がありません。");
-					draft.lines.pop();
-				} else {
-					const [pk, acct, value, ...extra] = tokens(cmd);
-					must(
-						["40", "50"].includes(pk) &&
-							["1000", "3000", "4000", "5100"].includes(acct) &&
-							/^[1-9]\d{0,9}$/.test(value) &&
-							!extra.length,
-						"転記キー 40/50、G/L 勘定、正の円額を入力してください。",
-					);
-					draft.lines.push([pk, acct, Number(value)]);
-				}
-				const diff = draft.lines.reduce(
-					(n, [pk, , v]) => n + (pk === "40" ? v : -v),
-					0,
-				);
-				return {
-					stay: true,
-					draft,
-					grid: { columns: ["転記キー", "勘定", "円額"], rows: draft.lines },
-					message: "入力中　借方－貸方 " + diff + " 円。",
-				};
+				editDraft(draft, cmd);
+				const { message, grid } = draftReview(draft);
+				return { stay: true, draft, message, grid };
 			},
 		),
 		step(
 			"転記を確定する",
 			"試算済みの仕訳を確定する。教材参照は JV-731。",
-			"POST",
-			"この操作により元帳に明細が保存される。",
+			"POST ／ BACK で入力に戻る",
+			"POST は試算した仕訳を確定する。確認したい行がある場合は BACK で入力を再開できる。",
 			(raw, env) => {
+				if (canon(raw) === "BACK") {
+					const { message, grid } = draftReview(env.draft);
+					return { stay: true, reopenDraft: true, message, grid };
+				}
 				must(canon(raw) === "POST", "POST で転記します。");
+				// A handbook may have passed an earlier edition's net-only check.
+				simulateFee(env.db, env.draft, amount);
 				return {
 					event: draftEvent(env.draft),
 					showDoc: "JV-731",
@@ -314,7 +396,7 @@ function tableSteps(amount) {
 							where(fields) +
 							" ORDER BY DOCLN",
 					),
-					message: "選択された二行で相手勘定が分かります。",
+					message: "抽出した明細の勘定と符号から相手勘定を確認できます。",
 				};
 			},
 		),
@@ -343,9 +425,9 @@ function tableSteps(amount) {
 		),
 		sqlTask(
 			"ヘッダと明細を結ぶ",
-			"参照 BK-731 の二行だけを勘定、符号付き金額の順で返す。勘定昇順。",
+			"参照 BK-731 の全明細を勘定、符号付き金額の二列で返す。勘定昇順、同一勘定内は明細番号昇順。",
 			"JOIN のキーは会社・年度・伝票番号。例 FROM BKPF b JOIN ACDOCA a ON b.BUKRS=a.RBUKRS AND b.GJAHR=a.GJAHR AND b.BELNR=a.BELNR",
-			"SELECT a.RACCT,a.HSL FROM BKPF b JOIN ACDOCA a ON b.BUKRS=a.RBUKRS AND b.GJAHR=a.GJAHR AND b.BELNR=a.BELNR WHERE b.XBLNR='BK-731' ORDER BY a.RACCT",
+			"SELECT a.RACCT,a.HSL FROM BKPF b JOIN ACDOCA a ON b.BUKRS=a.RBUKRS AND b.GJAHR=a.GJAHR AND b.BELNR=a.BELNR WHERE b.XBLNR='BK-731' ORDER BY a.RACCT,a.DOCLN",
 			amount,
 		),
 		sqlTask(
@@ -832,7 +914,7 @@ function abapSteps(amount) {
 	return [
 		step(
 			"社内 ABAP レポートの抽出",
-			"lv_belnr は調査対象の伝票番号。ACDOCA から対象伝票の RACCT と HSL を勘定の昇順に取得し、内部表 lt_rows に受ける。",
+			"lv_belnr は調査対象の伝票番号。ACDOCA から対象伝票の RACCT と HSL を勘定昇順（同一勘定内は明細番号昇順）に取得し、内部表 lt_rows に受ける。",
 			"ABAP SQL 一文",
 			notes +
 				"\n例 SELECT FROM bkpf FIELDS belnr WHERE bukrs = @lv_bukrs ORDER BY belnr INTO TABLE @DATA(lt_hdr).",
@@ -871,7 +953,7 @@ function abapSteps(amount) {
 							env.db,
 							"SELECT RACCT,HSL FROM ACDOCA WHERE BELNR='" +
 								id +
-								"' ORDER BY RACCT",
+								"' ORDER BY RACCT,DOCLN",
 						);
 					must(
 						eq(actual.rows, wanted.rows),

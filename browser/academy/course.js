@@ -764,6 +764,12 @@ async function submit(raw) {
 		if (r.showDoc && !r.grid)
 			r.grid = captureDoc(r.showDoc, r.company === "HQ" ? peer : db);
 		record.last = { message: r.message || "照合できました。", grid: r.grid };
+		if (r.reopenDraft) {
+			record.i--;
+			save();
+			render();
+			return;
+		}
 		if (!r.stay) {
 			if (record.i < active.steps.length) record.i++;
 			else record.review.shift();
@@ -800,6 +806,13 @@ async function submit(raw) {
 		}
 	} catch (e) {
 		flagReview();
+		if (
+			["SIMULATE", "POST"].includes(cmd) &&
+			active.id === "fb01" &&
+			record.draft
+		) {
+			result("", draftReview(record.draft).grid);
+		}
 		$("feedback").textContent = e.message || String(e);
 		$("cmd").select();
 	} finally {
