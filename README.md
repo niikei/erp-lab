@@ -8,7 +8,7 @@
 
 ## 工場経理システムを開く
 
-**[会社 L001 の業務端末](https://niikei.github.io/erp-lab/play/academy.html)** · [オフライン版](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
+**[工場 L001 の業務端末](https://niikei.github.io/erp-lab/play/academy.html)** · [親会社 H001](https://niikei.github.io/erp-lab/play/academy.html?company=H001) · [オフライン版](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
 
 取引コードを打ち、Enter で業務を開く。`FB01` で一般仕訳を転記し、`FB03` で伝票番号を選ぶ。`SE16H ACDOCA RACCT=5100` では同じ会社の費用勘定を調べられる。`FBL3N 1000` は業務日までの預金明細を表示する。`Ctrl+K`（Mac は ⌘K）で取引コード欄に戻る。会社帳簿はブラウザに保存され、同じオリジンの別タブでも使える。SQLite の書き出しにも対応する。
 
@@ -17,6 +17,8 @@
 たとえば `POST 2026-07-31 PO7 ME21N RIM WHEEL 4`、`POST 2026-07-31 GR7 MIGO PO7 4`、`POST 2026-07-31 INV7 MIRO GR7 12000` で発注、入庫、仕入請求を登録する。`FBL1N RIM` で残った仕入債務を照合できる。「機能一覧・入力例」に取引コードと業務操作を収めた。BASIS の障害調査には QAS の訓練ログを用いる。
 
 [初心者ガイド](https://niikei.github.io/erp-lab/play/academy.html?mode=guide)は600円の銀行通知を使い、[当直演習](https://niikei.github.io/erp-lab/play/academy.html?mode=course)は配属された課題に取り組む。どちらも通常業務から独立した帳簿を使う。
+
+会社コード欄または `COMPANY H001` で親会社、`COMPANY L001` で工場の帳簿を開く。工場で `POST 2026-10-31 S pool-lend H001 SW-31 80000`、親会社で `POST 2026-10-31 H pool-borrow L001 SW-31 80000` と記帳する。`POOL 2026-10-31` では、各社の貸借伝票と残元本を原振替参照ごとに突き合わせ、伝票番号から明細へ進める。`BANK 2026-10-31` は選択中の会社の銀行照合表を開く。これらは教材のコマンドである。
 
 下線のある用語を選ぶと、その場で英日辞典を引ける。「伝票タイプ」には英語の見出し、別名 Document Type、定義、仕訳例が載る。Esc で元の入力欄に戻る。右上の「用語辞典」では読みや略語でも検索できる。初心者ガイドの最後は基準日を変えて預金と費用の残高を照合する。
 

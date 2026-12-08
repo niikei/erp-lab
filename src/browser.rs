@@ -53,6 +53,13 @@ impl BrowserLedger {
         Self::open(snapshot, seed, false).map_err(js_error)
     }
 
+    pub fn for_company(code: &str, seed: &str) -> Result<Self, JsValue> {
+        let mut ledger = Self::open(&[], "", false).map_err(js_error)?;
+        store::initialize_company(&ledger.db, code).map_err(js_error)?;
+        store::replay(&mut ledger.db, seed, "starter").map_err(js_error)?;
+        Ok(ledger)
+    }
+
     pub fn from_file(snapshot: &[u8]) -> Result<Self, JsValue> {
         Self::open(snapshot, "", true).map_err(js_error)
     }

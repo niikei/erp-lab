@@ -1,7 +1,7 @@
 -- Teaching projections for a single company, leading ledger and JPY.
 -- Synthetic keys retain a link to their ERP Lab document via LAB_ID.
 CREATE TEMP VIEW IF NOT EXISTS BKPF AS SELECT
- 'L001' AS BUKRS, substr(d.day,1,4) AS GJAHR, printf('%010d',d.seq) AS BELNR,
+ (SELECT code FROM company WHERE singleton=1) AS BUKRS, substr(d.day,1,4) AS GJAHR, printf('%010d',d.seq) AS BELNR,
  replace(d.day,'-','') AS BUDAT, replace(coalesce(v.doc_date,d.day),'-','') AS BLDAT,
  coalesce(v.reference,d.id) AS XBLNR, d.id AS LAB_ID
  FROM documents d LEFT JOIN vouchers v ON v.doc=d.id

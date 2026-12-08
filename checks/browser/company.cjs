@@ -119,9 +119,124 @@ async function main() {
 				() => document.documentElement.scrollWidth <= innerWidth,
 			),
 		);
+		await cmd(fresh, "FB01");
+		await fresh.locator("#wb-form-reference").fill("UNSENT-L");
+		await cmd(fresh, "COMPANY H001", /H001.*親会社/);
+		await cmd(fresh, "FB01");
+		assert.equal(await fresh.locator("#wb-form-company").inputValue(), "H001");
+		assert.equal(await fresh.locator("#wb-form-reference").inputValue(), "");
+		await fresh.locator("#wb-form-reference").fill("UNSENT-H");
+		await fresh.reload();
+		assert.equal(
+			await fresh.locator("#wb-form-reference").inputValue(),
+			"UNSENT-H",
+		);
+		await fresh.locator("#company-select").selectOption("L001");
+		assert.equal(
+			await fresh.locator("#wb-form-reference").inputValue(),
+			"UNSENT-L",
+		);
+		await cmd(
+			fresh,
+			"POST 2026-10-31 FACTORY-L pool-lend H001 BANK-S1 80000",
+			/登録しました/,
+		);
+		await cmd(fresh, "POOL 2026-10-31", /会社間貸借の照合/);
+		assert.match(await out(fresh), /借手の伝票を確認/);
+		await fresh
+			.getByRole("button", { name: "H001 の銀行照合表" })
+			.press("Enter");
+		assert.equal(await fresh.locator("#company-select").inputValue(), "H001");
+		assert.match(await out(fresh), /H001.*2026-10-31/);
+		assert.match(await out(fresh), /銀行明細はまだ登録/);
+		await cmd(fresh, "COMPANY H001", /H001.*親会社/);
+		const observer = await open();
+		await cmd(observer, "POOL 2026-10-31", /会社間貸借の照合/);
+		assert.match(await out(observer), /借手の伝票を確認/);
+		await cmd(
+			fresh,
+			"POST 2026-10-31 PARENT-B pool-borrow L001 BANK-S1 80000",
+			/登録しました/,
+		);
+		await observer
+			.locator("#company-output")
+			.getByRole("cell", { name: "元本一致", exact: true })
+			.waitFor();
+		assert.equal(
+			await observer.locator("#company-select").inputValue(),
+			"L001",
+		);
+		await observer.close();
+		await cmd(fresh, "SE16H BKPF BUKRS=H001");
+		assert.match(await out(fresh), /PARENT-B|BANK-S1/);
+		assert.doesNotMatch(await out(fresh), /NOTIFY|FACTORY-L/);
+		await cmd(fresh, "SE16H ACDOCA RBUKRS=L001");
+		assert.match(await out(fresh), /該当する明細はありません/);
+		await cmd(fresh, "POOL 2026-10-31", /会社間貸借の照合/);
+		assert.match(await out(fresh), /元本一致/);
+		await fresh
+			.locator("#company-output")
+			.getByRole("button", { name: "FACTORY-L" })
+			.press("Enter");
+		assert.equal(await fresh.locator("#company-select").inputValue(), "L001");
+		assert.match(
+			await fresh.locator("#company-message").innerText(),
+			/L001.*BANK-S1/,
+		);
+		await cmd(fresh, "COMPANY H001", /H001.*親会社/);
+		await cmd(
+			fresh,
+			"POST 2026-11-01 RET pool-repay PARENT-B BANK-R1 35000",
+			/登録しました/,
+		);
+		await cmd(fresh, "POOL 2026-11-01", /会社間貸借の照合/);
+		assert.match(await out(fresh), /残元本に差異/);
+		await cmd(fresh, "POOL 2026-10-31", /会社間貸借の照合/);
+		assert.match(await out(fresh), /元本一致/);
+		await cmd(fresh, "POOL 2026-10-30", /会社間貸借の照合/);
+		assert.doesNotMatch(await out(fresh), /BANK-S1/);
+		await cmd(fresh, "FB03 L001 2026 2", /選択中の会社 H001/);
+		await fresh.locator("#nav-guide").click();
+		assert.equal(await fresh.locator("#wb-form-company").inputValue(), "L001");
+		await fresh.locator("#nav-system").click();
+		assert.equal(await fresh.locator("#company-select").inputValue(), "H001");
+		const file = fresh.waitForEvent("download");
+		await cmd(fresh, "EXPORT", /会社 H001/);
+		const download = await file;
+		assert.equal(download.suggestedFilename(), "erp-H001.db");
+		require("node:child_process").execFileSync("python3", [
+			"-c",
+			"import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); assert db.execute('select code from company').fetchone()==('H001',); assert db.execute('select sum(amount) from lines where account=?',('2160',)).fetchone()==(-45000,)",
+			await download.path(),
+		]);
+		const workbench = await c.newPage();
+		await workbench.goto(new URL("../lab/", url).href);
+		await workbench
+			.getByLabel("SQLite 帳簿を開く")
+			.setInputFiles(await download.path());
+		await workbench.waitForURL(/case=file-[0-9a-f]{64}/);
+		await workbench
+			.locator(".company")
+			.filter({ hasText: /^H001$/ })
+			.waitFor();
+		await workbench.close();
+		await cmd(fresh, "COMPANY L001", /L001.*工場/);
+		await cmd(
+			fresh,
+			"POST 2026-11-01 RET pool-collect FACTORY-L BANK-R1 35000",
+			/登録しました/,
+		);
+		await cmd(fresh, "POOL 2026-11-01", /会社間貸借の照合/);
+		assert.match(await out(fresh), /元本一致/);
+		assert.match(await out(fresh), /45000/);
+		assert.ok(
+			await fresh.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		);
 		assert.deepEqual(errors, []);
 		console.log(
-			"Normal launch, cross-tab company ledger, posting and inquiry by T-code, guided ledger isolation, idempotence and browser persistence passed.",
+			"Company switching, unsubmitted drafts, as-of intercompany matching and repayment, original document drill-down, isolated SAP-style tables and SQLite export passed with normal postings across tabs.",
 		);
 	} finally {
 		await browser.close();

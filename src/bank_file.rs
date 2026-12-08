@@ -8,7 +8,6 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use std::collections::BTreeSet;
 
 const XMLNS: &str = "urn:iso:std:iso:20022:tech:xsd:camt.053.001.08";
-const ACCOUNT: &str = "L001-JPY";
 
 fn child<'a, 'b>(node: Node<'a, 'b>, name: &str) -> Result<Node<'a, 'b>> {
     let mut found = node.children().filter(|n| n.has_tag_name((XMLNS, name)));
@@ -98,7 +97,7 @@ fn balance<'a, 'b>(node: Node<'a, 'b>, code: &str) -> Result<(String, i64)> {
 }
 
 impl Statement {
-    fn parse(xml: &str) -> Result<Self> {
+    fn parse(xml: &str, account: &str) -> Result<Self> {
         let doc = Document::parse(xml)?;
         let root = doc.root_element();
         ensure!(
@@ -114,7 +113,7 @@ impl Statement {
             "supply a complete, unpaginated statement"
         );
         ensure!(
-            value(s, &["Acct", "Id", "Othr", "Id"])? == ACCOUNT
+            value(s, &["Acct", "Id", "Othr", "Id"])? == account
                 && value(s, &["Acct", "Ccy"])? == "JPY",
             "wrong bank account or currency"
         );
@@ -190,9 +189,9 @@ impl Statement {
         Ok(())
     }
 
-    fn args(&self) -> Vec<String> {
+    fn args(&self, account: &str) -> Vec<String> {
         let mut args = vec![
-            ACCOUNT.into(),
+            account.into(),
             self.name.clone(),
             self.sequence.to_string(),
             self.opening_day.clone(),
@@ -211,7 +210,7 @@ impl Statement {
         args
     }
 
-    fn from_args(args: &[&str]) -> Result<Self> {
+    fn from_args(args: &[&str], expected_account: &str) -> Result<Self> {
         let [
             account,
             name,
@@ -226,7 +225,7 @@ impl Statement {
             bail!("incomplete bank statement")
         };
         ensure!(
-            *account == ACCOUNT && rows.len().is_multiple_of(4),
+            *account == expected_account && rows.len().is_multiple_of(4),
             "invalid statement account or rows"
         );
         let mut entries = Vec::new();
@@ -255,7 +254,8 @@ impl Statement {
 }
 
 pub fn post_statement(tx: &Transaction<'_>, p: &Posting<'_>, args: &[&str]) -> Result<()> {
-    let s = Statement::from_args(args)?;
+    let account = format!("{}-JPY", store::company(tx)?);
+    let s = Statement::from_args(args, &account)?;
     s.validate(p.day)?;
     ensure!(
         p.id == s.doc_id(),
@@ -263,7 +263,7 @@ pub fn post_statement(tx: &Transaction<'_>, p: &Posting<'_>, args: &[&str]) -> R
     );
     let prior:Option<(i64,String,i64)>=tx.query_row(
         "SELECT sequence,closing_day,closing FROM bank_statements WHERE account_id=?1 ORDER BY sequence DESC LIMIT 1",
-        [ACCOUNT],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?;
+        [&account],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?;
     if let Some((seq, day, closing)) = prior {
         ensure!(
             seq.checked_add(1) == Some(s.sequence) && day <= s.opening_day && s.opening == closing,
@@ -274,7 +274,7 @@ pub fn post_statement(tx: &Transaction<'_>, p: &Posting<'_>, args: &[&str]) -> R
         "INSERT INTO bank_statements VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
         params![
             p.id,
-            ACCOUNT,
+            account,
             s.name,
             s.sequence,
             s.opening_day,
@@ -324,10 +324,11 @@ pub struct ImportResult {
 }
 
 pub fn import(db: &mut Connection, day: &str, xml: &str, commit: bool) -> Result<ImportResult> {
-    let s = Statement::parse(xml)?;
+    let account = format!("{}-JPY", store::company(db)?);
+    let s = Statement::parse(xml, &account)?;
     s.validate(day)?;
     let key = s.doc_id();
-    let normalized = s.args();
+    let normalized = s.args(&account);
     let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     // Redelivery after a close refers to the date of the first successful import.
     let prior: Option<String> = tx

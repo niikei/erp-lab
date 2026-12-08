@@ -794,3 +794,12 @@ pre {
 	outline: 2px solid var(--gold);
 	outline-offset: -2px;
 }
+
+#company-select {
+	font: inherit;
+	padding: 0.3rem 0.5rem;
+	color: var(--text);
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 4px;
+}

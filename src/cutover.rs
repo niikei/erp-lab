@@ -65,9 +65,10 @@ pub fn extract(db: &mut Connection, day: &str) -> Result<String> {
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    let company = crate::store::company(&tx)?;
     tx.commit()?;
     Ok(serde_json::to_string_pretty(&Extract {
-        company: "L001",
+        company: &company,
         ledger: "0L",
         currency: "JPY",
         key_date: day,

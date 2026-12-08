@@ -22,8 +22,8 @@
 *照合.*　2026-10-31、共通参照 SW-31 の出金80,000円と入金80,000円が届いた。価値日、通貨、双方の口座、参照番号を照合し、各法人で一件ずつ記帳する。片側の通知しか届いていない時点では、指図の状況と反対側の銀行明細を照会する。同額という一条件では、一つの振替の両端とは決まらない。
 
 ```sh
-mise run erp init pool-plant.db
-mise run erp init pool-parent.db
+mise run erp init pool-plant.db L001
+mise run erp init pool-parent.db H001
 mise run erp post pool-plant.db 2026-10-30 OPEN capital 100000
 mise run erp post pool-parent.db 2026-10-30 OPEN capital 30000
 mise run erp post pool-plant.db 2026-10-31 S pool-lend HQ SW-31 80000
@@ -58,8 +58,8 @@ mise run erp account pool-parent.db 2026-10-31 2160
 *銀行照合表.*　親会社について、銀行明細の符号付き金額の和を $S$、帳簿の預金勘定の借方残高を $G$ とする。期首からの明細がそろい、返済の銀行明細だけを受け付けた時点では、$S = 75000$、$G = 110000$、したがって $S-G = -35000$ である。返済を記帳すると差はゼロになる。この時点でも、銀行明細 DEBIT-48 と返済伝票の対応は未記録である。銀行照合表の二行に同じ照合伝票番号が載った時点で、両者の対応をたどれる。工場側では差の符号が逆になる。演習端末の `BANK HQ 2026-11-01` と `BANK PLANT 2026-11-01` で各段階を比較せよ。
 
 ```sh
-mise run erp init return-plant.db
-mise run erp init return-hq.db
+mise run erp init return-plant.db L001
+mise run erp init return-hq.db H001
 mise run erp run return-plant.db cases/treasury/return-plant.erp
 mise run erp run return-hq.db cases/treasury/return-hq.erp
 mise run erp report return-hq.db 2026-10-31 pool-loans
@@ -70,3 +70,5 @@ mise run erp post return-plant.db 2026-11-01 MRET reconcile STRET RET
 mise run erp report return-plant.db 2026-11-01 pool-loans
 mise run erp report return-plant.db 2026-10-31 pool-loans
 ```
+
+*実習.*　前節の80,000円の振替を業務端末で再現せよ。工場の会社コードを L001、親会社を H001 とする。L001 で `POST 2026-10-31 S pool-lend H001 SW-31 80000` を入力し、`POOL 2026-10-31` を開く。貸付伝票 S に対応する借入伝票の欄は空いている。次に `COMPANY H001` で会社を替え、`POST 2026-10-31 H pool-borrow L001 SW-31 80000` を記帳する。再び同じ基準日を指定し、両社の伝票から元本を確かめよ。元本の照合は貸手・借手・原振替参照を単位とする。銀行での実行は各社の銀行明細で別に確かめる。

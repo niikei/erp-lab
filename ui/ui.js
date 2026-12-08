@@ -1291,6 +1291,11 @@ $("day").addEventListener("change", () => {
 });
 try {
 	ctx = await api("/api/context");
+	document.querySelector(".company").textContent = ctx.company;
+	const entityName = { L001: "工場子会社", H001: "親会社" }[ctx.company];
+	document.querySelector(".unit").textContent = [entityName, ctx.currency]
+		.filter(Boolean)
+		.join(" · ");
 	const today = new Date(),
 		local = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
 			.toISOString()

@@ -54,7 +54,10 @@ function voucherForm(root, fields, defaults, actionLabel, accept) {
 			for (const [code, description] of options)
 				picker.append(new Option(code + "　" + description, code));
 			picker.onchange = () => {
-				if (picker.value) input.value = picker.value;
+				if (picker.value) {
+					input.value = picker.value;
+					input.dispatchEvent(new Event("input", { bubbles: true }));
+				}
 				picker.value = "";
 				input.focus();
 			};
@@ -120,16 +123,21 @@ function courseVoucherEditor(stage) {
 }
 let practiceMode, practiceState, practiceLedger;
 const practiceMemory = {};
+function practiceSlot(mode) {
+	return mode === "free" && companyCode !== "L001"
+		? mode + "-" + companyCode
+		: mode;
+}
 const practiceStart = "2026-07-01 CAPITAL capital 100000";
 function newPractice() {
 	return { events: [], draft: null, stage: "header" };
 }
 function savePractice() {
-	practiceMemory[practiceMode] = practiceState;
+	practiceMemory[practiceSlot(practiceMode)] = practiceState;
 	if (!localRecordsAllowed) return;
 	try {
 		sessionStorage.setItem(
-			"erp-lab-practice-" + practiceMode,
+			"erp-lab-practice-" + practiceSlot(practiceMode),
 			JSON.stringify(
 				practiceMode === "free"
 					? { ...practiceState, events: [] }
@@ -160,18 +168,26 @@ function openWorkbench(mode) {
 
 	const url = new URL(location.href);
 	url.searchParams.delete("station");
+	if (companyCode === "L001") url.searchParams.delete("company");
+	else url.searchParams.set("company", companyCode);
 	if (mode === "free") url.searchParams.delete("mode");
 	else url.searchParams.set("mode", mode);
 	history.replaceState(null, "", url);
-	let stored = practiceMemory[mode];
+	let stored = practiceMemory[practiceSlot(mode)];
 	try {
 		if (localRecordsAllowed)
-			stored ??= JSON.parse(sessionStorage.getItem("erp-lab-practice-" + mode));
+			stored ??= JSON.parse(
+				sessionStorage.getItem("erp-lab-practice-" + practiceSlot(mode)),
+			);
 	} catch {}
 	practiceState = stored || newPractice();
 	if (mode === "free") practiceState.events = companyEvents();
 	practiceLedger?.free();
-	practiceLedger = openLedger([practiceStart, ...practiceState.events]);
+	practiceLedger =
+		mode === "free"
+			? companyLedger(companyCode, practiceState.events)
+			: openLedger([practiceStart, ...practiceState.events]);
+	$("company-select").value = companyCode;
 	document.body.classList.add("on-duty", "in-practice");
 	$("dispatch").hidden = true;
 	$("station").hidden = true;
@@ -188,7 +204,9 @@ function openWorkbench(mode) {
 	$("wb-brief").textContent =
 		mode === "guide"
 			? "銀行通知 BK-731　2026-07-31。預金口座から手数料600円が引き落とされた。"
-			: "会社 L001 の一般仕訳を登録します。Reference には元の証憑の番号を入力してください。";
+			: "会社 " +
+				companyCode +
+				" の一般仕訳を登録します。Reference には元の証憑の番号を入力してください。";
 	$("wb-storage").textContent =
 		mode === "free"
 			? temporaryEvents === null
@@ -345,7 +363,10 @@ function initWorkbench() {
 			"基準日を変更しました。照会する帳票を選んでください。";
 	};
 	$("wb-export").onclick = () =>
-		download(practiceLedger, "erp-" + practiceMode);
+		download(
+			practiceLedger,
+			"erp-" + (practiceMode === "free" ? companyCode : practiceMode),
+		);
 	document.addEventListener("keydown", (e) => {
 		if (
 			!$("term-dialog").open &&
@@ -369,7 +390,8 @@ function calendarDate(d) {
 	);
 }
 function practiceHeader(h) {
-	must(h.company === "L001", "Company Code は L001 です。");
+	const code = practiceMode === "free" ? companyCode : "L001";
+	must(h.company === code, "この帳簿の Company Code は " + code + " です。");
 	must(h.type === "SA", "この帳簿では G/L 伝票 SA を使用します。");
 	must(h.currency === "JPY", "Currency は JPY です。");
 	for (const d of [h.docDate, h.postingDate])
@@ -391,6 +413,7 @@ function practiceHeader(h) {
 			h.reference === "BK-731" && h.docDate === day && h.postingDate === day,
 			"BK-731 の銀行通知から証憑日と転記日を写してください。",
 		);
+	delete practiceState.editingHeader;
 	const lines = practiceState.draft?.lines || [];
 	practiceState.draft = { ...h, lines };
 	practiceState.stage = "items";
@@ -472,11 +495,33 @@ function renderPractice() {
 	if (stage === "header") {
 		const form = voucherForm(
 			root,
-			headerFields,
-			draft || { company: "L001", type: "SA", currency: "JPY" },
+			guided
+				? headerFields
+				: [
+						[
+							"company",
+							"Company Code",
+							"会社コード",
+							[[companyCode, companies[companyCode].name]],
+						],
+						...headerFields.slice(1),
+					],
+			practiceState.editingHeader ||
+				draft || {
+					company: guided ? "L001" : companyCode,
+					type: "SA",
+					currency: "JPY",
+					docDate: guided ? "" : workDate(),
+					postingDate: guided ? "" : workDate(),
+				},
 			"ヘッダを登録",
 			practiceAction(practiceHeader),
 		);
+		if (!guided)
+			form.oninput = () => {
+				practiceState.editingHeader = Object.fromEntries(new FormData(form));
+				savePractice();
+			};
 		form.elements.namedItem("docDate").focus();
 		return;
 	}
@@ -503,15 +548,21 @@ function renderPractice() {
 		const form = voucherForm(
 			root,
 			itemFields,
-			{},
+			practiceState.editingItem || {},
 			"明細を追加",
 			practiceAction((i) => {
 				editDraft(draft, itemValue(i));
+				delete practiceState.editingItem;
 				savePractice();
 				renderPractice();
 				practiceNotice("明細を追加しました。");
 			}),
 		);
+		if (!guided)
+			form.oninput = () => {
+				practiceState.editingItem = Object.fromEntries(new FormData(form));
+				savePractice();
+			};
 		form.elements.namedItem("key").focus();
 		action("ヘッダを修正", () => {
 			practiceState.stage = "header";
@@ -547,6 +598,7 @@ function renderPractice() {
 						),
 					"銀行通知は手数料600円です。費用の借方と預金の貸方を照合してください。",
 				);
+			delete practiceState.editingItem;
 			practiceState.stage = "simulated";
 			savePractice();
 			renderPractice();

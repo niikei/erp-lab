@@ -2,8 +2,8 @@ use anyhow::{Result, bail};
 use fi_ledger_lab::{bank_file, cutover, ledger, report, statement, store, web};
 use std::{env, fs, path::Path, process::ExitCode};
 
-const HELP: &str = r#"ERP Lab · L001 · JPY
-erp init DB
+const HELP: &str = r#"ERP Lab · JPY
+erp init DB [COMPANY_CODE]
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
@@ -75,8 +75,11 @@ fn run(args: &[&str]) -> Result<()> {
             let mut db = store::database(Path::new(path), false, true)?;
             println!("{}", cutover::extract(&mut db, day)?);
         }
-        ["init", path] => {
-            store::database(Path::new(path), true, false)?;
+        ["init", path, company @ ..] if company.len() <= 1 => {
+            let db = store::database(Path::new(path), true, false)?;
+            if let Some(code) = company.first() {
+                store::initialize_company(&db, code)?;
+            }
             println!("ready {path}");
         }
         ["run", path, file] => {

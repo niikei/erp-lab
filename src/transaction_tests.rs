@@ -132,6 +132,64 @@ fn disallow_duplicates_cross_partner_and_bad_reference() {
 }
 
 #[test]
+fn version_twenty_ledgers_keep_factory_identity_and_document_numbers() {
+    let mut db = fresh();
+    post(&mut db, "2026-04-01 OLD capital 10000").unwrap();
+    db.execute_batch("DROP TABLE company; PRAGMA user_version=20;")
+        .unwrap();
+    let mut upgraded = store::configure(db, true).unwrap();
+    assert_eq!(store::company(&upgraded).unwrap(), "L001");
+    assert!(!post(&mut upgraded, "2026-04-01 OLD capital 10000").unwrap());
+    upgraded
+        .execute_batch(include_str!("training.sql"))
+        .unwrap();
+    assert_eq!(
+        upgraded
+            .query_row(
+                "SELECT BELNR FROM BKPF WHERE BUKRS='L001' AND LAB_ID='OLD'",
+                [],
+                |row| row.get::<_, String>(0)
+            )
+            .unwrap(),
+        "0000000001"
+    );
+}
+
+#[test]
+fn company_identity_follows_the_ledger_through_posting_and_bank_import() {
+    let mut db = fresh();
+    assert_eq!(store::company(&db).unwrap(), "L001");
+    assert!(store::initialize_company(&db, "LONG-CODE").is_err());
+    store::initialize_company(&db, "H001").unwrap();
+    post(
+        &mut db,
+        "2026-05-31 J journal HEAD 2026-05-30 5100 D 600 1000 C 600",
+    )
+    .unwrap();
+    assert!(store::initialize_company(&db, "L001").is_err());
+    store::initialize_company(&db, "H001").unwrap();
+    db.execute_batch(include_str!("training.sql")).unwrap();
+    let refs: (String, String, String) = db
+        .query_row(
+            "SELECT h.BUKRS,l.RBUKRS,v.party FROM BKPF h JOIN ACDOCA l ON l.LAB_ID=h.LAB_ID
+       JOIN vouchers v ON v.doc=h.LAB_ID LIMIT 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(refs, ("H001".into(), "H001".into(), "H001".into()));
+    let context = super::api::read(&db, "/api/context", "").unwrap();
+    assert_eq!(context["company"], "H001");
+    let cutover: serde_json::Value =
+        serde_json::from_str(&super::cutover::extract(&mut db, "2026-05-31").unwrap()).unwrap();
+    assert_eq!(cutover["company"], "H001");
+    let xml = include_str!("../cases/bank-opening.xml");
+    assert!(super::bank_file::import(&mut db, "2026-06-01", xml, true).is_err());
+    let own = xml.replace("L001-JPY", "H001-JPY");
+    super::bank_file::import(&mut db, "2026-06-01", &own, true).unwrap();
+}
+
+#[test]
 fn bank_reconciliation_preserves_gross_facts_and_history() {
     let mut db = fresh();
     replay(&mut db, include_str!("../cases/finance-desk.erp"));

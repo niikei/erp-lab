@@ -66,7 +66,13 @@ fn journal(p: &Posting<'_>, reference: &str, doc_date: &str, lines: &[&str]) -> 
         lines.len() >= 6 && lines.len().is_multiple_of(3),
         "enter at least two ACCOUNT D|C AMOUNT lines"
     );
-    voucher(p, "journal", "L001", reference, doc_date)?;
+    voucher(
+        p,
+        "journal",
+        &crate::store::company(p.db)?,
+        reference,
+        doc_date,
+    )?;
     for (i, [assignment, side, value]) in lines.as_chunks::<3>().0.iter().enumerate() {
         let (code, center) = match assignment.split_once('.') {
             Some((code, center)) => (code, Some(center)),

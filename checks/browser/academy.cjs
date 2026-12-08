@@ -280,7 +280,7 @@ async function main() {
 			await (await down).saveAs(file);
 			execFileSync("python3", [
 				"-c",
-				"import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); assert db.execute('select sum(amount) from lines where account=?',(sys.argv[2],)).fetchone()[0]==int(sys.argv[3]); assert db.execute('select count(*) from bank_matches').fetchone()[0]==2",
+				"import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); assert db.execute('select sum(amount) from lines where account=?',(sys.argv[2],)).fetchone()[0]==int(sys.argv[3]); assert db.execute('select count(*) from bank_matches').fetchone()[0]==2; assert db.execute('select code from company').fetchone()[0]==('L001' if sys.argv[2]=='1160' else 'H001')",
 				file,
 				code,
 				String(value),

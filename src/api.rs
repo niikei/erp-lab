@@ -45,7 +45,7 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
             _ => latest.clone(),
         };
         return Ok(
-            json!({"latest":latest,"periods":periods,"next":next,"company":"L001","currency":"JPY"}),
+            json!({"latest":latest,"periods":periods,"next":next,"company":store::company(db)?,"currency":"JPY"}),
         );
     }
     let day = field("day")?;

@@ -45,7 +45,7 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
                 |r| r.get(0),
             )?;
             ensure!(exists, "adjustment requires existing source evidence");
-            practice::voucher(p, "MG", "L001", reference, doc_date)?;
+            practice::voucher(p, "MG", &crate::store::company(p.db)?, reference, doc_date)?;
             p.db.execute("INSERT INTO extension_documents VALUES (?1,'MG')", [p.id])?;
             for (i, [account, side, amount]) in lines.as_chunks::<3>().0.iter().enumerate() {
                 ensure!(

@@ -1,15 +1,29 @@
-// One company ledger per browser origin. Session storage holds unposted drafts.
-const companyKey = "erp-lab-company-L001-v1";
+// Every company owns its SQLite ledger. Only posted events are shared across tabs.
+const companies = {
+	L001: { name: "工場子会社", opening: 100000 },
+	H001: { name: "親会社", opening: 30000 },
+};
+let companyCode = new URL(location.href).searchParams.get("company");
+if (!Object.hasOwn(companies, companyCode)) companyCode = "L001";
 let companyPosting = false,
 	temporaryEvents = null;
-function companyEvents() {
-	if (temporaryEvents !== null) return temporaryEvents;
-	return JSON.parse(localStorage.getItem(companyKey) || "[]");
+function companyKey(code = companyCode) {
+	return "erp-lab-company-" + code + "-v1";
+}
+function companyEvents(code = companyCode) {
+	if (temporaryEvents !== null) return temporaryEvents[code] || [];
+	return JSON.parse(localStorage.getItem(companyKey(code)) || "[]");
+}
+function companyLedger(code, events = companyEvents(code)) {
+	return openLedger(
+		["2026-07-01 CAPITAL capital " + companies[code].opening, ...events],
+		code,
+	);
 }
 async function prepareCompany() {
 	await exclusiveBook(() => {
 		if (!localRecordsAllowed) {
-			temporaryEvents = [];
+			temporaryEvents = {};
 			return;
 		}
 		let legacy = [];
@@ -19,16 +33,44 @@ async function prepareCompany() {
 				[];
 		} catch {}
 		if (sessionOnly) {
-			temporaryEvents = legacy;
+			try {
+				useTabCompanyRecords(legacy);
+			} catch {
+				temporaryEvents = { L001: legacy };
+			}
 			return;
 		}
 		try {
-			if (localStorage.getItem(companyKey) === null)
-				localStorage.setItem(companyKey, JSON.stringify(legacy));
+			const key = companyKey("L001");
+			if (localStorage.getItem(key) === null)
+				localStorage.setItem(key, JSON.stringify(legacy));
 		} catch {
-			temporaryEvents = legacy;
+			temporaryEvents = { L001: legacy };
 		}
 	});
+}
+function useTabCompanyRecords(legacy = []) {
+	const copy = { L001: legacy };
+	if (localRecordsAllowed) {
+		for (const code of Object.keys(companies)) {
+			const stored = localStorage.getItem(companyKey(code));
+			if (stored !== null) copy[code] = JSON.parse(stored);
+		}
+	}
+	temporaryEvents = copy;
+}
+function switchCompany(code) {
+	must(
+		Object.hasOwn(companies, code),
+		"会社コードは L001（工場子会社）または H001（親会社）です。",
+	);
+	if (companyPosting) {
+		$("company-select").value = companyCode;
+		return;
+	}
+	companyCode = code;
+	openWorkbench("free");
+	companyMessage(code + "　" + companies[code].name + " の帳簿を開きました。");
 }
 function nextCompanyId(events) {
 	const ids = new Set(events.map((s) => s.split(" ")[1]));
@@ -40,7 +82,7 @@ function syncCompany() {
 	if (practiceMode !== "free" || companyPosting) return;
 	const latest = companyEvents();
 	if (eq(practiceState.events, latest)) return;
-	const updated = openLedger([practiceStart, ...latest]);
+	const updated = companyLedger(companyCode, latest);
 	practiceLedger.free();
 	practiceLedger = updated;
 	practiceState.events = latest;
@@ -50,16 +92,22 @@ async function postCompany(build) {
 	companyPosting = true;
 	try {
 		return await exclusiveBook(() => {
+			if (sessionOnly && temporaryEvents === null) {
+				useTabCompanyRecords();
+				$("company-store").textContent = "会社帳簿 · このタブのメモリに保存";
+				$("wb-storage").textContent =
+					"このタブに記録中。閉じる前に SQLite を保存してください。";
+			}
 			const events = companyEvents(),
 				line = build(events);
 			must(!/[\r\n#]/.test(line), "伝票は一行で入力してください。");
-			const candidate = openLedger([practiceStart, ...events]);
+			const candidate = companyLedger(companyCode, events);
 			try {
 				const result = candidate.replay(line);
 				const updated =
 					result === "posted 0, already posted 1" ? events : [...events, line];
-				if (temporaryEvents !== null) temporaryEvents = updated;
-				else localStorage.setItem(companyKey, JSON.stringify(updated));
+				if (temporaryEvents !== null) temporaryEvents[companyCode] = updated;
+				else localStorage.setItem(companyKey(), JSON.stringify(updated));
 				practiceLedger.free();
 				practiceLedger = candidate;
 				practiceState.events = updated;
@@ -85,8 +133,17 @@ const postingCodes = { ...alias, FB60: "ap-invoice", FB70: "ar-invoice" };
 const reportCodes = { "F.01": "fsv", FAGLB03: "trial", ME23N: "purchases" };
 const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const companyFunctions = {
+	BANK: ["会社の銀行照合表", "基準日（省略時は業務日）"],
+	COMPANY: [
+		"会社帳簿を切り替える",
+		"会社コード L001（工場子会社）または H001（親会社）",
+	],
+	POOL: ["会社間貸借の照合", "基準日（省略時は業務日）"],
 	FB01: ["一般仕訳入力", ""],
-	FB03: ["会計伝票照会", "会社 年度 伝票番号（例 L001 2026 0000000001）"],
+	FB03: [
+		"会計伝票照会",
+		"会社 年度 伝票番号（選択中の会社・業務日の年度なら伝票番号だけで照会できます）",
+	],
 	SE16H: [
 		"テーブル照会",
 		"表名 [列=値…]　例 ACDOCA RACCT=5100。SELECT 文も入力できます",
@@ -147,17 +204,13 @@ function activateTransaction(code) {
 	$("workbench").querySelector(".bar").hidden = !voucher;
 	if (voucher) {
 		renderPractice();
-		if (practiceState.stage === "header" && !practiceState.draft) {
-			for (const name of ["docDate", "postingDate"])
-				$("wb-form-" + name).value = $("company-day").value;
-		}
 		return;
 	}
 	if (code === "MENU") {
 		tool.append(element("h2", "取引を開く"));
 		const choices = element("div", "");
 		choices.className = "action-row";
-		for (const c of ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110"])
+		for (const c of ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"])
 			addButton(choices, c + "　" + companyFunctions[c][0], () =>
 				runCompany(c),
 			);
@@ -205,6 +258,132 @@ function companyReport(name, args, date) {
 		);
 	companyGrid(grid);
 }
+async function showCompanyPool(asOf) {
+	const output = $("company-output");
+	output.dataset.asOf = asOf;
+	// Take both source lists under the same lock used for posting in other tabs.
+	const snapshots = await exclusiveBook(() =>
+		Object.entries(companies).map(([code]) => [code, companyEvents(code)]),
+	);
+	if (
+		output !== $("company-output") ||
+		practiceMode !== "free" ||
+		output.dataset.asOf !== asOf
+	)
+		return;
+	const loans = new Map(),
+		summary = [];
+	for (const [code, events] of snapshots) {
+		const ledger = companyLedger(code, events);
+		try {
+			const trial = report(ledger, asOf, "trial").rows.find(
+				(r) => r[0] === "1000",
+			);
+			summary.push([
+				code,
+				companies[code].name,
+				trial ? String(BigInt(trial[4]) - BigInt(trial[5])) : "0",
+			]);
+			for (const [doc, kind, party, ref, original, , outstanding] of report(
+				ledger,
+				asOf,
+				"pool-loans",
+			).rows) {
+				const other =
+					party === "HQ" ? "H001" : party === "PLANT" ? "L001" : party;
+				if (!Object.hasOwn(companies, other) || code === other) continue;
+				const lend = kind === "pool-lend",
+					lender = lend ? code : other,
+					borrower = lend ? other : code;
+				const key = [lender, borrower, ref].join("/");
+				const pair = loans.get(key) || { lender, borrower, ref };
+				pair[lend ? "asset" : "liability"] = { doc, original, outstanding };
+				loans.set(key, pair);
+			}
+		} finally {
+			ledger.free();
+		}
+	}
+	companyMessage(asOf + " 現在　会社間貸借の照合");
+	output.replaceChildren(element("h3", "会社別の預金残高"));
+	drawGrid({ columns: ["会社", "名称", "預金 JPY"], rows: summary }, output);
+	for (const row of output.querySelectorAll("tbody tr")) {
+		const code = row.cells[0].textContent;
+		addButton(row.cells[2], "銀行照合表", () => {
+			switchCompany(code);
+			runCompany("BANK " + asOf);
+		}).setAttribute("aria-label", code + " の銀行照合表");
+	}
+	output.append(element("h3", "会社間の元本"));
+	if (!loans.size) {
+		output.append(
+			element("p", "この基準日までに L001・H001 間の貸借伝票はありません。"),
+		);
+		return;
+	}
+	const rows = [...loans.values()].map(
+		({ lender, borrower, ref, asset, liability }) => [
+			ref,
+			lender,
+			asset?.doc || "—",
+			asset?.original ?? "—",
+			asset?.outstanding ?? "—",
+			borrower,
+			liability?.doc || "—",
+			liability?.original ?? "—",
+			liability?.outstanding ?? "—",
+			!asset
+				? "貸手の伝票を確認"
+				: !liability
+					? "借手の伝票を確認"
+					: asset.original !== liability.original
+						? "当初元本に差異"
+						: asset.outstanding !== liability.outstanding
+							? "残元本に差異"
+							: "元本一致",
+		],
+	);
+	drawGrid(
+		{
+			columns: [
+				"原振替参照",
+				"貸手",
+				"貸付伝票",
+				"当初貸付 JPY",
+				"貸付残 JPY",
+				"借手",
+				"借入伝票",
+				"当初借入 JPY",
+				"借入残 JPY",
+				"照合結果",
+			],
+			rows,
+		},
+		output,
+	);
+	for (const row of output.querySelectorAll("table:last-child tbody tr")) {
+		for (const [ownerColumn, docColumn] of [
+			[1, 2],
+			[5, 6],
+		]) {
+			const cell = row.cells[docColumn],
+				doc = cell.textContent,
+				code = row.cells[ownerColumn].textContent;
+			if (doc === "—") continue;
+			cell.replaceChildren();
+			addButton(cell, doc, () => {
+				switchCompany(code);
+				const header = sql(
+					practiceLedger,
+					"SELECT GJAHR,BELNR FROM BKPF WHERE LAB_ID='" +
+						doc.replaceAll("'", "''") +
+						"'",
+				).rows[0];
+				if (header) runCompany("FB03 " + [code, ...header].join(" "));
+			});
+		}
+	}
+}
 async function runCompany(raw, entered = false) {
 	if (practiceMode !== "free") return;
 	if (companyPosting) {
@@ -233,9 +412,14 @@ async function runCompany(raw, entered = false) {
 			Object.hasOwn(companyFunctions, code) || operation,
 			"未登録の取引コードです。「機能一覧・入力例」で利用できるコードを確認してください。",
 		);
+		if (code === "COMPANY" && args.length) {
+			must(args.length === 1, "COMPANY に会社コードを一つ指定してください。");
+			switchCompany(args[0].toUpperCase());
+			return;
+		}
 		if (code === "EXPORT") {
-			download(practiceLedger, "erp-L001");
-			companyMessage("会社 L001 の帳簿を書き出しました。");
+			download(practiceLedger, "erp-" + companyCode);
+			companyMessage("会社 " + companyCode + " の帳簿を書き出しました。");
 			return;
 		}
 		if (code === "FB01" && practiceState.stage === "posted") {
@@ -247,6 +431,8 @@ async function runCompany(raw, entered = false) {
 		if (code === "MENU" || code === "FB01") return;
 		companyMessage("");
 		const autoList = [
+			"BANK",
+			"POOL",
 			"FB03",
 			"FBL1N",
 			"FBL5N",
@@ -310,13 +496,15 @@ async function runCompany(raw, entered = false) {
 				}
 				return;
 			}
-			if (args.length === 1) args.unshift("L001", date.slice(0, 4));
+			if (args.length === 1) args.unshift(companyCode, date.slice(0, 4));
 			must(
 				args.length === 3 &&
-					args[0].toUpperCase() === "L001" &&
+					args[0].toUpperCase() === companyCode &&
 					/^\d{4}$/.test(args[1]) &&
 					/^\d{1,10}$/.test(args[2]),
-				"会社 L001、会計年度、伝票番号を順に指定してください。",
+				"選択中の会社 " +
+					companyCode +
+					"、会計年度、伝票番号を順に指定してください。",
 			);
 			const number = args[2].padStart(10, "0");
 			const g = sql(
@@ -333,8 +521,26 @@ async function runCompany(raw, entered = false) {
 			);
 			companyGrid(captureDoc(g.rows[0][0], practiceLedger));
 			companyMessage(
-				"L001　" + args[1] + "　" + number + "　参照 " + g.rows[0][1],
+				companyCode + "　" + args[1] + "　" + number + "　参照 " + g.rows[0][1],
 			);
+			return;
+		}
+		if (code === "BANK") {
+			must(args.length <= 1, "BANK [YYYY-MM-DD] と入力してください。");
+			renderBankEvidence(
+				$("company-output"),
+				practiceLedger,
+				companyCode,
+				input || date,
+			);
+			return;
+		}
+		if (code === "POOL") {
+			must(
+				args.length <= 1 && calendarDate(input || date),
+				"POOL [YYYY-MM-DD] と入力してください。",
+			);
+			await showCompanyPool(input || date);
 			return;
 		}
 		if (code === "FBL3N") {
@@ -457,6 +663,10 @@ async function runCompany(raw, entered = false) {
 	}
 }
 function initCompany() {
+	const selector = $("company-select");
+	for (const [code, detail] of Object.entries(companies))
+		selector.append(new Option(code + "　" + detail.name, code));
+	selector.onchange = () => switchCompany(selector.value);
 	$("main-nav").hidden = false;
 	$("company-store").textContent =
 		temporaryEvents === null
@@ -523,10 +733,31 @@ function initCompany() {
 		}
 	}
 	window.addEventListener("storage", (e) => {
-		if (e.key === companyKey && practiceMode === "free" && !companyPosting) {
+		if (practiceMode !== "free" || companyPosting || temporaryEvents !== null)
+			return;
+		const own = e.key === companyKey();
+		if (
+			!own &&
+			!Object.keys(companies).some((code) => e.key === companyKey(code))
+		)
+			return;
+		const output = $("company-output");
+		if (own) {
 			syncCompany();
 			showPracticeReport("docs");
 			$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
 		}
+		if (!output?.dataset.asOf) return;
+		if (practiceState.transaction === "POOL")
+			showCompanyPool(output.dataset.asOf).catch((e) =>
+				companyMessage(e.message || String(e)),
+			);
+		if (own && practiceState.transaction === "BANK")
+			renderBankEvidence(
+				output,
+				practiceLedger,
+				companyCode,
+				output.dataset.asOf,
+			);
 	});
 }

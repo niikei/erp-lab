@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 20;
+pub(crate) const SCHEMA_VERSION: i64 = 21;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -54,6 +54,7 @@ pub(crate) fn configure(mut db: Connection, initialize: bool) -> Result<Connecti
             include_str!("negative_postings.sql"),
             include_str!("advances.sql"),
             include_str!("pooling.sql"),
+            include_str!("company.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -77,6 +78,20 @@ fn verify_schema(db: &Connection) -> Result<()> {
         app == APP_ID && version == SCHEMA_VERSION,
         "expected ERP Lab schema v{SCHEMA_VERSION}; run erp init DB to create or migrate a ledger"
     );
+    Ok(())
+}
+
+pub fn company(db: &Connection) -> Result<String> {
+    Ok(
+        db.query_row("SELECT code FROM company WHERE singleton=1", [], |r| {
+            r.get(0)
+        })?,
+    )
+}
+
+pub fn initialize_company(db: &Connection, code: &str) -> Result<()> {
+    ensure!(db.execute("UPDATE company SET code=?1 WHERE singleton=1 AND (code=?1 OR NOT EXISTS(SELECT 1 FROM documents))", [code])? == 1,
+        "company code cannot change on a posted ledger");
     Ok(())
 }
 

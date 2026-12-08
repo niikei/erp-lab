@@ -549,7 +549,7 @@ window.addEventListener("storage", (event) => {
 function rehydrate() {
 	db?.free();
 	peer?.free();
-	peer = active.partner ? openLedger(active.partner.starter) : null;
+	peer = active.partner ? openLedger(active.partner.starter, "H001") : null;
 	const actual = sourceVoucher(saved);
 	db = openLedger(
 		actual && ["abap", "se16h"].includes(active.id)
@@ -739,8 +739,17 @@ function download(ledger = db, name = active.id) {
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function showPoolBank(company, asOf) {
+	return renderBankEvidence(
+		$("screen"),
+		company === "HQ" ? peer : db,
+		company,
+		asOf,
+	);
+}
+function renderBankEvidence(target, ledger, company, asOf) {
 	must(calendarDate(asOf), "基準日を YYYY-MM-DD で入力してください。");
-	const rows = report(company === "HQ" ? peer : db, asOf, "bank-evidence").rows;
+	target.dataset.asOf = asOf;
+	const rows = report(ledger, asOf, "bank-evidence").rows;
 	let bank = 0n,
 		bookTotal = 0n,
 		unmatched = 0;
@@ -750,7 +759,9 @@ function showPoolBank(company, asOf) {
 		if (!match) unmatched++;
 	}
 	const yen = (v) => v.toLocaleString("ja-JP") + "円";
-	result(company + "　" + asOf + "　銀行照合表（JPY）");
+	target.replaceChildren(
+		element("p", company + "　" + asOf + "　銀行照合表（JPY）"),
+	);
 	const totals = element("dl", "");
 	totals.className = "bank-totals";
 	for (const [label, value] of [
@@ -768,7 +779,11 @@ function showPoolBank(company, asOf) {
 	pane.tabIndex = 0;
 	pane.setAttribute("role", "region");
 	pane.setAttribute("aria-label", company + " の銀行照合表");
-	$("screen").append(totals, pane);
+	target.append(totals, pane);
+	if (rows.length && !rows.some((r) => r[1] === "bank"))
+		pane.append(
+			element("p", "この基準日までの銀行明細はまだ登録されていません。"),
+		);
 	if (!rows.length)
 		pane.append(element("p", "この基準日までの明細・仕訳はありません。"));
 	else

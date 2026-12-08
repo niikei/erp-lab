@@ -5,10 +5,9 @@ const localRecordsAllowed =
 	location.origin === "https://niikei.github.io" ||
 	["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const day = "2026-07-31";
-const blank = new Uint8Array();
 let Ledger;
-function openLedger(events = []) {
-	const db = new Ledger(blank, events.join("\n"));
+function openLedger(events = [], company = "L001") {
+	const db = Ledger.for_company(company, events.join("\n"));
 	db.training_tables();
 	return db;
 }
