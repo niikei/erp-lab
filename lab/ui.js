@@ -60,6 +60,7 @@ const sections = {
 			"advances",
 			"paylist",
 			"payment-history",
+			"payment-evidence",
 			"dunning",
 			"dunning-history",
 			"terms",
@@ -136,6 +137,7 @@ const reports = {
 	advances: "仕入先前払金明細",
 	paylist: "支払候補",
 	"payment-history": "支払案と実行履歴",
+	"payment-evidence": "支払案から銀行明細を照合",
 	dunning: "督促対象の判定",
 	"dunning-history": "督促提案と通知の履歴",
 	terms: "早期支払条件",
@@ -243,6 +245,13 @@ const headings = {
 	imported: "取込日",
 	booking_day: "銀行記帳日",
 	value_day: "起算日",
+	offset_docs: "充当元伝票",
+	control_reason: "保留・解除の根拠",
+	payment_run: "支払実行",
+	book_movement_JPY: "帳簿の預金増減 JPY",
+	bank_line: "銀行明細行",
+	bank_reference: "銀行参照",
+	bank_amount_JPY: "明細行全体の増減 JPY",
 	proposed_cash_JPY: "予定支払額 JPY",
 	offered_discount_JPY: "当日割引額 JPY",
 	block_doc: "保留伝票",
@@ -301,6 +310,8 @@ const docColumns = new Set([
 	"terms_doc",
 	"statement",
 	"previous_notice",
+	"payment_run",
+	"bank_line",
 	"block_doc",
 	"source_doc",
 	"loan",
@@ -368,6 +379,9 @@ function grid(data, mode = "") {
 					: value;
 			if (mode === "preview") {
 				td.textContent = text;
+			} else if (mode === "payment-evidence" && key === "offset_docs") {
+				for (const doc of JSON.parse(value))
+					td.append(button(doc, () => inspect("document", doc)));
 			} else if (
 				mode === "fsv" &&
 				key === "node" &&
