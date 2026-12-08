@@ -5,7 +5,7 @@ use crate::{
 use anyhow::{Context, Result, bail, ensure};
 use roxmltree::{Document, Node};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, fmt::Write};
 
 const XMLNS: &str = "urn:iso:std:iso:20022:tech:xsd:camt.053.001.08";
 
@@ -73,6 +73,46 @@ struct Entry {
     booking: String,
     value: Option<String>,
     amount: i64,
+    transaction_refs: Vec<Option<String>>,
+    batch_entry: bool,
+}
+
+// Keep transaction boundaries, including transactions whose bank supplied no ID.
+// Entry-level amounts cannot be assigned to the first transaction in a batch.
+fn transaction_refs(entry: Node<'_, '_>) -> Result<Vec<Option<String>>> {
+    let mut refs = Vec::new();
+    for details in entry
+        .children()
+        .filter(|n| n.has_tag_name((XMLNS, "NtryDtls")))
+    {
+        for tx in details
+            .children()
+            .filter(|n| n.has_tag_name((XMLNS, "TxDtls")))
+        {
+            let mut reference = None;
+            if tx.children().any(|n| n.has_tag_name((XMLNS, "Refs"))) {
+                let ids = child(tx, "Refs")?;
+                if ids
+                    .children()
+                    .any(|n| n.has_tag_name((XMLNS, "EndToEndId")))
+                {
+                    let id = child(ids, "EndToEndId")?;
+                    ensure!(
+                        !id.children().any(|n| n.is_element()),
+                        "expected text in EndToEndId"
+                    );
+                    reference = Some(
+                        id.children()
+                            .filter(|n| n.is_text())
+                            .filter_map(|n| n.text())
+                            .collect(),
+                    );
+                }
+            }
+            refs.push(reference);
+        }
+    }
+    Ok(refs)
 }
 
 struct Statement {
@@ -136,6 +176,11 @@ impl Statement {
                     None
                 },
                 amount: signed(n)?,
+                transaction_refs: transaction_refs(n)?,
+                batch_entry: n
+                    .children()
+                    .filter(|d| d.has_tag_name((XMLNS, "NtryDtls")))
+                    .any(|d| d.children().any(|b| b.has_tag_name((XMLNS, "Btch")))),
             });
         }
         Ok(Self {
@@ -163,6 +208,14 @@ impl Statement {
         let mut net = i128::from(self.opening);
         for entry in &self.entries {
             store::key(&entry.reference)?;
+            for id in entry.transaction_refs.iter().flatten() {
+                ensure!(
+                    (1..=35).contains(&id.chars().count())
+                        && !id.trim().is_empty()
+                        && !id.chars().any(char::is_control),
+                    "invalid EndToEndId (expected 1..35 printable characters)"
+                );
+            }
             ensure!(
                 refs.insert(&entry.reference),
                 "duplicate bank entry reference {}",
@@ -207,6 +260,24 @@ impl Statement {
                 e.amount.to_string(),
             ]);
         }
+        if self.entries.iter().any(|e| !e.transaction_refs.is_empty()) {
+            // Versioned optional suffix. The historical four-token row remains
+            // byte-for-byte identical for statements without transaction details.
+            args.extend(["TXREFS".into(), "V1".into()]);
+            let refs: Vec<_> = self
+                .entries
+                .iter()
+                .map(|e| (e.batch_entry, &e.transaction_refs))
+                .collect();
+            let json = serde_json::to_vec(&refs).expect("strings serialize as JSON");
+            for chunk in json.chunks(32) {
+                let mut token = String::with_capacity(chunk.len() * 2);
+                for byte in chunk {
+                    write!(&mut token, "{byte:02x}").expect("writing to a String");
+                }
+                args.push(token);
+            }
+        }
         args
     }
 
@@ -224,6 +295,11 @@ impl Statement {
         else {
             bail!("incomplete bank statement")
         };
+        // The second token of a legacy row is a booking date, never "V1".
+        let separator = rows
+            .chunks(4)
+            .position(|r| r.starts_with(&["TXREFS", "V1"]));
+        let (rows, suffix) = rows.split_at(separator.map_or(rows.len(), |i| 4 * i));
         ensure!(
             *account == expected_account && rows.len().is_multiple_of(4),
             "invalid statement account or rows"
@@ -235,7 +311,30 @@ impl Statement {
                 booking: (*booking).into(),
                 value: (*value != "-").then(|| (*value).into()),
                 amount: amount.parse()?,
+                transaction_refs: Vec::new(),
+                batch_entry: false,
             });
+        }
+        if !suffix.is_empty() {
+            let mut bytes = Vec::new();
+            for token in &suffix[2..] {
+                ensure!(
+                    token.len().is_multiple_of(2) && token.bytes().all(|c| c.is_ascii_hexdigit()),
+                    "invalid transaction reference data"
+                );
+                for i in (0..token.len()).step_by(2) {
+                    bytes.push(u8::from_str_radix(&token[i..i + 2], 16)?);
+                }
+            }
+            let refs: Vec<(bool, Vec<Option<String>>)> = serde_json::from_slice(&bytes)?;
+            ensure!(
+                refs.len() == entries.len(),
+                "transaction references do not match statement rows"
+            );
+            for (entry, (batch, ids)) in entries.iter_mut().zip(refs) {
+                entry.batch_entry = batch;
+                entry.transaction_refs = ids;
+            }
         }
         Ok(Self {
             name: (*name).into(),
@@ -311,6 +410,12 @@ pub fn post_statement(tx: &Transaction<'_>, p: &Posting<'_>, args: &[&str]) -> R
                 entry.value
             ],
         )?;
+        for (index, reference) in entry.transaction_refs.iter().enumerate() {
+            tx.execute(
+                "INSERT INTO bank_transaction_refs(item,ordinal,end_to_end_id,batch_entry) VALUES (?1,?2,?3,?4)",
+                params![child, i64::try_from(index + 1)?, reference, entry.batch_entry],
+            )?;
+        }
         tx.execute("INSERT INTO links VALUES (?1,?2)", [&child, p.id])?;
     }
     Ok(())
@@ -372,7 +477,9 @@ pub fn import(db: &mut Connection, day: &str, xml: &str, commit: bool) -> Result
 }
 
 const REGISTER:&str="SELECT d.day AS imported,s.doc AS statement,s.sequence,s.statement_id,s.opening_day,s.opening AS opening_JPY,
-    s.closing_day,s.closing AS closing_JPY,r.doc AS item,r.booking_day,r.value_day,b.bank_ref,b.amount AS signed_JPY
+    s.closing_day,s.closing AS closing_JPY,r.doc AS item,r.booking_day,r.value_day,b.bank_ref,b.amount AS signed_JPY,
+    (SELECT json_group_array(x.end_to_end_id ORDER BY x.ordinal) FROM bank_transaction_refs x WHERE x.item=r.doc) AS transaction_refs,
+    EXISTS(SELECT 1 FROM bank_transaction_refs x WHERE x.item=r.doc AND x.batch_entry=1) AS reported_batch
     FROM bank_statements s JOIN documents d ON d.id=s.doc LEFT JOIN bank_statement_rows r ON r.statement=s.doc
     LEFT JOIN bank_lines b ON b.doc=r.doc";
 

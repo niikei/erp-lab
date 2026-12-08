@@ -152,6 +152,15 @@ track(
 	book.pool_return.plant,
 	{ starter: book.pool_return.hq, asOf: "2026-11-01" },
 );
+track(
+	"transfer-evidence",
+	"銀行振替 ─ 同額二件の着金照会",
+	assignments,
+	"工場向けの指図 TOP-1101 と TOP-1102 は各35,000円。両社の銀行通知を依頼ごとにたどる。",
+	transferEvidenceSteps(),
+	["2026-10-31 OPEN capital 20000"],
+	{ starter: ["2026-10-31 OPEN capital 110000"], asOf: "2026-11-02" },
+);
 for (const [key, s] of Object.entries(book.seminars)) {
 	track(
 		"study-" + key,
@@ -822,6 +831,25 @@ function render() {
 					);
 					return null;
 				},
+			);
+		}
+		if (current.evidenceDay) {
+			const pane = element("section", "");
+			$("screen").replaceChildren(pane);
+			transferEvidencePanel(
+				pane,
+				evidenceInstruction,
+				current.evidenceDay,
+				(asOf) => [
+					[
+						"H001",
+						transferEvidenceItems(peer, asOf, evidenceInstruction, "H001"),
+					],
+					[
+						"L001",
+						transferEvidenceItems(db, asOf, evidenceInstruction, "L001"),
+					],
+				],
 			);
 		}
 		if (current.transferDay) {

@@ -160,8 +160,10 @@ fn disallow_duplicates_cross_partner_and_bad_reference() {
 fn version_twenty_ledgers_keep_factory_identity_and_document_numbers() {
     let mut db = fresh();
     post(&mut db, "2026-04-01 OLD capital 10000").unwrap();
-    db.execute_batch("DROP TABLE company; PRAGMA user_version=20;")
-        .unwrap();
+    db.execute_batch(
+        "DROP TABLE bank_transaction_refs; DROP TABLE company; PRAGMA user_version=20;",
+    )
+    .unwrap();
     let mut upgraded = store::configure(db, true).unwrap();
     assert_eq!(store::company(&upgraded).unwrap(), "L001");
     assert!(!post(&mut upgraded, "2026-04-01 OLD capital 10000").unwrap());
@@ -1352,4 +1354,52 @@ fn pool_returns_consume_only_the_selected_original_principal_as_of_the_key_date(
                 .contains("SW-A	80000	80000	0")
         );
     }
+}
+
+#[test]
+fn bank_transaction_references_preserve_batch_ordinal_and_old_replays() {
+    let xml = include_str!("../cases/treasury/transfer-L001.xml");
+    let grouped = xml.replace("<EndToEndId>TOP-1102</EndToEndId></Refs></TxDtls>",
+        "<EndToEndId>工場 / A #7</EndToEndId></Refs></TxDtls><TxDtls/><TxDtls><Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs></TxDtls>");
+    let mut db = fresh();
+    let preview = crate::bank_file::import(&mut db, "2026-11-02", &grouped, false).unwrap();
+    let count = |db: &Connection| {
+        db.query_row("SELECT count(*) FROM bank_transaction_refs", [], |r| {
+            r.get::<_, i64>(0)
+        })
+        .unwrap()
+    };
+    assert_eq!(count(&db), 0);
+    assert!(
+        preview
+            .detail
+            .contains(r#"["工場 / A #7",null,"NOTPROVIDED"]"#)
+    );
+    replay(&mut db, &preview.event);
+    assert_eq!(count(&db), 4);
+    assert_eq!(
+        crate::bank_file::import(&mut db, "2026-12-01", &grouped, true)
+            .unwrap()
+            .status,
+        "already imported"
+    );
+    assert!(crate::bank_file::import(&mut db, "2026-12-01", xml, true).is_err());
+    assert_eq!(count(&db), 4);
+    let bad = xml.replace("TOP-1101", &"A".repeat(36));
+    assert!(crate::bank_file::import(&mut fresh(), "2026-11-02", &bad, true).is_err());
+
+    let mut legacy = fresh();
+    let original = include_str!("../cases/treasury/sweep-L001.xml");
+    let event = crate::bank_file::import(&mut legacy, "2026-11-01", original, true)
+        .unwrap()
+        .event;
+    assert!(!event.contains("TXREFS"));
+    legacy
+        .execute_batch("DROP TABLE bank_transaction_refs; PRAGMA user_version=21;")
+        .unwrap();
+    let mut upgraded = store::configure(legacy, true).unwrap();
+    let repeated = crate::bank_file::import(&mut upgraded, "2026-11-02", original, true).unwrap();
+    assert_eq!(repeated.status, "already imported");
+    assert_eq!(repeated.event, event);
+    assert_eq!(count(&upgraded), 0);
 }

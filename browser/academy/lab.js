@@ -1856,6 +1856,103 @@ function poolSteps(seed) {
 	];
 }
 
+const evidenceInstruction = {
+	ref: "TOP-1101",
+	payer: "H001",
+	receiver: "L001",
+	amount: "35000",
+};
+function transferEvidenceSteps() {
+	function receipt(code, day, company) {
+		return step(
+			code + " の銀行通知を取り込む",
+			code +
+				"-JPY の明細表104が " +
+				day +
+				" に届いた。対象会社とファイルを指定して取り込み、二件の銀行参照と指図参照を読み取る。",
+			company + " IMPORT transfer-" + code + ".xml",
+			"額の等しい二行を銀行側の参照番号で区別し、それぞれの EndToEndId を読む。",
+			(raw, env) => {
+				must(
+					canon(raw) === company + " IMPORT TRANSFER-" + code + ".XML",
+					"会社と受領したファイル名を確認してください。",
+				);
+				const result = JSON.parse(
+					(code === "H001" ? env.peer : env.db).change(
+						"/api/bank-file",
+						JSON.stringify({
+							day,
+							xml: book.transfer_statements[code],
+							commit: false,
+						}),
+					),
+				);
+				const [statement] = groupBankStatements(result.entries);
+				return {
+					company,
+					event: result.event,
+					message: day + " 受領　" + statement.statement_id,
+					grid: {
+						columns: ["銀行参照", "EndToEndId", "明細行の増減"],
+						rows: statement.items.map((r) => [
+							r.bank_ref,
+							r.transactionIds.join(" ／ "),
+							displayYen(r.signed_JPY),
+						]),
+					},
+				};
+			},
+		);
+	}
+	function trace(day, title, question) {
+		return {
+			evidenceDay: day,
+			...step(
+				title,
+				question,
+				"支払側の銀行参照 受取側の銀行参照（未提示は PENDING）",
+				"TOP-1101 を指定した行を各社の明細で調べる。示されていない側の銀行参照を推定しない。",
+				(raw, env) => {
+					const sides = [
+						["H001", env.peer],
+						["L001", env.db],
+					].map(([code, ledger]) =>
+						transferEvidenceItems(ledger, day, evidenceInstruction, code),
+					);
+					const expected = sides.map((rows) =>
+						rows.length ? rows[0].reference : "PENDING",
+					);
+					must(
+						canon(raw) === expected.join(" "),
+						"銀行参照、指図参照、取込基準日をもう一度確認してください。",
+					);
+					return {
+						message:
+							day +
+							" 時点の証跡　" +
+							expected.join(" ／ ") +
+							"。照会による追加の預金仕訳は0件です。",
+					};
+				},
+			),
+		};
+	}
+	return [
+		receipt("H001", "2026-11-01", "HQ"),
+		trace(
+			"2026-11-01",
+			"工場からの着金照会に答える",
+			"11月1日に受領した通知から TOP-1101 に対応する出金・入金を報告する。工場からは明細表がまだ届いていない。",
+		),
+		receipt("L001", "2026-11-02", "PLANT"),
+		trace(
+			"2026-11-02",
+			"翌日の受取通知を突き合わせる",
+			"翌日、工場から二件の入金が届いた。TOP-1101 の両側の銀行参照を答えよ。照会基準日を前日に戻すと何が見えなくなるかも確かめよ。",
+		),
+	];
+}
+
 function poolReturnSteps() {
 	const date = "2026-11-01";
 	const docNote =

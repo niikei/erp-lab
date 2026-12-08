@@ -8,12 +8,25 @@ function groupBankStatements(grid) {
 		);
 		if (!statements.has(row.statement))
 			statements.set(row.statement, { ...row, items: [] });
-		if (row.item) statements.get(row.statement).items.push(row);
+		if (row.item) {
+			row.transactionIds = JSON.parse(row.transaction_refs);
+			statements.get(row.statement).items.push(row);
+		}
 	}
 	return [...statements.values()];
 }
 function displayYen(value) {
 	return BigInt(value).toLocaleString("ja-JP") + "円";
+}
+function transactionReferenceLabel(row) {
+	const label = element("span", "");
+	label.append(
+		termLink("EndToEndId", "end-to-end-identification"),
+		"　" +
+			(row.transactionIds.map((id) => id || "記載なし").join(" ／ ") ||
+				"記録なし"),
+	);
+	return label;
 }
 function drawBankStatement(target, statement, expanded, openItem) {
 	const details = element("details", "");
@@ -57,6 +70,7 @@ function drawBankStatement(target, statement, expanded, openItem) {
 			),
 			element("span", "明細ID " + row.item),
 		);
+		item.append(transactionReferenceLabel(row));
 		if (openItem)
 			addButton(item, "照合処理を開く", () => openItem(row.item)).setAttribute(
 				"aria-label",
@@ -112,7 +126,7 @@ function bankImportError(error, code) {
 		],
 		[
 			"already has different content",
-			"同じ明細表番号で内容が異なります。登録済みの明細表と照合してください。",
+			"同じ明細表番号で内容が異なります。金額・日付・取引参照を登録済みの明細表と照合してください。",
 		],
 	];
 	const hint = hints.find(([message]) => text.includes(message));
@@ -141,7 +155,7 @@ function bankImportForm(tool) {
 	const output = element("div", "");
 	output.id = "company-output";
 	output.setAttribute("aria-live", "polite");
-	let sample = false,
+	let sample,
 		revision = 0,
 		checked;
 	function invalidate() {
@@ -151,14 +165,28 @@ function bankImportForm(tool) {
 		commit.disabled = true;
 		companyMessage("");
 	}
-	const example = addButton(fields, "10月31日の資金集中明細を使う", () => {
+	function chooseSample(xml, name, imported) {
 		file.value = "";
-		sample = true;
-		date.value = "2026-11-01";
-		source.textContent = "教材例　sweep-" + code + ".xml";
+		sample = xml;
+		date.value = imported;
+		source.textContent = "教材例　" + name;
 		invalidate();
 		preview.focus();
-	});
+	}
+	const example = addButton(fields, "10月31日の資金集中明細を使う", () =>
+		chooseSample(
+			book.sweep_statements[code],
+			"sweep-" + code + ".xml",
+			"2026-11-01",
+		),
+	);
+	addButton(fields, "11月の同額振替二件を使う", () =>
+		chooseSample(
+			book.transfer_statements[code],
+			"transfer-" + code + ".xml",
+			code === "H001" ? "2026-11-01" : "2026-11-02",
+		),
+	);
 	file.onchange = () => {
 		sample = false;
 		source.textContent = file.files[0]?.name || "ファイルを選択してください。";
@@ -221,7 +249,7 @@ function bankImportForm(tool) {
 				!chosen || chosen.size <= 2 * 1024 * 1024,
 				"教材で読み込める XML は2 MiBまでです。",
 			);
-			const xml = sample ? book.sweep_statements[code] : await chosen.text();
+			const xml = sample || (await chosen.text());
 			if (companyStore) await accessCompanyBooks([code]);
 			if (
 				attempt !== revision ||

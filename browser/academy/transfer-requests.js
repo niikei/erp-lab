@@ -125,21 +125,124 @@ function transferBasis(parent, basis) {
 		),
 	);
 }
+function transferEvidenceItems(ledger, asOf, row, code) {
+	const statements = groupBankStatements(report(ledger, asOf, "bank-files"));
+	const results = [];
+	const expected = BigInt(row.amount) * (code === row.payer ? -1n : 1n);
+	for (const statement of statements) {
+		for (const item of statement.items) {
+			if (row.ref === "NOTPROVIDED" || !item.transactionIds.includes(row.ref))
+				continue;
+			results.push({
+				reference: item.bank_ref,
+				day: item.booking_day,
+				amount: displayYen(item.signed_JPY),
+				status:
+					item.transactionIds.length > 1 || item.reported_batch === "1"
+						? "合算の可能性あり。取引別の額を確認"
+						: BigInt(item.signed_JPY) === expected
+							? "参照・金額・向きが一致"
+							: "金額または向きに差異",
+			});
+		}
+	}
+	return results;
+}
+function transferEvidencePanel(root, row, initialDay, read) {
+	const form = element("form", ""),
+		date = element("input", ""),
+		button = element("button", "両口座の明細を照会");
+	date.value = initialDay;
+	button.type = "submit";
+	form.append(glossaryField("明細の取込基準日", date, "key-date"), button);
+	const results = element("div", "");
+	results.className = "transfer-evidence";
+	results.setAttribute("aria-live", "polite");
+	root.append(
+		element("h4", "指図参照 " + row.ref + " と同じ EndToEndId の銀行明細"),
+		form,
+		results,
+	);
+	let revision = 0;
+	async function refresh() {
+		const token = ++revision,
+			day = date.value.trim();
+		try {
+			must(
+				calendarDate(day),
+				"明細の取込基準日は YYYY-MM-DD で入力してください。",
+			);
+			const accounts = await read(day);
+			if (!root.isConnected || token !== revision) return;
+			results.replaceChildren();
+			for (const [code, items] of accounts) {
+				results.append(
+					element(
+						"h5",
+						code + (code === row.payer ? " 支払口座" : " 受取口座"),
+					),
+				);
+				if (items.length) {
+					for (const item of items) {
+						const entry = element("div", "");
+						entry.className = "statement-item";
+						entry.append(
+							element("b", item.reference),
+							element("strong", item.amount),
+							element("span", "銀行記帳日　" + item.day),
+							element("span", item.status),
+						);
+						results.append(entry);
+					}
+					if (items.length > 1)
+						results.append(
+							element(
+								"p",
+								"同じ指図参照が複数行にあります。銀行通知で対象を特定してください。",
+							),
+						);
+				} else
+					results.append(
+						element("p", "取込済み明細に同じ EndToEndId はありません。"),
+					);
+			}
+		} catch (e) {
+			if (revision === token) results.textContent = e.message || String(e);
+		}
+	}
+	date.oninput = () => {
+		revision++;
+		results.textContent =
+			"基準日を変更しました。両口座の明細を照会してください。";
+	};
+	form.onsubmit = (e) => {
+		e.preventDefault();
+		refresh();
+	};
+	refresh();
+	return { date, refresh };
+}
 function showTransferDesk(target, rows, id, basis) {
 	target.refreshTransferRequests = null;
+	target.refreshTransferEvidence = null;
 	const root = element("section", "");
 	root.className = "transfer-requests";
 	target.replaceChildren(root);
 	if (id) {
 		const row = rows.find((r) => r.id === id);
 		must(row, id + " に該当する支払依頼はありません。");
+		const initialDay =
+			practiceState.transferId === id &&
+			calendarDate(practiceState.transferAsOf || "")
+				? practiceState.transferAsOf
+				: [row.day, workDate()].sort().at(-1);
 		practiceState.transferId = row.id;
 		savePractice();
 		const heading = element("h3", "支払依頼 " + row.id);
 		heading.tabIndex = -1;
 		root.append(
 			heading,
-			element("p", "指図参照　" + row.ref + " ／ 依頼登録済み・銀行実行未確認"),
+			element("p", "指図参照　" + row.ref + " ／ 依頼登録済み"),
 			element(
 				"p",
 				row.day +
@@ -158,11 +261,40 @@ function showTransferDesk(target, rows, id, basis) {
 				"この番号は支払依頼を識別します。出金・入金の確認には各口座の銀行明細を使います。",
 			),
 		);
+		const evidence = transferEvidencePanel(
+			root,
+			row,
+			initialDay,
+			async (asOf) => {
+				practiceState.transferAsOf = asOf;
+				savePractice();
+				const codes = [row.payer, row.receiver];
+				const books = companyStore
+					? await accessCompanyBooks(codes)
+					: temporaryEvents;
+				return codes.map((code) => {
+					const ledger = companyLedger(code, books[code] || []);
+					try {
+						return [code, transferEvidenceItems(ledger, asOf, row, code)];
+					} finally {
+						ledger.free();
+					}
+				});
+			},
+		);
+		target.refreshTransferEvidence = evidence.refresh;
 		for (const code of [row.payer, row.receiver])
 			addButton(root, code + " の銀行明細を照会", async () => {
+				const asOf = evidence.date.value.trim();
+				if (!calendarDate(asOf)) {
+					evidence.refresh();
+					return;
+				}
+				practiceState.transferAsOf = asOf;
+				savePractice();
 				const origin = companyCode;
 				switchCompany(code);
-				const opening = runCompany("F1564 " + row.day);
+				const opening = runCompany("F1564 " + asOf);
 				const command = companyCommand;
 				await opening;
 				if (

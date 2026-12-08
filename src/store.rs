@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 21;
+pub(crate) const SCHEMA_VERSION: i64 = 22;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -55,6 +55,7 @@ pub(crate) fn configure(mut db: Connection, initialize: bool) -> Result<Connecti
             include_str!("advances.sql"),
             include_str!("pooling.sql"),
             include_str!("company.sql"),
+            include_str!("bank_transaction_refs.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),

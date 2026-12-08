@@ -134,3 +134,29 @@ mise run erp pool-plan pool-plant.db pool-parent.db 2026-10-31 both 66000 10000 
 *実習.*　業務端末で `F0691` を開き、支払会社 H001、振替予定日 2026-11-01、35,000円、指図参照 TOP-1101 を指定する。同じ指図を再入力し、番号が変わらないことを確かめよ。受取会社 L001 の端末に切り替え、その番号で依頼を照会する。両社の勘定1000の残高は依頼登録の前後で等しい。着金の回答には工場口座の銀行明細を、親側の出金の確認には親口座の銀行明細を取り寄せる。
 
 *SAP との対応.*　SAP S/4HANA Cloud Public Edition 2608 の J78 の手順では、F0691（Make Bank Transfers）で会社の銀行口座間の振替について支払依頼を作る。Release and Pay の選択により、作成・リリース・消込をまとめるか、段階を分けるかを選べる。一方、F3265・F3688 の資金集中から生成する依頼について、SAP は 2602 で自動リリースと Enable Payments による自動支払を区別している。本教材で F3265 の試算を F0691 に写す操作は、担当者が二法人間の手入力依頼に数値を写す練習である。記録には試算時の残高と、実際に依頼した金額をそれぞれ残す。#link("https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-gb/initiate-bank-transfer?locale=en-US&state=PRODUCTION&version=2608")[SAP · Initiate Bank Transfer] ／ #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/0700f807d30942859ccd593a92bef362.html?version=2602.00")[SAP · Automatic Payments in Cash Concentration]
+
+#pagebreak(weak: true)
+== 同じ金額のどの入金か <pool-end-to-end>
+
+親会社が工場へ送った二件の指図 TOP-1101、TOP-1102 はいずれも35,000円である。送金時に各指図参照を #term("end-to-end-identification") として伝えた。次の表で右端は取引を開始した側の識別子、その左は銀行が自分の記帳行に付けた #term("account-servicer-reference") である。
+
+#matrix(
+  ([取込日], [口座], [増減（円）], [銀行参照], [EndToEndId]),
+  (
+    ([2026-11-01], [H001], [−35,000], [HDB-01], [TOP-1101]),
+    ([2026-11-01], [H001], [−35,000], [HDB-02], [TOP-1102]),
+    ([2026-11-02], [L001], [+35,000], [LCR-02], [TOP-1102]),
+    ([2026-11-02], [L001], [+35,000], [LCR-01], [TOP-1101]),
+  ),
+)
+
+*問.*　金額と向きだけを観測すると、二つの出金と二つの入金の間に何通りの一対一対応が残るか。指図参照をも観測した場合はどうか。
+
+*解.*　二通りある。一方の出金にどちらの入金を対応させるかを決めると、他方の対応は定まる。各指図の識別子が両口座で一回ずつ現れるという本問の条件の下では、指図参照の等しさを満たす対応は一通りである。11月1日の取込記録から TOP-1101 について報告できるのは HDB-01 のみである。翌日の記録まで読めば、工場での入金 LCR-01 を報告できる。
+
+*集約のある場合.*　camt.053 の一つの記帳行には、複数の取引詳細が入ることがある。各取引の識別子が判明しても、記帳行の合計額をそのまま一件の指図に割り当てることはできない。識別子の記載がない場合や値が `NOTPROVIDED` の場合は、銀行の取引通知など別の根拠を求める。#link("https://www.iso20022.org/sites/default/files/documents/messages/mdr_part_2/ISO20022_MDRPart2_BankToCustomerCashManagement_2018_2019_v1_0.pdf")[ISO 20022 · Bank-to-Customer Cash Management]
+
+*実習.*　「銀行振替 ─ 同額二件の着金照会」で両社のファイルを受領日順に取り込め。通常業務では F0691 で TOP-1101 の依頼を登録し、各社の FF_5 で11月の教材例を選ぶ。依頼の照会画面で取込基準日を11月1日から11月2日に進め、どの証憑が加わるかを記録せよ。照会は銀行明細と支払指図を突き合わせる操作である。預金仕訳と銀行明細の消込は別途行う。
+
+
+*SAP との対応.*　SAP S/4HANA 2025 FPS02 の電子銀行明細では、interpretation algorithm が明細の情報から消込対象となる未消込明細を探す。たとえばアルゴリズム029が探すのは payment order number である。教材の依頼照会は、取込済みの取引参照と指図参照の等しさをまず調べ、候補の記帳額と向きを示す。実機で同じ消込結果を予測するには、適用したアルゴリズムと、そこへ渡された参照の種類を調べる必要がある。#link("https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/3cb1182b4a184bdd93f8d62e3f1f0741/4dc5efb40c381c36e10000000a42189b.html")[SAP · Interpretation Algorithms]

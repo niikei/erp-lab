@@ -156,6 +156,7 @@ function openBankWorklist(output, asOf, requested, lessonPost) {
 			" " + reference + "　" + displayYen(amount),
 		);
 		panel.append(itemHeading, meta);
+		if (registered) panel.append(transactionReferenceLabel(registered));
 		if (match) {
 			chosen.clear();
 			panel.append(element("h4", "照合伝票 " + match));

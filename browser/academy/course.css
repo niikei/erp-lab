@@ -1258,3 +1258,11 @@ pre {
 .transfer-requests > button {
 	display: block;
 }
+.transfer-evidence h5 {
+	margin: 0.8rem 0 0.25rem;
+	font-size: 1rem;
+}
+#screen:has(.transfer-evidence) {
+	max-height: none;
+	white-space: normal;
+}

@@ -180,6 +180,10 @@ def bundle(runtime, output):
             code: (CASES / "treasury" / f"sweep-{code}.xml").read_text()
             for code in ("L001", "H001")
         },
+        transfer_statements={
+            code: (CASES / "treasury" / f"transfer-{code}.xml").read_text()
+            for code in ("H001", "L001")
+        },
         monthly=monthly,
         annual=annual,
         xml={

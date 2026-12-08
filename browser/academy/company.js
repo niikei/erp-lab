@@ -959,6 +959,8 @@ async function receiveCompanyChange(code) {
 		showPracticeReport("docs");
 		$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
 	}
+	if (practiceState.transaction === "F0691")
+		await output?.refreshTransferEvidence?.();
 	if (!output?.dataset.asOf) return;
 	if (code === companyCode && practiceState.transaction === "F1520")
 		output.refreshBankItems?.();

@@ -343,6 +343,15 @@ async function main() {
 			]);
 		}
 		await home();
+		await open("transfer-evidence");
+		await pass("HQ IMPORT transfer-H001.xml");
+		await pass("HDB-01 PENDING");
+		await pass("PLANT IMPORT transfer-L001.xml");
+		const evidence = p.locator("#screen .transfer-evidence");
+		await evidence.getByText("LCR-01").waitFor();
+		assert.doesNotMatch(await evidence.innerText(), /LCR-02/);
+		await pass("HDB-01 LCR-01");
+		await home();
 		await open("pool-return");
 		await p.getByRole("button", { name: "親会社の銀行照合表" }).press("Enter");
 		assert.match(

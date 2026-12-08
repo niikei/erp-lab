@@ -719,6 +719,12 @@
       "publisher": "SAP",
       "title": "Automatic Payments in Cash Concentration · What’s New in SAP S/4HANA Cloud Public Edition 2602",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/0700f807d30942859ccd593a92bef362.html?version=2602.00"
+    },
+    {
+      "id": "iso-cash-2019",
+      "publisher": "ISO 20022",
+      "title": "Bank-to-Customer Cash Management · Message Definition Report, Part 2 (2019)",
+      "url": "https://www.iso20022.org/sites/default/files/documents/messages/mdr_part_2/ISO20022_MDRPart2_BankToCustomerCashManagement_2018_2019_v1_0.pdf"
     }
   ],
   "terms": [
@@ -4364,6 +4370,29 @@
         "bank-transfer-j78",
         "concentration-payments-2602"
       ]
+    },
+    {
+      "key": "end-to-end-identification",
+      "english": "end-to-end identification",
+      "japanese": "エンドツーエンド識別子",
+      "reading": "えんどつーえんどしきべつし",
+      "domain": "銀行照合",
+      "areas": [
+        "Treasury",
+        "FI-BL"
+      ],
+      "aliases": [
+        "EndToEndId",
+        "end-to-end ID",
+        "指図側の識別子"
+      ],
+      "definition": "An identifier assigned by the initiating party to identify a transaction throughout the payment chain. A bank statement can report it in the references of a transaction within an entry.",
+      "definition_ja": "支払開始者が個々の取引を識別するために付し、支払の連鎖に沿って引き継ぐ識別子。銀行明細では一つの記帳行に含まれる取引の参照として記載されうる。",
+      "example_en": "The debit HDB-01 and the credit LCR-01 both carry the end-to-end identification TOP-1101.",
+      "example_ja": "出金 HDB-01 と入金 LCR-01 の両方に、指図側の識別子 TOP-1101 が記されている。",
+      "sources": [
+        "iso-cash-2019"
+      ]
     }
   ],
   "cases": [
@@ -7443,13 +7472,20 @@
           "role_ja": "資金担当",
           "en": "The reference is TOP-1101, due November 1. I will check the debit on the parent account separately.",
           "ja": "参照は TOP-1101、予定日は11月1日です。親口座の出金はこちらで確認します。"
+        },
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "The November 2 statement has two credits for JPY 35,000. LCR-01 carries TOP-1101. The other credit belongs to TOP-1102.",
+          "ja": "11月2日の明細には35,000円の入金が二行あります。LCR-01 の指図参照が TOP-1101 です。もう一方は TOP-1102 の入金です。"
         }
       ],
       "system_messages": [],
       "term_keys": [
         "payment-request",
         "bank-statement-item",
-        "bank-reconciliation"
+        "bank-reconciliation",
+        "end-to-end-identification"
       ],
       "case_keys": [
         "pool-statement"
