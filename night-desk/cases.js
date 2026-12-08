@@ -34,6 +34,7 @@ function makeShift(seed) {
 		time: "21:10",
 		desk: "売掛担当 ／ 三浦",
 		title: "摘要のない入金",
+		term: ["payment-advice", "payment advice", "支払通知"],
 		message:
 			"銀行に入金が一件。得意先の同額請求が二枚あります。どちらに充てますか？",
 		context:
@@ -101,6 +102,7 @@ function makeShift(seed) {
 		time: "23:20",
 		desk: "買掛担当 ／ 宮田",
 		title: "支払案から消えた請求",
+		term: ["payment-proposal", "payment proposal", "支払提案"],
 		message:
 			"車輪の仕入先から支払日の照会です。今夜の支払案にこの請求が載らない理由を調べてください。",
 		context:
@@ -186,6 +188,11 @@ function makeShift(seed) {
 		time: "01:40",
 		desk: "工場経理 ／ 伊藤",
 		title: "仮勘定に残った金額",
+		term: [
+			"gr-ir-clearing-account",
+			"GR/IR clearing account",
+			"入庫・請求仮勘定",
+		],
 		message:
 			"入庫・請求書受領仮勘定に残高があります。この発注のどの数量が食い違いましたか？",
 		context:
@@ -252,6 +259,7 @@ function makeShift(seed) {
 		time: "04:50",
 		desk: "決算担当 ／ 西田",
 		title: "同じ旅費が二行",
+		term: ["reversal", "reversal", "反対仕訳による取消"],
 		message:
 			"月末の一覧に同額の旅費が二行あります。朝の担当者に、追加の訂正が必要か伝えてください。",
 		context:
