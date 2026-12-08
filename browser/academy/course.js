@@ -130,6 +130,14 @@ track(
 	transportSteps(saved.seed),
 	[...baseSeed, postFixture(money)],
 );
+track(
+	"pool",
+	"資金集中 ─ Cash pooling",
+	assignments,
+	"工場の子口座から余資を親会社に貸し付ける。二社の帳簿と銀行明細を突き合わせる。",
+	poolSteps(saved.seed),
+	poolOpening(100000 + 1000 * (saved.seed % 9)),
+);
 for (const [key, s] of Object.entries(book.seminars)) {
 	track(
 		"study-" + key,
@@ -319,6 +327,7 @@ for (const [id, c] of [
 let active = null,
 	record = null,
 	db = null,
+	peer = null,
 	busy = false;
 function progress(t) {
 	const r = saved.records[t.id];
@@ -384,6 +393,7 @@ const firstRoute = [
 	"study-finance-desk",
 	"program",
 	"payment-run",
+	"pool",
 	"basis",
 	"triage",
 	"restore",
@@ -409,6 +419,8 @@ function home(focus = true) {
 	active = null;
 	db?.free();
 	db = null;
+	peer?.free();
+	peer = null;
 	$("dispatch").hidden = false;
 	$("station").hidden = true;
 	meter();
@@ -458,6 +470,8 @@ function home(focus = true) {
 }
 function rehydrate() {
 	db?.free();
+	peer?.free();
+	peer = active.id === "pool" ? openLedger(poolOpening(30000)) : null;
 	const actual = saved.records.fb01?.events?.find((e) => e.line)?.line;
 	db = openLedger(
 		actual && ["abap", "se16h"].includes(active.id)
@@ -471,7 +485,7 @@ function rehydrate() {
 	}
 	for (const e of record.events) {
 		if (e.xml) importFile(e.xml);
-		else db.replay(e.line);
+		else (e.company === "HQ" ? peer : db).replay(e.line);
 	}
 }
 function importFile(name) {
@@ -514,15 +528,16 @@ function result(text, grid) {
 	if (text) $("screen").append(element("p", text));
 	drawGrid(grid);
 }
-function captureDoc(id) {
+function captureDoc(id, ledger = db) {
 	return sql(
-		db,
+		ledger,
 		"SELECT RACCT,HSL,RHCUR FROM ACDOCA WHERE LAB_ID='" +
 			id.replaceAll("'", "''") +
 			"' ORDER BY DOCLN",
 	);
 }
 function render() {
+	$("receipt-seal").hidden = true;
 	const current = currentStep();
 	$("buttons").replaceChildren();
 	$("feedback").textContent = "";
@@ -536,6 +551,8 @@ function render() {
 				" / " +
 				active.steps.length;
 	if (!current) {
+		$("receipt-seal").textContent = "当番修了";
+		$("receipt-seal").hidden = false;
 		$("ticket").textContent = "この当番の引継ぎが完了しました。";
 		$("line").hidden = true;
 		$("notebook").hidden = true;
@@ -564,8 +581,16 @@ function render() {
 			rehydrate();
 			render();
 		});
+		if (peer) {
+			addButton($("buttons"), "工場の SQLite を保存", () =>
+				download(db, "pool-PLANT"),
+			);
+			addButton($("buttons"), "親会社の SQLite を保存", () =>
+				download(peer, "pool-HQ"),
+			);
+		}
 		if (active.group === exams)
-			addButton($("buttons"), "提出した SQLite を保存", download);
+			addButton($("buttons"), "提出した SQLite を保存", () => download());
 		meter();
 		return;
 	}
@@ -600,13 +625,13 @@ function paper(page, show) {
 	}
 	return b;
 }
-function download() {
+function download(ledger = db, name = active.id) {
 	const url = URL.createObjectURL(
-		new Blob([db.snapshot()], { type: "application/vnd.sqlite3" }),
+		new Blob([ledger.snapshot()], { type: "application/vnd.sqlite3" }),
 	);
 	const a = element("a", "");
 	a.href = url;
-	a.download = active.id + ".db";
+	a.download = name + ".db";
 	a.click();
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -617,6 +642,9 @@ function guide() {
 	result(
 		"REPORT YYYY-MM-DD balance / income / open / trial / grir / audit\nSELECT …　現在の帳簿で SQLite を実行\nEXPORT　練習帳簿を書き出す\n?　今の作業の解説\n\n" +
 			map +
+			(peer
+				? "\nPLANT REPORT / HQ REPORT　法人別残高　　PLANT EXPORT / HQ EXPORT　各帳簿を保存"
+				: "") +
 			"\n\n" +
 			Object.entries(alias)
 				.map(([k, v]) => k + " → " + v)
@@ -657,6 +685,17 @@ async function submit(raw) {
 			result("", target.check(cmd.slice(4)).grid);
 			return;
 		}
+		if (
+			peer &&
+			["HQ REPORT", "PLANT REPORT", "HQ EXPORT", "PLANT EXPORT"].includes(cmd)
+		) {
+			const [company, action] = cmd.split(" "),
+				ledger = company === "HQ" ? peer : db;
+			if (action === "REPORT")
+				result(company, report(ledger, "2026-10-31", "balance"));
+			else download(ledger, "pool-" + company);
+			return;
+		}
 		if (cmd === "EXPORT") {
 			download();
 			return;
@@ -676,6 +715,7 @@ async function submit(raw) {
 		}
 		const r = await cur.check(raw, {
 			db,
+			peer,
 			draft: record.draft,
 			backup: record.backup,
 		});
@@ -691,15 +731,16 @@ async function submit(raw) {
 			rehydrate();
 		}
 		if (r.event) {
-			const status = db.replay(r.event);
+			const status = (r.company === "HQ" ? peer : db).replay(r.event);
 			if (status !== "posted 0, already posted 1")
-				record.events.push({ line: r.event });
+				record.events.push({ line: r.event, company: r.company });
 		}
 		if (r.xml) {
 			importFile(r.xml);
 			record.events.push({ xml: r.xml });
 		}
-		if (r.showDoc && !r.grid) r.grid = captureDoc(r.showDoc);
+		if (r.showDoc && !r.grid)
+			r.grid = captureDoc(r.showDoc, r.company === "HQ" ? peer : db);
 		record.last = { message: r.message || "照合できました。", grid: r.grid };
 		if (!r.stay) {
 			if (record.i < active.steps.length) record.i++;
@@ -708,6 +749,18 @@ async function submit(raw) {
 		save();
 		meter();
 		if (!r.stay) {
+			const verb = r.event?.split(" ")[2];
+			const kind =
+				verb === "reconcile"
+					? "matched"
+					: r.event
+						? "posted"
+						: cmd === "SIMULATE"
+							? "simulated"
+							: !currentStep()
+								? "complete"
+								: "confirmed";
+			receiptEffect(kind);
 			$("line").hidden = true;
 			$("buttons").replaceChildren();
 			$("feedback").textContent = "✓ 引継ぎに記録しました。";
@@ -719,6 +772,7 @@ async function submit(raw) {
 			).focus();
 		} else {
 			result(record.last.message, record.last.grid);
+			if (r.event) receiptEffect("posted");
 			$("cmd").value = "";
 			$("cmd").focus();
 		}

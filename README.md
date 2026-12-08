@@ -6,11 +6,13 @@
 
 ## キーボードで遊ぶ
 
-**[工場経理の当直手帳で遊ぶ](https://rawcdn.githack.com/niikei/erp-lab/academy-v1/play/academy.html)** · [オフライン版を保存](https://github.com/niikei/erp-lab/releases/download/academy-v1/academy.html)
+**[工場経理の当直手帳で遊ぶ](https://rawcdn.githack.com/niikei/erp-lab/academy-v2/play/academy.html)** · [オフライン版を保存](https://github.com/niikei/erp-lab/releases/download/academy-v2/academy.html)
 
-Enter で最初の当直に入る。銀行から届いた手数料通知を読み、`FB01` で転記キー・勘定・金額を入力する。転記した伝票は `FB03` で開き、`SE16H` と自分の SQL で元帳明細まで照合できる。証憑の読み方や操作に迷ったら `?` で手帳を開く。Esc で配属先に戻れる。進捗と入力途中の仕訳は同じブラウザに保存される。
+Enter で最初の当直に入る。銀行から届いた手数料通知を読み、`FB01` で転記キー・勘定・金額を入力する。転記した伝票は `FB03` で開き、`SE16H` と自分の SQL で元帳明細まで照合できる。証憑の読み方や操作に迷ったら `?` で手帳を開く。Esc で配属先に戻れる。進捗と入力途中の仕訳は同じブラウザに保存される。打鍵、Enter、転記、銀行照合で異なる音が鳴る。「打鍵音」と音量はキーボードでも調整でき、次回に引き継がれる。
 
 製造業の27帳簿、各節の判断・計算、英和辞典、月次と年度の実技試験まで、教科書を開かずに進める。BASIS 当番では支払ジョブの失敗を追い、銀行への二重送信を防ぐ。復旧当番では SQLite のバックアップを実際に戻し、復元点で欠けた仕訳を回復する。SAP の画面・ログと移送は簡略化した演習で、対応する版や出典をゲーム内で引ける。
+
+[資金集中の当番を開く](https://rawcdn.githack.com/niikei/erp-lab/academy-v2/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。
 
 ダウンロードした `academy.html` は一ファイルで動く。手元のソースから再作成するには Poppler（`pdftotext`）を入れて `mise run academy` を実行する。
 
@@ -185,11 +187,11 @@ mise exec -- python3 migration/reconcile.py cutover.db migration/legacy.json mig
 
 ## 英語から、日本語から引く
 
-クローンしたリポジトリの `output/reference.html` をブラウザで開くと、145語、16症例、29組の英日会話、28件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
+クローンしたリポジトリの `output/reference.html` をブラウザで開くと、148語、17症例、30組の英日会話、30件の SAP Fiori アプリをローカルで検索できる。各項から典拠と教科書の該当ページに移動できる。たとえば [F2223](https://niikei.github.io/erp-lab/#app-f2223) から、消込取消の判断に要る証憑と帳簿での対応問題を引ける。
 
 [入金済みなのに届く督促](https://niikei.github.io/erp-lab/#dialogue-wrong-invoice)では、得意先のメールに答えながら請求番号と消込先を突き合わせる。全28組を英日対訳で収録した。会話は演習用の創作である。うち4組は SAP の公開資料に載るメッセージや例外 ID と対応し、英語の原文と出典を引ける。[F5 903 の例](https://niikei.github.io/erp-lab/#dialogue-period-queue)
 
-139項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
+148項の英語見出しと定義を正本とし、和訳と、同じ取引を扱う英語・日本語の用例、適用範囲、略語、典拠を添えた。[用語データ](book/terms.json) から教科書の巻末辞典と DuckDB を生成する。
 
 ```sh
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese, definition FROM lookup('消込') LIMIT 6"

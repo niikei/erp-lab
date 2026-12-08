@@ -1314,3 +1314,179 @@ function transportSteps(seed) {
 		),
 	];
 }
+
+// Open the operating company's ledger and the header company's ledger separately.
+function poolOpening(amount) {
+	return [
+		"2026-10-30 OPEN capital " + amount,
+		"2026-10-30 ST0 bank-line OCT30 IN " + amount,
+		"2026-10-30 M0 reconcile ST0 OPEN",
+	];
+}
+function poolSteps(seed) {
+	const sweep = 80000 + 1000 * (seed % 9),
+		target = 20000,
+		header = 30000,
+		plant = target + sweep;
+	const refs =
+		"価値日 10/31、JPY、工場 PLANT と親会社 HQ。SW-31 は同じ銀行指図を示す。開始時の会社間貸借はゼロ。";
+	function posting(title, brief, company, id, body, help) {
+		return step(title, brief, "法人 業務コマンド 引数", help, (raw) => {
+			must(
+				canon(raw) === canon(company + " " + body),
+				"法人、方向、相手先・参照と金額を原票と照合してください。",
+			);
+			return {
+				company,
+				event: "2026-10-31 " + id + " " + body,
+				showDoc: id,
+				message: company + " の帳簿に " + id + " を記録しました。",
+			};
+		});
+	}
+	return [
+		exact(
+			"プール契約を確認する",
+			"ドイツ向け Public Edition 2U8。会社が管理するプールでヘッダ・子口座・振替方向を設定するアプリIDは。",
+			"Fiori アプリ ID",
+			"F3266A",
+			"Manage Cash Pools (Version 2) = F3266A。HQ がヘッダ、PLANT が子、JPY、双方向。子の目標残高20,000円。",
+		),
+		exact(
+			"振替案を求める",
+			"工場残高 " +
+				plant +
+				" 円、目標 " +
+				target +
+				" 円。親は " +
+				header +
+				" 円。限度額・手数料なし。資金集中のアプリID、送金元、送金先、円額を入力する。",
+			"アプリID 送金元 送金先 円額",
+			"F3265 PLANT HQ " + sweep,
+			"Manage Cash Concentration = F3265。目標より多い分を子口座からヘッダ口座へ振り替える。提案だけでは銀行残高は変わらない。",
+		),
+		exact(
+			"片側の銀行通知",
+			"工場口座で SW-31 の引落を確認。親口座の明細は未着。再送 RESEND と銀行への照会 TRACE のどちらを選ぶか。",
+			"対応",
+			"TRACE",
+			refs + " 同じ指図の再送を保留し、着金と仕向銀行の受付を照会する。",
+		),
+		posting(
+			"工場の貸付を記帳",
+			"出金通知 SW-31、JPY " +
+				sweep +
+				"。契約では工場が親会社に新規で貸し付ける。",
+			"PLANT",
+			"SWEEP",
+			"pool-lend HQ SW-31 " + sweep,
+			"法人 pool-lend 借手 銀行参照 円額。貸方は工場の預金、借方は親会社への貸付金。",
+		),
+		posting(
+			"親会社の着金を記帳",
+			"親口座に同一価値日で SW-31 の入金 " +
+				sweep +
+				" 円を確認した。親会社で対応する新規借入を記帳する。",
+			"HQ",
+			"SWEEP",
+			"pool-borrow PLANT SW-31 " + sweep,
+			"法人 pool-borrow 貸手 銀行参照 円額。親会社の借方は預金、貸方は工場からの借入金。",
+		),
+		posting(
+			"工場の出金明細",
+			"工場口座の銀行明細 SW-31 に DBIT " +
+				sweep +
+				" 円。工場の照合用明細を入力する。",
+			"PLANT",
+			"ST31",
+			"bank-line SW-31 OUT " + sweep,
+			"法人 bank-line 銀行参照 INまたはOUT 円額。この明細の受付番号は ST31。",
+		),
+		posting(
+			"親会社の入金明細",
+			"親口座の銀行明細 SW-31 に CRDT " +
+				sweep +
+				" 円。親の照合用明細を入力する。",
+			"HQ",
+			"ST31",
+			"bank-line SW-31 IN " + sweep,
+			"法人 bank-line 銀行参照 INまたはOUT 円額。会社別の帳簿に同じ振替参照を残す。",
+		),
+		posting(
+			"工場の銀行照合",
+			"子会社で明細 ST31 を資金集中伝票 SWEEP に照合する。",
+			"PLANT",
+			"MATCH",
+			"reconcile ST31 SWEEP",
+			"法人 reconcile 明細ID 会計伝票ID。照合自体に金額仕訳はない。",
+		),
+		posting(
+			"親会社の銀行照合",
+			"親会社で明細 ST31 を資金集中伝票 SWEEP に照合する。",
+			"HQ",
+			"MATCH",
+			"reconcile ST31 SWEEP",
+			"法人 reconcile 明細ID 会計伝票ID。片側の完了だけでは引継げない。",
+		),
+		step(
+			"連結担当へ引き継ぐ",
+			"子の預金、親の預金、相殺消去する会社間元本（片側の額）、グループ預金の四つを円で報告する。",
+			"工場預金 親預金 消去元本 グループ預金",
+			"PLANT REPORT または HQ REPORT で各帳簿の残高を照会できる。各法人に貸借一組が立つ。元本を利益に含めない。",
+			(raw, env) => {
+				function balance(ledger, code) {
+					return sql(
+						ledger,
+						"SELECT coalesce(sum(amount),0) FROM lines WHERE account='" +
+							code +
+							"'",
+					).rows[0][0];
+				}
+				const a = balance(env.db, "1000"),
+					b = balance(env.peer, "1000"),
+					loan = balance(env.db, "1160");
+				must(
+					loan === -balance(env.peer, "2160") &&
+						[env.db, env.peer].every(
+							(ledger) =>
+								report(ledger, "2026-10-31", "bank").rows.length === 0,
+						),
+					"両社の貸借と未照合明細を確認してください。",
+				);
+				must(
+					canon(raw) === [a, b, loan, a + b].join(" "),
+					"預金は両口座を足し、貸付金と借入金の消去額は片側の額を取ります。",
+				);
+				return {
+					message:
+						"内部の貸借は " +
+						loan +
+						" 円ずつ消去。グループの預金は " +
+						(a + b) +
+						" 円、元本移動による損益は0円。",
+				};
+			},
+		),
+		exact(
+			"別契約での翌日の判断",
+			"別のグループで notional pooling を採用。銀行が合算残高による利息計算書だけを発行した。元本の振替として記帳する金額は。",
+			"元本の円額",
+			"0",
+			"口座の元本は動かない。利息計算、実際の利払、貸借対照表上の表示は個別に検討する。",
+		),
+		exact(
+			"利息計算書を検算する",
+			"別の notional pool の残高は 900,000円と −535,000円。契約では正味の正残高に単利年率1%、Actual/365 Fixed。1日分の受取利息は。",
+			"利息の円額",
+			"10",
+			"合算365,000円 × 0.01 × 1/365 ＝ 10円。この計算で両口座の元本は動かない。",
+		),
+		exact(
+			"不足口座への対応",
+			"目標20,000円に対し別の子口座は12,000円。契約の振替方向は子から親へのみ。親からの補填が必要な額と、この契約で実行できる補填額を答える。",
+			"必要額 実行可能額",
+			"8000 0",
+			"差額は8,000円。逆方向を許す契約と資金の確認を経てから補填できる。",
+		),
+	];
+}

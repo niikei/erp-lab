@@ -157,3 +157,5 @@ SAP の *My Dunning Proposals*（F2435）では担当者に割り当てられた
 #include "payment-run.typ"
 
 #include "bank-statement.typ"
+
+#include "cash-pooling.typ"

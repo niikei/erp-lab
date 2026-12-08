@@ -50,6 +50,7 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   reverse-adjust MG_DOCUMENT
   accrue VENDOR SERVICE_REF AMOUNT PLANNED_REVERSAL
   reverse-accrual ACCRUAL [ACCRUAL...]     match-accrual ACCRUAL SUPPLIER_INVOICE
+  pool-lend BORROWER BANK_REFERENCE AMOUNT     pool-borrow LENDER BANK_REFERENCE AMOUNT
   bank-line REFERENCE IN|OUT AMOUNT
   reconcile STATEMENT DOCUMENT [DOCUMENT...]   unmatch MATCH
   negative-reverse ORIGINAL DUPLICATE|WRONG-ACCOUNT  deduct original G/L turnover

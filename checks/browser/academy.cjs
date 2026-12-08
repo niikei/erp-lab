@@ -204,6 +204,48 @@ async function main() {
 		await pass("SELECT count(*),sum(HSL) FROM ACDOCA WHERE LAB_ID='JV-731'");
 		await pass("QAS " + rp + " 0004");
 		await home();
+		await open("pool");
+		const sweep = 80000 + (seed % 9) * 1000;
+		await pass("F3266A");
+		await pass("F3265 PLANT HQ " + sweep);
+		await enter("RESEND");
+		assert.ok(await read("feedback"));
+		await pass("TRACE");
+		await pass("PLANT pool-lend HQ SW-31 " + sweep);
+		await p.reload();
+		await p.locator("[data-track=pool]").waitFor({ state: "attached" });
+		await open("pool");
+		await pass("HQ pool-borrow PLANT SW-31 " + sweep);
+		await pass("PLANT bank-line SW-31 OUT " + sweep);
+		await pass("HQ bank-line SW-31 IN " + sweep);
+		await pass("PLANT reconcile ST31 SWEEP");
+		await pass("HQ reconcile ST31 SWEEP");
+		await enter("PLANT REPORT");
+		assert.match(await read("screen"), /20000/);
+		await enter("HQ REPORT");
+		assert.ok((await read("screen")).includes(String(30000 + sweep)));
+		await pass([20000, 30000 + sweep, sweep, 50000 + sweep].join(" "));
+		await pass("0");
+		await pass("10");
+		await pass("8000 0");
+		for (const [label, code, value] of [
+			["工場", "1160", sweep],
+			["親会社", "2160", -sweep],
+		]) {
+			const down = p.waitForEvent("download");
+			await p.getByRole("button", { name: label + "の SQLite を保存" }).focus();
+			await p.keyboard.press("Enter");
+			const file = path.join(tmp, code + ".db");
+			await (await down).saveAs(file);
+			execFileSync("python3", [
+				"-c",
+				"import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); assert db.execute('select sum(amount) from lines where account=?',(sys.argv[2],)).fetchone()[0]==int(sys.argv[3]); assert db.execute('select count(*) from bank_matches').fetchone()[0]==2",
+				file,
+				code,
+				String(value),
+			]);
+		}
+		await home();
 		await open("bank");
 		for (const c of [
 			"PREVIEW bank-opening.xml",

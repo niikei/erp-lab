@@ -623,6 +623,18 @@
       "publisher": "SAP Help",
       "title": "Direct Posting of Supplier Down Payments (application help)",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/031c345485b84c8c94265be9ef61d3a8/73a8ae3758314152a3c0d65e58648751.html"
+    },
+    {
+      "id": "pool-hsbc",
+      "publisher": "HSBC",
+      "title": "Liquidity and Investments",
+      "url": "https://www.business.hsbc.com/en-gb/products/liquidity-and-investments"
+    },
+    {
+      "id": "pool-2u8",
+      "publisher": "SAP Help",
+      "title": "Intercompany Process for Cash Concentration (2U8), Manage Cash Pools (Version 2)",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/intercompany-process-for-cash-concentration-2u8-de/manage-cash-pools-version2"
     }
   ],
   "terms": [
@@ -3943,6 +3955,74 @@
         "job",
         "wip"
       ]
+    },
+    {
+      "key": "cash-pooling",
+      "english": "cash pooling",
+      "japanese": "資金プーリング",
+      "reading": "しきんぷーりんぐ",
+      "domain": "資金管理",
+      "areas": [
+        "Treasury",
+        "FI-GL"
+      ],
+      "aliases": [
+        "cashpooling",
+        "資金集中",
+        "キャッシュプーリング"
+      ],
+      "definition": "An arrangement for managing the liquidity of several bank accounts together.",
+      "definition_ja": "複数の銀行口座の資金を一体として管理する取決め。口座間の振替の有無は契約による。",
+      "example_en": "Treasury included the plant account in the cash pool.",
+      "example_ja": "財務部は工場口座を資金プールに加えた。",
+      "sources": [
+        "pool-hsbc"
+      ]
+    },
+    {
+      "key": "physical-cash-pooling",
+      "english": "physical cash pooling",
+      "japanese": "実残高を移す資金集中",
+      "reading": "じつざんだかをうつすしきんしゅうちゅう",
+      "domain": "資金管理",
+      "areas": [
+        "Treasury",
+        "FI-GL"
+      ],
+      "aliases": [
+        "physical pooling",
+        "sweeping",
+        "フィジカルプーリング"
+      ],
+      "definition": "Pooling in which funds are transferred between participating accounts.",
+      "definition_ja": "参加口座間を実際に資金が移る方式。目標残高がゼロなら zero balancing という。",
+      "example_en": "The bank swept ¥80,000 to the header account and left ¥20,000 in the plant account.",
+      "example_ja": "銀行は親口座へ八万円を振り替え、工場口座に二万円を残した。",
+      "sources": [
+        "pool-hsbc"
+      ]
+    },
+    {
+      "key": "notional-pooling",
+      "english": "notional pooling",
+      "japanese": "想定残高によるプーリング",
+      "reading": "そうていざんだかによるぷーりんぐ",
+      "domain": "資金管理",
+      "areas": [
+        "Treasury",
+        "FI-GL"
+      ],
+      "aliases": [
+        "ノーショナルプーリング",
+        "notional cash pooling"
+      ],
+      "definition": "An arrangement in which the bank notionally combines participating balances for interest calculation without transferring the principal.",
+      "definition_ja": "元本を移さず、銀行が利息計算上、参加口座の残高を集約する方式。",
+      "example_en": "The bank calculated interest on the pooled balance. Neither company received a principal transfer.",
+      "example_ja": "銀行は合算残高で利息を計算した。両社とも元本の振替を受けていない。",
+      "sources": [
+        "pool-hsbc"
+      ]
     }
   ],
   "cases": [
@@ -4444,6 +4524,30 @@
       "sources": [
         "advance-j60",
         "advance-direct"
+      ]
+    },
+    {
+      "key": "pool-statement",
+      "english": "Only one bank statement shows the sweep",
+      "symptom_ja": "工場口座の出金に対応する親口座の入金が見つからない",
+      "keywords": [
+        "資金集中",
+        "片側未着",
+        "sweep"
+      ],
+      "evidence_ja": [
+        "振替指図の状態、両口座の明細番号、通貨・価値日・銀行参照を並べる。",
+        "銀行の実行と各社の社内記帳を分けて照会する。"
+      ],
+      "decision_ja": "未着の明細を確認し、同一指図の再送を保留する。着金を確認した後、各帳簿を各口座の明細と突き合わせる。",
+      "term_keys": [
+        "cash-pooling",
+        "physical-cash-pooling",
+        "notional-pooling"
+      ],
+      "sources": [
+        "pool-hsbc",
+        "pool-2u8"
       ]
     }
   ],
@@ -5017,6 +5121,44 @@
       ],
       "sources": [
         "fsv-multi"
+      ]
+    },
+    {
+      "key": "f3266a",
+      "english": "Manage Cash Pools (Version 2)",
+      "japanese": "資金プールを設定する",
+      "area": "Treasury",
+      "evidence_ja": "親口座、子口座、契約で許された振替方向、子口座の目標残高を確認する。",
+      "lab_ja": "資金集中当番で工場から親会社への振替を計算し、二つの帳簿と銀行明細を照合する。",
+      "term_keys": [
+        "cash-pooling",
+        "physical-cash-pooling",
+        "notional-pooling"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "sources": [
+        "pool-2u8"
+      ]
+    },
+    {
+      "key": "f3265",
+      "english": "Manage Cash Concentration",
+      "japanese": "資金集中を実行する",
+      "area": "Treasury",
+      "evidence_ja": "会社管理のプールの振替案を確認し、実行後は両口座の銀行明細で結果を確かめる。",
+      "lab_ja": "資金集中当番で工場から親会社への振替を計算し、二つの帳簿と銀行明細を照合する。",
+      "term_keys": [
+        "cash-pooling",
+        "physical-cash-pooling",
+        "notional-pooling"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "sources": [
+        "pool-2u8"
       ]
     }
   ],
@@ -6566,6 +6708,53 @@
       "sources": [
         "advance-j60",
         "advance-direct"
+      ]
+    },
+    {
+      "key": "pool-receipt",
+      "english": "Did the header account receive the sweep?",
+      "japanese": "親口座に資金が届いたかを確認する",
+      "keywords": [
+        "sweep",
+        "cash pooling",
+        "資金集中"
+      ],
+      "turns": [
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "Our bank debited SW-31. Should we send the instruction again?",
+          "ja": "工場口座から SW-31 が引き落とされました。もう一度指図を送りましょうか。"
+        },
+        {
+          "role_en": "Treasurer",
+          "role_ja": "財務担当",
+          "en": "Hold the resend. Check the bank reference and value date on the header account first.",
+          "ja": "再送は保留してください。まず親口座の銀行参照と価値日を調べましょう。"
+        },
+        {
+          "role_en": "Parent accountant",
+          "role_ja": "親会社経理",
+          "en": "The credit is here. I will match it to our borrowing from the plant.",
+          "ja": "入金を確認しました。工場からの借入伝票と照合します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "cash-pooling",
+        "physical-cash-pooling",
+        "notional-pooling"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "app_keys": [
+        "f3265",
+        "f3266a"
+      ],
+      "sources": [
+        "pool-2u8",
+        "pool-hsbc"
       ]
     }
   ]

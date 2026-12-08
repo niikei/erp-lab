@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 19;
+pub(crate) const SCHEMA_VERSION: i64 = 20;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -53,6 +53,7 @@ pub(crate) fn configure(mut db: Connection, initialize: bool) -> Result<Connecti
             include_str!("centers.sql"),
             include_str!("negative_postings.sql"),
             include_str!("advances.sql"),
+            include_str!("pooling.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -258,9 +259,8 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
     match *kind {
         "capital" | "expense" | "cash" | "clear" | "residual" | "reset" | "reverse"
         | "negative-reverse" => finance::apply(&p, kind, args)?,
-        "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
-            crate::practice::apply(&p, kind, args)?
-        }
+        "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" | "pool-lend"
+        | "pool-borrow" => crate::practice::apply(&p, kind, args)?,
         "advance-request" | "advance-pay" | "advance-direct" | "advance-apply"
         | "advance-refund" => crate::advances::apply(&p, kind, args)?,
         "distribute" => crate::centers::distribute(&p, args)?,

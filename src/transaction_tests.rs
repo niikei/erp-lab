@@ -1140,3 +1140,33 @@ fn advance_caps_overlap_with_credits_and_stale_proposals_reject_without_writes()
             .contains("Supplier down payments\t0\t0")
     );
 }
+
+#[test]
+fn same_pool_instruction_is_one_loan_per_company_and_cannot_be_rebooked() {
+    let mut plant = fresh();
+    let mut parent = fresh();
+    let lend = "2026-10-31 S pool-lend HQ SW-31 80000";
+    let borrow = "2026-10-31 H pool-borrow PLANT SW-31 80000";
+    assert!(post(&mut plant, lend).unwrap());
+    assert!(!post(&mut plant, lend).unwrap());
+    assert!(post(&mut parent, borrow).unwrap());
+    assert!(post(&mut plant, "2026-10-31 AGAIN pool-lend OTHER SW-31 80000").is_err());
+    assert!(post(&mut parent, "2026-10-31 INVALID pool-borrow PLANT SW-32 0").is_err());
+    for (db, account, signed) in [(&plant, "1160", 80000_i64), (&parent, "2160", -80000)] {
+        let balance = |code| {
+            db.query_row(
+                "SELECT sum(amount) FROM lines WHERE account=?1",
+                [code],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap()
+        };
+        assert_eq!(balance(account), signed);
+        assert_eq!(balance("1000"), -signed);
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM documents", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+    }
+}

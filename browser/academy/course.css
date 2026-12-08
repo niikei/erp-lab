@@ -256,3 +256,50 @@ pre {
 	padding: 10px 20px;
 	margin: 0 0 10px;
 }
+
+.sound-controls,
+.work-head {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+}
+.sound-controls {
+	flex-wrap: wrap;
+	font-size: 0.82rem;
+}
+.sound-controls button {
+	min-height: 36px;
+	padding: 0.3rem 0.7rem;
+}
+.sound-controls input {
+	width: 5.5rem;
+	accent-color: var(--mint);
+}
+.work-head {
+	min-height: 2.4rem;
+	justify-content: space-between;
+	margin-bottom: 0.55rem;
+}
+.work-head h3 {
+	margin: 0;
+}
+#receipt-seal {
+	display: inline-block;
+	border: 2px double currentColor;
+	color: var(--mint);
+	border-radius: 3px;
+	white-space: nowrap;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	padding: 0.05em 0.45em;
+	transform: rotate(-3deg);
+	font-size: 0.9rem;
+}
+#receipt-seal[hidden] {
+	display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	#receipt-seal {
+		transform: none;
+	}
+}

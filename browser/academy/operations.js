@@ -1,5 +1,7 @@
 // Printed on the issue slip as labelled evidence. The operator chooses the posting.
 const operations = {
+	"pool-lend": ["資金プールの新規貸付", "借手 銀行参照 円額"],
+	"pool-borrow": ["資金プールの新規借入", "貸手 銀行参照 円額"],
 	capital: ["払込資本を受け入れる", "入金額"],
 	expense: ["費用を預金で支払う", "支払額"],
 	po: ["購買発注を登録する", "仕入先 品目 数量 [単価 [価格許容差bp]]"],

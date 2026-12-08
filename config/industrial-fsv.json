@@ -20,6 +20,18 @@
 			"both": ["1150"]
 		},
 		{
+			"id": "A.POOL",
+			"label": "Intercompany pool loans receivable",
+			"section": "asset",
+			"both": ["1160"]
+		},
+		{
+			"id": "L.POOL",
+			"label": "Intercompany pool loans payable",
+			"section": "claim",
+			"both": ["2160"]
+		},
+		{
 			"id": "A.STOCK",
 			"label": "Inventories",
 			"section": "asset",

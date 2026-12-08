@@ -50,7 +50,7 @@ async function main() {
 	const [previous, current] = process.argv.slice(2);
 	if (!previous || !current)
 		throw Error(
-			"Pass the built schema-18 and schema-19 reading site directories.",
+			"Pass the built previous and current reading site directories.",
 		);
 	const temp = fs.mkdtempSync(path.join(os.tmpdir(), "erp-upgrade-"));
 	const published = path.join(temp, "site"),
@@ -70,7 +70,7 @@ async function main() {
 		assert.deepEqual(await post(old, day, "OPEN", "capital", "4000"), {
 			posted: true,
 		});
-		assert.equal(await storedVersion(old), 18);
+		const previousSchema = await storedVersion(old);
 		const oldBalance = await query(old, null, "/api/report", {
 			day,
 			name: "balance",
@@ -80,13 +80,14 @@ async function main() {
 		const a = await context.newPage(),
 			b = await context.newPage();
 		await Promise.all([openCase(a, site, "empty"), openCase(b, site, "empty")]);
-		assert.equal(await storedVersion(a), 19);
+		const currentSchema = await storedVersion(a);
+		assert.ok(currentSchema > previousSchema);
 		const newBalance = await query(a, null, "/api/report", {
 			day,
 			name: "balance",
 		});
 		assert.deepEqual(
-			newBalance.rows.filter((x) => x[1] !== "Supplier down payments"),
+			newBalance.rows.filter((x) => oldBalance.rows.some((r) => r[1] === x[1])),
 			oldBalance.rows,
 		);
 		assert.deepEqual(
@@ -97,7 +98,7 @@ async function main() {
 			[false, true],
 		);
 		const stale = await post(old, day, "OLD-RETRY", "expense", "20");
-		assert.match(stale.error, /schema 19/i);
+		assert.match(stale.error, new RegExp("schema " + currentSchema, "i"));
 		const docs = await query(a, null, "/api/documents", { day });
 		assert.deepEqual(docs.rows.map((x) => x[1]).sort(), ["DP", "OPEN"]);
 		await old.reload();
@@ -133,7 +134,7 @@ async function main() {
 		});
 		assert.ok(report.includes("Supplier down payments\t111\t111"));
 		console.log(
-			"Schema 18 to 19: two concurrent opens migrated the saved ledger; a stale release could not overwrite it. A restarted browser profile and the native audit retained all three accepted documents.",
+			"Two concurrent opens migrated the saved ledger; a stale release could not overwrite it. A restarted browser profile and the native audit retained all three accepted documents.",
 		);
 	} finally {
 		if (context) await context.close();
