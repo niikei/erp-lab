@@ -417,6 +417,7 @@ function home(focus = true) {
 	if (busy) return;
 	const last = active?.id || saved.last;
 	active = null;
+	document.body.classList.remove("on-duty");
 	db?.free();
 	db = null;
 	peer?.free();
@@ -495,6 +496,7 @@ function importFile(name) {
 	);
 }
 function openTrack(t) {
+	document.body.classList.add("on-duty");
 	active = t;
 	record = saved.records[t.id] ??= { i: 0, events: [] };
 	saved.last = t.id;
@@ -813,6 +815,7 @@ try {
 	);
 	module.initSync({ module: bytes });
 	Ledger = module.BrowserLedger;
+	portableHandbook();
 	save();
 	home();
 	const target = new URLSearchParams(location.search).get("station");

@@ -303,10 +303,48 @@ pre {
 		transform: none;
 	}
 }
+
+.handbook {
+	margin: 1rem 0;
+	border-top: 1px solid var(--line);
+	padding-top: 0.6rem;
+}
+.handbook label {
+	display: block;
+	margin-top: 0.8rem;
+}
+.handbook input {
+	max-width: 100%;
+}
+
+@media (max-width: 730px) {
+	.on-duty .banner > div:first-child {
+		display: none;
+	}
+	.on-duty .panel {
+		grid-template-columns: 1fr auto;
+		column-gap: 0.75rem;
+		row-gap: 0.2rem;
+	}
+	.on-duty .panel progress {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+	.on-duty #storage {
+		align-self: center;
+		text-align: right;
+	}
+	.on-duty .sound-controls {
+		grid-column: 1 / -1;
+	}
+	.on-duty .sound-controls input {
+		max-width: 7.5rem;
+	}
+}
 </style></head>
 <body><header><b>ERP LAB</b><span>財務会計・システム運用</span><span class="lamp">●　当直端末</span></header>
 <main><div class="banner"><div><small>FACTORY OPERATIONS　／　L001</small><h1>工場経理の当直手帳</h1><p>最初の仕事は、銀行手数料一件の仕訳。最後の仕事は、復旧した工場の帳簿を引き継ぎ、月次と年度の決算を自力で締めること。</p></div><div class="panel"><strong id="overall">帳簿を開いています…</strong><progress id="meter" max="100" value="0" aria-label="全課程の進捗"></progress><span id="storage"></span><div class="sound-controls"><button type="button" id="sound-toggle" aria-pressed="true">打鍵音 オン</button><label for="sound-volume">音量</label><input type="range" id="sound-volume" min="0" max="100" step="5" value="35"></div></div></div>
-<section id="dispatch"><h2>配属先</h2><p>銀行通知、工場の証憑、夜間の障害票が順に届きます。配属先を選んで練習することもできます。</p><button id="resume">当直に入る　↵</button><div id="chapters"></div></section>
+<section id="dispatch"><h2>配属先</h2><p>銀行通知、工場の証憑、夜間の障害票が順に届きます。配属先を選んで練習することもできます。</p><button id="resume">当直に入る　↵</button><div id="chapters"></div><details class="handbook"><summary>別の端末に手帳を持ち出す</summary><p>課題の進捗、途中の仕訳、復旧演習のバックアップが一つのファイルに入ります。</p><button id="handbook-save" type="button">この手帳を書き出す</button><label for="handbook-file">手帳ファイルを選ぶ</label><input id="handbook-file" type="file" accept=".json,application/json"><p id="handbook-status" role="status"></p><button id="handbook-apply" type="button" hidden>選んだ手帳を開く</button></details></section>
 <section id="station" hidden><div class="bar"><button id="home">← 配属先　Esc</button><strong id="position"></strong></div>
 <div class="desk"><article><small id="area"></small><h2 id="name"></h2><p id="intro"></p><div id="ticket"></div><details id="notebook"><summary>操作手帳・用語・例を見る</summary><div id="notes"></div><div id="field-library"></div></details></article>
 <div class="terminal"><div class="work-head"><h3 id="work-title">作業端末</h3><span id="receipt-seal" aria-hidden="true" hidden></span></div><div id="screen" aria-live="polite"></div><form id="line"><label for="cmd" id="label">入力</label><div><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false"><button>実行 ↵</button></div></form><div id="buttons"></div><p id="feedback" role="status"></p></div></div></section>
@@ -10989,6 +11027,177 @@ function receiptEffect(kind) {
 	playDeskSound(kind);
 }
 
+// A portable handbook carries only the learner's progress. Rebuild the ledgers
+// from the accepted events with the same seed after opening it on another device.
+function portableHandbook() {
+	const fileInput = $("handbook-file"),
+		status = $("handbook-status"),
+		apply = $("handbook-apply");
+	const format = "erp-lab-handbook/1";
+	let pending = null,
+		revision = 0;
+	const plain = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+	function valid(ok) {
+		if (!ok)
+			throw Error(
+				"この版では手帳を読み込めません。元の端末と同じ版か、それ以降のゲームで開いてください。",
+			);
+	}
+	function validate(state) {
+		valid(
+			plain(state) &&
+				Number.isInteger(state.seed) &&
+				state.seed >= 0 &&
+				state.seed < 1000000 &&
+				plain(state.records),
+		);
+		const known = new Map(tracks.map((t) => [t.id, t]));
+		valid(!state.last || known.has(state.last));
+		let passed = 0;
+		for (const [id, r] of Object.entries(state.records)) {
+			const t = known.get(id);
+			valid(
+				t &&
+					plain(r) &&
+					Number.isInteger(r.i) &&
+					r.i >= 0 &&
+					r.i <= t.steps.length &&
+					Array.isArray(r.events) &&
+					r.events.length <= 10000,
+			);
+			valid(
+				r.events.every(
+					(e) =>
+						plain(e) &&
+						(e.company === undefined ||
+							(id === "pool" && ["HQ", "PLANT"].includes(e.company))) &&
+						((typeof e.line === "string" &&
+							e.line.length <= 8192 &&
+							!/[\r\n]/.test(e.line)) ||
+							(id === "bank" && Object.hasOwn(book.xml, e.xml))),
+				),
+			);
+			const review = r.review ?? [];
+			valid(
+				Array.isArray(review) &&
+					new Set(review).size === review.length &&
+					review.every(
+						(i) => Number.isInteger(i) && i >= 0 && i < t.steps.length,
+					),
+			);
+			if (r.last) {
+				valid(plain(r.last) && typeof r.last.message === "string");
+				const g = r.last.grid;
+				if (g)
+					valid(
+						plain(g) &&
+							Array.isArray(g.columns) &&
+							g.columns.every((x) => typeof x === "string") &&
+							Array.isArray(g.rows) &&
+							g.rows.every(
+								(row) => Array.isArray(row) && row.length === g.columns.length,
+							),
+					);
+			}
+			if (r.draft) {
+				const d = r.draft;
+				valid(
+					id === "fb01" &&
+						d.postingDate === day &&
+						d.docDate === day &&
+						d.reference === "BK-731" &&
+						Array.isArray(d.lines) &&
+						d.lines.every(
+							(line) =>
+								Array.isArray(line) &&
+								line.length === 3 &&
+								["40", "50"].includes(line[0]) &&
+								["1000", "3000", "4000", "5100"].includes(line[1]) &&
+								/^[1-9]\d{0,9}$/.test(String(line[2])),
+						),
+				);
+			}
+			if (r.backup)
+				valid(
+					id === "restore" &&
+						typeof r.backup.data === "string" &&
+						/^[a-f0-9]{64}$/.test(r.backup.hash),
+				);
+			valid(!r.restored || r.backup);
+			passed += Math.max(0, r.i - review.length);
+		}
+		return passed;
+	}
+	const checksum = (text) => digest(new TextEncoder().encode(text));
+	$("handbook-save").onclick = async () => {
+		try {
+			const data = JSON.stringify(saved),
+				sha256 = await checksum(data);
+			const blob = new Blob([JSON.stringify({ format, sha256, data })], {
+				type: "application/json",
+			});
+			const url = URL.createObjectURL(blob),
+				a = element("a", "");
+			a.href = url;
+			a.download =
+				"erp-lab-handbook-" + new Date().toISOString().slice(0, 10) + ".json";
+			a.click();
+			setTimeout(() => URL.revokeObjectURL(url), 1000);
+			status.textContent =
+				"手帳を書き出しました。次の端末でこのファイルを開けます。";
+		} catch (e) {
+			status.textContent = e.message || String(e);
+		}
+	};
+	fileInput.onchange = async () => {
+		const choice = ++revision;
+		pending = null;
+		apply.hidden = true;
+		const file = fileInput.files[0];
+		if (!file) {
+			status.textContent = "";
+			return;
+		}
+		try {
+			valid(file.size > 0 && file.size <= 8 * 1024 * 1024);
+			const f = JSON.parse(await file.text());
+			valid(f.format === format && typeof f.data === "string");
+			if ((await checksum(f.data)) !== f.sha256)
+				throw Error(
+					"手帳の照合値が一致しません。元のファイルを確認してください。",
+				);
+			const candidate = JSON.parse(f.data),
+				done = validate(candidate);
+			const backup = candidate.records.restore?.backup;
+			if (backup && (await digest(decodedBytes(backup.data))) !== backup.hash)
+				throw Error("復旧演習のバックアップを照合できません。");
+			if (choice !== revision) return;
+			pending = f.data;
+			status.textContent =
+				"選んだ手帳　" +
+				done +
+				" 課題完了。開くとこの端末の進捗が切り替わります。現在の手帳は先に書き出せます。";
+			apply.hidden = false;
+			apply.focus();
+		} catch (e) {
+			if (choice === revision) status.textContent = e.message || String(e);
+		}
+	};
+	apply.onclick = () => {
+		if (!pending) return;
+		try {
+			localStorage.setItem(saveKey, pending);
+			if (new URLSearchParams(location.search).has("station")) {
+				const entry = new URL(location.href);
+				entry.searchParams.delete("station");
+				location.replace(entry.href);
+			} else location.reload();
+		} catch {
+			status.textContent = "この端末の保存領域に手帳を置けませんでした。";
+		}
+	};
+}
+
 const $ = (id) => document.getElementById(id);
 function element(tag, text) {
 	const e = document.createElement(tag);
@@ -11408,6 +11617,7 @@ function home(focus = true) {
 	if (busy) return;
 	const last = active?.id || saved.last;
 	active = null;
+	document.body.classList.remove("on-duty");
 	db?.free();
 	db = null;
 	peer?.free();
@@ -11486,6 +11696,7 @@ function importFile(name) {
 	);
 }
 function openTrack(t) {
+	document.body.classList.add("on-duty");
 	active = t;
 	record = saved.records[t.id] ??= { i: 0, events: [] };
 	saved.last = t.id;
@@ -11804,6 +12015,7 @@ try {
 	);
 	module.initSync({ module: bytes });
 	Ledger = module.BrowserLedger;
+	portableHandbook();
 	save();
 	home();
 	const target = new URLSearchParams(location.search).get("station");

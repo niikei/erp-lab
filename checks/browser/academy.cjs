@@ -362,6 +362,51 @@ assert sum(m[0] for m in marks)==100,marks`;
 			await p.locator("#meter").evaluate((e) => e.value),
 			await p.locator("#meter").evaluate((e) => e.max),
 		);
+		const transfer = p.locator(".handbook");
+		await transfer.locator("summary").focus();
+		await p.keyboard.press("Enter");
+		const exporting = p.waitForEvent("download");
+		await p.locator("#handbook-save").focus();
+		await p.keyboard.press("Enter");
+		const handbook = path.join(tmp, "handbook.json");
+		await (await exporting).saveAs(handbook);
+		const hand = JSON.parse(fs.readFileSync(handbook));
+		assert.ok(JSON.parse(hand.data).records.restore.backup);
+		const other = await browser.newPage();
+		await other.goto(url);
+		const gate2 = other.getByRole("button", { name: "Open the page" });
+		if (await gate2.isVisible()) await gate2.click();
+		await other.locator("#resume").waitFor();
+		await other.locator(".handbook summary").focus();
+		await other.keyboard.press("Enter");
+		await other
+			.locator("#handbook-file")
+			.setInputFiles({
+				name: "corrupt.json",
+				mimeType: "application/json",
+				buffer: Buffer.from(JSON.stringify({ ...hand, sha256: "bad" })),
+			});
+		await other.waitForFunction(() =>
+			document.querySelector("#handbook-status").textContent.includes("照合値"),
+		);
+		assert.ok(await other.locator("#handbook-apply").isHidden());
+		await other.locator("#handbook-file").setInputFiles(handbook);
+		await other.locator("#handbook-apply").waitFor();
+		await other.keyboard.press("Enter");
+		await other.waitForFunction(() =>
+			document.getElementById("overall")?.textContent.startsWith("修了"),
+		);
+		assert.equal(
+			await other.locator("#meter").evaluate((e) => e.value),
+			await p.locator("#meter").evaluate((e) => e.value),
+		);
+		assert.equal(
+			await other.evaluate(
+				() => JSON.parse(localStorage.getItem("erp-lab-academy-1")).seed,
+			),
+			seed,
+		);
+		await other.close();
 		assert.deepEqual(errors, []);
 		assert.ok(
 			await p.evaluate(

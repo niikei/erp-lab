@@ -303,3 +303,41 @@ pre {
 		transform: none;
 	}
 }
+
+.handbook {
+	margin: 1rem 0;
+	border-top: 1px solid var(--line);
+	padding-top: 0.6rem;
+}
+.handbook label {
+	display: block;
+	margin-top: 0.8rem;
+}
+.handbook input {
+	max-width: 100%;
+}
+
+@media (max-width: 730px) {
+	.on-duty .banner > div:first-child {
+		display: none;
+	}
+	.on-duty .panel {
+		grid-template-columns: 1fr auto;
+		column-gap: 0.75rem;
+		row-gap: 0.2rem;
+	}
+	.on-duty .panel progress {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+	.on-duty #storage {
+		align-self: center;
+		text-align: right;
+	}
+	.on-duty .sound-controls {
+		grid-column: 1 / -1;
+	}
+	.on-duty .sound-controls input {
+		max-width: 7.5rem;
+	}
+}
