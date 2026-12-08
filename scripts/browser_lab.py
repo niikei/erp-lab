@@ -13,6 +13,7 @@ import tarfile
 import tempfile
 import urllib.request
 
+from academy import bundle
 from case import CASES, PREREQUISITES, ROOT, TITLES
 
 TARGET = ROOT / "target"
@@ -274,6 +275,11 @@ def main():
     )
     shutil.copytree(
         ROOT / "browser/night-desk", site / "night-desk", dirs_exist_ok=True
+    )
+    bundle(out, site / "play/academy.html")
+    entry = site / "night-desk/index.html"
+    entry.write_text(
+        entry.read_text().replace("../../play/academy.html", "../play/academy.html")
     )
     (site / "pdf").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "output/reference.html", site / "index.html")

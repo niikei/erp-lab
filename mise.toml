@@ -79,6 +79,11 @@ description = "Build the Rust/SQLite workbench for static hosting"
 run = "python3 scripts/browser_lab.py"
 
 
+[tasks.academy]
+description = "Package the offline FI and BASIS course (requires Poppler)"
+depends = ["browser-lab"]
+run = "python3 scripts/academy.py"
+
 [tasks.browser-lab-check]
 description = "Verify real browser-local postings, concurrency and portable SQLite exports"
 depends = ["browser-lab"]
@@ -87,4 +92,5 @@ run = [
   "npm ci --prefix checks/browser --ignore-scripts --no-audit --no-fund",
   "node checks/browser/public.cjs",
   "node checks/browser/night-desk.cjs",
+  "node checks/browser/academy.cjs",
 ]

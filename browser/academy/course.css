@@ -1,0 +1,258 @@
+:root {
+	color-scheme: dark;
+	--bg: #101a2c;
+	--panel: #1a2940;
+	--text: #f6f1df;
+	--gold: #ffd080;
+	--mint: #8ce7cd;
+	--line: #41546b;
+	font:
+		16px / 1.65 "Hiragino Kaku Gothic ProN",
+		"Yu Gothic",
+		system-ui,
+		sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+}
+header,
+main {
+	max-width: 1120px;
+	margin: auto;
+	padding: 15px 24px;
+}
+header,
+.bar {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+}
+header {
+	border-bottom: 1px solid var(--line);
+	font-size: 0.85em;
+}
+.lamp,
+.bar strong {
+	margin-left: auto;
+	color: var(--mint);
+}
+.banner,
+.desk {
+	display: grid;
+	grid-template-columns: 1.3fr 1fr;
+	gap: 26px;
+}
+.banner {
+	align-items: center;
+	padding: 20px 0;
+	border-bottom: 1px solid var(--line);
+}
+h1 {
+	font-size: clamp(1.75rem, 4vw, 3rem);
+	margin: 0.15em 0;
+}
+h2 {
+	margin: 0.55em 0;
+}
+h3 {
+	margin-top: 0;
+}
+small,
+.bar strong {
+	letter-spacing: 0.06em;
+	color: var(--mint);
+	font-family: monospace;
+}
+.panel,
+article,
+.terminal,
+details.group {
+	background: var(--panel);
+	padding: 16px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+}
+.panel {
+	display: grid;
+	gap: 8px;
+}
+.panel span {
+	font-size: 0.8em;
+}
+progress {
+	width: 100%;
+	accent-color: var(--mint);
+}
+a,
+summary {
+	color: var(--mint);
+}
+summary {
+	cursor: pointer;
+	font-weight: 700;
+}
+details.group {
+	margin: 10px 0;
+}
+#chapters button {
+	margin: 7px 6px 0 0;
+	text-align: left;
+}
+.bar {
+	margin: 15px 0;
+}
+.desk {
+	grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.25fr);
+}
+.terminal {
+	background: #0b1321;
+	align-self: start;
+}
+.terminal h3 {
+	color: var(--gold);
+}
+#ticket,
+#intro,
+#notes,
+#screen,
+#feedback {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+#screen {
+	overflow: auto;
+	max-height: 46vh;
+	color: #d4efe6;
+}
+#notes,
+.sources {
+	font-size: 0.9em;
+}
+.sources {
+	margin-top: 24px;
+}
+button,
+input {
+	font: inherit;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	padding: 7px 10px;
+}
+button {
+	background: #20354b;
+	color: var(--text);
+	cursor: pointer;
+}
+button:hover,
+button:focus-visible {
+	background: #324e60;
+}
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+	outline: 3px solid var(--gold);
+	outline-offset: 2px;
+}
+input {
+	background: var(--bg);
+	color: white;
+	min-width: 0;
+	flex: 1;
+}
+form div {
+	display: flex;
+	gap: 6px;
+}
+form {
+	margin-top: 15px;
+}
+label {
+	display: block;
+	color: var(--mint);
+}
+#buttons button {
+	display: block;
+	margin-top: 9px;
+	width: 100%;
+	text-align: left;
+}
+#feedback {
+	color: var(--gold);
+}
+#ticket {
+	padding: 10px 0;
+}
+details p {
+	margin: 0.4em 0;
+}
+#notes {
+	margin-top: 0.6em;
+}
+.done {
+	border-color: var(--mint);
+}
+[hidden] {
+	display: none !important;
+}
+#screen table {
+	font: 0.88rem / 1.6 monospace;
+	border-collapse: collapse;
+	white-space: nowrap;
+}
+td,
+th {
+	border-bottom: 1px solid var(--line);
+	padding: 3px 8px;
+	text-align: left;
+}
+@media (max-width: 730px) {
+	header,
+	main {
+		padding: 10px;
+	}
+	.banner,
+	.desk {
+		grid-template-columns: 1fr;
+		gap: 10px;
+	}
+	.banner {
+		padding: 10px 0;
+	}
+	.banner p {
+		margin: 0;
+	}
+	.panel,
+	article,
+	.terminal {
+		padding: 11px;
+	}
+	.lamp {
+		font-size: 0.76em;
+	}
+}
+
+pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	max-height: 45vh;
+	overflow: auto;
+	font: inherit;
+	font-size: 0.86em;
+}
+#field-library {
+	margin-top: 10px;
+}
+
+#resume {
+	background: var(--mint);
+	color: var(--bg);
+	font-weight: 750;
+	padding: 10px 20px;
+	margin: 0 0 10px;
+}

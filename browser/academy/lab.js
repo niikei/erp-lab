@@ -1,0 +1,1316 @@
+const book = JSON.parse(document.getElementById("catalog").textContent);
+const day = "2026-07-31";
+const blank = new Uint8Array();
+let Ledger;
+function openLedger(events = []) {
+	const db = new Ledger(blank, events.join("\n"));
+	db.training_tables();
+	return db;
+}
+function sql(db, text) {
+	return JSON.parse(db.select(text));
+}
+function report(db, date, name) {
+	return JSON.parse(
+		db.query(
+			"/api/report",
+			new URLSearchParams({ day: date, name }).toString(),
+		),
+	);
+}
+function fail(message) {
+	throw Error(message);
+}
+function canon(s) {
+	return String(s).normalize("NFKC").trim().replace(/\s+/g, " ").toUpperCase();
+}
+function must(ok, message) {
+	if (!ok) fail(message);
+}
+function eq(a, b) {
+	return JSON.stringify(a) === JSON.stringify(b);
+}
+function splitEvent(line) {
+	const [date, id, verb, ...args] = line.split(/\s+/);
+	return { date, id, verb, args };
+}
+function tokens(text) {
+	return text.trim().split(/\s+/);
+}
+function step(title, brief, prompt, notes, check) {
+	return { title, brief, prompt, notes, check };
+}
+function exact(title, brief, prompt, answer, notes, success) {
+	return step(title, brief, prompt, notes, (raw) => {
+		must(
+			canon(raw) === canon(answer),
+			"証憑・日付・入力形式を確認してください。",
+		);
+		return { message: success || notes };
+	});
+}
+function named(title, brief, code, notes, data) {
+	return step(title, brief, "T-code と照会キー", notes, (raw) => {
+		must(
+			canon(raw).replace(/^\/N/, "") === code,
+			"対象者・対象時刻・照会先を照合してください。",
+		);
+		return { message: data };
+	});
+}
+const baseSeed = [
+	"2026-07-01 CAP capital 300000",
+	"2026-07-29 OLD expense 300",
+];
+function postFixture(amount) {
+	return (
+		day +
+		" JV-731 journal BK-731 " +
+		day +
+		" 5100 D " +
+		amount +
+		" 1000 C " +
+		amount
+	);
+}
+function statement(db, query) {
+	const result = sql(db, query);
+	return { grid: result };
+}
+const schemaNote =
+	"BKPF（ヘッダ）: BUKRS・GJAHR・BELNR・BUDAT・BLDAT・XBLNR。ACDOCA（元帳明細）: RLDNR・RBUKRS・GJAHR・BELNR・DOCLN・RACCT・RHCUR・HSL。日本円の HSL は借方を正とする。両表は LAB_ID で教材の元伝票にも戻れる。";
+function filtering(text, allowed) {
+	const pairs = tokens(canon(text)).map((t) => t.split("="));
+	must(
+		pairs.every(
+			([k, v, ...rest]) =>
+				allowed.includes(k) && v && /^[A-Z0-9-]+$/.test(v) && !rest.length,
+		),
+		"条件を 項目=値 の組で入力してください。",
+	);
+	return Object.fromEntries(pairs);
+}
+function where(fields) {
+	return Object.entries(fields)
+		.map(([k, v]) => k + "='" + v + "'")
+		.join(" AND ");
+}
+function sqlTask(title, brief, notes, reference, amount) {
+	return step(
+		title,
+		brief,
+		"SELECT 文（SQLite）",
+		schemaNote + "\n" + notes,
+		(raw, env) => {
+			const grid = sql(env.db, raw);
+			const compare = (db, g) => eq(g.rows, sql(db, reference).rows);
+			must(
+				compare(env.db, grid),
+				"行・列・順序を照合してください。SQL は実行できましたが指定した結果と異なります。",
+			);
+			const alt = openLedger([
+				...baseSeed,
+				"2026-07-30 ALT expense 22",
+				postFixture(amount + 321),
+				"2026-07-31 OTHER expense 17",
+			]);
+			try {
+				must(
+					compare(alt, sql(alt, raw)),
+					"入力明細が変わると結果が合いません。定数や行位置を使わず、指定された項目から求めてください。",
+				);
+			} finally {
+				alt.free();
+			}
+			return { grid, message: "異なる金額の検算用帳簿でも一致しました。" };
+		},
+	);
+}
+function draftEvent(draft) {
+	return [
+		draft.postingDate,
+		"JV-731",
+		"journal",
+		draft.reference,
+		draft.docDate,
+		...draft.lines.flatMap(([pk, acct, value]) => [
+			acct,
+			pk === "40" ? "D" : "C",
+			value,
+		]),
+	].join(" ");
+}
+function postingSteps(amount) {
+	const n = String(amount);
+	return [
+		named(
+			"一枚の伝票",
+			"7月31日。銀行から手数料 " +
+				n +
+				" 円の通知 BK-731 が届いた。会計伝票を入力する取引を開こう。",
+			"FB01",
+			"FB01 = Post Document。仕訳はヘッダ一件と明細二行以上で構成する。",
+			"ヘッダ入力を開きました。",
+		),
+		step(
+			"ヘッダを埋める",
+			"会社 L001、通貨 JPY、伝票タイプ SA。銀行証憑 BK-731、証憑日・転記日 2026-07-31。",
+			"会社 タイプ 証憑日 転記日 通貨 参照",
+			"例 L001 SA 2026-06-30 2026-07-01 JPY BK-630。転記日によって期間が決まる。",
+			(raw) => {
+				const [
+					company,
+					type,
+					docDate,
+					postingDate,
+					currency,
+					reference,
+					...extra
+				] = tokens(canon(raw));
+				must(
+					company === "L001" &&
+						type === "SA" &&
+						docDate === day &&
+						postingDate === day &&
+						currency === "JPY" &&
+						reference === "BK-731" &&
+						!extra.length,
+					"会社・伝票タイプ・日付・通貨・参照を証憑と突き合わせてください。",
+				);
+				return {
+					draft: { postingDate, docDate, reference, lines: [] },
+					message: "ヘッダを登録しました。次に一行ずつ入力します。",
+				};
+			},
+		),
+		step(
+			"明細の入力と試算",
+			"銀行手数料 " +
+				n +
+				" 円。会社の科目は 5100 費用、1000 預金。貸借の二行を入力して SIMULATE。入力順は自由です。",
+			"転記キー 勘定 円額 ／ UNDO ／ SIMULATE",
+			"40 は G/L 借方、50 は G/L 貸方。例 40 5100 300。行を戻すには UNDO。試算するまで貸借差額が残っていても入力を続けられる。",
+			(raw, env) => {
+				const draft = { ...env.draft, lines: [...env.draft.lines] },
+					cmd = canon(raw);
+				if (cmd === "SIMULATE") {
+					const tmp = new Ledger(env.db.snapshot(), "");
+					try {
+						tmp.replay(draftEvent(draft));
+						tmp.training_tables();
+						const grid = sql(
+							tmp,
+							"SELECT RACCT,SUM(HSL) FROM ACDOCA WHERE LAB_ID='JV-731' GROUP BY RACCT ORDER BY RACCT",
+						);
+						must(
+							eq(grid.rows, [
+								["1000", -amount],
+								["5100", amount],
+							]),
+							"貸借は一致しましたが、手数料の証憑と勘定別の金額が合いません。UNDO で訂正できます。",
+						);
+						return {
+							grid,
+							draft,
+							message:
+								"シミュレーションに成功。まだ預金残高は更新されていません。",
+						};
+					} finally {
+						tmp.free();
+					}
+				}
+				if (cmd === "UNDO") {
+					must(draft.lines.length, "取り消せる入力行がありません。");
+					draft.lines.pop();
+				} else {
+					const [pk, acct, value, ...extra] = tokens(cmd);
+					must(
+						["40", "50"].includes(pk) &&
+							["1000", "3000", "4000", "5100"].includes(acct) &&
+							/^[1-9]\d{0,9}$/.test(value) &&
+							!extra.length,
+						"転記キー 40/50、G/L 勘定、正の円額を入力してください。",
+					);
+					draft.lines.push([pk, acct, Number(value)]);
+				}
+				const diff = draft.lines.reduce(
+					(n, [pk, , v]) => n + (pk === "40" ? v : -v),
+					0,
+				);
+				return {
+					stay: true,
+					draft,
+					grid: { columns: ["転記キー", "勘定", "円額"], rows: draft.lines },
+					message: "入力中　借方－貸方 " + diff + " 円。",
+				};
+			},
+		),
+		step(
+			"転記を確定する",
+			"試算済みの仕訳を確定する。教材参照は JV-731。",
+			"POST",
+			"この操作により元帳に明細が保存される。",
+			(raw, env) => {
+				must(canon(raw) === "POST", "POST で転記します。");
+				return {
+					event: draftEvent(env.draft),
+					showDoc: "JV-731",
+					message: "仕訳を確定しました。",
+				};
+			},
+		),
+		step(
+			"伝票を再照会",
+			"会社・年度・伝票番号の三項目で今の伝票を探す。教材での番号は0000000003。",
+			"FB03 会社 年度 番号",
+			"単一の番号だけでは会社をまたいで伝票を識別できない。",
+			(raw, env) => {
+				must(
+					canon(raw) === "FB03 L001 2026 0000000003",
+					"会社・年度と10桁の番号を確認してください。",
+				);
+				return statement(
+					env.db,
+					"SELECT BUKRS,GJAHR,BELNR,XBLNR FROM BKPF WHERE BUKRS='L001' AND GJAHR='2026' AND BELNR='0000000003'",
+				);
+			},
+		),
+	];
+}
+function tableSteps(amount) {
+	return [
+		named(
+			"データブラウザを開く",
+			"監査担当から、手数料伝票の相手勘定をテーブルで確認してほしいと依頼された。",
+			"SE16H",
+			"SE16H でテーブル・抽出条件・表示項目を指定する。",
+			"テーブル選択へ。",
+		),
+		exact(
+			"テーブルを選ぶ",
+			"会社コード通貨の金額を含む Universal Journal の明細を開く。",
+			"テーブル名",
+			"ACDOCA",
+			schemaNote,
+		),
+		step(
+			"選択条件",
+			"会社 L001、主元帳 0L、年度2026、伝票0000000003だけを抽出する。",
+			"項目=値 を空白で区切る",
+			schemaNote,
+			(raw, env) => {
+				const fields = filtering(raw, ["RBUKRS", "RLDNR", "GJAHR", "BELNR"]);
+				must(
+					fields.RBUKRS === "L001" &&
+						fields.RLDNR === "0L" &&
+						fields.GJAHR === "2026" &&
+						fields.BELNR === "0000000003",
+					"会社・元帳・年度・伝票番号の四条件を確認してください。",
+				);
+				return {
+					grid: sql(
+						env.db,
+						"SELECT RLDNR,RBUKRS,GJAHR,BELNR,DOCLN,RACCT,HSL FROM ACDOCA WHERE " +
+							where(fields) +
+							" ORDER BY DOCLN",
+					),
+					message: "選択された二行で相手勘定が分かります。",
+				};
+			},
+		),
+		step(
+			"グループ集計",
+			"同じ抽出範囲で勘定別に会社コード通貨額を合計する。",
+			"GROUP 項目 SUM 項目",
+			"SE16H のグループ・合計の指定を、この端末では一行で表す。",
+			(raw, env) => {
+				must(
+					canon(raw) === "GROUP RACCT SUM HSL",
+					"RACCT をグループ、HSL を合計に指定します。",
+				);
+				return statement(
+					env.db,
+					"SELECT RACCT,SUM(HSL) FROM ACDOCA WHERE RLDNR='0L' AND RBUKRS='L001' AND GJAHR='2026' AND BELNR='0000000003' GROUP BY RACCT ORDER BY RACCT",
+				);
+			},
+		),
+		sqlTask(
+			"SQL で同じ伝票を探す",
+			"BKPF から参照 BK-731 の会計伝票番号一列を返す。",
+			"例 SELECT BELNR FROM BKPF WHERE XBLNR='外部参照'",
+			"SELECT BELNR FROM BKPF WHERE XBLNR='BK-731'",
+			amount,
+		),
+		sqlTask(
+			"ヘッダと明細を結ぶ",
+			"参照 BK-731 の二行だけを勘定、符号付き金額の順で返す。勘定昇順。",
+			"JOIN のキーは会社・年度・伝票番号。例 FROM BKPF b JOIN ACDOCA a ON b.BUKRS=a.RBUKRS AND b.GJAHR=a.GJAHR AND b.BELNR=a.BELNR",
+			"SELECT a.RACCT,a.HSL FROM BKPF b JOIN ACDOCA a ON b.BUKRS=a.RBUKRS AND b.GJAHR=a.GJAHR AND b.BELNR=a.BELNR WHERE b.XBLNR='BK-731' ORDER BY a.RACCT",
+			amount,
+		),
+		sqlTask(
+			"試算表を書く",
+			"0L元帳の全明細について勘定・金額合計の二列を作る。勘定昇順。追加の手数料が来ても使える照会にする。",
+			"SELECT 項目,SUM(金額項目) FROM 表 WHERE 条件 GROUP BY 項目 ORDER BY 項目",
+			"SELECT RACCT,SUM(HSL) FROM ACDOCA WHERE RLDNR='0L' GROUP BY RACCT ORDER BY RACCT",
+			amount,
+		),
+	];
+}
+const basisNotes =
+	"SM37 は実行ジョブとジョブログ、ST22 は ABAP ダンプ、SM13 は更新要求、SM21 はシステムログ、SM12 はロックを照会する。時刻・インスタンス・実行ユーザー・業務参照を関連付ける。SU53 はアクセス拒否直後の同じユーザーの失敗した権限チェックを調べる。";
+function basisSteps(seed) {
+	const id = "PAY" + (110 + (seed % 800)),
+		server = "APP" + (1 + (seed % 2)),
+		failed = "UP" + (200 + (seed % 600)),
+		owner = "FI_BATCH",
+		ref = "RIM-10";
+	const rows = [
+		[
+			"SM37 " + id,
+			"支払ジョブの結果",
+			"ジョブ " + id + "（04/10 22:13）のログを調べる。",
+			"22:13:07 Canceled　" +
+				server +
+				" ／ " +
+				owner +
+				"。支払案 PLAN。銀行連携後に後続処理が停止。",
+		],
+		[
+			"ST22 " + server,
+			"該当インスタンスのダンプ",
+			"同時刻、ジョブのインスタンスを調べる。",
+			"22:13:07　" +
+				owner +
+				"　ZFI_OUTPUT　記帳後の明細出力中断。更新要求 " +
+				failed +
+				" を照合せよ。",
+		],
+		[
+			"SM13 " + failed,
+			"更新結果を確かめる",
+			"短いダンプだけでは、どの更新が失敗したか分からない。更新要求を照会する。",
+			"22:13:06 " +
+				failed +
+				"　帳票索引の更新中断。業務参照 " +
+				ref +
+				"。送金の再実行可否は銀行側も確認する。",
+		],
+		[
+			"SM21 " + server,
+			"停止した範囲を読む",
+			"システムログを同一インスタンスに絞る。",
+			"22:13:05 出力先接続停止。22:16:10 復旧。支払受付の記録は銀行側にある。",
+		],
+		[
+			"SM12 " + owner,
+			"ロック所有者を確認",
+			"復旧直後に別の当直者が「全部ロックを消す？」と聞いてきた。対象所有者だけを表示する。",
+			"所有者 " +
+				owner +
+				" の有効なロックは0件。別セッションの作業へ介入する必要はない。",
+		],
+		[
+			"BANK " + ref,
+			"銀行側の受付を照合",
+			"対外送金の受理を銀行通知で照会する。BANK は教材の受信箱。",
+			"参照 " + ref + "　RIM　引落 118,200 JPY　受付1件。",
+		],
+	];
+	return [
+		...rows.map(([code, t, q, r]) => named(t, q, code, basisNotes, r)),
+		exact(
+			"復元点の判断",
+			"銀行に引落一件。復元済み DB は支払案 PLAN まで。外部送金を再発行するか、帳簿だけを再構成するか。",
+			"RESEND または REBOOK",
+			"REBOOK",
+			"ジョブの失敗後も外部決済は成立する。復元したDB・銀行通知・承認記録を突き合わせる。",
+		),
+		step(
+			"会計側だけを回復",
+			"教材のオフライン元帳で4/10付の伝票 RUN を再構成する。外部送信は行われない。",
+			"POST 日付 ID pay-run 案",
+			"確定済み支払案は PLAN。",
+			(raw) => {
+				const line = "2026-04-10 RUN pay-run PLAN";
+				must(
+					canon(raw) === canon("POST " + line),
+					"日付・ID・元の案を確認してください。",
+				);
+				return { event: line, message: "会計伝票を復元しました。" };
+			},
+		),
+		step(
+			"同一要求の再送",
+			"一つ前と同じ伝票を再送し、重複が生じるかを調べる。",
+			"POST 日付 ID pay-run 案",
+			"同一IDと内容を再利用する。",
+			(raw, env) => {
+				const line = "2026-04-10 RUN pay-run PLAN";
+				must(
+					canon(raw) === canon("POST " + line),
+					"元のIDと内容で再送してください。",
+				);
+				const result = env.db.replay(line);
+				must(
+					result === "posted 0, already posted 1",
+					"重複記帳が発生しました。",
+				);
+				return { message: result };
+			},
+		),
+		step(
+			"銀行明細を復元",
+			"銀行から取得した参照 RIM-10 を4/11付の明細 ST に記録。引落118,200円。",
+			"POST 日付 ID bank-line 銀行参照 IN/OUT 円額",
+			"口座の実際の引落から銀行側明細を再構成する。",
+			(raw) => {
+				const event = "2026-04-11 ST bank-line RIM-10 OUT 118200";
+				must(
+					canon(raw) === canon("POST " + event),
+					"銀行参照・入出金方向・金額を確認してください。",
+				);
+				return { event, message: "銀行通知を記録しました。" };
+			},
+		),
+		step(
+			"銀行一行に仕訳二件を照合",
+			"通知 ST の実出金は RUN.1 と RUN.2 の合計。RUN.3 は全額相殺で送金を伴わない。",
+			"POST 日付 ID reconcile 明細 仕訳…",
+			"日付 2026-04-11、受付ID MATCH。",
+			(raw, env) => {
+				const v = tokens(raw);
+				must(
+					canon(v.slice(0, 5).join(" ")) ===
+						"POST 2026-04-11 MATCH RECONCILE ST" &&
+						eq(v.slice(5).sort(), ["RUN.1", "RUN.2"]),
+					"銀行明細に実出金の二件を対応させます。",
+				);
+				return {
+					event: v.slice(1).join(" "),
+					message: "銀行照合成立。帳簿の支払と外部受付が対応しました。",
+				};
+			},
+		),
+		step(
+			"基準日の再照会",
+			"今朝の復旧作業後に4月10日の支払履歴をもう一度読む。",
+			"REPORT 2026-04-10 payment-history",
+			"当時の支払案・実行・純支払額を確認する。",
+			(raw, env) => {
+				must(
+					canon(raw) === "REPORT 2026-04-10 PAYMENT-HISTORY",
+					"基準日と支払履歴を指定します。",
+				);
+				return { grid: report(env.db, "2026-04-10", "payment-history") };
+			},
+		),
+
+		exact(
+			"業務再開の引継ぎ",
+			"FI は追加の送金件数、BASIS は失敗した更新ID、両者は銀行受付額を引き継ぐ。三つを順に入力。",
+			"追加送金件数 更新ID 銀行受付額",
+			"0 " + failed + " 118200",
+			"会計復元と銀行の再送を区別し、元ジョブの失敗記録も保管する。",
+		),
+		named(
+			"権限エラーを切り分ける",
+			"担当 MIKA は帳票を表示できるが L001 の転記を拒否された。本人の失敗直後の診断を開く。",
+			"SU53 MIKA",
+			basisNotes,
+			"教材ログ　会社 L001・会計伝票作成 ACTVT 01 が不足。表示 03 は許可。",
+		),
+		exact(
+			"権限の依頼票",
+			"権限管理者に対象会社と不足活動を伝える。表示・全会社の更新へ拡張する必要はない。",
+			"会社 活動番号",
+			"L001 01",
+			"利用者・操作・会社・失敗した時刻の記録を、承認された業務ロールの範囲と突き合わせる。",
+		),
+	];
+}
+function bankSteps() {
+	return ["bank-opening", "bank-day"]
+		.flatMap((name, i) =>
+			["PREVIEW", "IMPORT"].map((mode) =>
+				step(
+					mode === "PREVIEW" ? "銀行明細を仮取込" : "前後残高を確認して取込",
+					name +
+						".xml。" +
+						(i
+							? "開始100,000円、入金30,000円・手数料300円。"
+							: "最初の明細。口座と通貨を確認する。"),
+					mode + " ファイル名",
+					"実際に camt.053 を解析し、残高・口座・重複を検査する。",
+					(raw, env) => {
+						must(
+							canon(raw) === mode + " " + name.toUpperCase() + ".XML",
+							"対象ファイルと操作を確認してください。",
+						);
+						const body = {
+							day: "2026-06-03",
+							xml: book.xml[name],
+							commit: mode === "IMPORT",
+						};
+						if (mode === "IMPORT")
+							return { xml: name, message: "帳簿に明細を取り込みました。" };
+						return {
+							message: JSON.stringify(
+								JSON.parse(
+									env.db.change("/api/bank-file", JSON.stringify(body)),
+								),
+								null,
+								2,
+							),
+						};
+					},
+				),
+			),
+		)
+		.concat(
+			exact(
+				"銀行通知の残高",
+				"終了残高を円で回答する。",
+				"円額",
+				"129700",
+				"銀行の記帳基準日と帳簿の取込処理日は別々に照会できる。",
+			),
+		);
+}
+const alias = {
+	ME21N: "po",
+	MIGO: "receive",
+	MIRO: "bill",
+	FBRA: "reset",
+	FB08: "reverse",
+	"F-28": "cash",
+	"F-53": "pay",
+	"F-32": "clear",
+};
+function action(text) {
+	const [first, ...rest] = tokens(text);
+	const v = first.toUpperCase().replace(/^\/N/, "");
+	return [alias[v] || first.toLowerCase(), ...rest];
+}
+function verbSlip(ev) {
+	const [label, signature] = operations[ev.verb];
+	const fields = signature.replace(/[\[\]…]/g, "").split(" ");
+	const repeat = {
+		journal: ["勘定", "借貸", "金額"],
+		adjust: ["勘定", "借貸", "金額"],
+		distribute: ["受け手", "重み"],
+		terms: ["日数", "割引率bp"],
+	}[ev.verb];
+	if (ev.verb === "credit-note" && ev.args.length === 3) fields.splice(2, 1);
+	return (
+		label +
+		"。\n" +
+		ev.args
+			.map((a, i) => {
+				const tail = repeat
+					? repeat[(i - fields.length) % repeat.length]
+					: fields.at(-1);
+				return (fields[i] || tail) + "　" + a;
+			})
+			.join("\n")
+	);
+}
+function scenarioSteps(key, c) {
+	const steps = c.events.map((line) => {
+		const e = splitEvent(line);
+		const [label, signature] = operations[e.verb];
+		const aliasName = Object.keys(alias).find((k) => alias[k] === e.verb);
+		return step(
+			label,
+			"証憑 " + e.id + "　／　転記日 " + e.date + "\n" + verbSlip(e),
+			"業務コマンドと証憑の値",
+			e.verb +
+				" " +
+				signature +
+				(aliasName ? "　／　" + aliasName + " でも入力可" : "") +
+				"\n日付と受付番号はこの作業票から端末が補う。HELP で全操作を表示。",
+			(raw) => {
+				const [verb, ...args] = action(raw);
+				must(
+					verb === e.verb && canon(args.join(" ")) === canon(e.args.join(" ")),
+					"証憑と処理が一致しません。操作手帳で項目の順を確認してください。",
+				);
+				return {
+					event: line,
+					message: e.id + " を受け付けました。",
+					showDoc: e.id,
+				};
+			},
+		);
+	});
+	const d = c.dispatch;
+	steps.push(
+		step(
+			"担当部署からの照会",
+			d.date + " 現在。" + d.question + "　先に " + d.report + " 帳票を出す。",
+			"REPORT 日付 帳票",
+			"残高と明細は指定の基準日で切る。後日受けた証憑を過去に含めない。",
+			(raw, env) => {
+				must(
+					canon(raw) === canon("REPORT " + d.date + " " + d.report),
+					"基準日と帳票名を照合してください。",
+				);
+				return { grid: report(env.db, d.date, d.report) };
+			},
+		),
+	);
+	steps.push(
+		exact(
+			"根拠を添えて引き継ぐ",
+			d.question,
+			"数値・伝票番号・指定項目",
+			d.answer,
+			d.reason + "　REPORT " + d.date + " " + d.report + " で再照会できます。",
+		),
+	);
+	return steps;
+}
+function codeTest(raw, examples) {
+	// Use a temporary worker so a learner's loop cannot freeze the desk.
+	const script =
+		'self.onmessage=({data})=>{try{const fn=new Function("rows","return ("+data.source+")");self.postMessage({values:data.examples.map(rows=>fn(rows))})}catch(e){self.postMessage({error:String(e.message)})}}';
+	const url = URL.createObjectURL(
+		new Blob([script], { type: "text/javascript" }),
+	);
+	return new Promise((resolve, reject) => {
+		const worker = new Worker(url);
+		const finish = (fn, value) => {
+			clearTimeout(timer);
+			worker.terminate();
+			URL.revokeObjectURL(url);
+			fn(value);
+		};
+		const timer = setTimeout(
+			() =>
+				finish(reject, Error("実行時間を超えました。式を簡単にしてください。")),
+			2000,
+		);
+		worker.onerror = (e) => finish(reject, Error(e.message));
+		worker.onmessage = (e) =>
+			e.data.error
+				? finish(reject, Error(e.data.error))
+				: finish(resolve, e.data.values);
+		worker.postMessage({ source: raw, examples });
+	});
+}
+function codingSteps() {
+	return [
+		step(
+			"業務明細を合計する関数",
+			"rows は符号付き金額の配列。例 [120,-20,5] → 105。空の帳簿と負額も処理する JavaScript 式を書こう。",
+			"JavaScript 式",
+			"reduce は各明細を累計に加える。例 rows.reduce((total, value) => total + value, 0)",
+			async (raw) => {
+				const samples = [
+					[120, -20, 5],
+					[],
+					[-11, -7],
+					[10000, -10000],
+					[3, 3, 9],
+				];
+				must(
+					eq(await codeTest(raw, samples), [105, 0, -18, 0, 15]),
+					"空・負額・相殺を含む検算例で結果が異なります。",
+				);
+				return { message: "5組の金額を独立した期待値で検算しました。" };
+			},
+		),
+		step(
+			"取消を含めて勘定を抽出する",
+			"rows は {acct,amt} の配列。預金勘定1000だけの符号付き合計を返す。",
+			"JavaScript 式",
+			'例 rows.filter(r => r.acct === "1000").reduce((n,r) => n + r.amt, 0)',
+			async (raw) => {
+				const f = (acct, amt) => ({ acct, amt }),
+					samples = [
+						[f("1000", 60), f("5100", -60)],
+						[],
+						[f("1000", 34), f("1000", -19), f("2000", -15)],
+						[f("5100", 12)],
+					];
+				must(
+					eq(await codeTest(raw, samples), [60, 0, 15, 0]),
+					"勘定選択、取消または空集合の検算に失敗しました。",
+				);
+				return { message: "異なる勘定・符号・空配列を検算しました。" };
+			},
+		),
+	];
+}
+function examEvidence(c) {
+	return c.evidence
+		.map((r) =>
+			[r.date, r.reference, r.issuer, r.note].filter(Boolean).join("　"),
+		)
+		.join("\n");
+}
+function examGrade(db, c) {
+	const reference = openLedger([...c.starter, ...c.events]);
+	// Compare at every event date, including the pre-cutover baseline. Ledger rows
+	// may use the operator's own document IDs; compare relationships by their roles.
+	const marks = [];
+	try {
+		const dates = [
+			...new Set([...c.starter, ...c.events].map((l) => l.slice(0, 10))),
+		].sort();
+		for (const name of ["balance", "income", "trial", "fiscal"]) {
+			marks.push([
+				name,
+				dates.every((date) =>
+					eq(report(db, date, name), report(reference, date, name)),
+				),
+			]);
+		}
+		// IDs on inherited documents identify real evidence. In particular FEE-81
+		// and FEE-82 have the same date, amount and kind but only one is a duplicate.
+		const inherited = c.starter
+			.map((line) => "'" + splitEvent(line).id.replaceAll("'", "''") + "'")
+			.join(",");
+		const roleCols =
+			"SELECT d.day,d.kind,s.day,s.kind,CASE WHEN s.id IN (" +
+			inherited +
+			") THEN s.id ELSE coalesce(v.reference,'') END FROM links l JOIN documents d ON d.id=l.doc JOIN documents s ON s.id=l.source LEFT JOIN vouchers v ON v.doc=s.id ORDER BY 1,2,3,4,5";
+		const clearing =
+			"SELECT c.day,c.kind,i.party,i.amount,coalesce(v.reference,b.id) FROM cleared_items x JOIN documents c ON c.id=x.clearing JOIN items i ON i.doc=x.item JOIN documents b ON b.id=i.doc LEFT JOIN vouchers v ON v.doc=b.id WHERE b.kind IN ('ar-invoice','ap-invoice','invoice','bill','cash') ORDER BY 1,2,3,4,5";
+		// Compare open items by originating evidence and signed amount, independent
+		// of operator-assigned IDs on cash and other lab-created documents.
+		const queries = [
+			[
+				"取引履歴",
+				"SELECT day,kind,count(*) FROM documents GROUP BY day,kind ORDER BY day,kind",
+			],
+			["元伝票との関係", roleCols],
+			[
+				"証憑・相手・日付",
+				"SELECT series,party,reference,doc_date FROM vouchers ORDER BY 1,2,3,4",
+			],
+			[
+				"税コード・課税標準・税額",
+				"SELECT code,basis,net,tax FROM tax_items ORDER BY 1,2,3,4",
+			],
+			[
+				"消込先",
+				clearing.replace(
+					"coalesce(v.reference,b.id)",
+					"coalesce(v.reference,b.arguments)",
+				),
+			],
+			[
+				"現物数量",
+				"SELECT d.day,m.sku,m.quantity FROM movements m JOIN documents d ON d.id=m.doc ORDER BY 1,2,3",
+			],
+			["期間締め", "SELECT last_day FROM periods ORDER BY 1"],
+		];
+		for (const [label, q] of queries)
+			marks.push([label, eq(sql(db, q).rows, sql(reference, q).rows)]);
+		// A reference on a customer remittance carries business meaning even when
+		// amount, party and posting date coincide.
+		for (const date of dates) {
+			const normalized = (ledger) => {
+				const g = report(ledger, date, "open");
+				const ix = g.columns.indexOf("doc");
+				return g.rows.map((r) => r.filter((_, i) => i !== ix).join("|")).sort();
+			};
+			if (!eq(normalized(db), normalized(reference))) {
+				marks.push(["未消込明細 " + date, false]);
+				break;
+			}
+		}
+		return marks;
+	} finally {
+		reference.free();
+	}
+}
+function abapSteps(amount) {
+	const notes =
+		"この演習で実行できる ABAP SQL の範囲は SELECT FROM 表 FIELDS 列 WHERE 条件 ORDER BY 列 INTO TABLE @DATA(内部表). の一文。ホスト変数は @ で指定。教材では SQLite へ変換して結果を照合する。";
+	return [
+		step(
+			"社内 ABAP レポートの抽出",
+			"lv_belnr は調査対象の伝票番号。ACDOCA から対象伝票の RACCT と HSL を勘定の昇順に取得し、内部表 lt_rows に受ける。",
+			"ABAP SQL 一文",
+			notes +
+				"\n例 SELECT FROM bkpf FIELDS belnr WHERE bukrs = @lv_bukrs ORDER BY belnr INTO TABLE @DATA(lt_hdr).",
+			(raw, env) => {
+				const m = raw
+					.trim()
+					.match(
+						/^SELECT\s+FROM\s+(ACDOCA|BKPF)\s+FIELDS\s+([\w, ]+?)\s+WHERE\s+(.+?)\s+ORDER\s+BY\s+([\w, ]+?)\s+INTO\s+TABLE\s+@DATA\(\s*(\w+)\s*\)\s*\.$/i,
+					);
+				must(
+					m,
+					"SELECT FROM・FIELDS・WHERE・ORDER BY・INTO TABLE と文末のピリオドを確認してください。",
+				);
+				must(
+					m[5].toLowerCase() === "lt_rows",
+					"指定された結果用内部表は lt_rows です。",
+				);
+				const make = (id) =>
+					"SELECT " +
+					m[2] +
+					" FROM " +
+					m[1] +
+					" WHERE " +
+					m[3].replace(/@(\w+)/g, (_, key) => {
+						const bound = { lv_belnr: id, lv_bukrs: "L001", lv_year: "2026" }[
+							key.toLowerCase()
+						];
+						must(bound, "未宣言のホスト変数です。");
+						return "'" + bound + "'";
+					}) +
+					" ORDER BY " +
+					m[4];
+				for (const id of ["0000000003", "0000000001"]) {
+					const actual = sql(env.db, make(id)),
+						wanted = sql(
+							env.db,
+							"SELECT RACCT,HSL FROM ACDOCA WHERE BELNR='" +
+								id +
+								"' ORDER BY RACCT",
+						);
+					must(
+						eq(actual.rows, wanted.rows),
+						"指定した列・行または並び順が異なります。伝票番号はホスト変数から受け取ります。",
+					);
+				}
+				return {
+					grid: sql(env.db, make("0000000003")),
+					message: "異なる伝票番号でも lt_rows の明細が一致しました。",
+				};
+			},
+		),
+	];
+}
+function basisTriage(seed) {
+	const which = seed % 2,
+		job = "FI_CLOSE",
+		batch = "BATCH_FI",
+		app = which ? "APP02" : "APP01",
+		pid = which ? "U447" : "U331",
+		time = which ? "23:19" : "23:07",
+		doc = which ? "DOC-91" : "DOC-75";
+	const logs = {
+		SM37: {
+			cols: ["ジョブ", "時刻", "結果", "利用者", "インスタンス"],
+			rows: [
+				[job, time, "Canceled", batch, app],
+				["MM_PRINT", "22:41", "Finished", "MM_BATCH", "APP02"],
+			],
+		},
+		ST22: {
+			cols: ["時刻", "利用者", "インスタンス", "結果"],
+			rows: [
+				[time, batch, app, which ? "該当ダンプなし" : "ZFI_RENDER 出力例外"],
+				["23:04", "DIALOG_A", "APP02", "別利用者の帳票ダンプ"],
+			],
+		},
+		SM13: {
+			cols: ["番号", "時刻", "利用者", "参照", "更新結果"],
+			rows: [
+				[pid, time, batch, doc, which ? "更新中断・未確定" : "更新成功・確定"],
+				["U004", "20:04", "OTHER", "OLD-1", "更新中断・未確定"],
+			],
+		},
+		SM21: {
+			cols: ["時刻", "インスタンス", "メッセージ"],
+			rows: [
+				[time, app, which ? "更新プロセスの異常終了" : "印刷キュー接続中断"],
+				["20:04", "APP03", "端末接続終了"],
+			],
+		},
+		SM12: {
+			cols: ["所有者", "参照", "ロック"],
+			rows: [["DIALOG_A", "OTHER-45", "既存セッションが編集中"]],
+		},
+	};
+	const views = Object.entries(logs).map(([code, l]) =>
+		step(
+			"証跡を収集　" +
+				{
+					SM37: "ジョブ",
+					ST22: "ダンプ",
+					SM13: "更新要求",
+					SM21: "システムログ",
+					SM12: "ロック所有者",
+				}[code],
+			"会社 L001 の " +
+				job +
+				" が停止。候補行の時刻・利用者・参照を記録し、無関係な事象を区別する。",
+			"照会 T-code",
+			basisNotes,
+			(raw) => {
+				must(canon(raw) === code, "この証跡の照会先を選んでください。");
+				return { grid: { columns: l.cols, rows: l.rows } };
+			},
+		),
+	);
+	return [
+		...views,
+		exact(
+			"復旧方針を決める",
+			"更新未確定なら修正後の再処理候補 UPDATE、更新確定で帳票だけ失敗なら OUTPUT。直前の照会を LOG コード で再表示できる。",
+			"方針 更新番号 業務参照",
+			(which ? "UPDATE" : "OUTPUT") + " " + pid + " " + doc,
+			"ジョブログの赤色だけで方針は決まらない。SM13の更新結果とST22・SM21の時刻を照合する。",
+		),
+		exact(
+			"復元可能時点を報告",
+			"23:20 停止。復元テストで確認した最終コミットは23:17、業務再開は23:32。失われ得る時間と停止から再開までの実績を分単位で。",
+			"復元点との差 停止時間",
+			"3 12",
+			"RPO/RTO は許容目標。ここで測るのは復元点との実績差と業務再開までの実績時間。承認済み目標値と比較する。",
+		),
+	];
+}
+
+function transferSteps() {
+	const date = "2026-08-03";
+	function post(title, brief, cmd, line, notes) {
+		return step(title, brief, "T-code と引数", notes, (raw) => {
+			must(
+				canon(raw).replace(/^\/N/, "") === canon(cmd),
+				"T-code と伝票参照・金額を確認してください。",
+			);
+			return {
+				event: date + " " + line,
+				showDoc: tokens(line)[0],
+				message: "記帳を確定しました。",
+			};
+		});
+	}
+	function inspect(title, brief, cmd, notes, query) {
+		return step(title, brief, "T-code・キー", notes, (raw, env) => {
+			must(
+				canon(raw).replace(/^\/N/, "") === canon(cmd),
+				"照会対象が違います。",
+			);
+			return statement(env.db, query);
+		});
+	}
+	return [
+		post(
+			"車輪を発注",
+			"RIM に車輪 WHEEL を3個発注。自社の受付番号は P3。",
+			"ME21N RIM WHEEL 3",
+			"P3 po RIM WHEEL 3",
+			"ME21N = Create Purchase Order。相手先、品目、数量の順。発注だけで総勘定元帳は動かない。",
+		),
+		inspect(
+			"発注明細を再照会",
+			"倉庫から明細の確認依頼。発注 P3 を表示する。",
+			"ME23N P3",
+			"ME23N = Display Purchase Order。",
+			"SELECT doc,vendor,sku,quantity FROM purchases WHERE doc='P3'",
+		),
+		post(
+			"部分入庫",
+			"3個のうち2個を受領。入庫番号 R2。",
+			"MIGO P3 2",
+			"R2 receive P3 2",
+			"MIGO = Goods Movement。この課題では発注参照の入庫を選択する。",
+		),
+		post(
+			"請求書受領",
+			"R2 の2個に対する請求は合計6,300円。登録番号 I2。",
+			"MIRO R2 6300",
+			"I2 bill R2 6300",
+			"MIRO = Enter Incoming Invoice。教材は受領済み明細を参照する。単価差を元帳に反映する。",
+		),
+		inspect(
+			"仕入先明細",
+			"仕入先 RIM の未決済請求を調べる。",
+			"FBL1N RIM",
+			"FBL1N は仕入先明細。ここでは基準日現在の未消込明細を照会する。",
+			"SELECT i.doc,i.party,i.amount FROM items i WHERE i.account='2000' AND i.party='RIM' AND NOT EXISTS(SELECT 1 FROM cleared_items c WHERE c.item=i.doc)",
+		),
+		post(
+			"出金を記帳",
+			"銀行通知が到着。請求 I2 を全額支払った。",
+			"F-53 I2",
+			"OUT pay I2",
+			"F-53 = Post Outgoing Payments。仕入先と照合した請求を指定する。",
+		),
+		inspect(
+			"預金勘定明細",
+			"勘定1000で支払の符号を確認する。",
+			"FBL3N 1000",
+			"FBL3N は G/L 明細。借方を正、貸方を負で読む。",
+			"SELECT LAB_ID,RACCT,HSL FROM ACDOCA WHERE RACCT='1000' ORDER BY BELNR",
+		),
+		post(
+			"得意先から入金",
+			"得意先 AO の2000円の着金。銀行通知は請求 A2 を指定した。入金番号 IN。",
+			"F-28 AO 2000 A2",
+			"IN cash AO 2000 A2",
+			"F-28 = Post Incoming Payments。今回は入金をいったん独立の明細にし、次に手動消込を行う。",
+		),
+		inspect(
+			"得意先の未消込明細",
+			"AO に残る同額請求と入金を照会する。",
+			"FBL5N AO",
+			"FBL5N は得意先明細。送金根拠と照合する。",
+			"SELECT doc,party,amount FROM items WHERE account='1100' AND party='AO' ORDER BY doc",
+		),
+		post(
+			"誤消込を再現",
+			"練習用コピーで誤消込の訂正を経験する。先任者の入力記録「A1 と IN を対応、伝票 WR」。",
+			"F-32 A1 IN",
+			"WR clear A1 IN",
+			"F-32 = Clear Customer。入金が確定していても、同額の相手を誤ることがある。",
+		),
+		post(
+			"消込だけを解除",
+			"送金通知は A2。実際の入金を残し、誤った消込 WR の関係を解除する。",
+			"FBRA WR",
+			"RESET reset WR",
+			"FBRA の only resetting を練習する。銀行の着金はそのまま残る。",
+		),
+		post(
+			"正しい請求を消し込む",
+			"通知が指定した A2 と IN を対応させる。",
+			"F-32 A2 IN",
+			"YES clear A2 IN",
+			"請求と同じ額でも、相手を特定できる証憑が必要。",
+		),
+		post(
+			"重複費用を取り消す",
+			"別件の銀行手数料について、原証憑は一件、元帳には二件。重複伝票 DUP を通常取消する。",
+			"FB08 DUP",
+			"FIX reverse DUP",
+			"FB08 は未消込の対象会計伝票そのものを取り消す。元伝票を残して反対仕訳を生成する。",
+		),
+		exact(
+			"未決済の請求番号を引き継ぐ",
+			"正しい消込を終えた後、AO に残る請求番号はどれか。",
+			"伝票番号",
+			"A1",
+			"着金は一件、請求は二枚。送金通知が指定した A2 はすでに決済されている。",
+		),
+	];
+}
+function encodedBytes(bytes) {
+	let parts = [];
+	for (let i = 0; i < bytes.length; i += 16384)
+		parts.push(String.fromCharCode(...bytes.subarray(i, i + 16384)));
+	return btoa(parts.join(""));
+}
+function decodedBytes(text) {
+	return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+}
+async function digest(bytes) {
+	const result = await crypto.subtle.digest("SHA-256", bytes);
+	return Array.from(new Uint8Array(result), (x) =>
+		x.toString(16).padStart(2, "0"),
+	).join("");
+}
+function recoverySteps() {
+	const event = "2026-07-31 F71 expense 650";
+	return [
+		step(
+			"昨夜のバックアップを取る",
+			"7/30に引き継いだ預金10,000円の帳簿を FI0730 として保存する。別の当番の帳簿には触れない。",
+			"BACKUP 名前",
+			"SQLite の実バイト列と SHA-256 をこの演習に保存する。",
+			async (raw, env) => {
+				must(
+					canon(raw) === "BACKUP FI0730",
+					"バックアップ名を確認してください。",
+				);
+				const data = env.db.snapshot(),
+					hash = await digest(data);
+				return {
+					backup: { data: encodedBytes(data), hash },
+					message: "バックアップ取得。SHA-256 " + hash,
+				};
+			},
+		),
+		step(
+			"翌日の手数料を転記",
+			"7/31、銀行通知F71。650円の引落を帳簿に記録する。",
+			"POST 日付 ID expense 金額",
+			"expense は手数料等の費用／預金。",
+			(raw) => {
+				must(canon(raw) === canon("POST " + event), "日付・伝票・円額を確認。");
+				return {
+					event,
+					showDoc: "F71",
+					message: "バックアップ以降の取引です。",
+				};
+			},
+		),
+		step(
+			"復元テストを行う",
+			"保管した FI0730 を演習接続に復元し、読み取れることを検査する。銀行通知F71は別途残っている。",
+			"RESTORE 名前",
+			"保管したバイト列を照合後、新しい SQLite 接続へ実際に読み込む。",
+			async (raw, env) => {
+				must(canon(raw) === "RESTORE FI0730", "対象バックアップを確認。");
+				const data = decodedBytes(env.backup.data);
+				must(
+					(await digest(data)) === env.backup.hash,
+					"保存時のハッシュと一致しません。",
+				);
+				return {
+					restore: true,
+					message:
+						"元のバックアップのハッシュが一致。SQLiteの整合性と外部キーを検査して復元しました。",
+				};
+			},
+		),
+		step(
+			"欠落した仕訳を特定",
+			"documents を使い、復元した帳簿に ID が F71 の伝票が何件存在するか集計する。",
+			"SELECT 文（SQLite）",
+			"SELECT COUNT(*) FROM documents WHERE id='F71'。この結果と銀行通知を突き合わせる。",
+			(raw, env) => {
+				const verify = (db, n) => eq(sql(db, raw).rows, [[n]]);
+				must(verify(env.db, 0), "F71 の存在件数を返してください。");
+				const test = new Ledger(env.db.snapshot(), "");
+				try {
+					test.replay(event);
+					must(
+						verify(test, 1),
+						"対象を変更すると件数が変わる集計にしてください。",
+					);
+				} finally {
+					test.free();
+				}
+				return {
+					grid: sql(env.db, raw),
+					message: "復元点ではF71が欠落しています。",
+				};
+			},
+		),
+		step(
+			"銀行通知から再記帳",
+			"7/31の銀行通知F71を復元済み帳簿へ反映する。",
+			"POST 日付 ID expense 金額",
+			"実在した業務事実に対応する同じIDを使う。",
+			(raw) => {
+				must(
+					canon(raw) === canon("POST " + event),
+					"元伝票と同じ日付・ID・金額を入力。",
+				);
+				return { event, showDoc: "F71", message: "復元点以降の仕訳を回復。" };
+			},
+		),
+		step(
+			"再開前の照合",
+			"7/31時点の預金残高を報告する。REPORT 2026-07-31 balance で調べられる。",
+			"銀行残高（円）",
+			"10,000円から650円の引落が一件。7/30残高は元のまま。",
+			(raw, env) => {
+				const check = (date) =>
+					report(env.db, date, "balance").rows.find((r) => r[1] === "Bank")[2];
+				must(
+					raw.trim() === check("2026-07-31") && check("2026-07-30") === "10000",
+					"復元点と再処理後の残高を再照会してください。",
+				);
+				must(
+					env.db.replay(event) === "posted 0, already posted 1",
+					"再送の結果を確認してください。",
+				);
+				return {
+					message: "復元点・修復後の残高・再送時の重複防止を検算しました。",
+				};
+			},
+		),
+	];
+}
+function transportSteps(seed) {
+	const dd = "DEVK9" + String(10000 + (seed % 80000)),
+		rp = "DEVK9" + String(10001 + (seed % 80000));
+	const note =
+		"STMS の import queue は対象システムごとの移送キュー。RC 0 は正常、4 は警告あり、8 は個別オブジェクトの移送失敗。検証済み要求と対象を照合する。IMPORT と TEST はこのゲームの操作表現。";
+	return [
+		named(
+			"品質保証機の移送キュー",
+			"承認票の対象は QAS。先行要求は DDIC 定義 " +
+				dd +
+				"、後続要求はその項目を読むレポート " +
+				rp +
+				"。品質保証機のキューを照会する。",
+			"STMS QAS",
+			note,
+			"QAS キュー　" +
+				rp +
+				" レポート、" +
+				dd +
+				" 項目定義。キュー表示順と依存順を照合する。",
+		),
+		step(
+			"依存する定義を先に取り込む",
+			"QAS の演習キューで先に取り込む要求を選ぶ。",
+			"IMPORT QAS 要求番号",
+			note,
+			(raw) => {
+				if (canon(raw) === "IMPORT QAS " + rp)
+					fail(
+						"RC 0008　対象項目が未定義。インポートログを確認し、先行要求を特定してください。",
+					);
+				must(
+					canon(raw) === "IMPORT QAS " + dd,
+					"承認された対象と先行要求を確認。",
+				);
+				return {
+					message: "QAS　" + dd + "　RC 0000。DDIC 項目が有効になりました。",
+				};
+			},
+		),
+		exact(
+			"レポートを検証環境に反映",
+			"先行要求は正常。続いてレポートをQASへ取り込む。",
+			"IMPORT QAS 要求番号",
+			"IMPORT QAS " + rp,
+			note,
+			"RC 0004。対象は取り込み済み。翻訳テキストについて警告あり。ログを調査する。",
+		),
+		named(
+			"警告を判断する",
+			"レポートの移送ログを開き、RC 4 の理由を確認する。",
+			"LOG " + rp,
+			note,
+			"未使用の別言語テキストが欠落。日本語・英語の表示を検証し、FIの明細抽出テストを行うことで合意。",
+		),
+		step(
+			"既知の仕訳で受入テスト",
+			"QAS の伝票 BK-731 の明細数と符号付き合計を SQL で検査する。二列で返す。",
+			"SELECT 文（SQLite）",
+			"SELECT COUNT(*),SUM(HSL) FROM ACDOCA WHERE LAB_ID='JV-731'。伝票番号や勘定を絞ってもよい。",
+			(raw, env) => {
+				const result = sql(env.db, raw);
+				must(
+					eq(result.rows, [[2, 0]]),
+					"期待する明細は二行、貸借合計は零です。",
+				);
+				const empty = openLedger(baseSeed);
+				try {
+					const no = sql(empty, raw).rows;
+					must(
+						eq(no, [[0, null]]) || eq(no, [[0, 0]]),
+						"帳簿が変われば結果も変わる検算を書いてください。",
+					);
+				} finally {
+					empty.free();
+				}
+				return {
+					grid: result,
+					message:
+						"明細抽出を確認。警告の範囲・試験結果をリリース担当へ引き継ぎます。",
+				};
+			},
+		),
+		exact(
+			"運用引継票",
+			"検証したシステム、後続要求番号、警告を含む結果コードを引き継ぐ。",
+			"システム 要求番号 RC（4桁）",
+			"QAS " + rp + " 0004",
+			"本番移送の承認根拠にQASの対象・順序・ログ・業務テスト結果を残す。",
+		),
+	];
+}

@@ -1,0 +1,772 @@
+const $ = (id) => document.getElementById(id);
+function element(tag, text) {
+	const e = document.createElement(tag);
+	e.textContent = text;
+	return e;
+}
+function addButton(parent, text, fn) {
+	const b = element("button", text);
+	b.type = "button";
+	b.onclick = fn;
+	parent.append(b);
+	return b;
+}
+const saveKey = "erp-lab-academy-1";
+function load() {
+	try {
+		return JSON.parse(localStorage.getItem(saveKey) || "null") || {};
+	} catch {
+		return {};
+	}
+}
+const saved = load();
+if (!Number.isSafeInteger(saved.seed))
+	saved.seed = Math.floor(Math.random() * 1000000);
+saved.records ??= {};
+function save() {
+	try {
+		localStorage.setItem(saveKey, JSON.stringify(saved));
+		$("storage").textContent = "この端末に保存済み";
+	} catch {
+		$("storage").textContent = "この環境では今回のセッション中だけ記録します";
+	}
+}
+const money = 600 + (saved.seed % 2900);
+const annual = book.annual[saved.seed % book.annual.length];
+const tracks = [];
+function track(id, title, group, intro, steps, starter = []) {
+	tracks.push({ id, title, group, intro, steps, starter });
+}
+const assignments = "実機を想定した当番",
+	theory = "取引の判断・計算",
+	postings = "工場の伝票実習",
+	indexGroup = "英日辞典・引継ぎ",
+	exams = "修了実技";
+track(
+	"fb01",
+	"一枚の伝票 ─ FB01・FB03",
+	assignments,
+	"手数料の証憑から一般仕訳を起こす。",
+	postingSteps(money),
+	baseSeed,
+);
+track(
+	"se16h",
+	"明細照会 ─ SE16H・SQL",
+	assignments,
+	"同じ銀行手数料をデータから再発見する。",
+	tableSteps(money),
+	[...baseSeed, postFixture(money)],
+);
+track(
+	"abap",
+	"ABAP SQL の抽出",
+	assignments,
+	"ホスト変数を用いた明細の読み方を練習する。",
+	abapSteps(money),
+	[...baseSeed, postFixture(money)],
+);
+track(
+	"triage",
+	"障害の一次切り分け",
+	assignments,
+	"失敗ジョブから関連する証跡を特定する。",
+	basisTriage(saved.seed),
+);
+track(
+	"program",
+	"検算プログラムを書く",
+	assignments,
+	"JavaScript の式を実行し、別の証憑でも動くかを調べる。",
+	codingSteps(),
+);
+const payment = book.cases["payment-run"].events;
+track(
+	"basis",
+	"支払障害 ─ BASIS と FI",
+	assignments,
+	"復元したバックアップは PLAN まで。原因・更新の範囲・外部受付を突き合わせる。",
+	basisSteps(saved.seed),
+	payment.slice(
+		0,
+		payment.findIndex((l) => l.includes(" RUN pay-run")),
+	),
+);
+track(
+	"bank",
+	"銀行明細を取り込む",
+	assignments,
+	"二つの銀行 XML を照合し、Rust の取込処理を実行する。",
+	bankSteps(),
+	book.cases["bank-file-books"].events,
+);
+track(
+	"transactions",
+	"購買・売掛買掛の共通 T-code",
+	assignments,
+	"倉庫・仕入先・得意先からの証憑を同じ帳簿に入力し、誤消込を訂正します。",
+	transferSteps(),
+	[
+		"2026-08-01 CAP capital 30000",
+		"2026-08-01 A1 ar-invoice AO S1 2026-08-01 2026-08-31 2000",
+		"2026-08-01 A2 ar-invoice AO S2 2026-08-01 2026-08-31 2000",
+		"2026-08-02 FEE expense 300",
+		"2026-08-02 DUP expense 300",
+	],
+);
+track(
+	"restore",
+	"バックアップから実際に戻す",
+	assignments,
+	"月末の帳簿をバックアップし、別接続へ復元して欠落仕訳を回復する。",
+	recoverySteps(),
+	["2026-07-30 CAP capital 10000"],
+);
+track(
+	"stms",
+	"品質保証機の移送 ─ STMS",
+	assignments,
+	"DDIC定義とFIレポートを依存順に検証し、警告の根拠を引き継ぐ。",
+	transportSteps(saved.seed),
+	[...baseSeed, postFixture(money)],
+);
+for (const [key, s] of Object.entries(book.seminars)) {
+	track(
+		"study-" + key,
+		s.title,
+		theory,
+		"当直中に届いた問い合わせ。操作手帳にはこの判断の前提と計算方法があります。",
+		s.cards.map((c) => ({
+			...exact(
+				c.section,
+				c.question,
+				"判断・数値・指定語",
+				c.answer,
+				c.explanation,
+			),
+			page: c.page,
+		})),
+	);
+}
+for (const [key, c] of Object.entries(book.cases)) {
+	track(
+		key,
+		c.title,
+		postings,
+		"この帳簿だけで作業します。番号・日付を記した証憑を処理し、最後に残高を検算します。",
+		scenarioSteps(key, c),
+		c.starter,
+	);
+}
+function lexCard(group, e, i, pool) {
+	let q, answer, describe, explain;
+	if (group === "terms") {
+		q = e.definition_ja + "\n" + e.example_ja;
+		answer = e.english;
+		describe = (x) => x.english;
+		explain =
+			e.english +
+			"（" +
+			e.japanese +
+			"）\n" +
+			e.definition +
+			"\n" +
+			e.example_en +
+			"\n" +
+			e.example_ja;
+	}
+	if (group === "apps") {
+		q = e.japanese + "。" + e.evidence_ja;
+		describe = (x) => x.key.toUpperCase() + "　" + x.english;
+		answer = describe(e);
+		explain = answer + "\n" + e.evidence_ja + "\n" + e.lab_ja;
+	}
+	if (group === "cases") {
+		q = e.symptom_ja + "。何を調べて切り分けますか。";
+		describe = (x) => x.evidence_ja.join(" ");
+		answer = describe(e);
+		explain = e.english + "\n" + e.decision_ja;
+	}
+	if (group === "dialogues") {
+		q =
+			e.turns[0].role_en +
+			"　“" +
+			e.turns[0].en +
+			"”\n" +
+			e.turns[0].ja +
+			"\nこの連絡に続く応答はどれか。";
+		describe = (x) => x.turns[1].en;
+		answer = describe(e);
+		explain =
+			e.turns
+				.map((t) => t.role_en + "　" + t.en + "\n" + t.role_ja + "　" + t.ja)
+				.join("\n\n") +
+			"\n" +
+			(e.system_messages || [])
+				.map((m) => [m.code, m.en, m.ja].filter(Boolean).join("　"))
+				.join("\n");
+	}
+	const options = [answer];
+	const candidates = [
+		...pool.filter(
+			(x) =>
+				x !== e &&
+				((e.domain && x.domain === e.domain) || (e.area && x.area === e.area)),
+		),
+		...pool.slice(i + 1),
+		...pool.slice(0, i),
+	];
+	for (const x of candidates) {
+		const o = describe(x);
+		if (!options.includes(o)) options.push(o);
+		if (options.length === 4) break;
+	}
+	const slot = (i * 7 + saved.seed) % options.length;
+	[options[0], options[slot]] = [options[slot], options[0]];
+	const station = step(
+		group === "terms"
+			? "用語で答える"
+			: group === "apps"
+				? "照会先を選ぶ"
+				: "調査と応答",
+		q,
+		"番号または回答",
+		explain,
+		(raw) => {
+			const choice = /^[1-4]$/.test(raw.trim())
+				? options[Number(raw) - 1]
+				: raw;
+			must(
+				canon(choice) === canon(answer),
+				"もう一度、対象と操作を照合してください。手帳に解説があります。",
+			);
+			return { message: explain };
+		},
+	);
+	station.options = options;
+	return station;
+}
+for (const [group, label] of [
+	["terms", "英和用語"],
+	["cases", "症状からの切り分け"],
+	["apps", "Fiori アプリ"],
+	["dialogues", "現場の英日会話"],
+]) {
+	const entries = book.dictionary[group];
+	for (let i = 0; i < entries.length; i += 10) {
+		const chunk = entries.slice(i, i + 10);
+		track(
+			group + "-" + i,
+			label + " " + (i + 1) + "–" + (i + chunk.length),
+			indexGroup,
+			"証憑や発言から思い出して答える。正解後に英語と日本語を照合できます。",
+			chunk.map((e, j) => lexCard(group, e, i + j, entries)),
+		);
+	}
+}
+for (const [id, c] of [
+	["monthly", book.monthly],
+	["annual", annual],
+]) {
+	track(
+		id,
+		c.title,
+		exams,
+		"仕訳を自由入力し、自分の帳簿で検算します。元の引継残高は組み込み済みです。",
+		[
+			step(
+				"証憑に沿って決算する",
+				examEvidence(c),
+				"POST 日付 任意ID 操作 引数 ／ CHECK で提出",
+				"例 POST 2026-10-02 FIX-FEE reverse FEE-82。日付は証憑の転記日。参照される入力伝票には自分で付けたIDを使う。HELP で業務コマンド、REPORT YYYY-MM-DD balance で残高、EXPORT で SQLite を保存。RESTORE START はこの試験の練習帳簿を初期状態へ戻す。",
+				(raw, env) => {
+					if (canon(raw) === "CHECK") {
+						const marks = examGrade(env.db, c);
+						const misses = marks.filter((r) => !r[1]).map((r) => r[0]);
+						must(!misses.length, "再照会する項目　" + misses.join("、"));
+						return {
+							message:
+								"取引日ごとの元帳、参照、現物、未消込と締めが一致しました。",
+						};
+					}
+					if (canon(raw) === "RESTORE START")
+						return {
+							resetExam: true,
+							stay: true,
+							message: "試験開始時の帳簿に戻しました。",
+						};
+					must(
+						/^POST\s/i.test(raw),
+						"POST で一伝票を入力し、CHECK で採点します。",
+					);
+					const line = tokens(raw).slice(1).join(" ");
+					must(
+						/^\d{4}-\d\d-\d\d \S+ \S+/.test(line),
+						"日付・ID・操作を指定してください。",
+					);
+					return {
+						event: line,
+						stay: true,
+						showDoc: tokens(line)[1],
+						message: "試験帳簿に受け付けました。",
+					};
+				},
+			),
+		],
+		c.starter,
+	);
+}
+let active = null,
+	record = null,
+	db = null,
+	busy = false;
+function progress(t) {
+	const r = saved.records[t.id];
+	return Math.max(
+		0,
+		Math.min(r?.i || 0, t.steps.length) - (r?.review?.length || 0),
+	);
+}
+function recallTrack() {
+	return active && [theory, indexGroup].includes(active.group);
+}
+function flagReview() {
+	if (!recallTrack() || record.i >= active.steps.length || $("line").hidden)
+		return;
+	record.review ??= [];
+	if (!record.review.includes(record.i)) {
+		record.review.push(record.i);
+		save();
+		meter();
+	}
+}
+function currentStep() {
+	if (record.i < active.steps.length) return active.steps[record.i];
+	const ix = record.review?.[0];
+	if (ix === undefined) return null;
+	const s = active.steps[ix];
+	if (!s.options) return s;
+	const opts = [...s.options.slice(1), s.options[0]];
+	return {
+		...s,
+		options: opts,
+		check: (raw) =>
+			s.check(/^[1-4]$/.test(raw.trim()) ? opts[Number(raw) - 1] : raw),
+	};
+}
+function total() {
+	let n = 0,
+		done = 0;
+	for (const t of tracks) {
+		n += t.steps.length;
+		done += progress(t);
+	}
+	return { n, done };
+}
+function meter() {
+	const { done, n } = total();
+	$("overall").textContent =
+		(done === n ? "修了　／　" : "当直手帳　／　") + done + " / " + n + " 課題";
+	$("meter").max = n;
+	$("meter").value = done;
+}
+// Lead the learner from a first voucher into the manufacturing month before
+// alternating technical duties, clinical cases and the final closing shifts.
+const firstRoute = [
+	"fb01",
+	"study-foundations",
+	"month-one",
+	"study-casebook",
+	"se16h",
+	"abap",
+	"transactions",
+	"month-two",
+	"study-finance-desk",
+	"program",
+	"payment-run",
+	"basis",
+	"triage",
+	"restore",
+	"stms",
+];
+function nextTrack() {
+	const ordered = [
+		...firstRoute.map((id) => tracks.find((t) => t.id === id)),
+		...tracks,
+	];
+	return ordered.find((t) => progress(t) < t.steps.length);
+}
+function resume() {
+	const last = tracks.find(
+		(t) => t.id === saved.last && progress(t) < t.steps.length,
+	);
+	const t = last || nextTrack();
+	if (t) openTrack(t);
+}
+function home(focus = true) {
+	if (busy) return;
+	const last = active?.id || saved.last;
+	active = null;
+	db?.free();
+	db = null;
+	$("dispatch").hidden = false;
+	$("station").hidden = true;
+	meter();
+	const target =
+		tracks.find((t) => t.id === last && progress(t) < t.steps.length) ||
+		nextTrack();
+	$("resume").hidden = !target;
+	if (target)
+		$("resume").textContent =
+			(saved.last ? "当直を続ける　" : "初日に出勤　") + "↵　" + target.title;
+	const root = $("chapters");
+	root.replaceChildren();
+	for (const group of [assignments, theory, postings, indexGroup, exams]) {
+		const list = tracks.filter((t) => t.group === group),
+			det = element("details", "");
+		det.className = "group";
+		det.open =
+			group === (tracks.find((t) => t.id === last)?.group || assignments);
+		det.append(
+			element(
+				"summary",
+				group +
+					"　" +
+					list.filter((t) => progress(t) === t.steps.length).length +
+					" / " +
+					list.length +
+					" 当番",
+			),
+		);
+		root.append(det);
+		for (const t of list) {
+			const count = progress(t),
+				b = addButton(det, t.title + "　" + count + "/" + t.steps.length, () =>
+					openTrack(t),
+				);
+			b.dataset.track = t.id;
+			if (count === t.steps.length) b.className = "done";
+		}
+	}
+	if (focus) {
+		if (last) {
+			root.querySelector('[data-track="' + last + '"]')?.focus();
+		} else {
+			$("resume").focus();
+		}
+	}
+}
+function rehydrate() {
+	db?.free();
+	const actual = saved.records.fb01?.events?.find((e) => e.line)?.line;
+	db = openLedger(
+		actual && ["abap", "se16h"].includes(active.id)
+			? [...baseSeed, actual]
+			: active.starter,
+	);
+	if (record.restored && record.backup) {
+		db.free();
+		db = Ledger.from_file(decodedBytes(record.backup.data));
+		db.training_tables();
+	}
+	for (const e of record.events) {
+		if (e.xml) importFile(e.xml);
+		else db.replay(e.line);
+	}
+}
+function importFile(name) {
+	return db.change(
+		"/api/bank-file",
+		JSON.stringify({ day: "2026-06-03", xml: book.xml[name], commit: true }),
+	);
+}
+function openTrack(t) {
+	active = t;
+	record = saved.records[t.id] ??= { i: 0, events: [] };
+	saved.last = t.id;
+	save();
+	$("dispatch").hidden = true;
+	$("station").hidden = false;
+	$("area").textContent = t.group;
+	$("intro").textContent = t.intro;
+	try {
+		rehydrate();
+		render();
+	} catch (e) {
+		$("feedback").textContent = String(e);
+		$("home").focus();
+	}
+}
+function drawGrid(grid) {
+	if (!grid) return;
+	const table = element("table", "");
+	const header = table.createTHead().insertRow();
+	for (const v of grid.columns) header.append(element("th", v));
+	const body = table.createTBody();
+	for (const row of grid.rows) {
+		const tr = body.insertRow();
+		for (const v of row) tr.append(element("td", v ?? "NULL"));
+	}
+	$("screen").append(table);
+}
+function result(text, grid) {
+	$("screen").replaceChildren();
+	if (text) $("screen").append(element("p", text));
+	drawGrid(grid);
+}
+function captureDoc(id) {
+	return sql(
+		db,
+		"SELECT RACCT,HSL,RHCUR FROM ACDOCA WHERE LAB_ID='" +
+			id.replaceAll("'", "''") +
+			"' ORDER BY DOCLN",
+	);
+}
+function render() {
+	const current = currentStep();
+	$("buttons").replaceChildren();
+	$("feedback").textContent = "";
+	$("notebook").open = false;
+	$("name").textContent = active.title;
+	$("position").textContent =
+		record.i >= active.steps.length && current
+			? "再確認　残り " + record.review.length + " 件"
+			: "作業 " +
+				Math.min(record.i + 1, active.steps.length) +
+				" / " +
+				active.steps.length;
+	if (!current) {
+		$("ticket").textContent = "この当番の引継ぎが完了しました。";
+		$("line").hidden = true;
+		$("notebook").hidden = true;
+		const complete = total().done === total().n;
+		result(
+			complete
+				? "全課程修了。工場経理と運用の引継ぎが完了しました。"
+				: "この当番は修了です。別の配属先でも経験を積めます。",
+		);
+		const next = nextTrack();
+		if (next)
+			addButton($("buttons"), "次の当番へ　" + next.title + "　↵", () =>
+				openTrack(next),
+			).focus();
+		const homeButton = addButton($("buttons"), "配属先へ", () => home());
+		if (!next) homeButton.focus();
+		addButton($("buttons"), "この当番をもう一度練習", () => {
+			record.i = 0;
+			record.events = [];
+			record.review = [];
+			delete record.draft;
+			delete record.backup;
+			delete record.restored;
+			record.last = null;
+			save();
+			rehydrate();
+			render();
+		});
+		if (active.group === exams)
+			addButton($("buttons"), "提出した SQLite を保存", download);
+		meter();
+		return;
+	}
+	$("ticket").textContent = current.brief;
+	$("work-title").textContent = current.title;
+	$("label").textContent = current.prompt;
+	$("notes").textContent = current.notes;
+	$("field-library").replaceChildren();
+	if (current.page) paper(current.page, false);
+	$("notebook").hidden = false;
+	$("line").hidden = false;
+	$("cmd").value = "";
+	result(record.last?.message || "", record.last?.grid);
+	for (const [i, opt] of (current.options || []).entries())
+		addButton($("buttons"), i + 1 + "　" + opt, () => submit(String(i + 1)));
+	$("cmd").focus();
+	meter();
+}
+function paper(page, show) {
+	const pane = $("field-library");
+	pane.replaceChildren();
+	const b = addButton(
+		pane,
+		"現場資料 " + page + " 頁" + (show ? " を閉じる" : " を参照"),
+		() => paper(page, !show),
+	);
+	if (show) {
+		pane.append(element("pre", book.pages[page - 1]));
+		if (page > 1) addButton(pane, "← 前頁", () => paper(page - 1, true));
+		if (page < book.pages.length)
+			addButton(pane, "次頁 →", () => paper(page + 1, true));
+	}
+	return b;
+}
+function download() {
+	const url = URL.createObjectURL(
+		new Blob([db.snapshot()], { type: "application/vnd.sqlite3" }),
+	);
+	const a = element("a", "");
+	a.href = url;
+	a.download = active.id + ".db";
+	a.click();
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function guide() {
+	const map = Object.entries(operations)
+		.map(([code, [label, sig]]) => code + " " + sig + "　／　" + label)
+		.join("\n");
+	result(
+		"REPORT YYYY-MM-DD balance / income / open / trial / grir / audit\nSELECT …　現在の帳簿で SQLite を実行\nEXPORT　練習帳簿を書き出す\n?　今の作業の解説\n\n" +
+			map +
+			"\n\n" +
+			Object.entries(alias)
+				.map(([k, v]) => k + " → " + v)
+				.join("　"),
+	);
+}
+async function submit(raw) {
+	if (!active || busy || !raw.trim() || !currentStep()) return;
+	busy = true;
+	const cur = currentStep(),
+		cmd = canon(raw);
+	$("feedback").textContent = "";
+	try {
+		if (cmd === "HELP") {
+			guide();
+			return;
+		}
+		if (cmd === "?") {
+			$("notebook").open = true;
+			result(cur.notes);
+			return;
+		}
+		if (cmd.startsWith("LOG ") && active.id === "triage") {
+			const target = active.steps.slice(0, Math.min(5, record.i)).find(
+				(s) =>
+					s.check &&
+					s.title.endsWith(
+						{
+							SM37: "ジョブ",
+							ST22: "ダンプ",
+							SM13: "更新要求",
+							SM21: "システムログ",
+							SM12: "ロック所有者",
+						}[cmd.slice(4)] || "---",
+					),
+			);
+			must(target, "先に該当ログを調べてください。");
+			result("", target.check(cmd.slice(4)).grid);
+			return;
+		}
+		if (cmd === "EXPORT") {
+			download();
+			return;
+		}
+		if (cmd.startsWith("REPORT ") && !cur.prompt.startsWith("REPORT ")) {
+			const [, date, name] = tokens(raw);
+			result("", report(db, date, name));
+			return;
+		}
+		if (
+			/^(SELECT|WITH)\s/i.test(raw) &&
+			!cur.prompt.startsWith("SELECT") &&
+			!cur.prompt.startsWith("ABAP SQL")
+		) {
+			result("", sql(db, raw));
+			return;
+		}
+		const r = await cur.check(raw, {
+			db,
+			draft: record.draft,
+			backup: record.backup,
+		});
+		if (r.backup) record.backup = r.backup;
+		if (r.restore) {
+			record.restored = true;
+			record.events = [];
+			rehydrate();
+		}
+		if (r.draft) record.draft = r.draft;
+		if (r.resetExam) {
+			record.events = [];
+			rehydrate();
+		}
+		if (r.event) {
+			const status = db.replay(r.event);
+			if (status !== "posted 0, already posted 1")
+				record.events.push({ line: r.event });
+		}
+		if (r.xml) {
+			importFile(r.xml);
+			record.events.push({ xml: r.xml });
+		}
+		if (r.showDoc && !r.grid) r.grid = captureDoc(r.showDoc);
+		record.last = { message: r.message || "照合できました。", grid: r.grid };
+		if (!r.stay) {
+			if (record.i < active.steps.length) record.i++;
+			else record.review.shift();
+		}
+		save();
+		meter();
+		if (!r.stay) {
+			$("line").hidden = true;
+			$("buttons").replaceChildren();
+			$("feedback").textContent = "✓ 引継ぎに記録しました。";
+			result(record.last.message, record.last.grid);
+			addButton(
+				$("buttons"),
+				!currentStep() ? "当番の結果を見る　↵" : "次の作業へ　↵",
+				() => render(),
+			).focus();
+		} else {
+			result(record.last.message, record.last.grid);
+			$("cmd").value = "";
+			$("cmd").focus();
+		}
+	} catch (e) {
+		flagReview();
+		$("feedback").textContent = e.message || String(e);
+		$("cmd").select();
+	} finally {
+		busy = false;
+		if (!$("line").hidden) {
+			$("cmd").select();
+			$("cmd").focus();
+		}
+	}
+}
+$("notebook").addEventListener("toggle", () => {
+	if ($("notebook").open) flagReview();
+});
+$("line").onsubmit = (e) => {
+	e.preventDefault();
+	submit($("cmd").value);
+};
+$("home").onclick = () => home();
+$("resume").onclick = resume;
+document.addEventListener("keydown", (e) => {
+	if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+	if (e.key === "Escape" && active) {
+		e.preventDefault();
+		home();
+	}
+});
+try {
+	const module = await import(
+		"data:text/javascript;base64," + $("engine").textContent.trim()
+	);
+	const bytes = Uint8Array.from(atob($("wasm").textContent.trim()), (c) =>
+		c.charCodeAt(0),
+	);
+	module.initSync({ module: bytes });
+	Ledger = module.BrowserLedger;
+	save();
+	home();
+	const target = new URLSearchParams(location.search).get("station");
+	if (target) {
+		const t = tracks.find((t) => t.id === target);
+		if (t) openTrack(t);
+	}
+} catch (e) {
+	$("overall").textContent = "起動エラー　" + String(e);
+	console.error(e);
+}

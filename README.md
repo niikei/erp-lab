@@ -6,6 +6,16 @@
 
 ## キーボードで遊ぶ
 
+**[工場経理の当直手帳で遊ぶ](https://rawcdn.githack.com/niikei/erp-lab/academy-v1/play/academy.html)** · [オフライン版を保存](https://github.com/niikei/erp-lab/releases/download/academy-v1/academy.html)
+
+Enter で最初の当直に入る。銀行から届いた手数料通知を読み、`FB01` で転記キー・勘定・金額を入力する。転記した伝票は `FB03` で開き、`SE16H` と自分の SQL で元帳明細まで照合できる。証憑の読み方や操作に迷ったら `?` で手帳を開く。Esc で配属先に戻れる。進捗と入力途中の仕訳は同じブラウザに保存される。
+
+製造業の27帳簿、各節の判断・計算、英和辞典、月次と年度の実技試験まで、教科書を開かずに進める。BASIS 当番では支払ジョブの失敗を追い、銀行への二重送信を防ぐ。復旧当番では SQLite のバックアップを実際に戻し、復元点で欠けた仕訳を回復する。SAP の画面・ログと移送は簡略化した演習で、対応する版や出典をゲーム内で引ける。
+
+ダウンロードした `academy.html` は一ファイルで動く。手元のソースから再作成するには Poppler（`pdftotext`）を入れて `mise run academy` を実行する。
+
+### 四件で遊ぶ短編
+
 [月末夜勤局を開く](https://rawcdn.githack.com/niikei/erp-lab/8b08c47925f991fe29cb595ab004e622733081ae/browser/night-desk/index.html)。配信元の確認画面が出たら、Tab で「Open the page」を選んで Enter。
 
 月末夜勤局は、一晩に届く四件の照会を解く FI のゲーム。Enter で出勤し、T-code と番号を入力して証憑を読む。返答は ↑ ↓ と Enter で選び、伝票番号や金額を添えて引き継ぐ。手帳は `?`、端末へ戻るには Esc。時間制限はない。再挑戦すると証憑が変わる。`?shift=42` のように当直番号を指定すれば同じ問題を再現できる。ローカルでは [ゲームの入口](browser/night-desk/index.html) をブラウザで開く。

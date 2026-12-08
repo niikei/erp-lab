@@ -1,0 +1,343 @@
+// Drive the offline course through its public controls. The exhaustive pass uses
+// answers as fixtures for navigation; the desk and exams verify independent data.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { execFileSync } = require("node:child_process");
+const { launchBrowser, serve } = require("./public.cjs");
+async function main() {
+	const root = path.resolve(__dirname, "../.."),
+		tmp = fs.mkdtempSync(path.join(os.tmpdir(), "erp-academy-"));
+	let server, browser;
+	try {
+		const explicit = process.env.ACADEMY_URL;
+		if (!explicit) server = await serve();
+		const url =
+			explicit ||
+			"http://127.0.0.1:" +
+				server.address().port +
+				"/erp-lab/play/academy.html";
+		browser = await launchBrowser();
+		const p = await browser.newPage({
+			viewport: { width: 390, height: 844 },
+			acceptDownloads: true,
+		});
+		const errors = [];
+		p.on("pageerror", (e) => errors.push(e.message));
+		await p.goto(url);
+		const gate = p.getByRole("button", { name: "Open the page" });
+		if (await gate.isVisible()) {
+			for (
+				let i = 0;
+				i < 20 && !(await gate.evaluate((el) => el === document.activeElement));
+				i++
+			)
+				await p.keyboard.press("Tab");
+			await p.keyboard.press("Enter");
+		}
+		await p.locator("[data-track=fb01]").waitFor();
+		p.setDefaultTimeout(5000);
+		const cat = await p
+			.locator("#catalog")
+			.evaluate((e) => JSON.parse(e.textContent));
+		const seed = await p.evaluate(
+				() => JSON.parse(localStorage.getItem("erp-lab-academy-1")).seed,
+			),
+			amount = 600 + (seed % 2900);
+		const read = (id) => p.locator("#" + id).innerText();
+		async function enter(s) {
+			await p.locator("#cmd").fill(String(s));
+			await p.keyboard.press("Enter");
+		}
+		async function next() {
+			await p.locator("#buttons button").first().waitFor();
+			assert.equal(
+				await p.locator("#line").isVisible(),
+				false,
+				await read("feedback"),
+			);
+			await p.keyboard.press("Enter");
+		}
+		async function pass(s) {
+			await enter(s);
+			await p.waitForFunction(
+				() =>
+					document.querySelector("#line").hidden ||
+					document.querySelector("#feedback").textContent,
+			);
+			assert.ok(
+				await p.locator("#line").isHidden(),
+				s + " → " + (await read("feedback")),
+			);
+			await next();
+		}
+		async function home() {
+			await p.keyboard.press("Escape");
+		}
+		async function open(id) {
+			const b = p.locator('[data-track="' + id + '"]');
+			if (!(await b.isVisible())) {
+				const summary = b.locator("..").locator("summary");
+				await summary.focus();
+				await p.keyboard.press("Enter");
+			}
+			await b.focus();
+			await p.keyboard.press("Enter");
+		}
+		await open("fb01");
+		await pass("FB01");
+		await pass("L001 SA 2026-07-31 2026-07-31 JPY BK-731");
+		await enter("40 5100 " + amount);
+		await enter("50 1000 " + (amount + 1));
+		await enter("SIMULATE");
+		assert.match(await read("feedback"), /unbalanced/);
+		await enter("SELECT COUNT(*) FROM BKPF");
+		assert.match(await read("screen"), /2/);
+		await p.reload();
+		await p.locator("[data-track=fb01]").waitFor();
+		await open("fb01");
+		await enter("UNDO");
+		await enter("50 1000 " + amount);
+		await pass("SIMULATE");
+		await pass("POST");
+		await pass("FB03 L001 2026 0000000003");
+		await home();
+		await open("se16h");
+		await pass("SE16H");
+		await pass("ACDOCA");
+		await pass("RBUKRS=L001 RLDNR=0L GJAHR=2026 BELNR=0000000003");
+		await pass("GROUP RACCT SUM HSL");
+		await enter("select '0000000003'");
+		assert.match(await read("feedback"), /検算|定数|明細/);
+		await enter("WITH x AS (SELECT 1) DELETE FROM documents");
+		assert.ok(await read("feedback"));
+		await pass("SELECT BELNR FROM BKPF WHERE XBLNR='BK-731'");
+		await pass(
+			"SELECT a.RACCT,a.HSL FROM ACDOCA a JOIN BKPF b ON a.RBUKRS=b.BUKRS AND a.GJAHR=b.GJAHR AND a.BELNR=b.BELNR WHERE b.XBLNR='BK-731' ORDER BY 1",
+		);
+		await pass(
+			"SELECT RACCT,sum(HSL) FROM ACDOCA WHERE RLDNR='0L' GROUP BY RACCT ORDER BY 1",
+		);
+		await home();
+		await open("abap");
+		await pass(
+			"SELECT FROM acdoca FIELDS racct, hsl WHERE belnr = @lv_belnr ORDER BY racct INTO TABLE @DATA(lt_rows).",
+		);
+		await home();
+		await open("program");
+		await enter("0");
+		await p.waitForFunction(() =>
+			document.querySelector("#feedback").textContent.includes("検算"),
+		);
+		await pass("rows.reduce((a,b)=>a+b,0)");
+		await pass('rows.filter(x=>x.acct==="1000").reduce((a,b)=>a+b.amt,0)');
+		await home();
+		await open("triage");
+		for (const c of ["SM37", "ST22", "SM13", "SM21", "SM12"]) await pass(c);
+		await enter("LOG SM13");
+		assert.match(await read("screen"), /U447|U331/);
+		await pass(seed % 2 ? "UPDATE U447 DOC-91" : "OUTPUT U331 DOC-75");
+		await pass("3 12");
+		await home();
+		await open("basis");
+		const req = "UP" + (200 + (seed % 600)),
+			app = "APP" + (1 + (seed % 2));
+		for (const cmd of [
+			"SM37 PAY" + (110 + (seed % 800)),
+			"ST22 " + app,
+			"SM13 " + req,
+			"SM21 " + app,
+			"SM12 FI_BATCH",
+			"BANK RIM-10",
+			"REBOOK",
+			"POST 2026-04-10 RUN pay-run PLAN",
+			"POST 2026-04-10 RUN pay-run PLAN",
+			"POST 2026-04-11 ST bank-line RIM-10 OUT 118200",
+			"POST 2026-04-11 MATCH reconcile ST RUN.1 RUN.2",
+			"REPORT 2026-04-10 payment-history",
+			"0 " + req + " 118200",
+			"SU53 MIKA",
+			"L001 01",
+		])
+			await pass(cmd);
+		await home();
+		await open("transactions");
+		for (const cmd of [
+			"ME21N RIM WHEEL 3",
+			"ME23N P3",
+			"MIGO P3 2",
+			"MIRO R2 6300",
+			"FBL1N RIM",
+			"F-53 I2",
+			"FBL3N 1000",
+			"F-28 AO 2000 A2",
+			"FBL5N AO",
+			"F-32 A1 IN",
+			"FBRA WR",
+			"F-32 A2 IN",
+			"FB08 DUP",
+			"A1",
+		])
+			await pass(cmd);
+		await home();
+		await open("restore");
+		await pass("BACKUP FI0730");
+		await pass("POST 2026-07-31 F71 expense 650");
+		await pass("RESTORE FI0730");
+		await p.reload();
+		await p.locator("[data-track=restore]").waitFor({ state: "attached" });
+		await open("restore");
+		await pass("SELECT COUNT(*) FROM documents WHERE id='F71'");
+		await pass("POST 2026-07-31 F71 expense 650");
+		await pass("9350");
+		await home();
+		const dd = "DEVK9" + (10000 + (seed % 80000)),
+			rp = "DEVK9" + (10001 + (seed % 80000));
+		await open("stms");
+		await pass("STMS QAS");
+		await enter("IMPORT QAS " + rp);
+		assert.match(await read("feedback"), /0008/);
+		await pass("IMPORT QAS " + dd);
+		await pass("IMPORT QAS " + rp);
+		await pass("LOG " + rp);
+		await pass("SELECT count(*),sum(HSL) FROM ACDOCA WHERE LAB_ID='JV-731'");
+		await pass("QAS " + rp + " 0004");
+		await home();
+		await open("bank");
+		for (const c of [
+			"PREVIEW bank-opening.xml",
+			"IMPORT bank-opening.xml",
+			"PREVIEW bank-day.xml",
+			"IMPORT bank-day.xml",
+			"129700",
+		])
+			await pass(c);
+		await home();
+		// All entries and all sections, including remediation after an incorrect answer.
+		for (const [key, unit] of Object.entries(cat.seminars)) {
+			await open("study-" + key);
+			if (key === "foundations") {
+				await enter("incorrect");
+				assert.ok(await read("feedback"));
+			}
+			for (const card of unit.cards) await pass(card.answer);
+			if (key === "foundations") {
+				assert.match(await read("position"), /再確認/);
+				await pass(unit.cards[0].answer);
+			}
+			await home();
+		}
+		for (const catName of ["terms", "cases", "apps", "dialogues"]) {
+			const entries = cat.dictionary[catName];
+			for (let i = 0; i < entries.length; i += 10) {
+				await open(catName + "-" + i);
+				for (const e of entries.slice(i, i + 10)) {
+					const answer =
+						catName === "terms"
+							? e.english
+							: catName === "apps"
+								? e.key.toUpperCase() + "　" + e.english
+								: catName === "cases"
+									? e.evidence_ja.join(" ")
+									: e.turns[1].en;
+					const opts = await p.locator("#buttons button").allTextContents();
+					const n = opts.findIndex(
+						(x) => x.slice(x.indexOf("　") + 1) === answer,
+					);
+					assert.notEqual(n, -1, e.key);
+					await pass(String(n + 1));
+				}
+				await home();
+			}
+		}
+		for (const [key, c] of Object.entries(cat.cases)) {
+			await open(key);
+			for (const line of c.events)
+				await pass(line.split(/\s+/).slice(2).join(" "));
+			await pass("REPORT " + c.dispatch.date + " " + c.dispatch.report);
+			await pass(c.dispatch.answer);
+			await home();
+		}
+		for (const [id, c] of [
+			["monthly", cat.monthly],
+			["annual", cat.annual[seed % cat.annual.length]],
+		]) {
+			await open(id);
+			await enter("CHECK");
+			assert.match(await read("feedback"), /再照会/);
+			if (id === "monthly") {
+				for (const event of c.events)
+					await enter(
+						"POST " + event.replace("reverse FEE-82", "reverse FEE-81"),
+					);
+				await enter("CHECK");
+				assert.match(await read("feedback"), /元伝票との関係/);
+				await enter("RESTORE START");
+			}
+			const ids = new Map();
+			for (const [i, event] of c.events.entries()) {
+				const [date, original, kind, ...args] = event.split(/\s+/);
+				const doc = id === "annual" ? "NEW-" + i : original;
+				const line = [
+					date,
+					doc,
+					kind,
+					...args.map((a) => ids.get(a) || a),
+				].join(" ");
+				ids.set(original, doc);
+				await enter("POST " + line);
+				assert.equal(await read("feedback"), "");
+			}
+			await pass("CHECK");
+			const down = p.waitForEvent("download");
+			await p.getByRole("button", { name: "提出した SQLite を保存" }).focus();
+			await p.keyboard.press("Enter");
+			const file = path.join(tmp, id + ".db");
+			await (await down).saveAs(file);
+			// Use the project's independent Python grader on the actual downloaded DB.
+			const env = { ...process.env, PYTHONPATH: path.join(root, "exam") };
+			const code = `import sys; from pathlib import Path; import grade; from year_end import Case, assess
+p=Path(sys.argv[1]); binary=Path(sys.argv[2]); seed=int(sys.argv[3])
+if seed:
+ with grade.snapshot_of(p,binary) as saved,grade.readonly(saved) as db: marks=assess(Case.generate(seed),binary,db,saved)
+else: marks=grade.grade(p,binary)
+assert sum(m[0] for m in marks)==100,marks`;
+			execFileSync(
+				"python3",
+				[
+					"-c",
+					code,
+					file,
+					path.join(root, "target/debug/erp"),
+					id === "monthly" ? "0" : c.title.split("・")[1],
+				],
+				{ env },
+			);
+			await home();
+		}
+		assert.equal(
+			await p.locator("#meter").evaluate((e) => e.value),
+			await p.locator("#meter").evaluate((e) => e.max),
+		);
+		assert.deepEqual(errors, []);
+		assert.ok(
+			await p.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		);
+		console.log(
+			"All " +
+				(await read("overall")) +
+				"; source sections, dictionary, 27 ledgers, BASIS recovery, SQL, offline code and two independently graded exams passed.",
+		);
+	} finally {
+		await browser?.close();
+		server?.close();
+		fs.rmSync(tmp, { recursive: true, force: true });
+	}
+}
+main().catch((e) => {
+	console.error(e);
+	process.exitCode = 1;
+});

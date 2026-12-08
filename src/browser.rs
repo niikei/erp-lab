@@ -79,6 +79,72 @@ impl BrowserLedger {
             .map_err(js_error)
     }
 
+    /// Create read-only teaching projections on this in-memory connection.
+    pub fn training_tables(&mut self) -> Result<(), JsValue> {
+        self.db
+            .execute_batch(include_str!("training.sql"))
+            .map_err(js_error)
+    }
+
+    /// Execute a single bounded SELECT against the learner's own ledger.
+    pub fn select(&mut self, sql: &str) -> Result<String, JsValue> {
+        use rusqlite::{limits::Limit, types::ValueRef};
+        use serde_json::{Value, json};
+        let run = |db: &Connection| -> Result<String> {
+            let text = sql.trim().trim_end_matches(';').trim();
+            ensure!(
+                text.len() <= 8192 && !text.contains(';'),
+                "一度に一つの SELECT を入力してください"
+            );
+            let first = text.split_whitespace().next().unwrap_or("");
+            ensure!(
+                first.eq_ignore_ascii_case("select") || first.eq_ignore_ascii_case("with"),
+                "SELECT または WITH を使用してください"
+            );
+            let mut statement = db.prepare(text)?;
+            ensure!(statement.readonly(), "この照会端末は読取専用です");
+            let columns: Vec<String> = statement.column_names().map(str::to_owned).collect();
+            let mut cursor = statement.query([])?;
+            let mut rows = Vec::new();
+            while let Some(row) = cursor.next()? {
+                ensure!(
+                    rows.len() < 500,
+                    "結果が500件を超えました。条件を絞ってください"
+                );
+                let mut values = Vec::new();
+                for i in 0..columns.len() {
+                    values.push(match row.get_ref(i)? {
+                        ValueRef::Null => Value::Null,
+                        ValueRef::Integer(n) => json!(n),
+                        ValueRef::Real(n) => json!(n),
+                        ValueRef::Text(t) => json!(std::str::from_utf8(t)?),
+                        ValueRef::Blob(_) => json!("[binary]"),
+                    });
+                }
+                rows.push(values);
+            }
+            Ok(json!({"columns":columns,"rows":rows}).to_string())
+        };
+        let limit = Limit::SQLITE_LIMIT_LENGTH;
+        let old = self.db.set_limit(limit, 131072).map_err(js_error)?;
+        let mut steps = 0;
+        self.db
+            .progress_handler(
+                1000,
+                Some(move || {
+                    steps += 1;
+                    steps > 2000
+                }),
+            )
+            .map_err(js_error)?;
+        let result = run(&self.db);
+        self.db
+            .progress_handler(0, None::<fn() -> bool>)
+            .map_err(js_error)?;
+        self.db.set_limit(limit, old).map_err(js_error)?;
+        result.map_err(js_error)
+    }
+
     pub fn snapshot(&mut self) -> Result<Vec<u8>, JsValue> {
         self.db
             .serialize(MAIN_DB)
