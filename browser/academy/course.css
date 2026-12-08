@@ -1180,3 +1180,30 @@ pre {
 	max-height: none;
 	white-space: normal;
 }
+.cash-proposal {
+	min-width: 0;
+	white-space: normal;
+}
+.proposal-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+	gap: 0.65rem;
+}
+.proposal-fields label {
+	display: grid;
+	gap: 0.2rem;
+}
+.proposal-fields input,
+.proposal-fields select {
+	width: 100%;
+	min-width: 0;
+}
+.proposal-result h4 {
+	margin: 0.8rem 0 0.3rem;
+}
+.proposal-result table {
+	width: 100%;
+}
+#screen:has(.cash-proposal) {
+	max-height: none;
+}

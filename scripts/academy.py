@@ -199,6 +199,7 @@ def bundle(runtime, output):
         ("WORKBENCH", "workbench.js"),
         ("GLOSSARY", "glossary.js"),
         ("COMPANY", "company.js"),
+        ("PROPOSAL", "cash-proposal.js"),
         ("JOBMONITOR", "job-monitor.js"),
         ("COMMANDPICKER", "command-picker.js"),
         ("BANKFILES", "bank-files.js"),

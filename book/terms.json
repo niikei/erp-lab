@@ -701,6 +701,12 @@
       "publisher": "SAP",
       "title": "Displaying a Job Log · Application Development on AS ABAP",
       "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/7bfe8cdcfbb040dcb6702dada8c3e2f0/4d914750e637497fe10000000a15822b.html"
+    },
+    {
+      "id": "sap-pool-contract",
+      "publisher": "SAP",
+      "title": "Manage Cash Pools (Version 2) · Cash and Liquidity Management",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/186460fdc35a4b64a713da9bb00deb1e/f7a76f4160db4fe6914262fdd8787e10.html"
     }
   ],
   "terms": [
@@ -4275,6 +4281,28 @@
         "sm37-job-log",
         "abap-job-id"
       ]
+    },
+    {
+      "key": "target-balance",
+      "english": "target balance",
+      "japanese": "目標残高",
+      "reading": "もくひょうざんだか",
+      "domain": "資金管理",
+      "areas": [
+        "FI-BL",
+        "Treasury"
+      ],
+      "aliases": [
+        "target account balance",
+        "子口座の目標残高"
+      ],
+      "definition": "The balance a cash concentration arrangement seeks to leave on a participating account after transfers.",
+      "definition_ja": "資金集中の振替後に参加口座に残すことを目指す残高。契約の振替方向、金額制限、利用可能資金により、一回の振替で達する額は変わる。",
+      "example_en": "The plant needs a target balance of JPY 66,000 for the next supplier payment.",
+      "example_ja": "工場は次回の仕入先支払に備え、目標残高を66,000円とする。",
+      "sources": [
+        "sap-pool-contract"
+      ]
     }
   ],
   "cases": [
@@ -5415,13 +5443,15 @@
       "term_keys": [
         "cash-pooling",
         "physical-cash-pooling",
-        "notional-pooling"
+        "notional-pooling",
+        "target-balance"
       ],
       "case_keys": [
         "pool-statement"
       ],
       "sources": [
-        "pool-2u8"
+        "pool-2u8",
+        "sap-pool-contract"
       ]
     },
     {
@@ -5430,17 +5460,19 @@
       "japanese": "資金集中を実行する",
       "area": "Treasury",
       "evidence_ja": "会社管理のプールの振替案を確認し、実行後は両口座の銀行明細で結果を確かめる。",
-      "lab_ja": "資金集中当番で工場から親会社への振替を計算し、二つの帳簿と銀行明細を照合する。",
+      "lab_ja": "業務端末で F3265 と基準日を入力する。両社の預金勘定を読み、振替方向・目標・上下限から未記帳の振替案を作る。",
       "term_keys": [
         "cash-pooling",
         "physical-cash-pooling",
-        "notional-pooling"
+        "notional-pooling",
+        "target-balance"
       ],
       "case_keys": [
         "pool-statement"
       ],
       "sources": [
-        "pool-2u8"
+        "pool-2u8",
+        "sap-pool-contract"
       ]
     },
     {
@@ -7205,6 +7237,54 @@
       "sources": [
         "sm37-job-log",
         "abap-job-id"
+      ]
+    },
+    {
+      "key": "sweep-limit",
+      "english": "Why is the plant still short?",
+      "japanese": "補填後も工場預金が目標に届かない",
+      "keywords": [
+        "F3265",
+        "上限",
+        "親口座",
+        "補填",
+        "振替案"
+      ],
+      "turns": [
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "We have JPY 20,000 and need JPY 66,000. Why does the proposal show only JPY 35,000 coming in?",
+          "ja": "手元に20,000円あり、66,000円必要です。入金見込が35,000円なのはなぜですか。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "The single-transfer ceiling is JPY 35,000. The plant would still be JPY 11,000 below target.",
+          "ja": "一回の上限が35,000円です。実行後も工場は目標に11,000円届きません。"
+        },
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "I will report the shortfall separately and check the bank statement before posting the receipt.",
+          "ja": "不足額を別に報告し、入金の記帳前に銀行明細を確認します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "target-balance",
+        "physical-cash-pooling"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "app_keys": [
+        "f3265",
+        "f3266a"
+      ],
+      "sources": [
+        "sap-pool-contract",
+        "pool-2u8"
       ]
     }
   ]

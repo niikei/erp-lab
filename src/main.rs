@@ -10,6 +10,7 @@ erp post DB DATE ID ACTION [ARGS...]    post one event
 erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-loans|posting-figures|open|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|bank|bank-files|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
+erp pool-plan PLANT_DB HEADER_DB AS_OF both|up|down TARGET_JPY MIN_JPY MAX_JPY
 erp cutover-export DB AS_OF                 export G/L balances and open-item evidence as JSON
 erp statement DB AS_OF VERSION.json [summary|map] [0L|MG]   apply a financial statement version
 erp serve DB [PORT]                     open local browser workbench (default 8765)
@@ -70,6 +71,23 @@ fn run(args: &[&str]) -> Result<()> {
             let result = bank_file::import(&mut db, day, &xml, *mode == "post")?;
             println!("{}", result.summary);
             print!("{}", result.detail);
+        }
+        [
+            "pool-plan",
+            plant,
+            header,
+            day,
+            direction,
+            target,
+            minimum,
+            maximum,
+        ] => {
+            let plant = store::database(Path::new(plant), false, true)?;
+            let header = store::database(Path::new(header), false, true)?;
+            let proposal = fi_ledger_lab::concentration(
+                &plant, &header, day, direction, target, minimum, maximum,
+            )?;
+            println!("{}", serde_json::to_string_pretty(&proposal)?);
         }
         ["cutover-export", path, day] => {
             let mut db = store::database(Path::new(path), false, true)?;

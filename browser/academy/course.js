@@ -791,6 +791,10 @@ function render() {
 	if (active.id === "bank-items" && current.bankItem)
 		courseBankWorklist(current.bankItem);
 	else {
+		if (current.proposalDay)
+			showCashProposal($("screen"), current.proposalDay, (day, terms) =>
+				readCashProposal(db, peer, day, terms),
+			);
 		if (current.jobMonitor)
 			showJobMonitor($("screen"), basisLogbook(saved.seed).runs);
 		$("cmd").focus();

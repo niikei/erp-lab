@@ -80,6 +80,22 @@ impl BrowserLedger {
             .map_err(js_error)
     }
 
+    pub fn pool_plan(
+        &self,
+        header: &BrowserLedger,
+        day: &str,
+        direction: &str,
+        target: &str,
+        minimum: &str,
+        maximum: &str,
+    ) -> Result<String, JsValue> {
+        crate::concentration(
+            &self.db, &header.db, day, direction, target, minimum, maximum,
+        )
+        .map(|v| v.to_string())
+        .map_err(js_error)
+    }
+
     pub fn change(&mut self, route: &str, body: &str) -> Result<String, JsValue> {
         api::write(&mut self.db, route, body.as_bytes())
             .map(|v| v.to_string())

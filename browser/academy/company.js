@@ -241,6 +241,7 @@ const companyFunctions = {
 		"会社帳簿を切り替える",
 		"会社コード L001（工場子会社）または H001（親会社）",
 	],
+	F3265: ["資金集中の振替案", "基準日（YYYY-MM-DD、省略時は業務日）"],
 	POOL: ["会社間貸借の照合", "基準日（省略時は業務日）"],
 	FB01: ["一般仕訳入力", ""],
 	FB03: [
@@ -543,7 +544,11 @@ async function showCompanyPool(asOf) {
 	}
 	const title = element("h3", "");
 	title.append(termLink("資金集中", "cash-pooling"), "の会社間元本（JPY）");
-	output.append(bankTable, title);
+	output.append(bankTable);
+	addButton(output, "同じ基準日で振替案を作る", () =>
+		runCompany("F3265 " + asOf),
+	);
+	output.append(title);
 	if (!loans.size) {
 		output.append(
 			element("p", "この基準日までに L001・H001 間の貸借伝票はありません。"),
@@ -596,7 +601,7 @@ async function runCompany(raw, entered = false) {
 		if (
 			companyStore &&
 			!operation &&
-			!["POOL", "POST", "MENU", "FB01"].includes(code)
+			!["F3265", "POOL", "POST", "MENU", "FB01"].includes(code)
 		) {
 			await accessCompanyBooks([companyCode]);
 			if (
@@ -625,6 +630,7 @@ async function runCompany(raw, entered = false) {
 		if (code === "MENU" || code === "FB01" || code === "SM37") return;
 		companyMessage("");
 		const autoList = [
+			"F3265",
 			"F1520",
 			"F1564",
 			"BANK",
@@ -752,7 +758,7 @@ async function runCompany(raw, entered = false) {
 			companyMessage(companyCode + "　" + asOf + " までの取込済み明細表");
 			return;
 		}
-		if (code === "BANK" || code === "POOL") {
+		if (code === "BANK" || code === "POOL" || code === "F3265") {
 			const asOf = input || date;
 			must(
 				args.length <= 1 && calendarDate(asOf),
@@ -760,6 +766,12 @@ async function runCompany(raw, entered = false) {
 			);
 			practiceState.reportDate = asOf;
 			savePractice();
+			if (code === "F3265") {
+				const output = $("company-output");
+				output.dataset.asOf = asOf;
+				showCashProposal(output, asOf, companyCashProposal);
+				return;
+			}
 			if (code === "POOL") {
 				await showCompanyPool(asOf);
 				return;
@@ -922,6 +934,7 @@ async function receiveCompanyChange(code) {
 			companyCode,
 			output.dataset.asOf,
 		);
+	if (practiceState.transaction === "F3265") output.invalidateProposal?.();
 	if (practiceState.transaction === "POOL")
 		await showCompanyPool(output.dataset.asOf);
 	if (

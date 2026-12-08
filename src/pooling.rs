@@ -51,3 +51,83 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
     voucher(p, "cash-pool", &counterparty, reference, p.day)?;
     p.pair(debit, credit, amount)
 }
+
+/// A read-only, single-currency proposal. The training contract permits one
+/// transfer without an overdraft. Positive signed amounts leave the subaccount.
+pub fn concentration(
+    plant: &rusqlite::Connection,
+    header: &rusqlite::Connection,
+    day: &str,
+    direction: &str,
+    target: &str,
+    minimum: &str,
+    maximum: &str,
+) -> Result<serde_json::Value> {
+    crate::store::date(day)?;
+    let plant_code = crate::store::company(plant)?;
+    let header_code = crate::store::company(header)?;
+    ensure!(
+        plant_code != header_code,
+        "親会社と子会社の異なる帳簿を選んでください。"
+    );
+    ensure!(
+        matches!(direction, "both" | "up" | "down"),
+        "振替方向は both / up / down から選んでください。"
+    );
+    let yen = |value: &str| -> Result<i128> {
+        ensure!(
+            !value.is_empty() && value.bytes().all(|c| c.is_ascii_digit()),
+            "目標・下限・上限は0以上の整数円で指定してください。"
+        );
+        Ok(i128::from(value.parse::<i64>().map_err(|_| {
+            anyhow::anyhow!("円額が入力範囲を超えています。")
+        })?))
+    };
+    let (target, minimum, maximum) = (yen(target)?, yen(minimum)?, yen(maximum)?);
+    ensure!(
+        maximum == 0 || minimum <= maximum,
+        "一回の振替上限は下限以上にしてください。"
+    );
+    let balance = |db: &rusqlite::Connection| -> Result<i128> {
+        let amount: i64 = db.query_row(
+            "SELECT coalesce(sum(l.amount),0) FROM lines l
+            JOIN documents d ON d.id=l.doc WHERE l.account='1000' AND d.day<=?1",
+            [day],
+            |r| r.get(0),
+        )?;
+        Ok(i128::from(amount))
+    };
+    let (plant_cash, header_cash) = (balance(plant)?, balance(header)?);
+    let gap = plant_cash - target;
+    let available = if gap > 0 { plant_cash } else { header_cash }.max(0);
+    let capped = if maximum == 0 {
+        gap.abs()
+    } else {
+        gap.abs().min(maximum)
+    };
+    let feasible = capped.min(available);
+    let (amount, reason) = if gap == 0 {
+        (0, "at-target")
+    } else if (gap > 0 && direction == "down") || (gap < 0 && direction == "up") {
+        (0, "direction")
+    } else if available == 0 {
+        (0, "no-funds")
+    } else if feasible < minimum {
+        (0, "below-minimum")
+    } else if available < capped {
+        (feasible, "available-funds")
+    } else if capped < gap.abs() {
+        (feasible, "maximum")
+    } else {
+        (feasible, "target")
+    };
+    let signed = gap.signum() * amount;
+    Ok(serde_json::json!({
+        "as_of":day, "currency":"JPY", "direction":direction,
+        "minimum_jpy":minimum.to_string(), "maximum_jpy":maximum.to_string(),
+        "reason":reason, "signed_jpy":signed.to_string(),
+        "target_jpy":target.to_string(), "gap_after_jpy":(gap-signed).to_string(),
+        "plant":{"company":plant_code,"before":plant_cash.to_string(),"after":(plant_cash-signed).to_string()},
+        "header":{"company":header_code,"before":header_cash.to_string(),"after":(header_cash+signed).to_string()}
+    }))
+}

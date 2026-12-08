@@ -1286,6 +1286,26 @@ fn same_pool_instruction_is_one_loan_per_company_and_cannot_be_rebooked() {
 }
 
 #[test]
+fn concentration_uses_available_funds_on_the_key_date_and_preserves_large_yen() {
+    let mut plant = fresh();
+    let mut header = fresh();
+    store::initialize_company(&header, "H001").unwrap();
+    post(&mut plant, "2026-10-30 FEE expense 20").unwrap();
+    post(&mut header, "2026-10-31 OPEN capital 40").unwrap();
+    let plan =
+        |day, target| super::concentration(&plant, &header, day, "both", target, "0", "0").unwrap();
+    assert_eq!(plan("2026-10-30", "0")["reason"], "no-funds");
+    let zero = plan("2026-10-31", "0");
+    assert_eq!(zero["signed_jpy"], "-20");
+    assert_eq!(zero["plant"]["after"], "0");
+    assert_eq!(zero["header"]["after"], "20");
+    let huge = plan("2026-10-31", "9007199254740993");
+    assert_eq!(huge["gap_after_jpy"], "-9007199254740973");
+    assert_eq!(huge["header"]["after"], "0");
+    assert!(super::concentration(&plant, &plant, "2026-10-31", "both", "0", "0", "0").is_err());
+}
+
+#[test]
 fn pool_returns_consume_only_the_selected_original_principal_as_of_the_key_date() {
     for (opening, returning, wrong) in [
         ("pool-lend", "pool-collect", "pool-repay"),

@@ -212,3 +212,18 @@ theorem second_instruction_exceeds_remainder (available first second : Nat)
   omega
 
 end SupplierAdvances
+
+namespace CashConcentration
+
+-- A positive signed transfer s debits the header bank account.
+theorem cash_conserved (plant header s : Int) :
+    (plant - s) + (header + s) = plant + header := by omega
+
+theorem one_transfer_residual (plant target s : Int) :
+    (plant - s) - target = (plant - target) - s := by omega
+
+-- With a binding cap on a sweep, the plant remains above its target.
+theorem capped_sweep_above_target (plant target ceiling : Int)
+    (h : ceiling < plant - target) : target < plant - ceiling := by omega
+
+end CashConcentration

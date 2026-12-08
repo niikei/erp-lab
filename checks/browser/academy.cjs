@@ -295,6 +295,14 @@ async function main() {
 		await pass("0");
 		await pass("10");
 		await pass("8000 0");
+		const proposal = p.locator("#screen .cash-proposal");
+		await proposal.getByLabel("子口座の目標残高").fill("66000");
+		await proposal.getByLabel("一回の下限").fill("10000");
+		await proposal.getByLabel("一回の上限").fill("35000");
+		await proposal.getByRole("button", { name: /振替案を計算/ }).press("Enter");
+		await proposal.locator('[data-signed="-35000"]').waitFor();
+		assert.match(await proposal.innerText(), /11,000円 不足/);
+		await pass("H001 L001 35000 11000");
 		for (const [label, code, value] of [
 			["工場", "1160", sweep],
 			["親会社", "2160", -sweep],

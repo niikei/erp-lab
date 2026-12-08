@@ -16,6 +16,7 @@ mod fx;
 pub mod ledger;
 mod payments;
 mod pooling;
+pub use pooling::concentration;
 mod practice;
 mod procurement;
 pub mod report;
