@@ -308,6 +308,7 @@ const companyFunctions = {
 	MENU: ["取引メニュー", ""],
 };
 function companyMessage(text) {
+	$("company-receipt").hidden = true;
 	$("company-message").textContent = text;
 }
 function workDate() {
@@ -1184,8 +1185,47 @@ async function runCompany(raw, entered = false, proposal = null) {
 		);
 		$("wb-asof").value = on;
 		showPracticeReport("docs");
-		companyGrid(captureDoc(event.id, practiceLedger));
-		playDeskSound("posted");
+		// A payment run or approval can create accounting documents of its own.
+		const idSql = "'" + event.id.replaceAll("'", "''") + "'";
+		const journal = sql(
+			practiceLedger,
+			`WITH posted_docs(doc) AS (
+			SELECT ${idSql} UNION SELECT payment FROM payment_run_entries WHERE run = ${idSql}
+			UNION SELECT journal FROM verification_decisions WHERE doc = ${idSql}
+		) SELECT doc AS LAB_ID, ledger AS RLDNR, account AS RACCT, amount AS HSL, 'JPY' AS RHCUR
+		  FROM ledger_lines WHERE doc IN (SELECT doc FROM posted_docs) ORDER BY doc,ordinal`,
+		);
+		if (journal.rows.length) companyGrid(journal);
+		else $("company-output").replaceChildren(element("p", "元帳明細　0件"));
+		if (verb === "verify-approve" && !journal.rows.length) {
+			const [decision] = sql(
+				practiceLedger,
+				"SELECT status,reason FROM verification_decisions WHERE doc=" + idSql,
+			).rows;
+			if (decision?.[0] === "Failed")
+				companyMessage(
+					"転記失敗　" +
+						event.id +
+						"　" +
+						decision[1] +
+						"　F2729 で判定を照会できます。",
+				);
+			return;
+		}
+		if (!accepted.existing) {
+			const kind =
+				{
+					clear: "cleared",
+					reconcile: "matched",
+					reset: "reset",
+					unmatch: "cancelled",
+					reverse: "cancelled",
+					"negative-reverse": "cancelled",
+					"reverse-adjust": "cancelled",
+					"grir-cancel": "cancelled",
+				}[verb] || (journal.rows.length ? "posted" : "recorded");
+			receiptEffect(kind, $("company-receipt"));
+		}
 	} catch (e) {
 		companyMessage(e.message || String(e));
 	} finally {

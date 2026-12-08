@@ -94,6 +94,7 @@ run = [
   "node checks/browser/public.cjs",
   "node checks/browser/night-desk.cjs",
   "node checks/browser/desk-feedback.cjs",
+  "node checks/browser/entry-feedback.cjs",
   "node checks/browser/academy.cjs",
   "node checks/browser/handbook-tabs.cjs",
   "node checks/browser/workbench-modes.cjs",

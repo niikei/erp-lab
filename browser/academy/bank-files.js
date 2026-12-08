@@ -224,7 +224,7 @@ function bankImportForm(tool) {
 					? "同じ銀行明細は登録済みです。"
 					: "銀行明細を登録しました。",
 			);
-			playDeskSound(posted.existing ? "enter" : "posted");
+			if (!posted.existing) receiptEffect("recorded", $("company-receipt"));
 			addButton(output, "登録した明細表を開く", () =>
 				runCompany("F1564 " + day),
 			).focus();

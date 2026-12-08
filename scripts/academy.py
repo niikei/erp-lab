@@ -210,6 +210,7 @@ def bundle(runtime, output):
         ("OPS", "operations.js"),
         ("LAB", "lab.js"),
         ("APP", "course.js"),
+        ("COMPOSITION", "composition.js"),
         ("SOUND", "sound.js"),
         ("HANDBOOK", "handbook.js"),
         ("STORAGE", "storage.js"),

@@ -127,6 +127,8 @@ async function main() {
 			.waitFor();
 		await field.fill("ＦＢ０３");
 		await field.press("Enter");
+		await panel.getByRole("heading", { name: /FB03/ }).waitFor();
+		await p.locator('#company-shell[aria-busy="false"]').waitFor();
 		await panel.getByRole("cell", { name: "PROOF", exact: true }).waitFor();
 		await toggle.tap();
 		assert.ok(

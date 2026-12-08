@@ -283,7 +283,8 @@ pre {
 .work-head h3 {
 	margin: 0;
 }
-#receipt-seal {
+#receipt-seal,
+#company-receipt {
 	display: inline-block;
 	border: 2px double currentColor;
 	color: var(--mint);
@@ -295,11 +296,13 @@ pre {
 	transform: rotate(-3deg);
 	font-size: 0.9rem;
 }
-#receipt-seal[hidden] {
+#receipt-seal[hidden],
+#company-receipt[hidden] {
 	display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-	#receipt-seal {
+	#receipt-seal,
+	#company-receipt {
 		transform: none;
 	}
 }
@@ -1489,4 +1492,18 @@ pre {
 .monitor-postings summary {
 	cursor: pointer;
 	overflow-wrap: anywhere;
+}
+
+.company-feedback {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	flex-wrap: wrap;
+}
+.company-feedback p {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.company-feedback:has(#company-message:empty) {
+	display: none;
 }

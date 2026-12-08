@@ -97,6 +97,11 @@ async function main() {
 			route.fulfill({ contentType: "text/html; charset=utf-8", body: html }),
 		);
 		await page.goto("https://shared.example.test/play/academy.html");
+		const sound = page.locator("#sound-toggle");
+		await sound.press("Enter");
+		await page.locator("#sound-volume").press("ArrowLeft");
+		assert.equal(await sound.getAttribute("aria-pressed"), "false");
+		assert.equal(await page.locator("#sound-level").innerText(), "30%");
 		const cmd = page.locator("#company-code");
 		await cmd.fill("POST 2026-07-31 PAPER expense 200");
 		await cmd.press("Enter");
@@ -118,6 +123,8 @@ async function main() {
 		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
 		assert.match(await page.locator("#storage").innerText(), /このタブ/);
 		await page.goto("https://shared.example.test/play/academy.html");
+		assert.equal(await sound.getAttribute("aria-pressed"), "true");
+		assert.equal(await page.locator("#sound-level").innerText(), "35%");
 		await cmd.fill("FB03");
 		await cmd.press("Enter");
 		assert.doesNotMatch(

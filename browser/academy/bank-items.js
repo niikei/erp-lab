@@ -56,7 +56,7 @@ function openBankWorklist(output, asOf, requested, lessonPost) {
 				action === "reconcile"
 					? "照合伝票 " + id + " を登録しました。"
 					: "照合 " + args[0] + " を取り消しました。取消伝票 " + id;
-			receiptEffect(action === "reconcile" ? "matched" : "confirmed", seal);
+			receiptEffect(action === "reconcile" ? "matched" : "cancelled", seal);
 		} catch (e) {
 			if (!output.isConnected) return;
 			refresh();

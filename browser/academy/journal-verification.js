@@ -78,7 +78,7 @@ function verificationDesk(root, code, day, getLedger, apply, options = {}) {
 					asOf: last.action_day,
 				});
 			if (last?.status === "Posted") receiptEffect("posted", seal);
-			else playDeskSound(last?.status === "Failed" ? "enter" : "confirmed");
+			else if (last && last.status !== "Failed") playDeskSound("confirmed");
 			if (last?.status === "Failed")
 				message.textContent += "　申請者が原因を確認して再申請してください。";
 			actor.focus();

@@ -1,21 +1,26 @@
 // Short, locally synthesized key and receipt sounds. Audio starts on interaction.
 function deskSound() {
 	const setting = "erp-lab-desk-audio";
-	let prefs = { enabled: true, volume: 35 };
-	try {
-		const old =
-			localRecordsAllowed && JSON.parse(localStorage.getItem(setting));
-		if (
-			old &&
-			typeof old.enabled === "boolean" &&
-			Number.isFinite(old.volume)
-		) {
-			prefs = {
-				enabled: old.enabled,
-				volume: Math.max(0, Math.min(100, old.volume)),
-			};
-		}
-	} catch {}
+	const defaults = { enabled: true, volume: 35 };
+	let persist = localRecordsAllowed;
+	function stored() {
+		if (!persist) return;
+		try {
+			const raw = localStorage.getItem(setting);
+			if (raw === null) return { ...defaults };
+			const value = JSON.parse(raw);
+			if (
+				value &&
+				typeof value.enabled === "boolean" &&
+				Number.isFinite(value.volume)
+			)
+				return {
+					enabled: value.enabled,
+					volume: Math.max(0, Math.min(100, value.volume)),
+				};
+		} catch {}
+	}
+	let prefs = stored() || { ...defaults };
 	let audio,
 		out,
 		noise,
@@ -24,8 +29,10 @@ function deskSound() {
 		slider = document.getElementById("sound-volume");
 	function settings() {
 		toggle.setAttribute("aria-pressed", String(prefs.enabled));
-		toggle.textContent = prefs.enabled ? "打鍵音 オン" : "打鍵音 オフ";
+		toggle.textContent = prefs.enabled ? "操作音 オン" : "操作音 オフ";
 		slider.value = String(prefs.volume);
+		slider.setAttribute("aria-valuetext", prefs.volume + "%");
+		document.getElementById("sound-level").textContent = prefs.volume + "%";
 		if (out)
 			out.gain.setTargetAtTime(
 				prefs.enabled ? 0.25 * (prefs.volume / 100) ** 1.4 : 0,
@@ -33,12 +40,14 @@ function deskSound() {
 				0.006,
 			);
 	}
-	function save() {
+	function save(change) {
+		prefs = { ...(stored() || prefs), ...change };
 		settings();
 		try {
-			if (localRecordsAllowed)
-				localStorage.setItem(setting, JSON.stringify(prefs));
-		} catch {}
+			if (persist) localStorage.setItem(setting, JSON.stringify(prefs));
+		} catch {
+			persist = false;
+		}
 	}
 	function unlock() {
 		if (!prefs.enabled || !prefs.volume || document.hidden) return;
@@ -130,7 +139,7 @@ function deskSound() {
 		const pitches =
 			kind === "posted"
 				? [440, 659]
-				: kind === "matched"
+				: kind === "matched" || kind === "cleared"
 					? [523, 659, 784]
 					: kind === "complete"
 						? [523, 659, 784, 1046]
@@ -138,17 +147,23 @@ function deskSound() {
 		pitches.forEach((pitch, i) => pluck(pitch, t + 0.046 * i, 0.135, 0.22));
 	}
 	toggle.addEventListener("click", () => {
-		prefs.enabled = !prefs.enabled;
-		save();
+		save({ enabled: !prefs.enabled });
 		unlock();
 		sound("confirmed");
 	});
 	slider.addEventListener("input", () => {
-		prefs.volume = Number(slider.value);
-		save();
+		save({ volume: Number(slider.value) });
 		unlock();
 	});
 	slider.addEventListener("change", () => sound("confirmed"));
+	if (localRecordsAllowed)
+		window.addEventListener("storage", (event) => {
+			if (event.key !== setting && event.key !== null) return;
+			const latest = stored();
+			if (!latest) return;
+			prefs = latest;
+			settings();
+		});
 	document.addEventListener("pointerdown", unlock, { passive: true });
 	document.addEventListener("keydown", (e) => {
 		if (
@@ -167,13 +182,18 @@ function deskSound() {
 			e.target !== slider
 		)
 			sound("enter");
-		else if (e.key === "Backspace" && e.target.id === "cmd") sound("key");
 	});
 	// input also covers soft keyboards and committed composition on mobile.
 	document.addEventListener("input", (e) => {
-		if (!(e.target instanceof HTMLInputElement) || e.target.type !== "text")
+		if (
+			!(e.target instanceof HTMLTextAreaElement) &&
+			!(
+				e.target instanceof HTMLInputElement &&
+				["text", "search"].includes(e.target.type)
+			)
+		)
 			return;
-		if (!e.isComposing && (e.inputType || "").startsWith("insert"))
+		if (!e.isComposing && /^(insert|delete)/.test(e.inputType || ""))
 			sound("key");
 	});
 	settings();
@@ -183,6 +203,10 @@ const playDeskSound = deskSound();
 function receiptEffect(kind, seal = document.getElementById("receipt-seal")) {
 	seal.textContent = {
 		posted: "転記済",
+		recorded: "記録済",
+		cancelled: "取消済",
+		cleared: "消込済",
+		reset: "消込解除",
 		matched: "照合済",
 		confirmed: "確認済",
 		complete: "当番修了",
