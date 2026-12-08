@@ -218,6 +218,9 @@ const headings = {
 	name: "科目名",
 	debit_turnover: "借方取引高",
 	credit_turnover: "貸方取引高",
+	period: "会計期間",
+	opening_signed_JPY: "期首残高 JPY",
+	closing_signed_JPY: "期末残高 JPY",
 	debit_balance: "借方残高",
 	credit_balance: "貸方残高",
 	day: "Posting date",
@@ -354,7 +357,7 @@ function journalSides(data) {
 		});
 	return { columns, rows };
 }
-function grid(data, mode = "") {
+function grid(data, mode = "", ledger = selectedLedger()) {
 	if (!data.rows.length) return el("p", "該当する明細はありません。", "empty");
 	const wrap = el("div", undefined, "grid-wrap");
 	const table = el("table"),
@@ -394,6 +397,12 @@ function grid(data, mode = "") {
 				td.append(button(text, () => inspect("account", value)));
 			} else if (mode === "trial" && code !== "TOTAL" && (i <= 1 || number)) {
 				td.append(button(text, () => inspect("account", code)));
+			} else if (mode === "fiscal" && key === "code" && /^\d{4}$/.test(value)) {
+				td.append(button(text, () => inspect("account", value, ledger)));
+			} else if (mode === "account-periods" && key === "period") {
+				td.append(
+					button(text, () => inspect("period", code + " " + value, ledger)),
+				);
 			} else if (
 				((docColumns.has(key) &&
 					!(mode === "pool-interest" && key === "notice")) ||
@@ -410,7 +419,9 @@ function grid(data, mode = "") {
 						inspect(
 							"account",
 							value,
-							row[data.columns.indexOf("storage_ledger")] || selectedLedger(),
+							mode === "period-items"
+								? ledger
+								: row[data.columns.indexOf("storage_ledger")] || ledger,
 						),
 					),
 				);
@@ -433,6 +444,7 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 	if (remember) history.push([type, id, ledger]);
 	const titles = {
 		account: ["Account line items · " + ledger, "科目 "],
+		period: ["Posting period · " + ledger, "期間明細 "],
 		center: ["Cost center line items", "原価センタ "],
 		node: ["Financial statement item · " + ledger, "財務諸表項目 "],
 		document: ["Document flow", "伝票 "],
@@ -469,9 +481,28 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 			if (run === detailRevision)
 				pane.append(block("基準日に割り当てられた勘定", grid(data, "fsv-map")));
 		} else if (type === "account") {
-			const data = await api("/api/account", { day: day(), code: id, ledger });
+			const fields = { day: day(), code: id, ledger };
+			const [data, periods] = await Promise.all([
+				api("/api/account", fields),
+				api("/api/account-periods", fields),
+			]);
 			if (run === detailRevision)
-				pane.append(block("総勘定元帳明細", grid(data, "account")));
+				pane.append(
+					block("期間別残高", grid(periods, "account-periods", ledger)),
+					block("総勘定元帳明細", grid(data, "account")),
+				);
+		} else if (type === "period") {
+			const [code, period] = id.split(" ");
+			const items = await api("/api/account", {
+				day: day(),
+				code,
+				period,
+				ledger,
+			});
+			if (run === detailRevision)
+				pane.append(
+					block("この期間の転記", grid(items, "period-items", ledger)),
+				);
 		} else {
 			const data = await api("/api/trace", { day: day(), id });
 			if (run !== detailRevision) return;
