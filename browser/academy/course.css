@@ -764,6 +764,80 @@ pre {
 	min-width: 0;
 	width: 100%;
 }
+.system-entry .command-field {
+	position: relative;
+	display: block;
+	min-width: 0;
+}
+.command-line {
+	align-items: stretch;
+}
+#command-toggle {
+	padding-inline: 0.65rem;
+	color: var(--mint);
+}
+#command-picker {
+	position: absolute;
+	z-index: 4;
+	inset: calc(100% + 0.25rem) 0 auto;
+	display: block;
+	background: var(--bg);
+	border: 1px solid var(--mint);
+	border-radius: 4px;
+	box-shadow: 0 0.55rem 1rem #0007;
+}
+#command-count {
+	margin: 0;
+	padding: 0.35rem 0.6rem;
+	font-size: 0.8rem;
+}
+#command-options {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+	max-height: min(36dvh, 18rem);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+#command-options li {
+	display: grid;
+	grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: 0.4rem;
+	padding: 0.5rem 0.6rem;
+	border-top: 1px solid var(--line);
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+#command-options li[aria-selected="true"],
+#command-options li:hover {
+	background: var(--panel);
+}
+#command-options li[aria-selected="true"] {
+	box-shadow: inset 3px 0 var(--gold);
+}
+#command-options li b {
+	font-family: monospace;
+	color: var(--mint);
+}
+#command-options li small {
+	display: block;
+	color: #c2cee0;
+	font-size: 0.76rem;
+}
+@media (max-width: 520px) {
+	.system-entry label[for="company-code"],
+	.system-entry .command-field {
+		grid-column: 1 / -1;
+	}
+	#command-options li {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	#command-options li > span {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+}
 .tool-input {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;

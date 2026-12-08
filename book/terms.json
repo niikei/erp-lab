@@ -671,6 +671,24 @@
       "publisher": "CFONB",
       "title": "Guide d’utilisation du standard ISO 20022 pour les relevés de compte camt.053 · AccountServicerReference",
       "url": "https://www.cfonb.org/fichiers/20190718163442_Guide_dutilisation_ISO20022__Releve_de_compte__camt_053__V_1.2__05_2019.pdf"
+    },
+    {
+      "id": "gui-transaction-code",
+      "publisher": "SAP",
+      "title": "Using Transaction Codes · SAP GUI",
+      "url": "https://help.sap.com/docs/r/b1c834a22d05483b8a75710743b5ff26/7.40.20/en-US/f735dd776e724195b5562592a5e88b45.html"
+    },
+    {
+      "id": "fiori-app-library",
+      "publisher": "SAP",
+      "title": "SAP Fiori Apps Reference Library",
+      "url": "https://help.sap.com/docs/SAP_FIORI_OVERVIEW/4694bb95aacb4cdfa1327c6d8735eaad/ffb77e128ab34bfc89ee3300d7c3077d.html"
+    },
+    {
+      "id": "s4-document-display",
+      "publisher": "SAP",
+      "title": "Document Display · SAP S/4HANA on-premise",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/e950d7531a4d424de10000000a174cb4-760.html"
     }
   ],
   "terms": [
@@ -4173,6 +4191,56 @@
         "cfonb-statement",
         "camt-mdr"
       ]
+    },
+    {
+      "key": "transaction-code",
+      "english": "transaction code",
+      "japanese": "トランザクションコード",
+      "reading": "とらんざくしょんこーど",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "FI-GL"
+      ],
+      "aliases": [
+        "T-code",
+        "Tcode",
+        "取引コード",
+        "トランザクションコード欄"
+      ],
+      "definition": "A code that starts a defined transaction in an SAP system. In SAP GUI it can be entered in the command field.",
+      "definition_ja": "SAP システムで所定のトランザクションを起動するコード。SAP GUI ではコマンド欄に入力する。",
+      "example_en": "Enter /nFB03 in the SAP GUI command field to leave the current transaction and display an accounting document.",
+      "example_ja": "現在のトランザクションを終えて会計伝票照会に移るには、SAP GUI のコマンド欄に /nFB03 と入力する。",
+      "sources": [
+        "gui-transaction-code",
+        "s4-document-display"
+      ]
+    },
+    {
+      "key": "fiori-app-id",
+      "english": "SAP Fiori app ID",
+      "japanese": "SAP Fiori アプリID",
+      "reading": "ふぃおりあぷりあいでぃー",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "FI-BL"
+      ],
+      "aliases": [
+        "Fiori ID",
+        "app ID",
+        "アプリID",
+        "Fiori アプリ識別子"
+      ],
+      "definition": "An identifier used to look up a particular application in the SAP Fiori apps reference library.",
+      "definition_ja": "SAP Fiori apps reference library で個々のアプリを引くための識別子。利用する製品とリリースを選ぶと、その版の技術情報や設定要件を調べられる。",
+      "example_en": "Include app ID F1520 and the bank statement item reference in the support ticket for Reprocess Bank Statement Items.",
+      "example_ja": "銀行明細の再処理を担当者に引き継ぐときは、問い合わせ票にアプリID F1520 と対象明細の参照番号を記す。",
+      "sources": [
+        "fiori-app-library",
+        "reprocess-statement"
+      ]
     }
   ],
   "cases": [
@@ -7009,6 +7077,58 @@
       "sources": [
         "cfonb-statement",
         "reprocess-statement"
+      ]
+    },
+    {
+      "key": "which-entry-point",
+      "english": "Which screen did you use?",
+      "japanese": "どの画面で明細を確認したか",
+      "keywords": [
+        "FB03",
+        "F1520",
+        "/nFB03",
+        "SAP GUI",
+        "Fiori",
+        "引継ぎ"
+      ],
+      "turns": [
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "I found the debit in Reprocess Bank Statement Items, app ID F1520. The bank reference is DEBIT-32.",
+          "ja": "銀行明細の再処理アプリ F1520 で出金を確認しました。銀行参照は DEBIT-32 です。"
+        },
+        {
+          "role_en": "G/L accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "I have SAP GUI open. Which journal entry should I display in FB03?",
+          "ja": "こちらは SAP GUI を開いています。FB03 でどの会計伝票を照会すればよいですか。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "Company L001, fiscal year 2026, document 0000000004. Its transfer reference is SW-32.",
+          "ja": "会社 L001、会計年度 2026、伝票番号 0000000004 です。振替参照は SW-32 です。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "transaction-code",
+        "fiori-app-id",
+        "company-code",
+        "journal-entry"
+      ],
+      "case_keys": [
+        "wrong-bank-match"
+      ],
+      "app_keys": [
+        "f1520"
+      ],
+      "sources": [
+        "gui-transaction-code",
+        "fiori-app-library",
+        "reprocess-statement",
+        "s4-document-display"
       ]
     }
   ]

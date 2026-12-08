@@ -227,6 +227,7 @@ function markNavigation(name) {
 const postingCodes = { ...alias, FB60: "ap-invoice", FB70: "ar-invoice" };
 const reportCodes = { "F.01": "fsv", FAGLB03: "trial", ME23N: "purchases" };
 const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
+const menuCodes = ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"];
 const companyFunctions = {
 	F1520: [
 		"Reprocess Bank Statement Items",
@@ -294,6 +295,7 @@ function workDate() {
 	return date;
 }
 function activateTransaction(code) {
+	rememberCommand(code);
 	const area = $("workbench").querySelector(".workspace-grid"),
 		tool = $("company-tool");
 	practiceState.transaction = code;
@@ -312,7 +314,7 @@ function activateTransaction(code) {
 		tool.append(element("h2", "取引を開く"));
 		const choices = element("div", "");
 		choices.className = "action-row";
-		for (const c of ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"])
+		for (const c of menuCodes)
 			addButton(choices, c + "　" + companyFunctions[c][0], () =>
 				runCompany(c),
 			);
@@ -964,10 +966,7 @@ function initCompany() {
 			$("company-code").select();
 		}
 	});
-	$("company-command").onsubmit = (e) => {
-		e.preventDefault();
-		runCompany($("company-code").value);
-	};
+	initCommandPicker();
 	$("company-day").onchange = () => {
 		if (calendarDate($("company-day").value)) {
 			practiceState.workDay = $("company-day").value;
