@@ -60,6 +60,22 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
             ensure!(name != "all", "select one report");
             Ok(grid(&report::run_in(db, day, name, ledger)?))
         }
+        "/api/posting-period" => {
+            let posting = field("posting")?;
+            let date = store::date(posting)?;
+            let first = store::covering_close(db, posting, day)?;
+            let latest: Option<String> = db.query_row(
+                "SELECT max(last_day) FROM periods WHERE last_day<=?1",
+                [day],
+                |r| r.get(0),
+            )?;
+            Ok(
+                json!({"company":store::company(db)?, "asOf":day, "postingDate":posting,
+                "period":date.format("%Y-%m").to_string(), "closedThrough":latest,
+                "coveringClose":first.map(|(through,id)|json!({"through":through,"id":id})),
+                "history":grid(&report::run(db,day,"posting-periods")?)}),
+            )
+        }
         "/api/account" => Ok(grid(&report::account(db, day, field("code")?, ledger)?)),
         "/api/journal-entry" => {
             let id = field("id")?;

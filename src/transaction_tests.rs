@@ -1581,3 +1581,40 @@ fn approval_rechecks_the_frozen_amounts_before_creating_a_journal() {
         0
     );
 }
+
+#[test]
+fn period_inquiry_uses_the_first_effective_close_known_on_the_key_date() {
+    let mut db = fresh();
+    store::initialize_company(&db, "H001").unwrap();
+    replay(&mut db, "2028-02-29 FEB close\n2028-04-30 APR close");
+    let inquiry = |day: &str, posting: &str| {
+        super::api::read(
+            &db,
+            "/api/posting-period",
+            &format!("day={day}&posting={posting}"),
+        )
+        .unwrap()
+    };
+    let before = inquiry("2028-02-28", "2028-01-15");
+    assert_eq!(before["company"], "H001");
+    assert!(before["coveringClose"].is_null());
+    assert!(before["history"]["rows"].as_array().unwrap().is_empty());
+    let after = inquiry("2028-04-30", "2028-02-29");
+    assert_eq!(after["coveringClose"]["id"], "FEB");
+    assert_eq!(after["closedThrough"], "2028-04-30");
+    assert_eq!(after["history"]["rows"][0][1], "2028-02-29");
+    assert_eq!(
+        inquiry("2028-04-30", "2028-03-01")["coveringClose"]["id"],
+        "APR"
+    );
+    assert!(inquiry("2028-04-29", "2028-03-01")["coveringClose"].is_null());
+    assert!(inquiry("2028-04-30", "2028-05-01")["coveringClose"].is_null());
+    assert!(
+        super::api::read(
+            &db,
+            "/api/posting-period",
+            "day=2028-04-30&posting=2028-02-30"
+        )
+        .is_err()
+    );
+}

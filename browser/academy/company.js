@@ -256,6 +256,7 @@ const companyFunctions = {
 	],
 	FBL1N: ["仕入先明細", "仕入先 状態 基準日"],
 	F2547A: ["仕訳の申請・再申請", "[申請番号]"],
+	F2293: ["転記期間と締め履歴を照会", "[転記日 [照会の基準日]]"],
 	F2729: ["仕訳の審査結果（送信箱）", "[申請番号]"],
 	F2728: ["仕訳の審査（受信箱）", "[申請番号]"],
 	F0712: ["Manage Supplier Line Items", "仕入先 状態 基準日"],
@@ -335,7 +336,7 @@ function activateTransaction(code, args = "") {
 	tool.append(element("h2", code + "　" + label));
 	if (
 		Object.hasOwn(partnerAccounts, code) ||
-		["F2547A", "F2728", "F2729"].includes(code)
+		["F2293", "F2547A", "F2728", "F2729"].includes(code)
 	) {
 		const output = element("div", "");
 		output.id = "company-output";
@@ -639,6 +640,11 @@ async function runCompany(raw, entered = false, proposal = null) {
 			practiceState.stage = "header";
 			practiceState.draft = null;
 		}
+		if (code === "F2293")
+			must(
+				args.length <= 2 && args.every(calendarDate),
+				"F2293 転記日 照会の基準日 の順に YYYY-MM-DD で指定してください。",
+			);
 		const partnerScope = Object.hasOwn(partnerAccounts, code)
 			? partnerSelection(args, workDate())
 			: null;
@@ -663,6 +669,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"F2547A",
 			"F2728",
 			"F2729",
+			"F2293",
 			"SE16H",
 			"F110",
 			"F150",
@@ -849,6 +856,22 @@ async function runCompany(raw, entered = false, proposal = null) {
 			);
 			return;
 		}
+		if (code === "F2293") {
+			const scope = { posting: args[0] || date, asOf: args[1] || date };
+			const remember = (value) => {
+				practiceState.periodInquiry = value;
+				savePractice();
+			};
+			remember(scope);
+			const form = postingPeriodDesk(
+				$("company-output"),
+				() => practiceLedger,
+				scope,
+				remember,
+			);
+			form.querySelector("input").focus();
+			return;
+		}
 		if (["F2547A", "F2728", "F2729"].includes(code)) {
 			must(args.length <= 1, "申請番号を一つ指定してください。");
 			const root = $("company-output");
@@ -1006,6 +1029,7 @@ async function receiveCompanyChange(code) {
 	if (code === companyCode) {
 		syncCompany();
 		output?.refreshPartnerItems?.();
+		output?.refreshPeriods?.();
 		output?.refreshVerification?.();
 		showPracticeReport("docs");
 		$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";

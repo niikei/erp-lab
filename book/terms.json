@@ -749,6 +749,12 @@
       "publisher": "SAP",
       "title": "Managing Document Parking and Workflow",
       "url": "https://learning.sap.com/courses/configuring-additional-settings-in-financial-accounting-in-sap-s-4hana/managing-document-parking-and-workflow"
+    },
+    {
+      "id": "period-control-cloud",
+      "publisher": "SAP",
+      "title": "Opening and Closing Posting Periods — SAP S/4HANA Cloud Public Edition",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/a11940e4f97143d98a82e4741827e580.html"
     }
   ],
   "terms": [
@@ -3114,7 +3120,8 @@
       "example_en": "Customer accounts can be closed for a period while postings to G/L accounts used for closing adjustments are still permitted.",
       "example_ja": "同じ月でも得意先勘定は締め、決算整理用の G/L account には転記を許す構成がある。",
       "sources": [
-        "period"
+        "period",
+        "period-control-cloud"
       ]
     },
     {
@@ -3134,7 +3141,8 @@
       "example_en": "Changing the start of the fiscal year and closing supplier accounts for a particular month are separate configuration tasks.",
       "example_ja": "年度の始まりを変える操作と、特定の月の仕入先勘定を締める操作は別である。",
       "sources": [
-        "period"
+        "period",
+        "period-control-cloud"
       ]
     },
     {
@@ -5380,7 +5388,7 @@
       "japanese": "転記日が属する期間の開閉を確かめる",
       "area": "FI-GL",
       "evidence_ja": "会社が使用する期間バリアントと対象勘定の許可期間を照合する。変更の経緯は change log の更新前後の値から調べる。",
-      "lab_ja": "close-review を読み、close 後に同じ月の日付を指定して転記拒否を確かめる。",
+      "lab_ja": "通常業務で F2293 2026-07-31 2026-08-01 と入力する。最初の日付は調べる転記日、次は照会の基準日。選択した会社の締め伝票と締め済み最終日の履歴を開ける。教材の期間設定は会社単位の月末締めである。",
       "term_keys": [
         "posting-period-variant",
         "posting-period",
@@ -5390,7 +5398,8 @@
         "posting-period"
       ],
       "sources": [
-        "help-f2293"
+        "help-f2293",
+        "period-control-cloud"
       ]
     },
     {
@@ -7771,6 +7780,62 @@
       "sources": [
         "review-process-2608",
         "review-processor-2608"
+      ]
+    },
+    {
+      "key": "which-close-blocked-posting",
+      "english": "Which close blocked this posting?",
+      "japanese": "この転記を止めたのはどの締めか",
+      "keywords": [
+        "F2293",
+        "JUL-CLOSE",
+        "照会の基準日",
+        "対象期間",
+        "締め伝票",
+        "period status"
+      ],
+      "turns": [
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "The July fee failed verification on August 1. Was July already closed when we entered the request on July 30?",
+          "ja": "7月の手数料が8月1日の審査で転記に失敗しました。7月30日に申請した時点で、もう7月は締まっていましたか。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "In L001, keep July 31 as the posting date to check. At the end of July 30 the ledger shows no close covering that date.",
+          "ja": "L001 で、調べる転記日は7月31日のままにしてください。7月30日の終了時点では、その日を含む締めは記録されていません。"
+        },
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "At the August 1 key date I see JUL-CLOSE. Does that also close July for the parent company?",
+          "ja": "基準日を8月1日にすると JUL-CLOSE が出ます。親会社の7月もこれで締まったのですか。"
+        },
+        {
+          "role_en": "General ledger accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "That close belongs to L001. Check H001 in its own ledger. On a live SAP system, check the assigned posting period variant and account range as well.",
+          "ja": "その締めは L001 の記録です。H001 は同社の帳簿で調べてください。SAP 実機なら、割り当てられた転記期間バリアントと勘定の範囲も確認します。"
+        }
+      ],
+      "term_keys": [
+        "posting-period",
+        "posting-date",
+        "key-date",
+        "posting-period-variant"
+      ],
+      "case_keys": [
+        "posting-period"
+      ],
+      "app_keys": [
+        "f2293"
+      ],
+      "system_messages": [],
+      "sources": [
+        "help-f2293",
+        "period-control-cloud"
       ]
     }
   ]

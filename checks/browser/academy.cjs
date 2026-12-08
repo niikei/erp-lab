@@ -598,6 +598,24 @@ async function main() {
 			}
 			await pass("REPORT " + c.dispatch.date + " " + c.dispatch.report);
 			await pass(c.dispatch.answer);
+			if (key === "journal-review") {
+				const periods = p.locator("#lesson-period-desk");
+				await periods.getByRole("heading", { name: /2026-07.*Open/ }).waitFor();
+				await periods.getByLabel("照会の基準日").fill("2026-08-01");
+				await periods
+					.getByRole("button", { name: "期間を照会" })
+					.press("Enter");
+				await periods
+					.getByRole("heading", { name: /2026-07.*Closed/ })
+					.waitFor();
+				await periods
+					.getByText("2026-07-31　JUL-CLOSE", { exact: true })
+					.press("Enter");
+				await periods
+					.getByRole("cell", { name: "JUL-CLOSE", exact: true })
+					.waitFor();
+				await pass("JUL-CLOSE");
+			}
 			await home();
 		}
 		for (const [id, c] of [

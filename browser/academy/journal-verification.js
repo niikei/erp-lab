@@ -25,12 +25,13 @@ function verificationDesk(root, code, day, getLedger, apply, options = {}) {
 	};
 	explainDay();
 	const panel = element("div", ""),
-		message = element("p", "");
+		message = element("p", ""),
+		diagnosis = element("div", "");
 	message.setAttribute("role", "status");
 	const seal = element("span", "");
 	seal.className = "bank-work-seal";
 	seal.hidden = true;
-	root.replaceChildren(hint, find, panel, seal, message);
+	root.replaceChildren(hint, find, panel, seal, message, diagnosis);
 	let selected = options.request || "",
 		user = canon(actor.value),
 		pending = false,
@@ -71,6 +72,11 @@ function verificationDesk(root, code, day, getLedger, apply, options = {}) {
 						.filter(Boolean)
 						.join("　")
 				: "";
+			if (last?.reason === "PERIOD-CLOSED")
+				addPeriodInquiry(diagnosis, getLedger, {
+					posting: last.posting_day,
+					asOf: last.action_day,
+				});
 			if (last?.status === "Posted") receiptEffect("posted", seal);
 			else playDeskSound(last?.status === "Failed" ? "enter" : "confirmed");
 			if (last?.status === "Failed")
@@ -167,6 +173,7 @@ function verificationDesk(root, code, day, getLedger, apply, options = {}) {
 		panel.append(draft);
 	}
 	function render() {
+		diagnosis.replaceChildren();
 		seal.hidden = true;
 		dirty = false;
 		panel.replaceChildren();
@@ -265,6 +272,11 @@ function verificationDesk(root, code, day, getLedger, apply, options = {}) {
 				),
 			);
 			drawGrid(linesGrid(event.line_args), details);
+			if (event.reason === "PERIOD-CLOSED")
+				addPeriodInquiry(details, getLedger, {
+					posting: event.posting_day,
+					asOf: event.action_day,
+				});
 			if (event.journal)
 				drawJournalEntry(
 					details,
@@ -452,6 +464,28 @@ function journalReviewSteps(c) {
 			},
 		),
 		reviewDesk: { code: "F2729", day: dispatch.date, request: "JV-731" },
+	});
+	steps.push({
+		...step(
+			"失敗時点の月末締めを特定する",
+			"CHECK-2 で転記できなかった7月31日付の仕訳を F2293 で調べる。照会の基準日を7月30日と8月1日に切り替え、後者で対象日を初めて締めた伝票番号を報告する。",
+			"月末締めの伝票番号",
+			"調べる転記日は同じまま、照会の基準日だけを変える。閉鎖の根拠は月末締めの履歴から開ける。",
+			(raw, env) => {
+				const info = periodInquiry(env.db, "2026-07-31", "2026-08-01");
+				must(
+					info.coveringClose && canon(raw) === info.coveringClose.id,
+					"期間の状態と、対象日を締めた伝票番号を確認してください。",
+				);
+				return {
+					message:
+						info.coveringClose.id +
+						" で7月までの転記が閉じました。締め伝票と失敗した判定 CHECK-2 は別の業務記録です。",
+					grid: info.history,
+				};
+			},
+		),
+		periodScope: { posting: "2026-07-31", asOf: "2026-07-30" },
 	});
 	return steps;
 }

@@ -100,11 +100,7 @@ fn decide(p: &Posting<'_>, submission: &str, actor: &str, rejection: Option<&str
     let (status, reason) = if let Some(reason) = rejection {
         ("Rejected", reason)
     } else {
-        let closed: bool = p.db.query_row(
-            "SELECT EXISTS(SELECT 1 FROM periods WHERE last_day>=?1)",
-            [&posting_day],
-            |r| r.get(0),
-        )?;
+        let closed = store::covering_close(p.db, &posting_day, p.day)?.is_some();
         let duplicate: bool = p.db.query_row(
             "SELECT EXISTS(SELECT 1 FROM vouchers WHERE series='journal' AND party=?1 AND reference=?2)",
             params![store::company(p.db)?, reference],

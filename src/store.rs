@@ -134,6 +134,23 @@ pub struct Posting<'a> {
     pub day: &'a str,
 }
 
+/// First recorded month-end close which covered this posting date by the end
+/// of the key date. A later close may cover a month with no separate close.
+pub(crate) fn covering_close(
+    db: &Connection,
+    posting_day: &str,
+    as_of: &str,
+) -> Result<Option<(String, String)>> {
+    Ok(db
+        .query_row(
+            "SELECT last_day,closing_doc FROM periods WHERE last_day>=?1 AND last_day<=?2
+         ORDER BY last_day LIMIT 1",
+            [posting_day, as_of],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?)
+}
+
 impl Posting<'_> {
     pub(crate) fn check_balance(&self) -> Result<()> {
         let net: i64 = self.db.query_row(

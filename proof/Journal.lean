@@ -276,3 +276,23 @@ theorem approval_preserves_balance (requester assigned actor : Nat) (canPost : B
     exact hLedger
 
 end Verification
+
+namespace PeriodClose
+
+-- Dates are ordinal days. The ledger supplies the company's closes in date order.
+def firstCovering (posting asOf : Nat) (closes : List Nat) : Option Nat :=
+  closes.find? (fun c => decide (posting ≤ c ∧ c ≤ asOf))
+
+theorem future_closes_preserve_inquiry (posting asOf : Nat) (history later : List Nat)
+    (future : ∀ c ∈ later, asOf < c) :
+    firstCovering posting asOf (history ++ later) = firstCovering posting asOf history := by
+  unfold firstCovering
+  rw [List.find?_append]
+  have absent : later.find? (fun c => decide (posting ≤ c ∧ c ≤ asOf)) = none := by
+    apply List.find?_eq_none.mpr
+    intro c h
+    have after := future c h
+    simp [Nat.not_le_of_lt after]
+  rw [absent, Option.or_none]
+
+end PeriodClose

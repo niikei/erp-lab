@@ -805,6 +805,7 @@ function render() {
 	if (peer) bankEvidenceButtons();
 	if (active.id === "fb01" && (record.i === 1 || record.i === 2))
 		courseVoucherEditor(record.i);
+	if (current.periodScope) showPeriodLesson(current.periodScope);
 	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
 	if (current.partnerCode) showPartnerLesson(current.partnerCode, []);
 	if (active.id === "bank-items" && current.bankItem)
@@ -1100,6 +1101,24 @@ async function runCommand(raw) {
 			result(company, report(company === "HQ" ? peer : db, asOf, "pool-loans"));
 			return;
 		}
+		if (active.id === "journal-review" && /^(?:\/N)?F2293(?:\s|$)/.test(cmd)) {
+			const [
+				,
+				posting = cur.periodScope?.posting ||
+					cur.reviewDesk?.day ||
+					"2026-07-31",
+				asOf = cur.periodScope?.asOf || cur.reviewDesk?.day || "2026-08-01",
+				...rest
+			] = tokens(cmd);
+			must(
+				!rest.length && calendarDate(posting) && calendarDate(asOf),
+				"F2293 転記日 照会の基準日 の順に入力してください。",
+			);
+			showPeriodLesson({ posting, asOf });
+			$("cmd").value = "";
+			$("cmd").focus();
+			return;
+		}
 		if (
 			active.id === "journal-review" &&
 			["F2547A", "F2728", "F2729"].includes(cmd)
@@ -1204,6 +1223,8 @@ async function runCommand(raw) {
 				.filter(Boolean)
 				.join("　");
 			r.showDoc = row[12];
+			if (row[11] === "PERIOD-CLOSED")
+				r.periodCause = { posting: row[7], asOf: row[2] };
 			if (!r.showDoc)
 				r.grid = {
 					columns: ["提出版", "証憑参照", "予定した仕訳", "転記された仕訳行"],
@@ -1246,6 +1267,7 @@ async function runCommand(raw) {
 			$("buttons").replaceChildren();
 			$("feedback").textContent = "✓ 引継ぎに記録しました。";
 			result(record.last.message, record.last.grid);
+			if (r.periodCause) addPeriodInquiry($("screen"), () => db, r.periodCause);
 			if (active.id === "triage" && cmd === "SM37")
 				showJobMonitor($("screen"), basisLogbook(saved.seed).runs);
 			addButton(

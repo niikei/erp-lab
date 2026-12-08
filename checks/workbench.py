@@ -43,6 +43,13 @@ def exercise(executable, path):
 
         apr, may, june = "2026-04-30", "2026-05-31", "2026-06-01"
         assert read("/api/context")["next"] == june
+        closed = read("/api/posting-period", day=may, posting=apr)
+        assert closed["coveringClose"] == {"through": apr, "id": "APR"}
+        assert closed["closedThrough"] == may
+        assert closed["history"]["rows"][0] == [may, apr, "MAY"]
+        assert (
+            read("/api/posting-period", day=apr, posting=may)["coveringClose"] is None
+        )
         books = read("/api/overview", day=apr)
         assert ["1000", "Bank", "340000", "30000", "310000", "0"] in books["trial"][
             "rows"

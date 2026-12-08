@@ -241,7 +241,10 @@ function openWorkbench(mode) {
 					.filter(Boolean)
 					.join(" "),
 			);
-		else if (["F2547A", "F2728", "F2729"].includes(code)) runCompany(code);
+		else if (code === "F2293") {
+			const scope = practiceState.periodInquiry;
+			runCompany(scope ? [code, scope.posting, scope.asOf].join(" ") : code);
+		} else if (["F2547A", "F2728", "F2729"].includes(code)) runCompany(code);
 		else if (Object.hasOwn(partnerAccounts, code))
 			runCompany([code, ...(practiceState.partnerArgs || [])].join(" "));
 		else if (code === "F0691")

@@ -392,6 +392,19 @@ async function main() {
 		await openCase(
 			page,
 			site,
+			"journal-review",
+			"posting-periods",
+			"2026-08-01",
+		);
+		await page.getByRole("button", { name: "JUL-CLOSE", exact: true }).click();
+		await page
+			.getByRole("dialog")
+			.getByRole("heading", { name: "伝票 JUL-CLOSE" })
+			.waitFor();
+		await page.getByRole("button", { name: "閉じる" }).click();
+		await openCase(
+			page,
+			site,
 			"partner-history",
 			"partner-items",
 			"2026-08-01",

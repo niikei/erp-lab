@@ -65,6 +65,10 @@ async function main() {
 		await cmd(b, "F2728 " + request);
 		await bw.getByRole("button", { name: "承認して転記" }).press("Enter");
 		await bw.getByRole("status").filter({ hasText: "PERIOD-CLOSED" }).waitFor();
+		await bw
+			.getByRole("button", { name: "F2293 で失敗時の転記期間を照会" })
+			.press("Enter");
+		await bw.getByRole("heading", { name: "L001　2026-07　Closed" }).waitFor();
 		await cmd(b, "F2729 " + request);
 		assert.equal(
 			await bw.getByRole("button", { name: "承認して転記" }).count(),
@@ -72,6 +76,16 @@ async function main() {
 		);
 		await bw.locator("summary").filter({ hasText: "Failed" }).press("Enter");
 		await bw.getByText(/PERIOD-CLOSED/).waitFor();
+		await bw
+			.getByRole("button", { name: "F2293 で失敗時の転記期間を照会" })
+			.press("Enter");
+		await bw.getByRole("heading", { name: "L001　2026-07　Closed" }).waitFor();
+		await bw.getByText(/JUL-CLOSE で対象日/).waitFor();
+		await bw.getByLabel("照会の基準日").fill("2026-07-30");
+		await bw
+			.getByRole("button", { name: "期間を照会", exact: true })
+			.press("Enter");
+		await bw.getByRole("heading", { name: "L001　2026-07　Open" }).waitFor();
 		await a.locator("#company-day").fill("2026-08-01");
 		await cmd(a, "F2547A " + request);
 		await aw.getByLabel("転記日", { exact: true }).fill("2026-08-01");
@@ -145,9 +159,38 @@ async function main() {
 		await aw.getByRole("heading", { name: "OFFICE-31　Submitted" }).waitFor();
 		await cmd(a, "SE16H ACDOCA RACCT=5100");
 		assert.doesNotMatch(await aw.innerText(), /812/);
+		await cmd(a, "F2293 2026-07-15 2026-08-01");
+		await aw.getByText(/JUL-CLOSE で対象日/).waitFor();
+		await cmd(a, "F2293 2026-02-30");
+		await a
+			.locator("#company-message")
+			.filter({ hasText: /YYYY-MM-DD/ })
+			.waitFor();
+		await aw.getByRole("heading", { name: "L001　2026-07　Closed" }).waitFor();
+		await a.reload();
+		await aw.getByRole("heading", { name: "L001　2026-07　Closed" }).waitFor();
+		assert.equal(
+			await aw.getByLabel("調べる転記日").inputValue(),
+			"2026-07-15",
+		);
+		await cmd(a, "COMPANY H001");
+		await cmd(a, "F2293 2026-07-15 2026-08-01");
+		await aw.getByRole("heading", { name: "H001　2026-07　Open" }).waitFor();
+		assert.doesNotMatch(await aw.innerText(), /JUL-CLOSE/);
+		await cmd(b, "COMPANY H001");
+		await cmd(b, "POST 2026-07-31 HQ-CLOSE close");
+		await aw.getByRole("heading", { name: "H001　2026-07　Closed" }).waitFor();
+		await aw.getByText("2026-07-31　HQ-CLOSE", { exact: true }).press("Enter");
+		await aw.getByRole("cell", { name: "HQ-CLOSE", exact: true }).waitFor();
+		assert.equal(
+			await a.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+			true,
+		);
 		assert.deepEqual(errors, []);
 		console.log(
-			"Requester and processor on separate tabs: submit, reject, correct, fail after close, resubmit, post once, reopen journal and outbox at 320px.",
+			"Requester and processor on separate tabs: submit, reject, correct, fail after close, resubmit, post once, reopen journal and outbox; historical period evidence, company isolation and cross-tab closing at 320px.",
 		);
 	} finally {
 		await browser.close();
