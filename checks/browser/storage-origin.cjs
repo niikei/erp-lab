@@ -139,10 +139,24 @@ async function main() {
 			.getByText(/登録条件を適用.*TAB-ONLY/)
 			.waitFor();
 		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
+		await page.getByRole("button", { name: /この案から手入力/ }).press("Enter");
+		const transfers = page.locator(".transfer-requests");
+		await transfers.getByLabel("指図参照").fill("TAB-REQUEST");
+		await transfers
+			.getByRole("button", { name: "支払依頼を登録" })
+			.press("Enter");
+		await transfers
+			.getByRole("heading", { name: "支払依頼 PR-000001" })
+			.waitFor();
+		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
 		await page.reload();
 		await cmd.fill("F3266A 2026-11-01");
 		await cmd.press("Enter");
 		await register.getByText("変更履歴　0件").waitFor({ state: "attached" });
+		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
+		await cmd.fill("F0691");
+		await cmd.press("Enter");
+		await transfers.getByText("登録済みの依頼　0件").waitFor();
 		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
 		console.log(
 			"Static asset hashes and network-free posting in separate browser profiles passed. Shared-origin normal work, guide and course ran without opening IndexedDB or reading or writing Web Storage; records stayed in memory.",

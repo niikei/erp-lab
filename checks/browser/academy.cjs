@@ -314,6 +314,17 @@ async function main() {
 		await register.getByRole("button", { name: "契約を登録" }).press("Enter");
 		await p.locator("#line").waitFor({ state: "hidden" });
 		await next();
+		const requestPane = p.locator("#screen");
+		await requestPane.getByLabel("支払会社").selectOption("H001");
+		await requestPane.getByLabel("振替額（JPY）").fill("35000");
+		await requestPane.getByLabel("指図参照").fill("TOP-1101");
+		await requestPane
+			.getByRole("button", { name: "支払依頼を登録" })
+			.press("Enter");
+		await p.locator("#line").waitFor({ state: "hidden" });
+		assert.match(await read("screen"), /PR-000001/);
+		await next();
+		await pass("PR-000001 0");
 		for (const [label, code, value] of [
 			["工場", "1160", sweep],
 			["親会社", "2160", -sweep],

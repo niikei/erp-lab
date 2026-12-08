@@ -824,6 +824,14 @@ function render() {
 				},
 			);
 		}
+		if (current.transferDay) {
+			$("screen").replaceChildren();
+			transferRequestForm(
+				$("screen"),
+				{ payer: "L001", day: current.transferDay, amount: "" },
+				(v) => submit(["F0691", v.ref, v.day, v.payer, v.amount].join(" ")),
+			);
+		}
 		if (current.proposalDay)
 			showCashProposal($("screen"), current.proposalDay, (day, terms) =>
 				readCashProposal(db, peer, day, terms),

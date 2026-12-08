@@ -1248,3 +1248,13 @@ pre {
 #screen:has(.pool-register) {
 	max-height: none;
 }
+.transfer-requests {
+	min-width: 0;
+	white-space: normal;
+}
+.transfer-requests button {
+	margin: 0.25rem 0.4rem 0.25rem 0;
+}
+.transfer-requests > button {
+	display: block;
+}

@@ -119,3 +119,18 @@ mise run erp pool-plan pool-plant.db pool-parent.db 2026-10-31 both 66000 10000 
 *実習.*　業務端末の `F3266A 2026-10-31` で表の二契約を登録せよ。新しい基準日を指定して `F3265 2026-11-01` を開き、適用した参照と変更番号を記録せよ。次に NOV-26 の上限を40,000円に改定する。変更履歴には登録時刻と新旧の上限が載る。有効開始日は新しい条件を適用する日、登録時刻は担当者が台帳を編集した時点である。この二つの日付は違ってよい。
 
 *SAP での照会.*　SAP S/4HANA Cloud Public Edition 2608 の Manage Cash Pools (Version 2) は、親口座と子口座の割当てに有効期間を持つ。Change History では変更対象の項目、新旧の値、変更者、時刻を調べられる。教材は一組の口座を取り上げ、契約条件を参照と変更番号で識別する。#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/186460fdc35a4b64a713da9bb00deb1e/f7a76f4160db4fe6914262fdd8787e10.html")[SAP · Manage Cash Pools (Version 2)]
+
+#pagebreak(weak: true)
+== 支払依頼番号が証明すること <pool-transfer-request>
+
+親会社の財務担当が11月1日に工場への35,000円の振替を依頼した。受付番号は PR-000001、指図の参照は TOP-1101 である。工場の仕入担当が知りたいのは、今日の仕入代金にその預金を使えるかである。
+
+*定義.*　#term("payment-request") は、支払口座、受取口座、金額および予定日を特定して支払を求める記録である。指図参照は依頼の根拠となった取引を指し、依頼番号はシステムが受け付けた記録を指す。銀行が採番する明細行の参照は、さらに別の番号になりうる。
+
+*命題.*　依頼を受け付けたという事実だけから、受取口座の預金増加額は定まらない。
+
+*証明.*　同じ指図 $r$ について、銀行での実行待ちの状態と、実行され受取口座に入金した状態を考える。いずれの状態でも $r$ の依頼番号は同じである。前者でこの取引による受取口座の増減は0円、後者では35,000円である。したがって依頼番号から預金増加額を一意に復元することはできない。□
+
+*実習.*　業務端末で `F0691` を開き、支払会社 H001、振替予定日 2026-11-01、35,000円、指図参照 TOP-1101 を指定する。同じ指図を再入力し、番号が変わらないことを確かめよ。受取会社 L001 の端末に切り替え、その番号で依頼を照会する。両社の勘定1000の残高は依頼登録の前後で等しい。着金の回答には工場口座の銀行明細を、親側の出金の確認には親口座の銀行明細を取り寄せる。
+
+*SAP との対応.*　SAP S/4HANA Cloud Public Edition 2608 の J78 の手順では、F0691（Make Bank Transfers）で会社の銀行口座間の振替について支払依頼を作る。Release and Pay の選択により、作成・リリース・消込をまとめるか、段階を分けるかを選べる。一方、F3265・F3688 の資金集中から生成する依頼について、SAP は 2602 で自動リリースと Enable Payments による自動支払を区別している。本教材で F3265 の試算を F0691 に写す操作は、担当者が二法人間の手入力依頼に数値を写す練習である。記録には試算時の残高と、実際に依頼した金額をそれぞれ残す。#link("https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-gb/initiate-bank-transfer?locale=en-US&state=PRODUCTION&version=2608")[SAP · Initiate Bank Transfer] ／ #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/0700f807d30942859ccd593a92bef362.html?version=2602.00")[SAP · Automatic Payments in Cash Concentration]

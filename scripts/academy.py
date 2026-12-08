@@ -200,6 +200,7 @@ def bundle(runtime, output):
         ("GLOSSARY", "glossary.js"),
         ("COMPANY", "company.js"),
         ("POOLREGISTER", "pool-register.js"),
+        ("TRANSFERS", "transfer-requests.js"),
         ("PROPOSAL", "cash-proposal.js"),
         ("JOBMONITOR", "job-monitor.js"),
         ("COMMANDPICKER", "command-picker.js"),

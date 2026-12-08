@@ -214,6 +214,15 @@ function showCashProposal(target, asOf, read, agreement) {
 								: "仮条件による試算",
 						),
 					);
+					if (p.signed_jpy !== "0") {
+						addButton(output, "この案から手入力の支払依頼を作成（F0691）", () =>
+							runCompany("F0691", false, {
+								plan: p,
+								contract: matched ? agreement.ref : null,
+								revision: matched ? agreement.rev : null,
+							}),
+						);
+					}
 				}
 			}
 		} catch (e) {

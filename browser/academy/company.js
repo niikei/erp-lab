@@ -241,6 +241,7 @@ const companyFunctions = {
 		"会社帳簿を切り替える",
 		"会社コード L001（工場子会社）または H001（親会社）",
 	],
+	F0691: ["銀行振替の支払依頼", "依頼番号（省略すると一覧と新規入力）"],
 	F3266A: ["資金プール契約台帳", "基準日（YYYY-MM-DD、省略時は業務日）"],
 	F3265: ["資金集中の振替案", "基準日（YYYY-MM-DD、省略時は業務日）"],
 	POOL: ["会社間貸借の照合", "基準日（省略時は業務日）"],
@@ -562,7 +563,7 @@ async function showCompanyPool(asOf) {
 	}
 	if (focusKey) focusPoolButton(focusKey, true);
 }
-async function runCompany(raw, entered = false) {
+async function runCompany(raw, entered = false, proposal = null) {
 	if (practiceMode !== "free") return;
 	if (companyPosting) {
 		companyMessage("転記中です。処理が終わったら Enter で実行してください。");
@@ -602,7 +603,9 @@ async function runCompany(raw, entered = false) {
 		if (
 			companyStore &&
 			!operation &&
-			!["F3266A", "F3265", "POOL", "POST", "MENU", "FB01"].includes(code)
+			!["F0691", "F3266A", "F3265", "POOL", "POST", "MENU", "FB01"].includes(
+				code,
+			)
 		) {
 			await accessCompanyBooks([companyCode]);
 			if (
@@ -631,6 +634,7 @@ async function runCompany(raw, entered = false) {
 		if (code === "MENU" || code === "FB01" || code === "SM37") return;
 		companyMessage("");
 		const autoList = [
+			"F0691",
 			"F3266A",
 			"F3265",
 			"F1520",
@@ -651,6 +655,26 @@ async function runCompany(raw, entered = false) {
 		const date = workDate(),
 			input = args.join(" ");
 		if ($("company-args")) $("company-args").value = input;
+		if (code === "F0691") {
+			must(
+				args.length <= 1 && (!input || /^PR-\d{6,}$/i.test(input)),
+				"F0691 または F0691 PR-000001 の形式で入力してください。",
+			);
+			const rows = await treasuryRegister(transferRegisterKey);
+			if (
+				request !== companyCommand ||
+				state !== practiceState ||
+				practiceMode !== "free"
+			)
+				return;
+			showTransferDesk(
+				$("company-output"),
+				rows,
+				input.toUpperCase(),
+				proposal,
+			);
+			return;
+		}
 		if (code === "SE16H" || code === "SELECT") {
 			const table = (args[0] || "BKPF").toUpperCase();
 			let query = code === "SELECT" ? "SELECT " + input : input;
@@ -917,6 +941,11 @@ async function runCompany(raw, entered = false) {
 	}
 }
 async function receiveCompanyChange(code) {
+	if (code === transferRegisterKey) {
+		if (practiceMode === "free" && practiceState.transaction === "F0691")
+			await $("company-output")?.refreshTransferRequests?.();
+		return;
+	}
 	if (code === poolRegisterKey && practiceMode === "free") {
 		$("company-output")?.notifyContractChange?.();
 		return;
@@ -1027,7 +1056,8 @@ function initCompany() {
 			companyMessage(e.message || String(e)),
 		);
 	window.addEventListener("storage", (event) => {
-		if (event.key === poolRegisterKey) refresh(poolRegisterKey);
+		if ([poolRegisterKey, transferRegisterKey].includes(event.key))
+			refresh(event.key);
 		const code = Object.keys(companies).find(
 			(id) => companyKey(id) === event.key,
 		);

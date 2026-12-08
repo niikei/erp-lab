@@ -241,6 +241,10 @@ function openWorkbench(mode) {
 					.filter(Boolean)
 					.join(" "),
 			);
+		else if (code === "F0691")
+			runCompany(
+				code + (practiceState.transferId ? " " + practiceState.transferId : ""),
+			);
 		else activateTransaction(code);
 	}
 	showPracticeReport(

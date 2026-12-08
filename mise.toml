@@ -105,5 +105,6 @@ run = [
   "node checks/browser/bank-items.cjs",
   "node checks/browser/cash-proposal.cjs",
   "node checks/browser/pool-register.cjs",
+  "node checks/browser/transfer-requests.cjs",
   "node checks/browser/storage-origin.cjs",
 ]

@@ -1,0 +1,140 @@
+const assert = require("node:assert/strict");
+const { launchBrowser, serve } = require("./public.cjs");
+
+async function main() {
+	const server = process.env.ACADEMY_URL ? null : await serve();
+	const browser = await launchBrowser();
+	try {
+		const base =
+			process.env.ACADEMY_URL ||
+			"http://127.0.0.1:" +
+				server.address().port +
+				"/erp-lab/play/academy.html";
+		const ctx = await browser.newContext({
+			viewport: { width: 320, height: 740 },
+			hasTouch: true,
+		});
+		const [a, b] = await Promise.all([ctx.newPage(), ctx.newPage()]);
+		const errors = [];
+		for (const page of [a, b])
+			page.on("pageerror", (error) => errors.push(error.message));
+		await Promise.all([a.goto(base), b.goto(base + "?company=H001")]);
+		const pane = (p) => p.locator(".transfer-requests");
+		const run = async (p, command) => {
+			const code = p.locator("#company-code");
+			await code.fill(command);
+			await code.press("Enter");
+			await p.locator('#company-shell[aria-busy="false"]').waitFor();
+		};
+		async function accounts(p) {
+			await run(p, "SE16H ACDOCA");
+			return p.locator("#company-output table").innerText();
+		}
+		const initial = await Promise.all([accounts(a), accounts(b)]);
+		async function write(p, ref, amount, payer, day = "2026-11-01") {
+			const form = pane(p);
+			await form.getByLabel("指図参照").fill(ref);
+			await form.getByLabel("支払会社").selectOption(payer);
+			await form.getByLabel("振替予定日").fill(day);
+			await form.getByLabel("振替額（JPY）").fill(amount);
+		}
+		const send = (p) =>
+			pane(p).getByRole("button", { name: "支払依頼を登録" }).press("Enter");
+		await run(a, "F3266A 2026-11-01");
+		let master = a.locator(".pool-register");
+		await master.getByLabel("契約参照").fill("NOVEMBER");
+		await master.getByRole("button", { name: "契約を登録" }).press("Enter");
+		await master.getByText("NOVEMBER の契約条件を記録しました。").waitFor();
+		await run(a, "F3265 2026-11-01");
+		await a.getByRole("button", { name: /この案から手入力/ }).tap();
+		await pane(a)
+			.getByText(/NOVEMBER ／ 変更 1/)
+			.waitFor();
+		assert.equal(
+			await pane(a).getByLabel("振替額（JPY）").inputValue(),
+			"80000",
+		);
+		await run(b, "F0691");
+		await pane(b).getByLabel("指図参照").fill("DRAFT");
+		await write(a, "SW-11", "７５０００", "L001");
+		await send(a);
+		const receipt = (p) =>
+			pane(p).getByRole("heading", { name: "支払依頼 PR-000001", exact: true });
+		await receipt(a).waitFor();
+		await pane(b).getByText("登録済みの依頼　1件").waitFor();
+		assert.equal(await pane(b).getByLabel("指図参照").inputValue(), "DRAFT");
+		assert.match(await pane(a).innerText(), /L001-JPY → H001-JPY　75,000円/);
+		assert.match(await pane(a).innerText(), /L001 → H001　80,000円/);
+		await a.reload();
+		await receipt(a).waitFor();
+		assert.ok(
+			await pane(a).evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+		);
+		await pane(a).getByRole("button", { name: "H001 の銀行明細を照会" }).tap();
+		await a
+			.getByRole("button", { name: "← 支払依頼 PR-000001 に戻る" })
+			.waitFor();
+		assert.equal(await a.locator("#company-select").inputValue(), "H001");
+		await a
+			.getByRole("button", { name: "← 支払依頼 PR-000001 に戻る" })
+			.press("Enter");
+		await receipt(a).waitFor();
+		assert.equal(await a.locator("#company-select").inputValue(), "L001");
+		await run(b, "F0691 PR-000001");
+		await receipt(b).waitFor();
+		await run(b, "F0691");
+		await write(b, "SW-11", "75001", "L001");
+		await send(b);
+		await pane(b)
+			.getByText(/別の内容が登録済み/)
+			.waitFor();
+		await pane(b).getByLabel("振替額（JPY）").fill("75000");
+		await send(b);
+		await receipt(b).waitFor();
+		assert.match(await b.locator("#company-message").innerText(), /受付済み/);
+		await Promise.all([run(a, "F0691"), run(b, "F0691")]);
+		await Promise.all([
+			write(a, "TOP-11", "35000", "H001"),
+			write(b, "TOP-11", "35000", "H001"),
+		]);
+		await Promise.all([send(a), send(b)]);
+		for (const p of [a, b])
+			await pane(p)
+				.getByRole("heading", { name: "支払依頼 PR-000002", exact: true })
+				.waitFor();
+		await run(b, "F0691");
+		await pane(b).getByText("登録済みの依頼　2件").waitFor();
+		for (const [amount, date, text] of [
+			["0", "2026-11-01", "正の整数円"],
+			["300", "2026-02-30", "YYYY-MM-DD"],
+			["9223372036854775808", "2026-11-01", "正の整数円"],
+		]) {
+			await write(b, "BAD", amount, "H001", date);
+			await send(b);
+			await pane(b)
+				.locator("[role=status]")
+				.filter({ hasText: text })
+				.waitFor();
+		}
+		assert.deepEqual(await Promise.all([accounts(a), accounts(b)]), initial);
+		await run(a, "F3265 2026-11-01");
+		await a.getByLabel("子口座の目標残高").fill("100000");
+		await a.getByRole("button", { name: /振替案を計算/ }).press("Enter");
+		await a.locator('[data-signed="0"]').waitFor();
+		assert.equal(
+			await a.getByRole("button", { name: /この案から手入力/ }).count(),
+			0,
+		);
+		assert.deepEqual(errors, []);
+		console.log(
+			"Manual transfer requests, edited proposal snapshots, two-company drilldown, retry and concurrency, invalid dates and amounts, storage and unchanged journal entries passed at 320px.",
+		);
+	} finally {
+		await browser.close();
+		server?.close();
+	}
+}
+main().catch((e) => {
+	console.error(e);
+	process.exitCode = 1;
+});

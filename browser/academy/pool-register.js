@@ -1,6 +1,6 @@
 // Dated assignments and their revisions belong to the pool, outside either company's journal.
 const poolRegisterKey = "pool-contract/L001-H001/JPY";
-let tabPoolHistory = [];
+const tabTreasuryRegisters = new Map();
 function poolAssignments(history) {
 	return Array.from(
 		new Map(history.map((row) => [row.ref, row])).values(),
@@ -64,10 +64,17 @@ function nextPoolRevision(history, form, expected) {
 		changedAt: new Date().toISOString(),
 	};
 }
-async function poolHistory(change) {
+function poolHistory(change) {
+	return treasuryRegister(poolRegisterKey, change);
+}
+// The optional callback runs inside the same transaction as its write. A null
+// result acknowledges an identical, already recorded request without appending.
+async function treasuryRegister(key, change) {
 	if (!companyStore) {
-		if (change) tabPoolHistory = [...tabPoolHistory, change(tabPoolHistory)];
-		return tabPoolHistory;
+		const rows = tabTreasuryRegisters.get(key) || [];
+		const row = change?.(rows);
+		if (row) tabTreasuryRegisters.set(key, [...rows, row]);
+		return tabTreasuryRegisters.get(key) || rows;
 	}
 	return new Promise((resolve, reject) => {
 		const tx = companyStore.transaction(
@@ -75,14 +82,17 @@ async function poolHistory(change) {
 			change ? "readwrite" : "readonly",
 		);
 		const store = tx.objectStore("companies");
-		const req = store.get(poolRegisterKey);
+		const req = store.get(key);
 		let rows, issue;
 		req.onsuccess = () => {
 			rows = req.result || [];
 			if (change)
 				try {
-					rows = [...rows, change(rows)];
-					store.put(rows, poolRegisterKey);
+					const row = change(rows);
+					if (row) {
+						rows = [...rows, row];
+						store.put(rows, key);
+					}
 				} catch (e) {
 					issue = e;
 					tx.abort();
@@ -91,9 +101,17 @@ async function poolHistory(change) {
 		tx.oncomplete = () => resolve(rows);
 		tx.onabort = () =>
 			reject(
-				issue || tx.error || Error("契約台帳を読み書きできませんでした。"),
+				issue || tx.error || Error("資金台帳を読み書きできませんでした。"),
 			);
 	});
+}
+function notifyTreasuryChange(key, version) {
+	if (!companyStore) return;
+	if (companyChannel) companyChannel.postMessage(key);
+	else
+		try {
+			localStorage.setItem(key, String(version));
+		} catch {}
 }
 function poolDirection(value) {
 	return { both: "双方向", up: "子から親のみ", down: "親から子のみ" }[value];
@@ -286,11 +304,7 @@ async function openCompanyPoolTool(code, day, target) {
 			const rows = await poolHistory((history) =>
 				nextPoolRevision(history, data, expected),
 			);
-			if (companyChannel) companyChannel.postMessage(poolRegisterKey);
-			else if (companyStore)
-				try {
-					localStorage.setItem(poolRegisterKey, String(rows.length));
-				} catch {}
+			notifyTreasuryChange(poolRegisterKey, rows.length);
 			playDeskSound("confirmed");
 			return rows;
 		});
