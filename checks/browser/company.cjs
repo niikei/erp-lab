@@ -26,11 +26,27 @@ async function main() {
 			const field = p.locator("#company-code");
 			await field.fill(s);
 			await field.press("Enter");
-			if (expect)
-				await p
-					.locator("#company-message")
-					.filter({ hasText: expect })
-					.waitFor();
+			await p.locator('#company-shell[aria-busy="false"]').waitFor();
+			if (expect) {
+				const message = p.locator("#company-message");
+				try {
+					await message.filter({ hasText: expect }).waitFor();
+				} catch (error) {
+					throw new Error(s + " → " + (await message.innerText()), {
+						cause: error,
+					});
+				}
+			}
+		}
+		async function fitsPool(page, status) {
+			const panel = page.locator("#company-output");
+			const verdict = panel.getByText(status, { exact: true }).first();
+			await verdict.scrollIntoViewIfNeeded();
+			const rect = await verdict.boundingBox();
+			assert.ok(
+				rect && rect.x >= 0 && rect.x + rect.width <= page.viewportSize().width,
+			);
+			assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth));
 		}
 		const out = (p) => p.locator("#company-output").innerText();
 		const n = (p) =>
@@ -142,17 +158,65 @@ async function main() {
 			/登録しました/,
 		);
 		await cmd(fresh, "POOL 2026-10-31", /会社間貸借の照合/);
-		assert.match(await out(fresh), /借手の伝票を確認/);
+		for (const width of [375, 320]) {
+			await fresh.setViewportSize({ width, height: 812 });
+			await fitsPool(fresh, "借手の伝票を確認");
+		}
+		await fresh.reload();
+		await fitsPool(fresh, "借手の伝票を確認");
+		assert.equal(
+			await fresh.locator("#company-args").inputValue(),
+			"2026-10-31",
+		);
 		await fresh
 			.getByRole("button", { name: "H001 の銀行照合表" })
 			.press("Enter");
+		await fresh
+			.getByRole("button", { name: /2026-10-31 の会社間照合に戻る/ })
+			.waitFor();
 		assert.equal(await fresh.locator("#company-select").inputValue(), "H001");
 		assert.match(await out(fresh), /H001.*2026-10-31/);
 		assert.match(await out(fresh), /銀行明細はまだ登録/);
+		await fresh
+			.getByRole("button", { name: /2026-10-31 の会社間照合に戻る/ })
+			.press("Enter");
+		const bankButton = fresh.getByRole("button", { name: "H001 の銀行照合表" });
+		await bankButton.waitFor();
+		await fresh.waitForFunction(
+			() =>
+				document.activeElement.getAttribute("aria-label") ===
+				"H001 の銀行照合表",
+		);
+		assert.equal(await fresh.locator("#company-select").inputValue(), "L001");
+		await fresh
+			.getByRole("link", { name: "資金集中", exact: true })
+			.press("Enter");
+		await fresh
+			.locator("#term-content")
+			.getByText("cash pooling", { exact: true })
+			.first()
+			.waitFor();
+		await fresh.keyboard.press("Escape");
+		await bankButton.press("Enter");
+		await fresh
+			.locator("#company-output")
+			.getByText(/H001.*2026-10-31/)
+			.waitFor();
+		await fresh.reload();
+		await fresh
+			.locator("#company-output")
+			.getByText(/H001.*2026-10-31/)
+			.waitFor();
+		await fresh.setViewportSize({ width: 375, height: 812 });
 		await cmd(fresh, "COMPANY H001", /H001.*親会社/);
 		const observer = await open();
 		await cmd(observer, "POOL 2026-10-31", /会社間貸借の照合/);
 		assert.match(await out(observer), /借手の伝票を確認/);
+		const original = observer.getByRole("button", {
+			name: "FACTORY-L",
+			exact: true,
+		});
+		await original.focus();
 		await cmd(
 			fresh,
 			"POST 2026-10-31 PARENT-B pool-borrow L001 BANK-S1 80000",
@@ -160,12 +224,13 @@ async function main() {
 		);
 		await observer
 			.locator("#company-output")
-			.getByRole("cell", { name: "元本一致", exact: true })
+			.getByText("元本一致", { exact: true })
 			.waitFor();
 		assert.equal(
 			await observer.locator("#company-select").inputValue(),
 			"L001",
 		);
+		assert.ok(await original.evaluate((el) => el === document.activeElement));
 		await observer.close();
 		await cmd(fresh, "SE16H BKPF BUKRS=H001");
 		assert.match(await out(fresh), /PARENT-B|BANK-S1/);
@@ -178,6 +243,7 @@ async function main() {
 			.locator("#company-output")
 			.getByRole("button", { name: "FACTORY-L" })
 			.press("Enter");
+		await fresh.getByRole("button", { name: /会社間照合に戻る/ }).waitFor();
 		assert.equal(await fresh.locator("#company-select").inputValue(), "L001");
 		assert.match(
 			await fresh.locator("#company-message").innerText(),
@@ -228,7 +294,71 @@ async function main() {
 		);
 		await cmd(fresh, "POOL 2026-11-01", /会社間貸借の照合/);
 		assert.match(await out(fresh), /元本一致/);
-		assert.match(await out(fresh), /45000/);
+		const contract = fresh.getByRole("table", { name: /BANK-S1/ });
+		assert.match(
+			await contract.getByRole("row", { name: /残元本/ }).innerText(),
+			/45,000\s+45,000/,
+		);
+		assert.match(
+			await contract.getByRole("row", { name: /当初元本/ }).innerText(),
+			/80,000\s+80,000/,
+		);
+		await cmd(
+			fresh,
+			"POST 2026-11-02 CLOSE-L pool-collect FACTORY-L BANK-R2 45000",
+			/登録しました/,
+		);
+		await cmd(fresh, "COMPANY H001", /H001.*親会社/);
+		await cmd(
+			fresh,
+			"POST 2026-11-02 CLOSE-H pool-repay PARENT-B BANK-R2 45000",
+			/登録しました/,
+		);
+		const ref = "SWEEP-2026-11-02-JPY-HQ-000000000003";
+		await cmd(
+			fresh,
+			"POST 2026-11-02 HEADQUARTERS-NEW-LOAN pool-lend L001 " + ref + " 20000",
+			/登録しました/,
+		);
+		await cmd(fresh, "POOL 2026-11-02", /会社間貸借の照合/);
+		await fitsPool(fresh, "借手の伝票を確認");
+		assert.match(
+			await contract.getByRole("row", { name: /残元本/ }).innerText(),
+			/0\s+0$/,
+		);
+		await cmd(fresh, "COMPANY L001", /L001.*工場/);
+		await cmd(
+			fresh,
+			"POST 2026-11-02 LATE-B pool-borrow H001 " + ref + " 18000",
+			/登録しました/,
+		);
+		await cmd(fresh, "POOL 2026-11-02", /会社間貸借の照合/);
+		const other = fresh.getByRole("table", { name: new RegExp(ref) });
+		assert.match(
+			await other.getByRole("row", { name: /当初元本/ }).innerText(),
+			/20,000\s+18,000/,
+		);
+		assert.match(
+			await other.getByRole("row", { name: /貸手/ }).innerText(),
+			/貸手 H001\s+借手 L001/,
+		);
+		await fresh.setViewportSize({ width: 320, height: 700 });
+		await fitsPool(fresh, "当初元本に差異");
+		await other
+			.getByRole("button", { name: "HEADQUARTERS-NEW-LOAN" })
+			.press("Enter");
+		await fresh.getByRole("button", { name: /会社間照合に戻る/ }).waitFor();
+		assert.match(
+			await fresh.locator("#company-message").innerText(),
+			/H001.*SWEEP-2026/,
+		);
+		await fresh
+			.getByRole("button", { name: /2026-11-02 の会社間照合に戻る/ })
+			.press("Enter");
+		await fresh.waitForFunction(
+			() => document.activeElement.textContent === "HEADQUARTERS-NEW-LOAN",
+		);
+		assert.equal(await fresh.locator("#company-select").inputValue(), "L001");
 		assert.ok(
 			await fresh.evaluate(
 				() => document.documentElement.scrollWidth <= innerWidth,

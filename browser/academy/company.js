@@ -5,14 +5,99 @@ const companies = {
 };
 let companyCode = new URL(location.href).searchParams.get("company");
 if (!Object.hasOwn(companies, companyCode)) companyCode = "L001";
-let companyPosting = false,
+const committedBooks = {};
+const legacyProblems = {};
+let companyStore,
+	companyChannel,
+	companyCommand = 0,
+	companyPosting = false,
 	temporaryEvents = null;
 function companyKey(code = companyCode) {
 	return "erp-lab-company-" + code + "-v1";
 }
+// Earlier games stored a whole array in Web Storage. Its per-tab snapshot can
+// lag behind a completed write in Firefox. Import any new legacy entries, but
+// always retain the order and contents of the committed IndexedDB journal.
+function mergedCompanyEvents(committed, legacy) {
+	const known = new Set(committed);
+	return committed.concat(legacy.filter((line) => !known.has(line)));
+}
 function companyEvents(code = companyCode) {
-	if (temporaryEvents !== null) return temporaryEvents[code] || [];
-	return JSON.parse(localStorage.getItem(companyKey(code)) || "[]");
+	return (temporaryEvents || committedBooks)[code] || [];
+}
+function accessCompanyBooks(codes, change, initialPlant = []) {
+	return new Promise((resolve, reject) => {
+		const tx = companyStore.transaction("companies", "readwrite");
+		const store = tx.objectStore("companies");
+		const results = {},
+			problems = {};
+		let failure;
+		for (const code of codes) {
+			const req = store.get(code);
+			req.onsuccess = () => {
+				try {
+					const previous = req.result || [];
+					let mirror;
+					try {
+						mirror = localStorage.getItem(companyKey(code));
+					} catch {}
+					let current = previous;
+					try {
+						const legacy = mirror
+							? JSON.parse(mirror)
+							: code === "L001"
+								? initialPlant
+								: [];
+						const merged = mergedCompanyEvents(previous, legacy);
+						if (merged.length !== previous.length)
+							companyLedger(code, merged).free();
+						current = merged;
+					} catch (e) {
+						// A running older tab can assign a document ID already committed
+						// here. Retain its exact snapshot for review without replacing it.
+						problems[code] = {
+							raw: mirror ?? JSON.stringify(initialPlant),
+							message: e.message || String(e),
+						};
+					}
+					const updated = change ? change(current) : current;
+					results[code] = updated;
+					if (updated.length !== previous.length) store.put(updated, code);
+				} catch (e) {
+					failure = e;
+					tx.abort();
+				}
+			};
+		}
+		tx.onabort = () =>
+			reject(failure || tx.error || Error("会社帳簿を保存できませんでした。"));
+		tx.oncomplete = () => {
+			Object.assign(committedBooks, results);
+			for (const code of codes) legacyProblems[code] = problems[code];
+			if (codes.includes(companyCode)) showCompanyLegacy();
+			resolve(results);
+		};
+	});
+}
+function showCompanyLegacy() {
+	const panel = $("company-legacy"),
+		issue = legacyProblems[companyCode];
+	panel.hidden = !issue;
+	if (!issue) return;
+	panel.querySelector("p").textContent =
+		companyCode +
+		"　旧版の伝票を統合できません。現在の帳簿を開いています。旧版の入力内容を保存して照合してください。" +
+		issue.message;
+	panel.querySelector("button").onclick = () => {
+		const url = URL.createObjectURL(
+			new Blob([issue.raw], { type: "application/json" }),
+		);
+		const link = element("a", "");
+		link.href = url;
+		link.download = "erp-" + companyCode + "-legacy.json";
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	};
 }
 function companyLedger(code, events = companyEvents(code)) {
 	return openLedger(
@@ -21,7 +106,7 @@ function companyLedger(code, events = companyEvents(code)) {
 	);
 }
 async function prepareCompany() {
-	await exclusiveBook(() => {
+	await exclusiveBook(async () => {
 		if (!localRecordsAllowed) {
 			temporaryEvents = {};
 			return;
@@ -32,7 +117,15 @@ async function prepareCompany() {
 				JSON.parse(sessionStorage.getItem("erp-lab-practice-free"))?.events ||
 				[];
 		} catch {}
-		if (sessionOnly) {
+		try {
+			companyStore = await new Promise((resolve, reject) => {
+				const request = indexedDB.open("erp-lab-company-books", 1);
+				request.onupgradeneeded = () =>
+					request.result.createObjectStore("companies");
+				request.onsuccess = () => resolve(request.result);
+				request.onerror = () => reject(request.error);
+			});
+		} catch {
 			try {
 				useTabCompanyRecords(legacy);
 			} catch {
@@ -40,13 +133,7 @@ async function prepareCompany() {
 			}
 			return;
 		}
-		try {
-			const key = companyKey("L001");
-			if (localStorage.getItem(key) === null)
-				localStorage.setItem(key, JSON.stringify(legacy));
-		} catch {
-			temporaryEvents = { L001: legacy };
-		}
+		await accessCompanyBooks(Object.keys(companies), null, legacy);
 	});
 }
 function useTabCompanyRecords(legacy = []) {
@@ -90,35 +177,43 @@ function syncCompany() {
 async function postCompany(build) {
 	if (companyPosting) return null;
 	companyPosting = true;
+	let candidate;
 	try {
-		return await exclusiveBook(() => {
-			if (sessionOnly && temporaryEvents === null) {
-				useTabCompanyRecords();
-				$("company-store").textContent = "会社帳簿 · このタブのメモリに保存";
-				$("wb-storage").textContent =
-					"このタブに記録中。閉じる前に SQLite を保存してください。";
-			}
-			const events = companyEvents(),
+		return await exclusiveBook(async () => {
+			let line, existing;
+			const code = companyCode;
+			const apply = (events) => {
 				line = build(events);
-			must(!/[\r\n#]/.test(line), "伝票は一行で入力してください。");
-			const candidate = companyLedger(companyCode, events);
-			try {
-				const result = candidate.replay(line);
-				const updated =
-					result === "posted 0, already posted 1" ? events : [...events, line];
-				if (temporaryEvents !== null) temporaryEvents[companyCode] = updated;
-				else localStorage.setItem(companyKey(), JSON.stringify(updated));
-				practiceLedger.free();
-				practiceLedger = candidate;
-				practiceState.events = updated;
-				savePractice();
-				return { line, existing: updated === events };
-			} catch (e) {
-				if (candidate !== practiceLedger) candidate.free();
-				throw e;
+				must(!/[\r\n#]/.test(line), "伝票は一行で入力してください。");
+				candidate = companyLedger(code, events);
+				existing = candidate.replay(line) === "posted 0, already posted 1";
+				return existing ? events : [...events, line];
+			};
+			let updated;
+			if (temporaryEvents !== null) {
+				updated = apply(companyEvents(code));
+				temporaryEvents[code] = updated;
+			} else {
+				updated = (await accessCompanyBooks([code], apply))[code];
+				// Older tabs consume this mirror and its storage notification.
+				let mirrored = false;
+				if (!legacyProblems[code]) {
+					try {
+						localStorage.setItem(companyKey(code), JSON.stringify(updated));
+						mirrored = true;
+					} catch {}
+				}
+				if (!mirrored) companyChannel?.postMessage(code);
 			}
+			practiceLedger.free();
+			practiceLedger = candidate;
+			candidate = null;
+			practiceState.events = updated;
+			savePractice();
+			return { line, existing };
 		});
 	} finally {
+		candidate?.free();
 		companyPosting = false;
 	}
 }
@@ -258,13 +353,108 @@ function companyReport(name, args, date) {
 		);
 	companyGrid(grid);
 }
+function focusPoolButton(key, preventScroll) {
+	const target = Array.from(
+		$("company-output").querySelectorAll("[data-pool-focus]"),
+	).find((button) => button.dataset.poolFocus === key);
+	target?.focus({ preventScroll });
+}
+function poolDetailButton(cell, code, asOf, doc) {
+	const origin = companyCode;
+	const key = JSON.stringify([code, doc ?? null]);
+	const button = addButton(cell, doc ?? "開く", async () => {
+		switchCompany(code);
+		let command = "BANK " + asOf;
+		if (doc) {
+			const header = sql(
+				practiceLedger,
+				"SELECT GJAHR,BELNR FROM BKPF WHERE LAB_ID='" +
+					doc.replaceAll("'", "''") +
+					"'",
+			).rows[0];
+			if (!header) return;
+			command = "FB03 " + [code, ...header].join(" ");
+		}
+		const opening = runCompany(command);
+		const request = companyCommand;
+		await opening;
+		if (
+			request !== companyCommand ||
+			practiceMode !== "free" ||
+			companyCode !== code
+		)
+			return;
+		const back = addButton(
+			$("company-tool"),
+			"← " + asOf + " の会社間照合に戻る",
+			async () => {
+				switchCompany(origin);
+				await runCompany("POOL " + asOf);
+				focusPoolButton(key, false);
+			},
+		);
+		$("company-output").before(back);
+		back.focus();
+	});
+	button.dataset.poolFocus = key;
+	if (!doc) button.setAttribute("aria-label", code + " の銀行照合表");
+}
+function drawPoolTransfer(
+	target,
+	asOf,
+	{ ref, lender, borrower, asset, liability },
+) {
+	const table = element("table", "");
+	table.className = "pool-transfer";
+	const caption = table.createCaption();
+	const heading = element("div", "");
+	heading.className = "pool-heading";
+	let status = "元本一致";
+	if (!asset) status = "貸手の伝票を確認";
+	else if (!liability) status = "借手の伝票を確認";
+	else if (asset.original !== liability.original) status = "当初元本に差異";
+	else if (asset.outstanding !== liability.outstanding) status = "残元本に差異";
+	const verdict = element("strong", status);
+	verdict.className = status === "元本一致" ? "pool-match" : "pool-review";
+	heading.append(element("span", "原振替参照 " + ref), verdict);
+	caption.append(heading);
+	const header = table.createTHead().insertRow();
+	for (const label of ["項目", "貸手 " + lender, "借手 " + borrower]) {
+		const cell = element("th", label);
+		cell.scope = "col";
+		header.append(cell);
+	}
+	const body = table.createTBody();
+	for (const [key, label] of [
+		["doc", "元伝票"],
+		["original", "当初元本"],
+		["outstanding", "残元本"],
+	]) {
+		const row = body.insertRow();
+		const name = element("th", label);
+		name.scope = "row";
+		row.append(name);
+		for (const [code, side] of [
+			[lender, asset],
+			[borrower, liability],
+		]) {
+			const cell = row.insertCell();
+			if (!side) cell.textContent = "—";
+			else if (key === "doc") poolDetailButton(cell, code, asOf, side.doc);
+			else cell.textContent = BigInt(side[key]).toLocaleString("ja-JP");
+		}
+	}
+	target.append(table);
+}
 async function showCompanyPool(asOf) {
 	const output = $("company-output");
 	output.dataset.asOf = asOf;
-	// Take both source lists under the same lock used for posting in other tabs.
-	const snapshots = await exclusiveBook(() =>
-		Object.entries(companies).map(([code]) => [code, companyEvents(code)]),
-	);
+	// Snapshot both legal entities in the same transaction as the posting journal.
+	const codes = Object.keys(companies);
+	const books = companyStore
+		? await accessCompanyBooks(codes)
+		: temporaryEvents;
+	const snapshots = codes.map((code) => [code, books[code] || []]);
 	if (
 		output !== $("company-output") ||
 		practiceMode !== "free" ||
@@ -282,7 +472,9 @@ async function showCompanyPool(asOf) {
 			summary.push([
 				code,
 				companies[code].name,
-				trial ? String(BigInt(trial[4]) - BigInt(trial[5])) : "0",
+				trial
+					? (BigInt(trial[4]) - BigInt(trial[5])).toLocaleString("ja-JP")
+					: "0",
 			]);
 			for (const [doc, kind, party, ref, original, , outstanding] of report(
 				ledger,
@@ -304,85 +496,44 @@ async function showCompanyPool(asOf) {
 			ledger.free();
 		}
 	}
-	companyMessage(asOf + " 現在　会社間貸借の照合");
+	companyMessage(
+		companyCode +
+			"　" +
+			companies[companyCode].name +
+			"　" +
+			asOf +
+			" 現在　会社間貸借の照合",
+	);
+	const focusKey = output.contains(document.activeElement)
+		? document.activeElement.dataset.poolFocus
+		: null;
 	output.replaceChildren(element("h3", "会社別の預金残高"));
-	drawGrid({ columns: ["会社", "名称", "預金 JPY"], rows: summary }, output);
-	for (const row of output.querySelectorAll("tbody tr")) {
-		const code = row.cells[0].textContent;
-		addButton(row.cells[2], "銀行照合表", () => {
-			switchCompany(code);
-			runCompany("BANK " + asOf);
-		}).setAttribute("aria-label", code + " の銀行照合表");
+	const bankTable = element("table", "");
+	bankTable.className = "pool-bank";
+	const header = bankTable.createTHead().insertRow();
+	for (const label of ["会社", "預金 JPY", "銀行照合表"])
+		header.append(element("th", label));
+	const body = bankTable.createTBody();
+	for (const [code, name, total] of summary) {
+		const row = body.insertRow();
+		row.insertCell().append(element("b", code), element("span", name));
+		row.insertCell().textContent = total;
+		poolDetailButton(row.insertCell(), code, asOf);
 	}
-	output.append(element("h3", "会社間の元本"));
+	const title = element("h3", "");
+	title.append(termLink("資金集中", "cash-pooling"), "の会社間元本（JPY）");
+	output.append(bankTable, title);
 	if (!loans.size) {
 		output.append(
 			element("p", "この基準日までに L001・H001 間の貸借伝票はありません。"),
 		);
-		return;
+	} else {
+		const contracts = element("div", "");
+		contracts.className = "pool-contracts";
+		for (const loan of loans.values()) drawPoolTransfer(contracts, asOf, loan);
+		output.append(contracts);
 	}
-	const rows = [...loans.values()].map(
-		({ lender, borrower, ref, asset, liability }) => [
-			ref,
-			lender,
-			asset?.doc || "—",
-			asset?.original ?? "—",
-			asset?.outstanding ?? "—",
-			borrower,
-			liability?.doc || "—",
-			liability?.original ?? "—",
-			liability?.outstanding ?? "—",
-			!asset
-				? "貸手の伝票を確認"
-				: !liability
-					? "借手の伝票を確認"
-					: asset.original !== liability.original
-						? "当初元本に差異"
-						: asset.outstanding !== liability.outstanding
-							? "残元本に差異"
-							: "元本一致",
-		],
-	);
-	drawGrid(
-		{
-			columns: [
-				"原振替参照",
-				"貸手",
-				"貸付伝票",
-				"当初貸付 JPY",
-				"貸付残 JPY",
-				"借手",
-				"借入伝票",
-				"当初借入 JPY",
-				"借入残 JPY",
-				"照合結果",
-			],
-			rows,
-		},
-		output,
-	);
-	for (const row of output.querySelectorAll("table:last-child tbody tr")) {
-		for (const [ownerColumn, docColumn] of [
-			[1, 2],
-			[5, 6],
-		]) {
-			const cell = row.cells[docColumn],
-				doc = cell.textContent,
-				code = row.cells[ownerColumn].textContent;
-			if (doc === "—") continue;
-			cell.replaceChildren();
-			addButton(cell, doc, () => {
-				switchCompany(code);
-				const header = sql(
-					practiceLedger,
-					"SELECT GJAHR,BELNR FROM BKPF WHERE LAB_ID='" +
-						doc.replaceAll("'", "''") +
-						"'",
-				).rows[0];
-				if (header) runCompany("FB03 " + [code, ...header].join(" "));
-			});
-		}
-	}
+	if (focusKey) focusPoolButton(focusKey, true);
 }
 async function runCompany(raw, entered = false) {
 	if (practiceMode !== "free") return;
@@ -390,8 +541,10 @@ async function runCompany(raw, entered = false) {
 		companyMessage("転記中です。処理が終わったら Enter で実行してください。");
 		return;
 	}
+	const request = ++companyCommand;
+	const state = practiceState;
+	$("company-shell").setAttribute("aria-busy", "true");
 	try {
-		syncCompany();
 		must(
 			raw.trim() && !/[\r\n]/.test(raw),
 			"取引コードを一行で入力してください。",
@@ -417,6 +570,22 @@ async function runCompany(raw, entered = false) {
 			switchCompany(args[0].toUpperCase());
 			return;
 		}
+		// A just-opened tab or a full Web Storage mirror must still read the
+		// committed book. POOL reads both companies in a single transaction.
+		if (
+			companyStore &&
+			!operation &&
+			!["POOL", "POST", "MENU", "FB01"].includes(code)
+		) {
+			await accessCompanyBooks([companyCode]);
+			if (
+				request !== companyCommand ||
+				practiceState !== state ||
+				practiceMode !== "free"
+			)
+				return;
+		}
+		syncCompany();
 		if (code === "EXPORT") {
 			download(practiceLedger, "erp-" + companyCode);
 			companyMessage("会社 " + companyCode + " の帳簿を書き出しました。");
@@ -525,22 +694,32 @@ async function runCompany(raw, entered = false) {
 			);
 			return;
 		}
-		if (code === "BANK") {
-			must(args.length <= 1, "BANK [YYYY-MM-DD] と入力してください。");
+		if (code === "BANK" || code === "POOL") {
+			const asOf = input || date;
+			must(
+				args.length <= 1 && calendarDate(asOf),
+				code + " [YYYY-MM-DD] と入力してください。",
+			);
+			practiceState.reportDate = asOf;
+			savePractice();
+			if (code === "POOL") {
+				await showCompanyPool(asOf);
+				return;
+			}
 			renderBankEvidence(
 				$("company-output"),
 				practiceLedger,
 				companyCode,
-				input || date,
+				asOf,
 			);
-			return;
-		}
-		if (code === "POOL") {
-			must(
-				args.length <= 1 && calendarDate(input || date),
-				"POOL [YYYY-MM-DD] と入力してください。",
+			companyMessage(
+				companyCode +
+					"　" +
+					companies[companyCode].name +
+					"　" +
+					asOf +
+					" 現在　銀行照合表",
 			);
-			await showCompanyPool(input || date);
 			return;
 		}
 		if (code === "FBL3N") {
@@ -660,7 +839,35 @@ async function runCompany(raw, entered = false) {
 		playDeskSound("posted");
 	} catch (e) {
 		companyMessage(e.message || String(e));
+	} finally {
+		if (request === companyCommand)
+			$("company-shell").setAttribute("aria-busy", "false");
 	}
+}
+async function receiveCompanyChange(code) {
+	if (!companyStore || !Object.hasOwn(companies, code)) return;
+	await accessCompanyBooks([code]);
+	if (practiceMode !== "free" || companyPosting) return;
+	const output = $("company-output");
+	if (code === companyCode) {
+		syncCompany();
+		showPracticeReport("docs");
+		$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
+	}
+	if (!output?.dataset.asOf) return;
+	if (practiceState.transaction === "POOL")
+		await showCompanyPool(output.dataset.asOf);
+	if (
+		code === companyCode &&
+		practiceState.transaction === "BANK" &&
+		output === $("company-output")
+	)
+		renderBankEvidence(
+			output,
+			practiceLedger,
+			companyCode,
+			output.dataset.asOf,
+		);
 }
 function initCompany() {
 	const selector = $("company-select");
@@ -732,32 +939,18 @@ function initCompany() {
 			group.append(line);
 		}
 	}
-	window.addEventListener("storage", (e) => {
-		if (practiceMode !== "free" || companyPosting || temporaryEvents !== null)
-			return;
-		const own = e.key === companyKey();
-		if (
-			!own &&
-			!Object.keys(companies).some((code) => e.key === companyKey(code))
-		)
-			return;
-		const output = $("company-output");
-		if (own) {
-			syncCompany();
-			showPracticeReport("docs");
-			$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
-		}
-		if (!output?.dataset.asOf) return;
-		if (practiceState.transaction === "POOL")
-			showCompanyPool(output.dataset.asOf).catch((e) =>
-				companyMessage(e.message || String(e)),
-			);
-		if (own && practiceState.transaction === "BANK")
-			renderBankEvidence(
-				output,
-				practiceLedger,
-				companyCode,
-				output.dataset.asOf,
-			);
+	const refresh = (code) =>
+		receiveCompanyChange(code).catch((e) =>
+			companyMessage(e.message || String(e)),
+		);
+	window.addEventListener("storage", (event) => {
+		const code = Object.keys(companies).find(
+			(id) => companyKey(id) === event.key,
+		);
+		if (code) refresh(code);
 	});
+	if (companyStore && typeof BroadcastChannel !== "undefined") {
+		companyChannel = new BroadcastChannel("erp-lab-company-books");
+		companyChannel.onmessage = (event) => refresh(event.data);
+	}
 }

@@ -98,5 +98,6 @@ run = [
   "node checks/browser/workbench-modes.cjs",
   "node checks/browser/glossary.cjs",
   "node checks/browser/company.cjs",
+  "node checks/browser/company-storage.cjs",
   "node checks/browser/storage-origin.cjs",
 ]

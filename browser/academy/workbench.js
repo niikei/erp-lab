@@ -227,8 +227,14 @@ function openWorkbench(mode) {
 		$("workbench").querySelector(".bar").hidden = false;
 		renderPractice();
 	} else {
+		showCompanyLegacy();
 		$("company-day").value = practiceState.workDay || day;
-		activateTransaction(practiceState.transaction || "MENU");
+		const code = practiceState.transaction || "MENU";
+		if (code === "BANK" || code === "POOL")
+			runCompany(
+				code + " " + (practiceState.reportDate || $("company-day").value),
+			);
+		else activateTransaction(code);
 	}
 	showPracticeReport(
 		practiceMode === "guide" && practiceState.stage === "posted"

@@ -433,6 +433,61 @@ pre {
 	font: 0.9rem / 1.6 monospace;
 	white-space: nowrap;
 }
+.pool-contracts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
+	align-items: start;
+	gap: 1rem;
+}
+.grid-scroll .pool-bank,
+.grid-scroll .pool-transfer {
+	width: 100%;
+	table-layout: fixed;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	font-variant-numeric: tabular-nums;
+}
+.pool-bank {
+	max-width: 36rem;
+	margin-bottom: 1.25rem;
+}
+.pool-bank td:first-child span {
+	display: block;
+}
+.pool-bank :is(th, td):last-child {
+	text-align: end;
+}
+.pool-bank th:nth-child(2),
+.pool-bank td:nth-child(2),
+.pool-transfer :is(th, td):not(:first-child) {
+	text-align: right;
+}
+.pool-bank button,
+.pool-transfer button {
+	max-width: 100%;
+	padding: 0.35rem 0.45rem;
+	overflow-wrap: anywhere;
+}
+.pool-transfer :is(th, td):first-child {
+	width: 25%;
+}
+.pool-heading {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.25rem 0.75rem;
+	align-items: baseline;
+	padding: 0.5rem;
+	background: var(--panel);
+	border-top: 2px solid var(--line);
+	text-align: start;
+}
+.pool-review {
+	color: var(--gold);
+}
+.pool-match {
+	color: var(--mint);
+}
 .action-row {
 	display: flex;
 	flex-wrap: wrap;

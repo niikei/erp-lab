@@ -9,6 +9,11 @@ async function main() {
 		const page = await browser.newPage();
 		await page.addInitScript(() => {
 			window.storageTouches = [];
+			const open = IDBFactory.prototype.open;
+			IDBFactory.prototype.open = function (...args) {
+				window.storageTouches.push("indexedDB.open");
+				return open.apply(this, args);
+			};
 			for (const method of ["getItem", "setItem"]) {
 				const original = Storage.prototype[method];
 				Storage.prototype[method] = function (...args) {
@@ -121,7 +126,7 @@ async function main() {
 		);
 		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
 		console.log(
-			"Static asset hashes and network-free posting in separate browser profiles passed. Shared-origin normal work, guide and course ran without reading or writing Web Storage; records stayed in memory.",
+			"Static asset hashes and network-free posting in separate browser profiles passed. Shared-origin normal work, guide and course ran without opening IndexedDB or reading or writing Web Storage; records stayed in memory.",
 		);
 	} finally {
 		await browser.close();
