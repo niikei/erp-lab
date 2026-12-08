@@ -174,7 +174,7 @@ mise run erp trace desk.db MATCH-02
 [基礎元帳と管理調整](cases/management-ledger.erp)では、同じ販売について 0L と MG の損益を比較する。
 `report DB DATE income MG` は基礎元帳と管理調整の双方を含む。差額だけを `ledger-bridge` で確かめられる。
 
-[銀行残高と財務諸表項目](cases/bank-presentation.erp)では、同じ勘定 1000 の貸方残20,000円が銀行借越に、翌月の借方残30,000円が預金に表示される。`fsv` で財務諸表、`fsv-map` で勘定別の割当てを確認できる。自分用に複製した[財務諸表バージョン](config/industrial-fsv.json)を変更し、帳簿を維持したまま表示を比較できる。
+[銀行残高と財務諸表項目](cases/bank-presentation.erp)では、同じ勘定 1000 の貸方残20,000円が銀行借越に、翌月の借方残30,000円が預金に表示される。`fsv` で財務諸表、`fsv-map` で勘定別の割当てを確認できる。自分用に複製した[財務諸表バージョン](config/industrial-fsv.json)を変更し、帳簿を維持したまま表示を比較できる。 [12月末と1月4日の比較表](https://niikei.github.io/erp-lab/lab/?case=bank-presentation&report=fsv&day=2027-01-04&compare=2026-12-31)で L.OD の比較金額を選ぶと、12月末の元帳と家賃の伝票を照会できる。
 
 月末は先に `mise run erp report cycle.db 2026-04-30 close-review` を読む。未処理の WIP は `close` の前に評価する。未着請求、支払保留、未照合の銀行明細、外貨評価や償却の漏れは、証憑・期日・対象期間を確かめる事項として表示する。[月末 WIP の反例](cases/month-end-wip.erp)では四台の未完成品の評価額を算定する。
 

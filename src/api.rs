@@ -92,6 +92,20 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
                 "history":grid(&report::run(db,day,"posting-periods")?)}),
             )
         }
+        "/api/statement-comparison" => {
+            let other = q
+                .get("comparison_ledger")
+                .map(|s| crate::ledger::Ledger::parse(s))
+                .transpose()?
+                .unwrap_or(ledger);
+            Ok(grid(&crate::statement::compare(
+                db,
+                day,
+                ledger,
+                field("comparison_day")?,
+                other,
+            )?))
+        }
         "/api/account-periods" => Ok(grid(&report::account_periods(
             db,
             day,

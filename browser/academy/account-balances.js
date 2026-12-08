@@ -11,14 +11,6 @@ function balanceSelection(args, defaultDay) {
 	);
 	return { account, asOf, ledger: ledger.toUpperCase() };
 }
-function balanceRows(db, route, fields) {
-	const grid = JSON.parse(
-		db.query(route, new URLSearchParams(fields).toString()),
-	);
-	return grid.rows.map((row) =>
-		Object.fromEntries(grid.columns.map((column, i) => [column, row[i]])),
-	);
-}
 const periodAmounts = [
 	["期首", "opening_signed_JPY"],
 	["借方取引高", "debit_turnover"],
@@ -28,7 +20,7 @@ const periodAmounts = [
 function accountBalanceDesk(target, getLedger, company, scope, onSearch) {
 	const { account, asOf, ledger } = scope;
 	const fiscal = () =>
-		balanceRows(getLedger(), "/api/report", {
+		queryRows(getLedger(), "/api/report", {
 			name: "fiscal",
 			day: asOf,
 			ledger,
@@ -127,11 +119,7 @@ function accountBalanceDesk(target, getLedger, company, scope, onSearch) {
 			return;
 		}
 		const fields = { day: asOf, code: account, ledger };
-		for (const row of balanceRows(
-			getLedger(),
-			"/api/account-periods",
-			fields,
-		)) {
+		for (const row of queryRows(getLedger(), "/api/account-periods", fields)) {
 			const panel = element("details", "");
 			panel.className = "balance-period";
 			panel.dataset.period = row.period;
@@ -158,7 +146,7 @@ function accountBalanceDesk(target, getLedger, company, scope, onSearch) {
 			function lines() {
 				if (!panel.open || !panel.isConnected || panel.childElementCount > 1)
 					return;
-				const entries = balanceRows(getLedger(), "/api/account", {
+				const entries = queryRows(getLedger(), "/api/account", {
 					...fields,
 					period: row.period,
 				});
@@ -227,8 +215,8 @@ function balanceLessonSteps() {
 					"先に指定された勘定・基準日・元帳で残高を照会してください。",
 				);
 				const fields = { day: asOf, code: account, ledger: "0L" };
-				const months = balanceRows(env.db, "/api/account-periods", fields);
-				const lines = balanceRows(env.db, "/api/account", {
+				const months = queryRows(env.db, "/api/account-periods", fields);
+				const lines = queryRows(env.db, "/api/account", {
 					...fields,
 					period: asOf.slice(0, 7),
 				});

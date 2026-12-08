@@ -59,13 +59,30 @@ impl Section {
     }
 }
 
-pub fn render(
+struct Evaluated {
+    version: Version,
+    totals: Vec<i128>,
+    mapping: String,
+    missing: Vec<String>,
+    prior_profit: i128,
+    year_profit: i128,
+}
+
+struct Row<'a> {
+    section: &'static str,
+    node: &'a str,
+    label: &'a str,
+    amount: i128,
+}
+
+fn evaluate(
     db: &Connection,
     day: &str,
     ledger: Ledger,
     raw: &str,
-    mapping: bool,
-) -> Result<String> {
+    with_map: bool,
+) -> Result<Evaluated> {
+    store::date(day)?;
     let version: Version =
         serde_json::from_str(raw).context("invalid financial statement version")?;
     store::key(&version.id)?;
@@ -106,11 +123,9 @@ pub fn render(
         }
     }
     let mut totals = vec![0_i128; version.items.len()];
-    let mut text = String::from(if mapping {
-        "version\tcode\taccount\tsigned_JPY\tdebit_node\tcredit_node\tselected_node\n"
-    } else {
-        "version\tsection\tnode\tlabel\tamount_JPY\n"
-    });
+    let mut mapping = String::from(
+        "version\tcode\taccount\tsigned_JPY\tdebit_node\tcredit_node\tselected_node\n",
+    );
     let (mut prior_profit, mut year_profit) = (0, 0);
     let mut missing = Vec::new();
     for a in &accounts {
@@ -119,9 +134,9 @@ pub fn render(
         let credit = assignment.get(&(a.code.as_str(), true));
         let selected = if amount < 0 { credit } else { debit };
         let id = |i: Option<&usize>| i.map_or("UNASSIGNED", |n| version.items[*n].id.as_str());
-        if mapping {
+        if with_map {
             writeln!(
-                text,
+                mapping,
                 "{}\t{}\t{}\t{amount}\t{}\t{}\t{}",
                 version.id,
                 a.code,
@@ -132,7 +147,7 @@ pub fn render(
             )?;
         }
         if debit.is_none() || credit.is_none() {
-            missing.push(a.code.as_str());
+            missing.push(a.code.clone());
         }
         if let Some(index) = selected {
             totals[*index] += amount;
@@ -142,55 +157,123 @@ pub fn render(
             year_profit -= amount;
         }
     }
-    if mapping {
-        return Ok(text);
+    Ok(Evaluated {
+        version,
+        totals,
+        mapping,
+        missing,
+        prior_profit,
+        year_profit,
+    })
+}
+
+impl Evaluated {
+    fn rows(&self) -> Result<Vec<Row<'_>>> {
+        ensure!(
+            self.missing.is_empty(),
+            "{} has unassigned accounts ({}); inspect the map of debit and credit assignments",
+            self.version.id,
+            self.missing.join(", ")
+        );
+        let prior_profit = self.prior_profit;
+        let year_profit = self.year_profit;
+        let mut rows = Vec::with_capacity(self.version.items.len() + 5);
+        let (mut assets, mut claims, mut pnl) = (0, 0, 0);
+        for (item, &signed) in self.version.items.iter().zip(&self.totals) {
+            let amount = item.section.displayed(signed);
+            rows.push(Row {
+                section: item.section.name(),
+                node: &item.id,
+                label: &item.label,
+                amount,
+            });
+            match item.section {
+                Section::Asset => assets += amount,
+                Section::Claim => claims += amount,
+                Section::Revenue | Section::Expense => pnl -= signed,
+            }
+        }
+        let total_claims = claims + prior_profit + year_profit;
+        ensure!(
+            assets == total_claims && pnl == year_profit,
+            "financial statement totals disagree with the fiscal trial balance"
+        );
+        for (section, node, label, value) in [
+            (
+                "claim",
+                "SYS.BF",
+                "Retained earnings brought forward",
+                prior_profit,
+            ),
+            (
+                "claim",
+                "SYS.CY",
+                "Profit for the current fiscal year",
+                year_profit,
+            ),
+            ("total", "SYS.A", "Assets", assets),
+            ("total", "SYS.C", "Liabilities and equity", total_claims),
+            ("total", "SYS.PL", "Profit for the current fiscal year", pnl),
+        ] {
+            rows.push(Row {
+                section,
+                node,
+                label,
+                amount: value,
+            });
+        }
+        Ok(rows)
     }
-    ensure!(
-        missing.is_empty(),
-        "{} has unassigned accounts ({}); inspect the map of debit and credit assignments",
-        version.id,
-        missing.join(", ")
-    );
-    let (mut assets, mut claims, mut pnl) = (0, 0, 0);
-    for (item, signed) in version.items.iter().zip(totals) {
-        let amount = item.section.displayed(signed);
+}
+
+pub fn render(
+    db: &Connection,
+    day: &str,
+    ledger: Ledger,
+    raw: &str,
+    mapping: bool,
+) -> Result<String> {
+    let result = evaluate(db, day, ledger, raw, mapping)?;
+    if mapping {
+        return Ok(result.mapping);
+    }
+    let mut text = String::from("version\tsection\tnode\tlabel\tamount_JPY\n");
+    for r in result.rows()? {
         writeln!(
             text,
-            "{}\t{}\t{}\t{}\t{amount}",
-            version.id,
-            item.section.name(),
-            item.id,
-            item.label
+            "{}\t{}\t{}\t{}\t{}",
+            result.version.id, r.section, r.node, r.label, r.amount
         )?;
-        match item.section {
-            Section::Asset => assets += amount,
-            Section::Claim => claims += amount,
-            Section::Revenue | Section::Expense => pnl -= signed,
-        }
     }
-    let total_claims = claims + prior_profit + year_profit;
-    ensure!(
-        assets == total_claims && pnl == year_profit,
-        "financial statement totals disagree with the fiscal trial balance"
+    Ok(text)
+}
+
+/// Both actuals use the same FSV. Account assignments and fiscal earnings are
+/// evaluated independently at the two dates, before taking the difference.
+pub fn compare(
+    db: &Connection,
+    day: &str,
+    ledger: Ledger,
+    other_day: &str,
+    other_ledger: Ledger,
+) -> Result<String> {
+    let current = evaluate(db, day, ledger, INDUSTRIAL, false)?;
+    let other = evaluate(db, other_day, other_ledger, INDUSTRIAL, false)?;
+    let mut text = String::from(
+        "version\tsection\tnode\tlabel\treporting_JPY\tcomparison_JPY\tdifference_JPY\n",
     );
-    for (section, node, label, value) in [
-        (
-            "claim",
-            "SYS.BF",
-            "Retained earnings brought forward",
-            prior_profit,
-        ),
-        (
-            "claim",
-            "SYS.CY",
-            "Profit for the current fiscal year",
-            year_profit,
-        ),
-        ("total", "SYS.A", "Assets", assets),
-        ("total", "SYS.C", "Liabilities and equity", total_claims),
-        ("total", "SYS.PL", "Profit for the current fiscal year", pnl),
-    ] {
-        writeln!(text, "{}\t{section}\t{node}\t{label}\t{value}", version.id)?;
+    for (a, b) in current.rows()?.into_iter().zip(other.rows()?) {
+        writeln!(
+            text,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            current.version.id,
+            a.section,
+            a.node,
+            a.label,
+            a.amount,
+            b.amount,
+            a.amount - b.amount
+        )?;
     }
     Ok(text)
 }

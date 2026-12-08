@@ -225,7 +225,6 @@ function markNavigation(name) {
 	}
 }
 const postingCodes = { ...alias, FB60: "ap-invoice", FB70: "ar-invoice" };
-const reportCodes = { "F.01": "fsv" };
 const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const menuCodes = ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"];
 const companyFunctions = {
@@ -277,7 +276,12 @@ const companyFunctions = {
 		"PROPOSE 仕入先 次回支払日 ／ RUN 支払案ID ／ HISTORY [支払案ID|*] [基準日]",
 	],
 	F150: ["督促", "PROPOSE 得意先 ／ ISSUE 督促案ID ／ HISTORY"],
-	"F.01": ["財務諸表", ""],
+	"F.01": ["財務諸表", "[報告日] [比較日] [報告元帳] [比較元帳] [表示項目]"],
+	F0708: [
+		"Balance Sheet/Income Statement",
+		"[報告日] [比較日] [元帳] [比較元帳] [表示項目]",
+	],
+	W0161: ["多次元財務諸表", "[報告日] [比較日] [元帳] [比較元帳] [表示項目]"],
 	FAGLB03: ["G/L 勘定残高", "[勘定|*] [基準日] [0L|MG]"],
 	F0707A: ["Display G/L Account Balances", "[勘定|*] [基準日] [0L|MG]"],
 	ME23N: ["購買発注照会", "[発注番号|*] [基準日 YYYY-MM-DD]"],
@@ -356,6 +360,7 @@ function activateTransaction(code, args = "") {
 	if (
 		Object.hasOwn(partnerAccounts, code) ||
 		balanceCodes.includes(code) ||
+		statementCodes.includes(code) ||
 		[
 			"ME23N",
 			"F0770",
@@ -415,14 +420,6 @@ function companyGrid(grid) {
 	out.replaceChildren();
 	drawGrid(grid, out);
 	if (!grid.rows.length) out.append(element("p", "該当する明細はありません。"));
-}
-function companyReport(name, args, date) {
-	const grid = report(practiceLedger, date, name);
-	if (args.length)
-		grid.rows = grid.rows.filter((r) =>
-			r.some((v) => String(v).toUpperCase() === args.join(" ").toUpperCase()),
-		);
-	companyGrid(grid);
 }
 function focusPoolButton(key, preventScroll) {
 	const target = Array.from(
@@ -773,7 +770,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"F150",
 			...qasViews,
 			...logCodes,
-			...Object.keys(reportCodes),
+			...statementCodes,
 			...balanceCodes,
 		];
 		if (!args.length && !entered && !autoList.includes(code)) return;
@@ -1158,8 +1155,17 @@ async function runCompany(raw, entered = false, proposal = null) {
 			);
 			return;
 		}
-		if (Object.hasOwn(reportCodes, code)) {
-			companyReport(reportCodes[code], args, date);
+		if (statementCodes.includes(code)) {
+			const scope = statementSelection(args, date);
+			practiceState.statementInquiry = scope;
+			savePractice();
+			statementDesk(
+				$("company-output"),
+				() => practiceLedger,
+				companyCode,
+				scope,
+				(opts) => runCompany([code, ...opts].join(" ")),
+			);
 			return;
 		}
 		if (code === "REPORT") {
@@ -1168,7 +1174,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 				name && calendarDate(d),
 				"REPORT [YYYY-MM-DD] 帳票名 と入力してください。",
 			);
-			companyReport(name, [], d);
+			companyGrid(report(practiceLedger, d, name));
 			return;
 		}
 		let verb = operation,
@@ -1203,7 +1209,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			const [act = "HISTORY", ...rest] = args;
 			fields = rest;
 			if (act.toUpperCase() === "HISTORY") {
-				companyReport("dunning-history", [], date);
+				companyGrid(report(practiceLedger, date, "dunning-history"));
 				return;
 			}
 			verb = (
@@ -1313,6 +1319,7 @@ async function receiveCompanyChange(code) {
 		output?.refreshPaymentEvidence?.();
 		output?.refreshBalances?.();
 		output?.refreshPurchase?.();
+		output?.refreshStatement?.();
 		output?.refreshPeriods?.();
 		output?.refreshInterest?.();
 		output?.refreshGrir?.();

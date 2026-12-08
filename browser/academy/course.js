@@ -112,6 +112,17 @@ track(
 	],
 );
 track(
+	"statement-desk",
+	"財務諸表の比較 ─ F.01・F0708",
+	assignments,
+	"12月は当座借越、1月は銀行預金。どちらも勘定 1000 に記帳されている。二つの財務諸表と入金伝票を照合する。",
+	statementLessonSteps(),
+	[
+		...book.cases["bank-presentation"].events,
+		"2027-01-04 EST adjust MG BUYER WARRANTY 2027-01-04 5120 D 7500 2400 C 7500",
+	],
+);
+track(
 	"purchase-desk",
 	"発注履歴の照合 ─ ME23N",
 	assignments,
@@ -863,6 +874,7 @@ function render() {
 	if (current.grir) grirLessonView(current.grir);
 	if (current.periodScope) showPeriodLesson(current.periodScope);
 	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
+	if (current.statementDesk) showStatementLesson("F0708", []);
 	if (current.purchaseDesk) showPurchaseLesson([]);
 	if (current.balanceDesk) showBalanceLesson("FAGLB03", []);
 	if (current.paymentDesk) showPaymentLesson(current.paymentDesk, []);
@@ -1260,6 +1272,15 @@ async function runCommand(raw) {
 			$("cmd").value = "";
 			$("cmd").focus();
 			return;
+		}
+		if (cur.statementDesk) {
+			const [code, ...args] = tokens(cmd.replace(/^\/N/, ""));
+			if (statementCodes.includes(code)) {
+				showStatementLesson(code, args);
+				$("cmd").value = "";
+				$("cmd").focus();
+				return;
+			}
 		}
 		if (cur.purchaseDesk && /^(?:\/N)?ME23N(?:\s|$)/.test(cmd)) {
 			showPurchaseLesson(tokens(raw.normalize("NFKC")).slice(1));

@@ -538,6 +538,42 @@ async function main() {
 		assert.match(await read("screen"), /75000/);
 		await pass("40000 5000 45000");
 		await home();
+		await open("statement-desk");
+		await enter("-20000 L.OD 20000");
+		assert.match(await read("feedback"), /先に指定の報告日/);
+		await enter("F.01 2026-12-31 L.OD");
+		await pass("-20000 L.OD 20000");
+		await enter("F0708 2027-01-04 2026-12-31");
+		await pass("30000 -20000 50000");
+		await enter("F0708 2027-01-04 2026-12-31 SYS.BF");
+		const sheet = p.locator("#statement-investigation");
+		await sheet
+			.getByRole("button", { name: /5100.*Operating expenses/ })
+			.press("Enter");
+		await sheet.locator("summary").filter({ hasText: /RENT$/ }).press("Enter");
+		await sheet
+			.getByRole("cell", { name: "RENT", exact: true })
+			.first()
+			.waitFor();
+		await pass("-120000 RENT 50000");
+		await enter("W0161 2027-01-04 2027-01-03 A.CASH");
+		await sheet.getByRole("button", { name: /1000.*Bank/ }).press("Enter");
+		await sheet.locator("summary").filter({ hasText: /IN$/ }).press("Enter");
+		await sheet
+			.getByRole("cell", { name: "BUYER", exact: true })
+			.first()
+			.waitFor();
+		await pass("IN -50000 -20000 0");
+		await enter("W0161 2027-01-04 2027-01-04 MG 0L SYS.PL");
+		await sheet.getByRole("button", { name: /P.OPER.*7,500/ }).press("Enter");
+		await sheet.locator('[data-source="P.OPER/報告/5120"]').press("Enter");
+		await sheet.locator("summary").filter({ hasText: /EST$/ }).press("Enter");
+		await sheet
+			.getByRole("cell", { name: "BUYER", exact: true })
+			.first()
+			.waitFor();
+		await pass("EST 42500 50000 -7500");
+		await home();
 		await open("purchase-desk");
 		await enter("6 4 19200");
 		assert.match(await read("feedback"), /先に指定された発注/);

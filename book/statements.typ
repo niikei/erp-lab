@@ -36,6 +36,7 @@ mise run erp init form.db
 mise run erp run form.db cases/bank-presentation.erp
 mise run erp report form.db 2026-12-31 fsv-map
 mise run erp report form.db 2027-01-04 fsv
+mise run erp compare-statements form.db 2027-01-04 2026-12-31 0L 0L
 ```
 
 *実習（未割当て）*　`config/industrial-fsv.json` を `training-fsv.json` に複製し、L.OD の `credit` を空のリストにする。次の第一の照会では 1000 の credit_node が UNASSIGNED になる。2027-01-04に残高が借方へ戻っても、この欠落は残る。第二の集計には貸借両側への割当てが要る。1000 を L.OD の `credit` に戻し、資産・負債純資産・当年度利益を検算せよ。変更前後で同じ勘定の明細を照会し、変わったものを説明せよ。
@@ -53,3 +54,13 @@ mise run erp account form.db 2027-01-04 1000
 SAP S/4HANA Cloud Public Edition では *Manage Global Hierarchies*（F2918）で FSV を管理する経路がある。FSV には有効期間があり、同じ階層 ID のもとに時点の異なる版を持ちうる。作成時に contra node と bank account grouping を許す場合、対になった項目の振分けにはノード単位の残高を使える。*Balance Sheet/Income Statement*（F0708）では階層の基準日を変えて当該日に有効な構造を確認できる。多次元の *Balance Sheet / Income Statement - Multidimensional*（W0161）では年度・元帳等による比較ができる。#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/c064c2531bb9b44ce10000000a174cb4.html")[SAP Help, Financial Statement Version] ／ #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/c473e4fb3bca4420badc0de89c520328/2f65c2531bb9b44ce10000000a174cb4.html")[Create an FSV] ／ #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/1b6333ea7ba34d798864361ca991c595.html")[Display an FSV for a Key Date] ／ #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/c0c54048d35849128be8e872df5bea6d/d8d608a19a5449f9916fc5a2ff8fb12f.html")[Multidimensional Report]
 
 本例の版は一枚の JSON ファイルで固定する。版の作成・有効化、組織間での移送、取引先別の債権債務振替は実機で確認する事項である。報告の再現には帳簿の基準日とともに、使用した版のファイルも保存する。
+
+== 二列を比較する
+
+#term("comparison-period")を先に定める。表示項目 $j$ について、報告列の額を $r_j$、比較列の額を $b_j$ と書く。本書では差額を $r_j-b_j$ と定める。上表で1月4日を報告日とすると、銀行預金の差額は $30000$ 円、銀行借越の差額は $-20000$ 円である。銀行勘定全体の増加は $30000-(-20000)=50000$ 円となる。一般に、銀行残高が $y$ から $x$ に変化するとき、
+$ (a(x)-a(y))-(c(x)-c(y))=x-y. $
+これは二つの時点の等式 $a(t)-c(t)=t$ を辺々引けばよい。Lean の `StatementPresentation.change_in_net` はこの計算に対応する。
+
+比較日を1月3日に移す。同日には売掛金が 50,000 円あり、翌日の回収で零となる。預金の表示額は 30,000 円増えるから、資産計は 20,000 円減る。負債側でも銀行借越が 20,000 円減る。いずれの日の当年度利益も 50,000 円である。一方、12月末の当年度損失と1月4日の当年度利益との差は 170,000 円になる。この二列はそれぞれ異なる年度の期首から集計した値である。年明けから4日間に稼得した利益を問うなら、答えは 50,000 円である。
+
+*照会実習*　業務端末の演習「財務諸表」では `F0708 2027-01-04 2026-12-31` を実行し、L.OD の比較列から勘定 1000 を開く。12月の支払伝票の金額を確かめよ。次に比較日を1月3日へ進め、A.CASH と A.TRADE の差額から入金伝票を説明せよ。同一の基準日で元帳を比較するには、両方の日付に続けて報告元帳と比較元帳を順に指定する。

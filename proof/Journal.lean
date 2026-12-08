@@ -158,6 +158,12 @@ theorem presented_net (x : Int) : debitPart x - creditPart x = x := by
   unfold debitPart creditPart
   split <;> split <;> omega
 
+theorem change_in_net (x y : Int) :
+    (debitPart x - debitPart y) - (creditPart x - creditPart y) = x - y := by
+  have hx := presented_net x
+  have hy := presented_net y
+  omega
+
 theorem grouping_changes_gross :
     debitPart (120 + (-100)) ≠ debitPart 120 + debitPart (-100) := by decide
 

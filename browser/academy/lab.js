@@ -9,19 +9,22 @@ function openLedger(events = [], company = "L001") {
 function sql(db, text) {
 	return JSON.parse(db.select(text));
 }
-function report(db, date, name, filters = {}) {
-	return JSON.parse(
-		db.query(
-			"/api/report",
-			new URLSearchParams({ ...filters, day: date, name }).toString(),
-		),
-	);
+function queryGrid(db, route, fields) {
+	return JSON.parse(db.query(route, new URLSearchParams(fields).toString()));
 }
-function reportRows(ledger, day, name, filters) {
-	const data = report(ledger, day, name, filters);
+function gridRows(data) {
 	return data.rows.map((row) =>
 		Object.fromEntries(data.columns.map((key, i) => [key, row[i]])),
 	);
+}
+function queryRows(db, route, fields) {
+	return gridRows(queryGrid(db, route, fields));
+}
+function report(db, date, name, filters = {}) {
+	return queryGrid(db, "/api/report", { ...filters, day: date, name });
+}
+function reportRows(ledger, day, name, filters) {
+	return gridRows(report(ledger, day, name, filters));
 }
 function fail(message) {
 	throw Error(message);

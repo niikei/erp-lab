@@ -1575,3 +1575,38 @@ pre {
 	margin: 0.2rem 0;
 	font-weight: 700;
 }
+
+.statement-results > details {
+	border-top: 1px solid var(--line);
+	padding: 0.5rem 0;
+}
+.statement-results summary,
+.statement-results h3 {
+	overflow-wrap: anywhere;
+}
+.statement-results > details > section {
+	border-left: 2px solid var(--line);
+	padding-left: 0.8rem;
+	margin: 0.8rem 0;
+}
+.statement-results h4 {
+	margin: 0.4rem 0;
+}
+.statement-results > details p {
+	margin: 0.3rem 0;
+}
+.statement-source {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.75rem;
+	margin: 0.4rem 0;
+}
+.statement-amounts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 1.25rem;
+	color: var(--text);
+	font-size: 0.9em;
+	font-weight: 400;
+}

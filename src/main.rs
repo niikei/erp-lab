@@ -15,6 +15,7 @@ erp account DB AS_OF CODE [0L|MG]               drill from an account to its jou
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
 erp pool-plan PLANT_DB HEADER_DB AS_OF both|up|down TARGET_JPY MIN_JPY MAX_JPY
 erp cutover-export DB AS_OF                 export G/L balances and open-item evidence as JSON
+erp compare-statements DB REPORTING_DATE COMPARISON_DATE [LEDGER [COMPARISON_LEDGER]]
 erp statement DB AS_OF VERSION.json [summary|map] [0L|MG]   apply a financial statement version
 erp serve DB [PORT]                     open local browser workbench (default 8765)
 erp trace DB DOCUMENT_ID [AS_OF]                sources, entries and subsequent documents
@@ -164,13 +165,23 @@ fn run(args: &[&str]) -> Result<()> {
             );
         }
         [
-            action @ ("report" | "trace" | "account" | "account-periods" | "statement"),
+            action @ ("report" | "trace" | "account" | "account-periods" | "statement"
+            | "compare-statements"),
             path,
             args @ ..,
         ] => {
             let mut db = store::database(Path::new(path), false, true)?;
             let snapshot = db.transaction()?;
             let text = match (*action, args) {
+                ("compare-statements", [day, comparison, rest @ ..]) if rest.len() <= 2 => {
+                    let ledger = ledger::Ledger::parse(rest.first().unwrap_or(&"0L"))?;
+                    let other = rest
+                        .get(1)
+                        .map(|s| ledger::Ledger::parse(s))
+                        .transpose()?
+                        .unwrap_or(ledger);
+                    statement::compare(&snapshot, day, ledger, comparison, other)?
+                }
                 ("statement", [day, layout, rest @ ..]) if rest.len() <= 2 => {
                     store::date(day)?;
                     let map = match rest.first().copied().unwrap_or("summary") {

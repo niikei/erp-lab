@@ -741,6 +741,35 @@ fn selecting_an_extension_ledger_keeps_the_same_presentation_rules() {
 }
 
 #[test]
+fn comparing_statements_preserves_presentation_signs_and_evaluates_each_ledger() {
+    use crate::ledger::Ledger::{Base, Management};
+    use crate::statement::compare;
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/bank-presentation.erp"));
+    let closing = "2026-12-31";
+    let current = "2027-01-04";
+    let comparison = compare(&db, current, Base, closing, Base).unwrap();
+    for expected in [
+        "A.CASH\tCash at bank\t30000\t0\t30000",
+        "L.OD\tBank overdraft\t0\t20000\t-20000",
+        "SYS.PL\tProfit for the current fiscal year\t50000\t-120000\t170000",
+        "SYS.BF\tRetained earnings brought forward\t-120000\t0\t-120000",
+    ] {
+        assert!(comparison.contains(expected), "{expected}");
+    }
+    let previous = compare(&db, current, Base, "2027-01-03", Base).unwrap();
+    assert!(previous.contains("SYS.A\tAssets\t30000\t50000\t-20000"));
+    assert!(compare(&db, current, Base, "2027-02-29", Base).is_err());
+    let mut mg = fresh();
+    replay(&mut mg, include_str!("../cases/management-ledger.erp"));
+    let day = "2026-11-30";
+    let cross = compare(&mg, day, Management, day, Base).unwrap();
+    assert!(cross.contains("SYS.PL\tProfit for the current fiscal year\t32500\t40000\t-7500"));
+    let same = compare(&mg, day, Management, day, Management).unwrap();
+    assert!(same.lines().skip(1).all(|row| row.ends_with("\t0")));
+}
+
+#[test]
 fn payment_run_selects_due_items_and_discounts_and_links_each_settlement() {
     let mut db = fresh();
     let scenario = include_str!("../cases/payment-run.erp");

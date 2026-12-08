@@ -77,6 +77,58 @@ async function post(page, id, value) {
 	);
 }
 
+async function compareStatements(page, site) {
+	const address = new URL("lab/", site);
+	address.search = new URLSearchParams({
+		case: "bank-presentation",
+		report: "fsv",
+		day: "2027-01-04",
+		compare: "2026-12-31",
+	});
+	await page.goto(address.href);
+	const row = (code) =>
+		page
+			.locator("#content tr")
+			.filter({ has: page.getByRole("button", { name: code, exact: true }) });
+	await row("L.OD")
+		.getByRole("button", { name: "20,000", exact: true })
+		.press("Enter");
+	const dialog = page.getByRole("dialog");
+	const action = (name) =>
+		dialog.getByRole("button", { name, exact: true }).press("Enter");
+	assert.match(
+		await page.locator("#detail-type").innerText(),
+		/0L.*2026-12-31/,
+	);
+	await action("1000");
+	await action("2026-12");
+	await action("RENT");
+	assert.match(await page.locator("#detail-type").innerText(), /2026-12-31/);
+	await dialog.getByRole("button", { name: /前の照会/ }).press("Enter");
+	await dialog.getByRole("button", { name: "RENT", exact: true }).waitFor();
+	assert.doesNotMatch(await dialog.innerText(), /BUYER/);
+	await action("閉じる");
+	await row("SYS.BF")
+		.getByRole("button", { name: "-120,000", exact: true })
+		.press("Enter");
+	await action("5100");
+	await dialog.getByRole("button", { name: "RENT", exact: true }).waitFor();
+	assert.match(await page.locator("#detail-type").innerText(), /2026-12-31/);
+	await action("閉じる");
+	address.search = new URLSearchParams({
+		case: "management-ledger",
+		report: "fsv",
+		day: "2026-11-30",
+		compare: "2026-11-30",
+		ledger: "MG",
+		comparison_ledger: "0L",
+	});
+	await page.goto(address.href);
+	assert.match(
+		await row("SYS.PL").innerText(),
+		/32,500[\s\S]*40,000[\s\S]*-7,500/,
+	);
+}
 async function sameLedger(context, page, site) {
 	const other = await context.newPage();
 	await Promise.all([
@@ -394,6 +446,7 @@ async function main() {
 			.getByRole("button", { name: "ORD", exact: true })
 			.waitFor();
 		await periodView.getByRole("button", { name: "閉じる" }).click();
+		await compareStatements(page, site);
 		await openCase(page, site, "partial-invoices", "purchases", "2026-08-02");
 		await page.getByRole("button", { name: "PO-7", exact: true }).click();
 		const poDialog = page.getByRole("dialog");
