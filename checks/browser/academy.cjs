@@ -246,6 +246,25 @@ async function main() {
 			]);
 		}
 		await home();
+		await open("pool-return");
+		await pass("LOANS HQ 2026-10-31");
+		await enter("HQ pool-repay H76 RET-01 35000");
+		assert.match(await read("screen"), /試算のみ/);
+		await enter("LOANS HQ 2026-11-01");
+		assert.ok(!(await read("screen")).includes("5000"));
+		await pass("HQ pool-repay H77 RET-01 35000");
+		await p.reload();
+		await p.locator("[data-track=pool-return]").waitFor({ state: "attached" });
+		await open("pool-return");
+		await enter("LOANS PLANT 2026-10-31");
+		assert.match(await read("screen"), /L22/);
+		await pass("PLANT pool-collect L22 RET-01 35000");
+		await pass("HQ reconcile STRET RETURN");
+		await pass("PLANT reconcile STRET RETURN");
+		await enter("HQ REPORT");
+		assert.match(await read("screen"), /75000/);
+		await pass("40000 5000 45000");
+		await home();
 		await open("bank");
 		for (const c of [
 			"PREVIEW bank-opening.xml",
@@ -379,13 +398,11 @@ assert sum(m[0] for m in marks)==100,marks`;
 		await other.locator("#resume").waitFor();
 		await other.locator(".handbook summary").focus();
 		await other.keyboard.press("Enter");
-		await other
-			.locator("#handbook-file")
-			.setInputFiles({
-				name: "corrupt.json",
-				mimeType: "application/json",
-				buffer: Buffer.from(JSON.stringify({ ...hand, sha256: "bad" })),
-			});
+		await other.locator("#handbook-file").setInputFiles({
+			name: "corrupt.json",
+			mimeType: "application/json",
+			buffer: Buffer.from(JSON.stringify({ ...hand, sha256: "bad" })),
+		});
 		await other.waitForFunction(() =>
 			document.querySelector("#handbook-status").textContent.includes("照合値"),
 		);

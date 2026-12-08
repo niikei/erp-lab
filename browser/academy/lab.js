@@ -1490,3 +1490,130 @@ function poolSteps(seed) {
 		),
 	];
 }
+
+function poolReturnSteps() {
+	const date = "2026-11-01";
+	const docNote =
+		"親会社の返済通知 RET-01 は原振替 SW-31B を指定。元本35,000円、利息と手数料はゼロ。両社の内部伝票番号は異なる。";
+	function enterReturn(company, kind) {
+		return step(
+			company + " の返済伝票",
+			docNote +
+				" 自社の台帳の元伝票を選び、" +
+				(company === "HQ" ? "親からの出金" : "工場への入金") +
+				"を記帳する。",
+			"法人 " + kind + " 元伝票 振替参照 円額",
+			"LOANS " +
+				company +
+				" 2026-10-31 で元伝票を確認できる。返済では貸手は貸付金を貸記し、借手は借入金を借記する。",
+			(raw, env) => {
+				const [entity, verb, loan, ref, amount, ...extra] = tokens(canon(raw));
+				must(
+					entity === company &&
+						verb === kind.toUpperCase() &&
+						ref === "RET-01" &&
+						amount === "35000" &&
+						!extra.length,
+					"法人・操作・返済指図の参照と金額を確認してください。",
+				);
+				const ledger = company === "HQ" ? env.peer : env.db,
+					event =
+						date + " RETURN " + kind + " " + loan + " " + ref + " " + amount;
+				const preview = new Ledger(ledger.snapshot(), "");
+				try {
+					preview.replay(event);
+					const grid = report(preview, date, "pool-loans"),
+						row = grid.rows.find((r) => r[0] === loan);
+					if (row[3] !== "SW-31B")
+						return {
+							stay: true,
+							grid,
+							message:
+								"試算のみ。" +
+								row[3] +
+								" の元本が " +
+								row[6] +
+								" 円に減りましたが、通知の原振替は SW-31B です。元の帳簿を保ちました。",
+						};
+				} finally {
+					preview.free();
+				}
+				return {
+					event,
+					company,
+					showDoc: "RETURN",
+					message: "返済先の原振替と銀行通知を照合しました。",
+				};
+			},
+		);
+	}
+	return [
+		step(
+			"親会社の借入を照会",
+			"朝の引継ぎ。10月末、工場からの借入は二件あり、額は同じ。HQ の10月31日現在の貸借台帳を開く。",
+			"LOANS HQ YYYY-MM-DD",
+			docNote,
+			(raw, env) => {
+				must(
+					canon(raw) === "LOANS HQ 2026-10-31",
+					"法人と基準日を確認してください。",
+				);
+				return { grid: report(env.peer, "2026-10-31", "pool-loans") };
+			},
+		),
+		enterReturn("HQ", "pool-repay"),
+		enterReturn("PLANT", "pool-collect"),
+		...["HQ", "PLANT"].map((company) =>
+			step(
+				company + " の振替明細を照合",
+				"当該口座では返済の銀行明細を STRET、会計伝票を RETURN として受け付けた。それぞれの帳簿で照合する。",
+				"法人 reconcile 銀行明細ID 会計伝票ID",
+				"親の銀行明細 DEBIT-48、工場の明細 CREDIT-91。銀行側の番号は口座ごとに違う。案件 RET-01 の価値日・相手口座・金額も一致する。",
+				(raw) => {
+					must(
+						canon(raw) === company + " RECONCILE STRET RETURN",
+						"該当法人の銀行明細と仕訳を指定してください。",
+					);
+					return {
+						company,
+						event: date + " MRET reconcile STRET RETURN",
+						message: company + " の照合を記録しました。",
+					};
+				},
+			),
+		),
+		step(
+			"元本を基準日別に引き継ぐ",
+			"SW-31B の10月末元本と11月1日残元本、11月1日の二件の残元本合計を答える。",
+			"月末 当日 二件合計",
+			"LOANS HQ 2026-11-01 または LOANS PLANT 2026-10-31 で台帳を再照会できる。",
+			(raw, env) => {
+				const totals = (ledger, asOf) => {
+					const rows = report(ledger, asOf, "pool-loans").rows;
+					return [
+						Number(rows.find((r) => r[3] === "SW-31B")[6]),
+						rows.reduce((sum, r) => sum + Number(r[6]), 0),
+					];
+				};
+				const [prior] = totals(env.db, "2026-10-31"),
+					now = totals(env.db, date);
+				must(
+					eq(now, totals(env.peer, date)) &&
+						[env.db, env.peer].every(
+							(l) => report(l, date, "bank").rows.length === 0,
+						),
+					"両社の台帳と未照合明細を確認してください。",
+				);
+				must(
+					canon(raw) === [prior, ...now].join(" "),
+					"元本の原振替と基準日をもう一度照合してください。",
+				);
+				return {
+					grid: report(env.db, date, "pool-loans"),
+					message:
+						"二社の残元本が一致しました。親の預金は75,000円、工場は55,000円です。",
+				};
+			},
+		),
+	];
+}

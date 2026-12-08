@@ -34,8 +34,8 @@ function save() {
 const money = 600 + (saved.seed % 2900);
 const annual = book.annual[saved.seed % book.annual.length];
 const tracks = [];
-function track(id, title, group, intro, steps, starter = []) {
-	tracks.push({ id, title, group, intro, steps, starter });
+function track(id, title, group, intro, steps, starter = [], partner) {
+	tracks.push({ id, title, group, intro, steps, starter, partner });
 }
 const assignments = "実機を想定した当番",
 	theory = "取引の判断・計算",
@@ -137,6 +137,16 @@ track(
 	"工場の子口座から余資を親会社に貸し付ける。二社の帳簿と銀行明細を突き合わせる。",
 	poolSteps(saved.seed),
 	poolOpening(100000 + 1000 * (saved.seed % 9)),
+	{ starter: poolOpening(30000), asOf: "2026-10-31" },
+);
+track(
+	"pool-return",
+	"資金集中 ─ 同額二件からの返済",
+	assignments,
+	"原振替と返済通知を突き合わせ、同額の別契約との取違えを発見する。",
+	poolReturnSteps(),
+	book.pool_return.plant,
+	{ starter: book.pool_return.hq, asOf: "2026-11-01" },
 );
 for (const [key, s] of Object.entries(book.seminars)) {
 	track(
@@ -394,6 +404,7 @@ const firstRoute = [
 	"program",
 	"payment-run",
 	"pool",
+	"pool-return",
 	"basis",
 	"triage",
 	"restore",
@@ -472,7 +483,7 @@ function home(focus = true) {
 function rehydrate() {
 	db?.free();
 	peer?.free();
-	peer = active.id === "pool" ? openLedger(poolOpening(30000)) : null;
+	peer = active.partner ? openLedger(active.partner.starter) : null;
 	const actual = saved.records.fb01?.events?.find((e) => e.line)?.line;
 	db = openLedger(
 		actual && ["abap", "se16h"].includes(active.id)
@@ -694,8 +705,17 @@ async function submit(raw) {
 			const [company, action] = cmd.split(" "),
 				ledger = company === "HQ" ? peer : db;
 			if (action === "REPORT")
-				result(company, report(ledger, "2026-10-31", "balance"));
+				result(company, report(ledger, active.partner.asOf, "balance"));
 			else download(ledger, "pool-" + company);
+			return;
+		}
+		if (
+			peer &&
+			/^LOANS (PLANT|HQ) \d{4}-\d{2}-\d{2}$/.test(cmd) &&
+			!cur.prompt.startsWith("LOANS ")
+		) {
+			const [, company, asOf] = cmd.split(" ");
+			result(company, report(company === "HQ" ? peer : db, asOf, "pool-loans"));
 			return;
 		}
 		if (cmd === "EXPORT") {

@@ -259,8 +259,12 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
     match *kind {
         "capital" | "expense" | "cash" | "clear" | "residual" | "reset" | "reverse"
         | "negative-reverse" => finance::apply(&p, kind, args)?,
-        "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" | "pool-lend"
-        | "pool-borrow" => crate::practice::apply(&p, kind, args)?,
+        "journal" | "ar-invoice" | "ap-invoice" | "block" | "release" => {
+            crate::practice::apply(&p, kind, args)?
+        }
+        "pool-lend" | "pool-borrow" | "pool-repay" | "pool-collect" => {
+            crate::pooling::apply(&p, kind, args)?
+        }
         "advance-request" | "advance-pay" | "advance-direct" | "advance-apply"
         | "advance-refund" => crate::advances::apply(&p, kind, args)?,
         "distribute" => crate::centers::distribute(&p, args)?,

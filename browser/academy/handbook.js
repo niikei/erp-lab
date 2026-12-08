@@ -41,7 +41,7 @@ function portableHandbook() {
 					(e) =>
 						plain(e) &&
 						(e.company === undefined ||
-							(id === "pool" && ["HQ", "PLANT"].includes(e.company))) &&
+							(t.partner && ["HQ", "PLANT"].includes(e.company))) &&
 						((typeof e.line === "string" &&
 							e.line.length <= 8192 &&
 							!/[\r\n]/.test(e.line)) ||

@@ -15,6 +15,7 @@ mod finance;
 mod fx;
 pub mod ledger;
 mod payments;
+mod pooling;
 mod practice;
 mod procurement;
 pub mod report;

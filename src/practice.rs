@@ -106,15 +106,6 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
         ("ar-invoice" | "ap-invoice", [party, reference, doc_date, due, amounts @ ..]) => {
             invoice(p, kind, party, reference, doc_date, due, amounts)
         }
-        ("pool-lend" | "pool-borrow", [counterparty, bank_ref, amount]) => {
-            voucher(p, "cash-pool", counterparty, bank_ref, p.day)?;
-            let value = number(amount)?;
-            if kind == "pool-lend" {
-                p.pair("1160", "1000", value)
-            } else {
-                p.pair("1000", "2160", value)
-            }
-        }
         ("journal", [reference, doc_date, lines @ ..]) => journal(p, reference, doc_date, lines),
         ("block" | "release", [bill, reason]) => {
             let (account, _, amount) = finance::open(p.db, p.day, bill)?;

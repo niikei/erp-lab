@@ -1,5 +1,7 @@
 // Printed on the issue slip as labelled evidence. The operator chooses the posting.
 const operations = {
+	"pool-repay": ["会社間借入の元本を返済する", "元借入 銀行参照 円額"],
+	"pool-collect": ["会社間貸付の元本を回収する", "元貸付 銀行参照 円額"],
 	"pool-lend": ["資金プールの新規貸付", "借手 銀行参照 円額"],
 	"pool-borrow": ["資金プールの新規借入", "貸手 銀行参照 円額"],
 	capital: ["払込資本を受け入れる", "入金額"],

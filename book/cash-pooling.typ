@@ -35,3 +35,36 @@ mise run erp account pool-parent.db 2026-10-31 2160
 *利息の例.*　別の notional pool に 900,000 円と −535,000 円の残高がある。契約が正味の正残高に単利年率 1%、日数計算を Actual/365 Fixed と定めたとき、一日の受取利息は $(900000-535000) times 0.01 / 365 = 10$ 円である。この計算による元本の増減はゼロである。
 
 *SAP での照会.*　SAP S/4HANA Cloud Public Edition のドイツ向け Best Practices 2U8 では、Manage Cash Pools (Version 2)（F3266A）で header account、subaccount、振替方向、目標残高等を定める。会社が管理するプールの資金集中には Manage Cash Concentration（F3265）を使う。振替案の金額と銀行が実行した金額は別々の証憑から確かめる。本例の科目1160・2160は演習会社の勘定である。#link("https://help.sap.com/docs/s4hana-cloud-best-practices/intercompany-process-for-cash-concentration-2u8-de/manage-cash-pools-version2")[SAP Best Practices 2U8] ／ #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/186460fdc35a4b64a713da9bb00deb1e/f7a76f4160db4fe6914262fdd8787e10.html")[SAP Help, Manage Cash Pools (Version 2)]
+
+#pagebreak(weak: true)
+== 同じ金額の二件から返済先を選ぶ <pool-return>
+
+十月三十日と三十一日に、工場は親会社へ40,000円ずつ貸し付けた。十一月一日、親会社は35,000円を返した。返済通知 RET-01 の原振替欄には SW-31B とある。工場の受取銀行の明細番号は CREDIT-91、親会社の仕向銀行の明細番号は DEBIT-48 である。
+
+#matrix(
+  ([原振替], [工場の貸付伝票], [親会社の借入伝票], [十月末元本]),
+  (
+    ([SW-30A], [L21], [H76], [40,000]),
+    ([SW-31B], [L22], [H77], [40,000]),
+  ),
+)
+
+*定義.*　原振替 $j$ の当初元本を $P_j$ とする。日付 $t$ までに $j$ に充当した各元本返済額の和を $R_j(t)$ とすれば、残元本は $P_j-R_j(t)$ である。一件の返済額は当該原振替の直前の残元本以下でなければならない。ここでは利息と為替差額をゼロとする。
+
+*問.*　親会社の担当者が H76 を選んだ。銀行には35,000円の出金があり、二件の残元本の合計は45,000円である。この二つの値から誤りを発見できるか。
+
+*解.*　十一月一日の正しい残元本の組は $(40000,5000)$ であり、誤った組は $(5000,40000)$ である。その和は等しく、預金から出た額も等しい。返済通知の原振替欄と両社の貸借台帳を突き合わせれば、工場の L22 と親会社の H77 が減るべきことが分かる。工場は Bank を借記し既存の貸付金を貸記する。親会社は既存の借入金を借記し Bank を貸記する。十月末を基準日として再照会すれば、二件とも40,000円である。
+
+```sh
+mise run erp init return-plant.db
+mise run erp init return-hq.db
+mise run erp run return-plant.db cases/treasury/return-plant.erp
+mise run erp run return-hq.db cases/treasury/return-hq.erp
+mise run erp report return-hq.db 2026-10-31 pool-loans
+mise run erp post return-hq.db 2026-11-01 RET pool-repay H77 RET-01 35000
+mise run erp post return-plant.db 2026-11-01 RET pool-collect L22 RET-01 35000
+mise run erp post return-hq.db 2026-11-01 MRET reconcile STRET RET
+mise run erp post return-plant.db 2026-11-01 MRET reconcile STRET RET
+mise run erp report return-plant.db 2026-11-01 pool-loans
+mise run erp report return-plant.db 2026-10-31 pool-loans
+```

@@ -1170,3 +1170,52 @@ fn same_pool_instruction_is_one_loan_per_company_and_cannot_be_rebooked() {
         );
     }
 }
+
+#[test]
+fn pool_returns_consume_only_the_selected_original_principal_as_of_the_key_date() {
+    for (opening, returning, wrong) in [
+        ("pool-lend", "pool-collect", "pool-repay"),
+        ("pool-borrow", "pool-repay", "pool-collect"),
+    ] {
+        let mut db = fresh();
+        for id in ["A", "B"] {
+            assert!(
+                post(
+                    &mut db,
+                    &format!("2026-10-31 {id} {opening} OTHER SW-{id} 80000")
+                )
+                .unwrap()
+            );
+        }
+        assert!(post(&mut db, &format!("2026-11-01 X {wrong} A REF 1")).is_err());
+        assert!(post(&mut db, &format!("2026-11-01 P {returning} A RET-1 35000")).unwrap());
+        assert!(!post(&mut db, &format!("2026-11-01 P {returning} A RET-1 35000")).unwrap());
+        assert!(
+            post(
+                &mut db,
+                &format!("2026-11-01 DUP {returning} B RET-1 35000")
+            )
+            .is_err()
+        );
+        assert!(post(&mut db, &format!("2026-11-01 X {returning} A RET-2 45001")).is_err());
+        let register = report::run(&db, "2026-11-01", "pool-loans").unwrap();
+        assert!(register.contains(&format!("A	{opening}	OTHER	SW-A	80000	35000	45000")));
+        assert!(register.contains(&format!("B	{opening}	OTHER	SW-B	80000	0	80000")));
+        assert!(post(&mut db, &format!("2026-11-02 F {returning} A RET-2 45000")).unwrap());
+        assert!(post(&mut db, &format!("2026-11-02 X {returning} A RET-3 1")).is_err());
+        assert_eq!(
+            register,
+            report::run(&db, "2026-11-01", "pool-loans").unwrap()
+        );
+        assert!(
+            report::run(&db, "2026-10-31", "pool-loans")
+                .unwrap()
+                .contains("SW-A	80000	0	80000")
+        );
+        assert!(
+            report::run(&db, "2026-11-02", "pool-loans")
+                .unwrap()
+                .contains("SW-A	80000	80000	0")
+        );
+    }
+}

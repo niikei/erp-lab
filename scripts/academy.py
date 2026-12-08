@@ -133,6 +133,10 @@ def bundle(runtime, output):
         seminars=syllabus(),
         dictionary=lex,
         cases=cases,
+        pool_return={
+            company: events(CASES / "treasury" / f"return-{company}.erp")
+            for company in ("plant", "hq")
+        },
         monthly=monthly,
         annual=annual,
         xml={

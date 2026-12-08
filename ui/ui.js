@@ -88,6 +88,7 @@ const sections = {
 			"audit",
 			"bank",
 			"bank-files",
+			"pool-loans",
 			"assets",
 			"tax-summary",
 			"tax",
@@ -134,6 +135,7 @@ const reports = {
 	"close-review": "月末確認事項",
 	audit: "統制勘定の照合",
 	"bank-files": "銀行明細ファイル",
+	"pool-loans": "資金プールの貸借台帳",
 	bank: "銀行の未照合明細",
 	assets: "固定資産台帳",
 };
@@ -167,6 +169,13 @@ const headings = {
 	weight: "比率",
 	allocated_JPY: "配賦額 JPY",
 	source_doc: "元伝票",
+	loan: "元貸借伝票",
+	original_action: "貸付・借入",
+	counterparty: "相手会社",
+	bank_reference: "振替参照",
+	principal_JPY: "当初元本",
+	returned_JPY: "返済済元本",
+	outstanding_principal_JPY: "残元本",
 	source_line: "元の行番号",
 	reversal: "取消伝票",
 	debit_JPY: "Debit · 借方",
@@ -256,6 +265,7 @@ const docColumns = new Set([
 	"previous_notice",
 	"block_doc",
 	"source_doc",
+	"loan",
 	"reversal",
 ]);
 const money = (s) => BigInt(s).toLocaleString("ja-JP");
@@ -550,6 +560,16 @@ const forms = {
 		"原価センタ間の配賦",
 		["元の仕訳伝票", "元の行番号", "受取センタと比率（例 ASSY 2 PACK 1）"],
 	],
+	"pool-lend": ["会社間貸付", ["借手", "銀行参照", "元本"]],
+	"pool-borrow": ["会社間借入", ["貸手", "銀行参照", "元本"]],
+	"pool-collect": [
+		"貸付の元本回収",
+		["当初貸付の伝票", "返済の銀行参照", "回収額"],
+	],
+	"pool-repay": [
+		"借入の元本返済",
+		["当初借入の伝票", "返済の銀行参照", "返済額"],
+	],
 	capital: ["出資の受入", ["金額"]],
 	expense: ["費用の支出", ["金額"]],
 	"ar-invoice": [
@@ -684,6 +704,7 @@ const forms = {
 	close: ["月次締め", []],
 };
 const groups = [
+	["会社間資金", ["pool-lend", "pool-borrow", "pool-repay", "pool-collect"]],
 	[
 		"総勘定元帳",
 		[
