@@ -7,15 +7,28 @@ const ACTIVE: &str = "SELECT m.doc,m.statement FROM bank_matches m JOIN document
  WHERE d.day<=?1 AND NOT EXISTS (SELECT 1 FROM bank_resets z JOIN documents zd ON zd.id=z.doc
   WHERE z.match_id=m.doc AND zd.day<=?1)";
 
-pub fn unmatched() -> String {
-    format!("WITH active AS ({ACTIVE}), flows AS (
+// One row per statement line or book movement, even when a single statement
+// is matched to several vouchers. Later resets leave earlier key dates intact.
+pub fn evidence() -> String {
+    format!("WITH active AS ({ACTIVE}), matched_books AS (
+       SELECT e.book_doc,a.doc FROM active a JOIN bank_match_entries e ON e.match_id=a.doc
+     ), movements AS (
        SELECT l.doc,sum(l.amount) AS amount FROM lines l JOIN documents d ON d.id=l.doc
-       WHERE d.day<=?1 AND l.account='1000' GROUP BY l.doc HAVING sum(l.amount)<>0)
-       SELECT 'bank' AS side,s.doc,s.bank_ref AS reference,s.amount AS signed_JPY FROM bank_lines s
-       JOIN documents d ON d.id=s.doc WHERE d.day<=?1 AND NOT EXISTS (SELECT 1 FROM active a WHERE a.statement=s.doc)
-       UNION ALL SELECT 'book',f.doc,'',f.amount FROM flows f WHERE NOT EXISTS (
-       SELECT 1 FROM bank_match_entries e JOIN active a ON a.doc=e.match_id WHERE e.book_doc=f.doc)
-       ORDER BY side,doc")
+       WHERE l.account='1000' AND d.day<=?1 GROUP BY l.doc HAVING sum(l.amount)<>0)
+     SELECT d.day AS posting_date,'bank' AS side,b.doc,b.bank_ref AS reference,b.amount AS signed_JPY,
+       coalesce(a.doc,'') AS match_id FROM bank_lines b JOIN documents d ON d.id=b.doc
+       LEFT JOIN active a ON a.statement=b.doc WHERE d.day<=?1
+     UNION ALL SELECT d.day,'book',m.doc,coalesce(v.reference,''),m.amount,coalesce(a.doc,'')
+       FROM movements m JOIN documents d ON d.id=m.doc LEFT JOIN vouchers v ON v.doc=m.doc
+       LEFT JOIN matched_books a ON a.book_doc=m.doc")
+}
+
+pub fn unmatched() -> String {
+    format!(
+        "SELECT side,doc,CASE side WHEN 'bank' THEN reference ELSE '' END AS reference,signed_JPY
+       FROM ({}) WHERE match_id='' ORDER BY side,doc",
+        evidence()
+    )
 }
 
 fn reconcile(p: &Posting<'_>, statement: &str, entries: &[&str]) -> Result<()> {

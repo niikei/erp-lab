@@ -1659,9 +1659,9 @@ function poolReturnSteps() {
 		...["HQ", "PLANT"].map((company) =>
 			step(
 				company + " の振替明細を照合",
-				"当該口座では返済の銀行明細を STRET、会計伝票を RETURN として受け付けた。それぞれの帳簿で照合する。",
+				"返済通知 RET-01 の元本は35,000円。自社の銀行照合表を開き、まだ照合されていない銀行明細と会計伝票のIDを選ぶ。",
 				"法人 reconcile 銀行明細ID 会計伝票ID",
-				"親の銀行明細 DEBIT-48、工場の明細 CREDIT-91。銀行側の番号は口座ごとに違う。案件 RET-01 の価値日・相手口座・金額も一致する。",
+				"BANK HQ または BANK PLANT で照合表を開く。親の銀行参照は DEBIT-48、工場は CREDIT-91。案件 RET-01 の価値日・相手口座・金額も一致する。",
 				(raw) => {
 					must(
 						canon(raw) === company + " RECONCILE STRET RETURN",

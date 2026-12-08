@@ -144,7 +144,21 @@ fn bank_reconciliation_preserves_gross_facts_and_history() {
     );
     assert!(post(&mut db, "2026-07-01 R reconcile ST-02 RECEIVED").is_err());
     assert!(post(&mut db, "2026-07-01 DUP bank-line B002 IN 29700").is_err());
+    let evidence = |db: &Connection, day| report::run(db, day, "bank-evidence").unwrap();
+    let june_evidence = evidence(&db, "2026-06-30");
+    let paired: Vec<_> = june_evidence
+        .lines()
+        .filter(|row| row.ends_with("\tMATCH-02"))
+        .collect();
+    assert_eq!(paired.len(), 3); // one net statement and two gross book movements
+    assert!(
+        paired
+            .iter()
+            .any(|r| r.contains("\tbank\tST-02\tB002\t29700\t"))
+    );
     post(&mut db, "2026-07-01 U unmatch MATCH-02").unwrap();
+    assert!(!evidence(&db, "2026-07-01").contains("MATCH-02"));
+    assert_eq!(june_evidence, evidence(&db, "2026-06-30"));
     assert!(post(&mut db, "2026-07-01 R reconcile ST-02 RECEIVED").is_err());
     let pending = report::run(&db, "2026-07-01", "bank").unwrap();
     assert!(pending.contains("bank\tST-02\tB002\t29700"));
@@ -152,6 +166,13 @@ fn bank_reconciliation_preserves_gross_facts_and_history() {
     post(&mut db, "2026-07-01 R reconcile ST-02 BANK-FEE RECEIVED").unwrap();
     assert_eq!(june, report::run(&db, "2026-06-30", "bank").unwrap());
     assert_eq!(june, report::run(&db, "2026-07-01", "bank").unwrap());
+    assert_eq!(
+        evidence(&db, "2026-07-01")
+            .lines()
+            .filter(|r| r.ends_with("\tR"))
+            .count(),
+        3
+    );
 }
 
 #[test]

@@ -218,7 +218,7 @@ th {
 	}
 	.banner,
 	.desk {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 10px;
 	}
 	.banner {
@@ -758,4 +758,39 @@ pre {
 	.system-entry button {
 		white-space: nowrap;
 	}
+}
+
+#screen:has(.bank-table) {
+	max-height: none;
+}
+.bank-totals {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.5rem;
+	margin: 0.5rem 0 1rem;
+}
+.bank-totals > div {
+	padding: 0.35rem 0.5rem;
+	border-left: 2px solid var(--line);
+}
+.bank-totals dt {
+	font-size: 0.8rem;
+}
+.bank-totals dd {
+	margin: 0;
+	color: var(--text);
+	font-variant-numeric: tabular-nums;
+}
+.bank-table {
+	max-height: 35vh;
+	overflow: auto;
+}
+.bank-table th {
+	position: sticky;
+	top: 0;
+	background: #0b1321;
+}
+.bank-table:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: -2px;
 }

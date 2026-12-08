@@ -288,6 +288,24 @@ async function main() {
 		}
 		await home();
 		await open("pool-return");
+		await p.getByRole("button", { name: "親会社の銀行照合表" }).press("Enter");
+		assert.match(
+			await read("screen"),
+			/差額（銀行−帳簿）\s*-35,000円\s+未照合\s+1 行/,
+		);
+		assert.match(await read("screen"), /DEBIT-48/);
+		assert.doesNotMatch(await read("screen"), /CREDIT-91/);
+		await enter("BANK PLANT");
+		assert.match(
+			await read("screen"),
+			/差額（銀行−帳簿）\s*35,000円\s+未照合\s+1 行/,
+		);
+		await enter("BANK HQ 2026-10-31");
+		assert.match(
+			await read("screen"),
+			/差額（銀行−帳簿）\s*0円\s+未照合\s+0 行/,
+		);
+		assert.doesNotMatch(await read("screen"), /DEBIT-48/);
 		await pass("LOANS HQ 2026-10-31");
 		await enter("HQ pool-repay H76 RET-01 35000");
 		assert.match(await read("screen"), /試算のみ/);
@@ -300,8 +318,51 @@ async function main() {
 		await enter("LOANS PLANT 2026-10-31");
 		assert.match(await read("screen"), /L22/);
 		await pass("PLANT pool-collect L22 RET-01 35000");
-		await pass("HQ reconcile STRET RETURN");
-		await pass("PLANT reconcile STRET RETURN");
+		await p
+			.locator("#ticket")
+			.getByRole("link", { name: "銀行照合表", exact: true })
+			.press("Enter");
+		assert.match(await read("term-content"), /bank reconciliation/);
+		await p.locator("#term-dialog").press("Escape");
+		for (const [company, ref] of [
+			["HQ", "DEBIT-48"],
+			["PLANT", "CREDIT-91"],
+		]) {
+			await enter("BANK " + company);
+			assert.ok(
+				await p.evaluate(
+					() => document.documentElement.scrollWidth <= innerWidth,
+				),
+			);
+			assert.match(
+				await read("screen"),
+				/差額（銀行−帳簿）\s*0円\s+未照合\s+2 行/,
+			);
+			const openRows = await p
+				.locator("#screen tbody tr")
+				.evaluateAll((rows) =>
+					rows
+						.map((row) => Array.from(row.cells, (cell) => cell.textContent))
+						.filter((row) => row[5] === "未照合"),
+				);
+			const statement = openRows.find(
+				(row) => row[1] === "銀行明細" && row[3] === ref,
+			);
+			const posting = openRows.find(
+				(row) => row[1] === "帳簿" && row[3] === "RET-01",
+			);
+			assert.ok(statement && posting);
+			await pass([company, "reconcile", statement[2], posting[2]].join(" "));
+			await enter("BANK " + company);
+			assert.match(await read("screen"), /未照合\s+0 行/);
+			assert.equal(
+				await p
+					.locator("#screen tbody tr td:last-child")
+					.filter({ hasText: /^MRET$/ })
+					.count(),
+				2,
+			);
+		}
 		await enter("HQ REPORT");
 		assert.match(await read("screen"), /75000/);
 		await pass("40000 5000 45000");

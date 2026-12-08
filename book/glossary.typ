@@ -79,7 +79,8 @@ SAP S/4HANA Cloud Public Edition 2608 のアプリを ID 順に掲げる。同�
 
 == 英語から引く
 
-#let initials = records.map(item => upper(item.english.first())).dedup()
+#let alphabetical = records.sorted(key: item => lower(item.english))
+#let initials = alphabetical.map(item => upper(item.english.first())).dedup()
 #let source-number(id) = sources.position(source => source.id == id) + 1
 #for initial in initials {
   heading(
@@ -89,7 +90,7 @@ SAP S/4HANA Cloud Public Edition 2608 のアプリを ID 順に掲げる。同�
     numbering: none,
     initial,
   )
-  for item in records.filter(entry => (
+  for item in alphabetical.filter(entry => (
     upper(entry.english.first()) == initial
   )) {
     block(width: 100%, breakable: false, inset: (bottom: 0.45em))[

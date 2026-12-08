@@ -647,6 +647,12 @@
       "publisher": "SAP Help Portal",
       "title": "Journal Entry Item (Cost Controlling) · AmountInTransactionCurrency",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/1e3c2c0366834d1fb76461f439248880/0af7f3a8aa7c486ca43cecb56ad9d117.html"
+    },
+    {
+      "id": "reprocess-statement",
+      "publisher": "SAP Help Portal",
+      "title": "Reprocess Bank Statement Items (F1520), SAP S/4HANA Cloud Public Edition",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/031c345485b84c8c94265be9ef61d3a8/bc1fe656fe590950e10000000a44147b.html"
     }
   ],
   "terms": [
@@ -861,16 +867,13 @@
         "FI-AP"
       ],
       "aliases": [
-        "bank statement",
-        "bank statement item",
         "銀行照合",
-        "銀行明細",
         "入出金照合"
       ],
       "definition": "Comparing bank statement activity and balances with the enterprise’s cash records and explaining differences.",
       "definition_ja": "銀行明細の残高・異動を自社の預金記録と突き合わせ、未取付や手数料などの差を説明する手続。",
-      "example_en": "A deposit appears on the bank statement. If several invoices have the same amount, the accountant still needs evidence identifying the invoice the customer paid.",
-      "example_ja": "銀行明細に一件の入金があっても、複数の同額請求のどれに充てたかは別に確かめる。",
+      "example_en": "Both balances are ¥75,000. The accountant matches the ¥35,000 debit on the bank statement to repayment voucher RETURN and records the match.",
+      "example_ja": "銀行残高も帳簿残高も75,000円である。担当者は銀行明細の35,000円の出金を返済伝票 RETURN と突き合わせ、照合伝票にその対応を記録する。",
       "sources": [
         "bank",
         "bankitem"
@@ -888,7 +891,8 @@
       ],
       "aliases": [
         "camt.053",
-        "口座明細表"
+        "口座明細表",
+        "銀行明細"
       ],
       "definition": "A statement from an account servicer reporting booked entries and balances for a bank account.",
       "definition_ja": "銀行等の口座管理者が口座の記帳済み取引と残高を報告する明細表。",
@@ -4080,6 +4084,30 @@
       "sources": [
         "je-transaction-amount"
       ]
+    },
+    {
+      "key": "bank-statement-item",
+      "english": "bank statement item",
+      "japanese": "銀行取引明細行",
+      "reading": "ぎんこうとりひきめいさいぎょう",
+      "domain": "銀行",
+      "areas": [
+        "FI-BL",
+        "FI-GL"
+      ],
+      "aliases": [
+        "bank statement line",
+        "明細行",
+        "銀行明細行"
+      ],
+      "definition": "One entry on a bank statement reporting an amount debited or credited to the account. An entry can cover several underlying transactions.",
+      "definition_ja": "口座の入金または出金を報告する、銀行取引明細表の一行。一行に複数の取引をまとめて記帳することもある。",
+      "example_en": "Item DEBIT-48 shows a ¥35,000 debit on the parent account. RET-01 is the repayment reference in the parent company’s books.",
+      "example_ja": "明細行 DEBIT-48 は親口座の35,000円の出金を示す。親会社が帳簿に記録した返済の参照番号は RET-01 である。",
+      "sources": [
+        "camt-mdr",
+        "reprocess-statement"
+      ]
     }
   ],
   "cases": [
@@ -5216,6 +5244,25 @@
       ],
       "sources": [
         "pool-2u8"
+      ]
+    },
+    {
+      "key": "f1520",
+      "english": "Reprocess Bank Statement Items",
+      "japanese": "銀行取引明細行の再処理",
+      "area": "FI-BL",
+      "evidence_ja": "自動処理で転記・消込を完了できなかった銀行取引明細行を調べる。該当行に対して処理理由を残せる。",
+      "lab_ja": "教材では BANK HQ で銀行側・帳簿側の各行を読み、reconcile で対応を記録する。F1520 の自動処理ルールは扱わない。",
+      "term_keys": [
+        "bank-statement-item",
+        "bank-statement",
+        "bank-reconciliation"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "sources": [
+        "reprocess-statement"
       ]
     }
   ],
@@ -6802,7 +6849,9 @@
       "term_keys": [
         "cash-pooling",
         "physical-cash-pooling",
-        "notional-pooling"
+        "notional-pooling",
+        "bank-statement-item",
+        "bank-reconciliation"
       ],
       "case_keys": [
         "pool-statement"

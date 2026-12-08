@@ -24,7 +24,7 @@
 
 製造業の27帳簿、各節の判断・計算、英和辞典、月次と年度の実技試験まで、教科書を開かずに進める。BASIS 当番では支払ジョブの失敗を追い、銀行への二重送信を防ぐ。復旧当番では SQLite のバックアップを実際に戻し、復元点で欠けた仕訳を回復する。SAP の画面・ログと移送は簡略化した演習で、対応する版や出典をゲーム内で引ける。
 
-[資金集中の当番を開く](https://niikei.github.io/erp-lab/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。[翌日の返済当番](https://niikei.github.io/erp-lab/play/academy.html?station=pool-return)では、同額の借入二件から返済通知が指定する一件を探す。親会社と工場で伝票番号は異なる。
+[資金集中の当番を開く](https://niikei.github.io/erp-lab/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。[翌日の返済当番](https://niikei.github.io/erp-lab/play/academy.html?station=pool-return)では、同額の借入二件から返済通知が指定する一件を探す。親会社と工場で伝票番号は異なる。`BANK HQ 2026-11-01` で親会社の銀行照合表を開く。差額がゼロになった後も、入出金の各行で照合伝票番号を確かめる。
 
 ダウンロードした `academy.html` は一ファイルで動く。手元のソースから再作成するには Poppler（`pdftotext`）を入れて `mise run academy` を実行する。
 

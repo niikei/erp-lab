@@ -255,6 +255,7 @@ for (const [group, label] of [
 	["apps", "Fiori アプリ"],
 	["dialogues", "現場の英日会話"],
 ]) {
+	// Saved shifts use these source positions. Append new cards to each group.
 	const entries = book.dictionary[group];
 	for (let i = 0; i < entries.length; i += 10) {
 		const chunk = entries.slice(i, i + 10);
@@ -677,6 +678,7 @@ function render() {
 			}, true),
 		);
 		if (peer) {
+			bankEvidenceButtons();
 			addButton($("buttons"), "工場の SQLite を保存", () =>
 				download(db, "pool-PLANT"),
 			);
@@ -704,6 +706,7 @@ function render() {
 	result(record.last?.message || "", record.last?.grid);
 	for (const [i, opt] of (current.options || []).entries())
 		addButton($("buttons"), i + 1 + "　" + opt, () => submit(String(i + 1)));
+	if (peer) bankEvidenceButtons();
 	if (active.id === "fb01" && (record.i === 1 || record.i === 2))
 		courseVoucherEditor(record.i);
 	$("cmd").focus();
@@ -735,6 +738,72 @@ function download(ledger = db, name = active.id) {
 	a.click();
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function showPoolBank(company, asOf) {
+	must(calendarDate(asOf), "基準日を YYYY-MM-DD で入力してください。");
+	const rows = report(company === "HQ" ? peer : db, asOf, "bank-evidence").rows;
+	let bank = 0n,
+		bookTotal = 0n,
+		unmatched = 0;
+	for (const [, side, , , amount, match] of rows) {
+		if (side === "bank") bank += BigInt(amount);
+		else bookTotal += BigInt(amount);
+		if (!match) unmatched++;
+	}
+	const yen = (v) => v.toLocaleString("ja-JP") + "円";
+	result(company + "　" + asOf + "　銀行照合表（JPY）");
+	const totals = element("dl", "");
+	totals.className = "bank-totals";
+	for (const [label, value] of [
+		["銀行明細計", yen(bank)],
+		["帳簿預金計", yen(bookTotal)],
+		["差額（銀行−帳簿）", yen(bank - bookTotal)],
+		["未照合", unmatched + " 行"],
+	]) {
+		const item = element("div", "");
+		item.append(element("dt", label), element("dd", value));
+		totals.append(item);
+	}
+	const pane = element("div", "");
+	pane.className = "bank-table";
+	pane.tabIndex = 0;
+	pane.setAttribute("role", "region");
+	pane.setAttribute("aria-label", company + " の銀行照合表");
+	$("screen").append(totals, pane);
+	if (!rows.length)
+		pane.append(element("p", "この基準日までの明細・仕訳はありません。"));
+	else
+		drawGrid(
+			{
+				columns: [
+					"記帳日",
+					"出所",
+					"伝票ID",
+					"参照番号",
+					"入出金 JPY",
+					"照合伝票",
+				],
+				rows: rows.map(([date, side, doc, ref, amount, match]) => [
+					date,
+					side === "bank" ? "銀行明細" : "帳簿",
+					doc,
+					ref || "—",
+					BigInt(amount).toLocaleString("ja-JP"),
+					match || "未照合",
+				]),
+			},
+			pane,
+		);
+	return pane;
+}
+function bankEvidenceButtons() {
+	for (const [company, label] of [
+		["PLANT", "工場"],
+		["HQ", "親会社"],
+	])
+		addButton($("buttons"), label + "の銀行照合表", () =>
+			showPoolBank(company, active.partner.asOf).focus(),
+		);
+}
 function guide() {
 	const map = Object.entries(operations)
 		.map(([code, [label, sig]]) => code + " " + sig + "　／　" + label)
@@ -743,7 +812,7 @@ function guide() {
 		"REPORT YYYY-MM-DD balance / income / open / trial / grir / audit\nSELECT …　現在の帳簿で SQLite を実行\nEXPORT　練習帳簿を書き出す\n?　今の作業の解説\n\n" +
 			map +
 			(peer
-				? "\nPLANT REPORT / HQ REPORT　法人別残高　　PLANT EXPORT / HQ EXPORT　各帳簿を保存"
+				? "\nPLANT REPORT / HQ REPORT　法人別残高\nBANK PLANT YYYY-MM-DD / BANK HQ YYYY-MM-DD　基準日の銀行照合表\nPLANT EXPORT / HQ EXPORT　各帳簿を保存"
 				: "") +
 			"\n\n" +
 			Object.entries(alias)
@@ -806,6 +875,15 @@ async function runCommand(raw) {
 		) {
 			const [, company, asOf] = cmd.split(" ");
 			result(company, report(company === "HQ" ? peer : db, asOf, "pool-loans"));
+			return;
+		}
+		if (peer && cmd.startsWith("BANK ")) {
+			const [, company, asOf = active.partner.asOf, ...other] = tokens(cmd);
+			must(
+				["PLANT", "HQ"].includes(company) && !other.length,
+				"BANK PLANT または BANK HQ に基準日を続けます。",
+			);
+			showPoolBank(company, asOf);
 			return;
 		}
 		if (cmd === "EXPORT") {

@@ -48,6 +48,9 @@ const proseTerms = new Map([
 	["借方", "debit"],
 	["貸方", "credit"],
 	["資金プーリング", "cash-pooling"],
+	["銀行照合表", "bank-reconciliation"],
+	["銀行明細行", "bank-statement-item"],
+	["銀行明細", "bank-statement"],
 	["未消込明細", "open-item"],
 ]);
 const prosePattern = new RegExp([...proseTerms.keys()].join("|"), "g");
@@ -146,9 +149,15 @@ function initGlossary() {
 		}
 	};
 	$("term-results").onchange = () => renderTerm($("term-results").value);
-	$("term-close").onclick = () => dialog.close();
-	dialog.addEventListener("close", () => {
+	function closeGlossary() {
+		dialog.close();
 		if (returnTo?.isConnected) returnTo.focus();
+		returnTo = null;
+	}
+	$("term-close").onclick = closeGlossary;
+	dialog.addEventListener("cancel", (event) => {
+		event.preventDefault();
+		closeGlossary();
 	});
 	document.addEventListener("keydown", (e) => {
 		if (
