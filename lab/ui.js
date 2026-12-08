@@ -86,6 +86,7 @@ const sections = {
 		"Period end",
 		[
 			"close-review",
+			"journal-verification",
 			"audit",
 			"bank",
 			"bank-files",
@@ -116,6 +117,7 @@ const reports = {
 	balance: "Balance sheet · 貸借対照表",
 	income: "Income statement · 損益計算書",
 	"cash-bridge": "利益から預金へ",
+	"journal-verification": "仕訳の申請・審査履歴",
 	aging: "Aging · 滞留日数",
 	"partner-items": "得意先・仕入先明細の消込履歴",
 	"cash-matches": "入金と消込候補",
@@ -153,6 +155,14 @@ const matchBasis = {
 	"no-exact-amount": "同額の候補なし",
 };
 const headings = {
+	action_day: "操作日",
+	posting_day: "転記予定日",
+	document_day: "証憑日",
+	submission: "提出版",
+	requester: "申請者",
+	processor: "処理担当",
+	line_args: "提出した仕訳",
+	journal: "転記済仕訳",
 	posting_date: "転記日",
 	clearing: "消込伝票",
 	clearing_date: "消込日",
@@ -358,7 +368,9 @@ function grid(data, mode = "") {
 			} else if (mode === "trial" && code !== "TOTAL" && (i <= 1 || number)) {
 				td.append(button(text, () => inspect("account", code)));
 			} else if (
-				docColumns.has(key) &&
+				(docColumns.has(key) ||
+					(mode === "journal-verification" &&
+						["event", "submission", "journal"].includes(key))) &&
 				value &&
 				mode !== "header" &&
 				mode !== "entries"
