@@ -250,7 +250,16 @@ function openWorkbench(mode) {
 					.join(" "),
 			);
 		else if (["ZPOOL_INT", "MR11", "MR11SHOW"].includes(code)) runCompany(code);
-		else if (code === "F2293") {
+		else if (["F110", "F0770", "F6782"].includes(code)) {
+			const scope = practiceState.paymentInquiry;
+			runCompany(
+				[
+					code,
+					...(code === "F110" ? ["HISTORY"] : []),
+					...(scope ? [scope.proposal, scope.asOf] : []),
+				].join(" "),
+			);
+		} else if (code === "F2293") {
 			const scope = practiceState.periodInquiry;
 			runCompany(scope ? [code, scope.posting, scope.asOf].join(" ") : code);
 		} else if (["F2547A", "F2728", "F2729"].includes(code)) runCompany(code);

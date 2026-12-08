@@ -112,6 +112,14 @@ track(
 	],
 );
 track(
+	"payment-review",
+	"自動支払の照会 ─ F0770・F6782",
+	assignments,
+	"仕入先からの入金照会に答え、銀行の引落一件を元の請求までたどる。",
+	paymentReviewSteps(),
+	payment,
+);
+track(
 	"partner-items",
 	"月末の顧客照会 ─ FBL5N・FBL1N",
 	assignments,
@@ -505,6 +513,7 @@ const firstRoute = [
 	"study-finance-desk",
 	"program",
 	"payment-run",
+	"payment-review",
 	"pool",
 	"pool-return",
 	"basis",
@@ -838,6 +847,7 @@ function render() {
 	if (current.grir) grirLessonView(current.grir);
 	if (current.periodScope) showPeriodLesson(current.periodScope);
 	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
+	if (current.paymentDesk) showPaymentLesson(current.paymentDesk, []);
 	if (current.partnerCode) showPartnerLesson(current.partnerCode, []);
 	if (active.id === "bank-items" && current.bankItem)
 		courseBankWorklist(current.bankItem);
@@ -1229,6 +1239,15 @@ async function runCommand(raw) {
 				code: cmd,
 				day: cur.reviewDesk?.day || "2026-08-01",
 			});
+			$("cmd").value = "";
+			$("cmd").focus();
+			return;
+		}
+		if (cur.paymentDesk && /^(?:\/N)?(?:F0770|F6782)(?:\s|$)/.test(cmd)) {
+			const [code, ...args] = tokens(
+				raw.normalize("NFKC").trim().replace(/^\/n/i, ""),
+			);
+			showPaymentLesson(code.toUpperCase(), args);
 			$("cmd").value = "";
 			$("cmd").focus();
 			return;

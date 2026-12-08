@@ -206,13 +206,50 @@ const DISPLAY: &str = "r.invoice,r.due,r.face AS face_JPY,r.credit AS credit_JPY
     CASE WHEN r.disposition IN ('due-before-next-run','discount-expires','credit-offset')
          THEN r.face-r.credit-r.discount ELSE 0 END AS proposed_cash_JPY";
 
-pub fn history(db: &Connection, day: &str) -> Result<String> {
-    table(db,&format!("SELECT d.day,r.proposal,p.supplier,p.next_run,{DISPLAY},r.control AS block_doc,r.terms AS terms_doc,
-        CASE WHEN x.day<=?1 THEN e.payment END AS payment
+const HISTORY_COLUMNS: &str = "day,proposal,supplier,next_run,invoice,due,face_JPY,credit_JPY,offered_discount_JPY,disposition,proposed_cash_JPY,block_doc,terms_doc,payment";
+
+fn proposal_history() -> String {
+    format!(
+        "SELECT d.seq,d.day,r.proposal,p.supplier,p.next_run,{DISPLAY},
+        r.control AS block_doc,r.terms AS terms_doc,e.payment,r.notes AS offset_docs,
+        c.reason AS control_reason,b.doc AS payment_run
         FROM payment_proposal_rows r JOIN payment_proposals p ON p.doc=r.proposal
-        JOIN documents d ON d.id=p.doc LEFT JOIN payment_runs b ON b.proposal=p.doc
-        LEFT JOIN documents x ON x.id=b.doc LEFT JOIN payment_run_entries e ON e.run=b.doc AND e.invoice=r.invoice
-        WHERE d.day<=?1 ORDER BY d.seq,r.invoice"),[day])
+        JOIN documents d ON d.id=p.doc LEFT JOIN payment_controls c ON c.doc=r.control
+        LEFT JOIN (SELECT u.* FROM payment_runs u JOIN documents x ON x.id=u.doc WHERE x.day<=?1) b
+            ON b.proposal=p.doc
+        LEFT JOIN payment_run_entries e ON e.run=b.doc AND e.invoice=r.invoice
+        WHERE d.day<=?1"
+    )
+}
+
+pub fn history(db: &Connection, day: &str) -> Result<String> {
+    table(
+        db,
+        &format!(
+            "SELECT {HISTORY_COLUMNS} FROM ({}) ORDER BY seq,invoice",
+            proposal_history()
+        ),
+        [day],
+    )
+}
+
+pub fn evidence(db: &Connection, day: &str) -> Result<String> {
+    table(
+        db,
+        &format!(
+            "WITH h AS ({}), bank AS ({})
+        SELECT {HISTORY_COLUMNS},offset_docs,control_reason,payment_run,
+        book.signed_JPY AS book_movement_JPY,statement.doc AS bank_line,
+        statement.reference AS bank_reference,statement.signed_JPY AS bank_amount_JPY,
+        statement.match_id FROM h
+        LEFT JOIN bank book ON book.side='book' AND book.doc=h.payment
+        LEFT JOIN bank statement ON statement.side='bank' AND statement.match_id<>''
+            AND statement.match_id=book.match_id ORDER BY h.seq,h.invoice",
+            proposal_history(),
+            crate::bank::evidence()
+        ),
+        [day],
+    )
 }
 
 pub fn preview(db: &Connection, id: &str) -> Result<String> {

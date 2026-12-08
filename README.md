@@ -194,6 +194,8 @@ python3 exam/year_end.py grade .lab/winter
 
 ## 仕入先への支払を決める
 
+[支払案の照会当番](https://niikei.github.io/erp-lab/play/academy.html?station=payment-review)では、F6782 で保留の記録、F0770 で支払額と銀行の引落を照会する。通常業務でも `F110 HISTORY 支払案ID 基準日` から同じ証憑を開ける。
+
 [4月の支払案](cases/payment-run.erp)では、一社の五請求を、期日、支払保留、貸方票、早期割引で選ぶ。2026-04-10に銀行から出る予定は118,200円である。予定額が零の三件を「保留」「次回の支払」「貸方票で消込済み」に分類し、どの伝票がその証拠になるかを調べる。
 
 ```sh

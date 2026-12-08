@@ -5408,7 +5408,7 @@
       "japanese": "支払提案と支払実行を識別する",
       "area": "FI-AP",
       "evidence_ja": "run date と identification で実行を特定し、会社、対象仕入先、提案の状態と採否を読む。",
-      "lab_ja": "payment-run.erp の PLAN に記録した五件の判定と、RUN が生成した三件の精算伝票を照合する。",
+      "lab_ja": "F0770 PLAN 2026-04-11 で案の五件と精算伝票三件を読む。通帳の引落一行に対応する預金仕訳二件を開く。",
       "term_keys": [
         "payment-proposal",
         "payment-block",
@@ -5844,7 +5844,7 @@
       "japanese": "支払対象から外れた理由をログで読む",
       "area": "FI-AP",
       "evidence_ja": "支払実行を特定し、期日の選択、支払方法や銀行の設定に関するメッセージを対象請求と対応させる。",
-      "lab_ja": "payment-history で2026-04-10の C-HOLD と D-NEXT を引き、当日の支払を見送った各々の理由を説明する。",
+      "lab_ja": "F6782 PLAN 2026-04-10 で支払保留を選び、C-HOLD の制御伝票を調べる。D-NEXT の選定記録を開き、二件の予定額が零になった理由を区別する。",
       "term_keys": [
         "payment-proposal",
         "payment-block",
@@ -8432,6 +8432,19 @@
         "glossary-account-servicer-reference",
         "case-wrong-bank-match",
         "dialogue-wrong-sweep-reference"
+      ]
+    },
+    {
+      "station": "payment-review",
+      "title": "支払案と銀行の引落を照合する",
+      "articles": [
+        "app-f0770",
+        "app-f6782",
+        "glossary-payment-proposal",
+        "glossary-payment-block",
+        "glossary-cash-discount",
+        "case-payment-excluded",
+        "dialogue-payment-exception"
       ]
     },
     {

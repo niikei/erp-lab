@@ -474,6 +474,20 @@ async function main() {
 		await evidence.getByRole("button", { name: "BANK", exact: true }).waitFor();
 		assert.doesNotMatch(await evidence.innerText(), /RST-803|CLR-804/);
 		await evidence.getByRole("button", { name: "閉じる" }).click();
+		await openCase(page, site, "payment-run", "payment-evidence", "2026-04-11");
+		const early = page.getByRole("row").filter({
+			has: page.getByRole("button", { name: "B-EARLY", exact: true }),
+		});
+		await early.getByRole("button", { name: "CN", exact: true }).click();
+		await evidence
+			.getByRole("heading", { name: "伝票 CN", exact: true })
+			.waitFor();
+		await evidence.getByRole("button", { name: "閉じる" }).click();
+		await early.getByRole("button", { name: "CLEAR-ST", exact: true }).click();
+		await evidence
+			.getByRole("button", { name: "RUN.2", exact: true })
+			.waitFor();
+		await evidence.getByRole("button", { name: "閉じる" }).click();
 		await openCase(page, site, "cash-matching", "cash-matches", "2026-08-03");
 		const graph = page.locator(".match-graph");
 		await page.getByLabel("得意先と入金額").selectOption("AO · ¥64,000");

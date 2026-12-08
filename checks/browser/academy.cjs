@@ -538,6 +538,32 @@ async function main() {
 		assert.match(await read("screen"), /75000/);
 		await pass("40000 5000 45000");
 		await home();
+		await open("payment-review");
+		await enter("HOLD MISSING-RECEIPT");
+		assert.match(await read("feedback"), /先に指定の支払案/);
+		await enter("F6782 PLAN 2026-04-10");
+		const plan = p.locator("#payment-investigation");
+		await plan.getByLabel("選定理由").selectOption("blocked");
+		assert.equal(await plan.locator("[data-invoice]").count(), 1);
+		await plan.getByText("支払制御　HOLD", { exact: true }).press("Enter");
+		await plan.getByText(/2026-04-04.*block.*Missing-receipt/).waitFor();
+		await pass("HOLD Missing-receipt");
+		await enter("F0770 PLAN 2026-04-10");
+		assert.doesNotMatch(await plan.innerText(), /RIM-10|CLEAR-ST/);
+		await pass("CN 1800 88200");
+		await enter("F0770 PLAN 2026-04-10");
+		await pass("RUN.3 D-NEXT");
+		await enter("F0770 PLAN 2026-04-11");
+		await plan
+			.getByText("銀行照合　CLEAR-ST", { exact: true })
+			.first()
+			.press("Enter");
+		await plan
+			.getByRole("cell", { name: "RUN.2", exact: true })
+			.first()
+			.waitFor();
+		await pass("RIM-10 2 -118200");
+		await home();
 		await open("partner-items");
 		await enter("AR-A AR-B");
 		assert.match(await read("feedback"), /先に当該取引先/);

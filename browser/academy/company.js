@@ -270,7 +270,12 @@ const companyFunctions = {
 	F0711: ["Manage Customer Line Items", "得意先 状態 基準日"],
 	FBL5N: ["得意先明細", "得意先 状態 基準日"],
 	FBL3N: ["G/L 勘定明細", "勘定番号　例 1000"],
-	F110: ["自動支払", "PROPOSE 仕入先 次回支払日 ／ RUN 支払案ID ／ HISTORY"],
+	F0770: ["自動支払の照会", "支払案ID（全件は *）、基準日"],
+	F6782: ["自動支払の選定ログ", "支払案ID（全件は *）、基準日"],
+	F110: [
+		"自動支払",
+		"PROPOSE 仕入先 次回支払日 ／ RUN 支払案ID ／ HISTORY [支払案ID|*] [基準日]",
+	],
 	F150: ["督促", "PROPOSE 得意先 ／ ISSUE 督促案ID ／ HISTORY"],
 	"F.01": ["財務諸表", ""],
 	FAGLB03: ["G/L 勘定残高", "勘定番号（省略時は全勘定）"],
@@ -350,6 +355,8 @@ function activateTransaction(code, args = "") {
 	if (
 		Object.hasOwn(partnerAccounts, code) ||
 		[
+			"F0770",
+			"F6782",
 			"MR11",
 			"MR11SHOW",
 			"ZPOOL_INT",
@@ -757,6 +764,8 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"ZPOOL_INT",
 			"SE16H",
 			"F110",
+			"F0770",
+			"F6782",
 			"F150",
 			...qasViews,
 			...logCodes,
@@ -1135,15 +1144,35 @@ async function runCompany(raw, entered = false, proposal = null) {
 			fields = args,
 			on = date,
 			id;
+		if (
+			["F0770", "F6782"].includes(code) ||
+			(code === "F110" && (!args.length || args[0].toUpperCase() === "HISTORY"))
+		) {
+			const scope = paymentSelection(
+				code === "F110" ? args.slice(1) : args,
+				date,
+			);
+			practiceState.paymentInquiry = scope;
+			savePractice();
+			paymentWorklist(
+				$("company-output"),
+				() => practiceLedger,
+				code,
+				scope,
+				(fields) =>
+					runCompany(
+						[code, ...(code === "F110" ? ["HISTORY"] : []), ...fields].join(
+							" ",
+						),
+					),
+			);
+			return;
+		}
 		if (code === "F110" || code === "F150") {
 			const [act = "HISTORY", ...rest] = args;
 			fields = rest;
 			if (act.toUpperCase() === "HISTORY") {
-				companyReport(
-					code === "F110" ? "payment-history" : "dunning-history",
-					[],
-					date,
-				);
+				companyReport("dunning-history", [], date);
 				return;
 			}
 			verb = (
@@ -1250,6 +1279,7 @@ async function receiveCompanyChange(code) {
 	if (code === companyCode) {
 		syncCompany();
 		output?.refreshPartnerItems?.();
+		output?.refreshPaymentEvidence?.();
 		output?.refreshPeriods?.();
 		output?.refreshInterest?.();
 		output?.refreshGrir?.();

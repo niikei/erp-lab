@@ -363,6 +363,7 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
         "paylist" => table(db,&format!("SELECT * FROM ({}) ORDER BY due,doc",crate::payments::paylist()),[day]),
         "center-actuals" | "center-lines" | "distribution" => crate::centers::report(db,day,name),
         "payment-history" => crate::payments::history(db,day),
+        "payment-evidence" => crate::payments::evidence(db,day),
         "dunning" => crate::dunning::current(db,day),
         "dunning-history" => crate::dunning::history(db,day),
         "bank-monitor" => table(db,&crate::bank::monitor(),[day]),

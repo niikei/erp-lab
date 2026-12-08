@@ -1,3 +1,55 @@
+function documentTraceDetails(getLedger, asOf, title, doc, key, open) {
+	const details = element("details", "");
+	details.dataset.trace = key;
+	details.append(element("summary", title + "　" + doc));
+	details.open = open;
+	details.ontoggle = () => {
+		if (!details.isConnected || !details.open || details.childElementCount > 1)
+			return;
+		const t = JSON.parse(
+			getLedger().query(
+				"/api/trace",
+				new URLSearchParams({ id: doc, day: asOf }).toString(),
+			),
+		);
+		// The trace uses a left join and retains a header even for a
+		// clearing that has no G/L posting lines.
+		const ordinal = t.entries.columns.indexOf("ordinal");
+		t.entries.rows = t.entries.rows.filter((row) => row[ordinal]);
+		const [posted, , kind, args] = t.header.rows[0];
+		details.append(element("p", [posted, kind, args].join("　")));
+		for (const [label, data] of [
+			["仕訳行", t.entries],
+			["参照元伝票", t.sources],
+			["後続伝票", t.subsequent],
+		]) {
+			details.append(element("b", label + "　" + data.rows.length + " 件"));
+			if (data.rows.length) {
+				const scroll = element("div", "");
+				scroll.className = "grid-scroll";
+				const headings = {
+					day: "転記日",
+					id: "伝票",
+					kind: "取引",
+					arguments: "記録内容",
+					ordinal: "行",
+					account: "勘定",
+					name: "勘定名",
+					debit_minus_credit: "借方−貸方",
+				};
+				drawGrid(
+					{
+						columns: data.columns.map((k) => headings[k] || k),
+						rows: data.rows,
+					},
+					scroll,
+				);
+				details.append(scroll);
+			}
+		}
+	};
+	return details;
+}
 // A key date is the close of the specified posting day.
 const partnerAccounts = {
 	FBL1N: "2000",
@@ -144,62 +196,17 @@ function partnerWorklist(target, getLedger, code, scope, onSearch) {
 				["取消対象の消込", row.reset_target],
 			]) {
 				if (!doc) continue;
-				const details = element("details", "");
-				details.dataset.trace = [row.doc, title, doc].join("/");
-				details.append(element("summary", title + "　" + doc));
-				details.open = expanded.has(details.dataset.trace);
-				details.ontoggle = () => {
-					if (
-						!details.isConnected ||
-						!details.open ||
-						details.childElementCount > 1
-					)
-						return;
-					const t = JSON.parse(
-						getLedger().query(
-							"/api/trace",
-							new URLSearchParams({ id: doc, day: asOf }).toString(),
-						),
-					);
-					// The trace uses a left join and retains a header even for a
-					// clearing that has no G/L posting lines.
-					const ordinal = t.entries.columns.indexOf("ordinal");
-					t.entries.rows = t.entries.rows.filter((row) => row[ordinal]);
-					const [posted, , kind, args] = t.header.rows[0];
-					details.append(element("p", [posted, kind, args].join("　")));
-					for (const [label, data] of [
-						["仕訳行", t.entries],
-						["参照元伝票", t.sources],
-						["後続伝票", t.subsequent],
-					]) {
-						details.append(
-							element("b", label + "　" + data.rows.length + " 件"),
-						);
-						if (data.rows.length) {
-							const scroll = element("div", "");
-							scroll.className = "grid-scroll";
-							const headings = {
-								day: "転記日",
-								id: "伝票",
-								kind: "取引",
-								arguments: "記録内容",
-								ordinal: "行",
-								account: "勘定",
-								name: "勘定名",
-								debit_minus_credit: "借方−貸方",
-							};
-							drawGrid(
-								{
-									columns: data.columns.map((k) => headings[k] || k),
-									rows: data.rows,
-								},
-								scroll,
-							);
-							details.append(scroll);
-						}
-					}
-				};
-				card.append(details);
+				const key = [row.doc, title, doc].join("/");
+				card.append(
+					documentTraceDetails(
+						getLedger,
+						asOf,
+						title,
+						doc,
+						key,
+						expanded.has(key),
+					),
+				);
 			}
 			content.append(card);
 		}
