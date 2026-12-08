@@ -4393,6 +4393,29 @@
       "sources": [
         "iso-cash-2019"
       ]
+    },
+    {
+      "key": "cleared-item",
+      "english": "cleared item",
+      "japanese": "消込済明細",
+      "reading": "けしこみずみめいさい",
+      "domain": "補助元帳",
+      "areas": [
+        "FI-AR",
+        "FI-AP"
+      ],
+      "aliases": [
+        "cleared line item",
+        "消込済み明細"
+      ],
+      "definition": "An item on an open-item-managed account that has been matched in a clearing transaction. Its clearing document identifies the settlement in which it participated.",
+      "definition_ja": "未消込管理の対象となる勘定の明細のうち、消込により他の明細との対応が確定したもの。どの精算に含まれたかは消込伝票から調べられる。",
+      "example_en": "On August 1, invoice AR-A and receipt BANK were cleared items in clearing document CLR-801.",
+      "example_ja": "8月1日現在、請求 AR-A と入金 BANK はいずれも消込伝票 CLR-801 に対応する消込済明細であった。",
+      "sources": [
+        "help-f0711",
+        "help-f0712"
+      ]
     }
   ],
   "cases": [
@@ -4975,7 +4998,7 @@
       "japanese": "得意先のどの請求が未回収か",
       "area": "FI-AR",
       "evidence_ja": "得意先・会社コード・基準日をそろえ、請求と入金の金額、消込伝票、消込日を突き合わせる。",
-      "lab_ja": "wrong-clearing.erp と reset-clearing.erp の前後で aging を比較する。",
+      "lab_ja": "F0711 または FBL5N で得意先・基準日・状態を選択する。消込と取消は参照元伝票を展開して調べる。消込の実行や明細属性の編集はこの照会画面の範囲外。",
       "term_keys": [
         "customer",
         "open-item",
@@ -4994,7 +5017,7 @@
       "japanese": "仕入先の未払額の内訳を調べる",
       "area": "FI-AP",
       "evidence_ja": "会社コードと仕入先を選び、請求の期日・支払保留・消込状況を確認する。",
-      "lab_ja": "finance-desk.erp の AP82 を open と paylist で比較する。",
+      "lab_ja": "F0712 または FBL1N で仕入先の通常明細を基準日で選択する。支払後は消込伝票を参照する。仕入先前払金は別の帳票で照会する。",
       "term_keys": [
         "supplier",
         "open-item",
@@ -7497,6 +7520,63 @@
       "sources": [
         "bank-transfer-j78",
         "concentration-payments-2602"
+      ]
+    },
+    {
+      "key": "prior-key-date",
+      "english": "Which invoice was open at month-end?",
+      "japanese": "月末時点で未消込だった請求はどれか",
+      "keywords": [
+        "FBL5N",
+        "FBL1N",
+        "同額の請求",
+        "消込履歴",
+        "基準日"
+      ],
+      "turns": [
+        {
+          "role_en": "Collections clerk",
+          "role_ja": "債権担当",
+          "en": "I can still see S-71 today. Were both invoices open on July 31?",
+          "ja": "今日の一覧には S-71 が残っています。7月31日にはどちらの請求も未消込でしたか。"
+        },
+        {
+          "role_en": "AR accountant",
+          "role_ja": "売掛担当",
+          "en": "Yes. Both invoices and the unallocated receipt were open. The remittance advice specifies S-72.",
+          "ja": "はい。請求二件と未充当の入金一件が残っていました。送金通知の指定は S-72 です。"
+        },
+        {
+          "role_en": "Collections clerk",
+          "role_ja": "債権担当",
+          "en": "Why did S-71 disappear from the August 1 list and show up again on August 3?",
+          "ja": "S-71 が8月1日の未消込一覧から消え、8月3日にまた載ったのはなぜですか。"
+        },
+        {
+          "role_en": "AR accountant",
+          "role_ja": "売掛担当",
+          "en": "The first clearing matched the receipt to S-71. We reset it on August 3 and matched the same receipt to S-72 the next day.",
+          "ja": "最初の消込で入金を S-71 に充当したためです。8月3日にその消込を取り消し、翌日に同じ入金を S-72 に充当しました。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "cleared-item",
+        "open-item",
+        "key-date",
+        "clearing-document",
+        "reset-clearing"
+      ],
+      "case_keys": [
+        "paid-invoice-dunned"
+      ],
+      "app_keys": [
+        "f0711",
+        "f2223"
+      ],
+      "sources": [
+        "help-f0711",
+        "help-f2223"
       ]
     }
   ]

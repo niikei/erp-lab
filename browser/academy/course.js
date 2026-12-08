@@ -105,6 +105,14 @@ track(
 	],
 );
 track(
+	"partner-items",
+	"月末の顧客照会 ─ FBL5N・FBL1N",
+	assignments,
+	"同じ金額の請求二枚と一件の入金。送金通知、消込と取消の順序を調べます。",
+	partnerLessonSteps(),
+	book.cases["partner-history"].events,
+);
+track(
 	"transactions",
 	"購買・売掛買掛の共通 T-code",
 	assignments,
@@ -797,6 +805,7 @@ function render() {
 	if (peer) bankEvidenceButtons();
 	if (active.id === "fb01" && (record.i === 1 || record.i === 2))
 		courseVoucherEditor(record.i);
+	if (current.partnerCode) showPartnerLesson(current.partnerCode, []);
 	if (active.id === "bank-items" && current.bankItem)
 		courseBankWorklist(current.bankItem);
 	else {
@@ -1089,6 +1098,15 @@ async function runCommand(raw) {
 			const [, company, asOf] = cmd.split(" ");
 			result(company, report(company === "HQ" ? peer : db, asOf, "pool-loans"));
 			return;
+		}
+		if (active.id === "partner-items") {
+			const [code, ...args] = tokens(cmd.replace(/^\/N/, ""));
+			if (Object.hasOwn(partnerAccounts, code)) {
+				showPartnerLesson(code, args);
+				$("cmd").value = "";
+				$("cmd").focus();
+				return;
+			}
 		}
 		if (active.id === "bank-items" && cmd === "F1520") {
 			courseBankWorklist(cur.bankItem || "");

@@ -432,6 +432,33 @@ async function main() {
 		assert.match(await read("screen"), /75000/);
 		await pass("40000 5000 45000");
 		await home();
+		await open("partner-items");
+		await enter("AR-A AR-B");
+		assert.match(await read("feedback"), /先に当該取引先/);
+		const worklist = p.locator("#partner-investigation");
+		await worklist.getByLabel("得意先").fill("AO");
+		await worklist.getByLabel("基準日").fill("2026-07-31");
+		await worklist.getByRole("button", { name: "照会" }).press("Enter");
+		await worklist.locator('[data-doc="BANK"]').waitFor();
+		assert.doesNotMatch(await worklist.innerText(), /CLR-801|AP-A/);
+		await pass("AR-A AR-B");
+		await enter("F0711 AO CLEARED 2026-08-01");
+		const wrong = worklist
+			.locator('[data-doc="BANK"] details')
+			.filter({ has: p.locator("summary", { hasText: "消込　CLR-801" }) });
+		await wrong.locator("summary").press("Enter");
+		await wrong.getByRole("cell", { name: "AR-A", exact: true }).waitFor();
+		assert.doesNotMatch(await wrong.innerText(), /RST-803|CLR-804/);
+		await wrong.getByText("仕訳行　0 件", { exact: true }).waitFor();
+		await pass("AR-A CLR-801");
+		await enter("FBL5N AO OPEN 2026-08-03");
+		await pass("CLR-801 RST-803");
+		await enter("FBL5N AO ALL 2026-08-04");
+		await pass("CLR-804 AR-A");
+		await enter("F0712 AO OPEN 2026-08-04");
+		assert.doesNotMatch(await worklist.innerText(), /AR-A|BANK/);
+		await pass("V-71 4000");
+		await home();
 		await open("bank-items");
 		const bankPane = p.locator("#screen .bank-work");
 		const oldSource = bankPane.locator('details[data-doc="L22"]');
@@ -652,7 +679,9 @@ assert sum(m[0] for m in marks)==100,marks`;
 		console.log(
 			"All " +
 				(await read("overall")) +
-				"; source sections, dictionary, 27 ledgers, BASIS recovery, SQL, offline code and two independently graded exams passed.",
+				"; source sections, dictionary, " +
+				Object.keys(cat.cases).length +
+				" ledgers, BASIS recovery, SQL, offline code and two independently graded exams passed.",
 		);
 	} finally {
 		await browser?.close();

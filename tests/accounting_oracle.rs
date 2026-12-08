@@ -512,3 +512,70 @@ fn turnover_limit_rejects_only_the_first_excess_posting() {
     assert_eq!(books.report(DAY, "all"), at_limit);
     assert!(!books.invoke("trace", &["EXCESS"]).status.success());
 }
+
+#[test]
+fn partner_items_reconstruct_clearing_at_each_day_end() {
+    let books = Books::new();
+    books.run(
+        "2026-01-01 A ar-invoice AO S-11 2026-01-01 2026-01-31 100
+2026-01-01 S ap-invoice AO V-11 2026-01-01 2026-01-31 50
+2026-01-02 P cash AO 90
+2026-01-03 R residual A P
+2026-01-04 Z reset R
+2026-01-05 Q cash AO 10
+2026-01-05 C clear A P Q
+2026-01-05 T pay S
+2026-01-06 Y reset C
+2026-01-06 C2 clear A P Q",
+    );
+    for (day, open) in [
+        ("2025-12-31", vec![]),
+        ("2026-01-01", vec!["A", "S"]),
+        ("2026-01-02", vec!["A", "P", "S"]),
+        ("2026-01-03", vec!["R", "S"]),
+        ("2026-01-04", vec!["A", "P", "S"]),
+        ("2026-01-05", vec![]),
+        ("2026-01-06", vec![]),
+    ] {
+        let report = books.report(day, "partner-items");
+        let rows: BTreeMap<_, _> = report
+            .lines()
+            .skip(1)
+            .map(|l| {
+                let cols: Vec<_> = l.split('\t').collect();
+                (cols[0], cols)
+            })
+            .collect();
+        assert_eq!(rows.len(), report.lines().count() - 1);
+        assert_eq!(
+            rows.values()
+                .filter(|r| r[7] == "open")
+                .map(|r| r[0])
+                .collect::<Vec<_>>(),
+            open
+        );
+        let baseline = books.report(day, "open");
+        assert_eq!(
+            baseline
+                .lines()
+                .skip(1)
+                .map(|l| l.split('\t').next().unwrap())
+                .collect::<BTreeSet<_>>(),
+            open.iter().copied().collect()
+        );
+        if day == "2026-01-03" {
+            assert_eq!(&rows["A"][7..], &["cleared", "R", day, "", "", ""]);
+            assert_eq!(rows["R"][6], "2026-01-31");
+        }
+        if day >= "2026-01-04" {
+            assert_eq!(
+                &rows["R"][7..],
+                &["withdrawn", "", "", "Z", "2026-01-04", "R"]
+            );
+        }
+        if day == "2026-01-06" {
+            assert_eq!(&rows["A"][7..], &["cleared", "C2", day, "Y", day, "C"]);
+            assert_eq!(&rows["S"][7..], &["cleared", "T", "2026-01-05", "", "", ""]);
+        }
+    }
+}

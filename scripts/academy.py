@@ -210,6 +210,7 @@ def bundle(runtime, output):
         ("COMMANDPICKER", "command-picker.js"),
         ("BANKFILES", "bank-files.js"),
         ("BANKITEMS", "bank-items.js"),
+        ("PARTNERITEMS", "partner-items.js"),
     ]:
         template = template.replace("@@" + marker + "@@", (SOURCE / file).read_text())
     template = template.replace(

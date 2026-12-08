@@ -1,0 +1,8 @@
+# The remittance advice specifies S-72. AO is also a supplier.
+2026-07-30 AR-A ar-invoice AO S-71 2026-07-30 2026-08-10 10000
+2026-07-30 AR-B ar-invoice AO S-72 2026-07-30 2026-08-10 10000
+2026-07-30 AP-A ap-invoice AO V-71 2026-07-30 2026-08-20 4000
+2026-07-31 BANK cash AO 10000
+2026-08-01 CLR-801 clear AR-A BANK
+2026-08-03 RST-803 reset CLR-801
+2026-08-04 CLR-804 clear AR-B BANK

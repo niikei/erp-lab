@@ -1266,3 +1266,53 @@ pre {
 	max-height: none;
 	white-space: normal;
 }
+
+.partner-filter {
+	display: flex;
+	gap: 0.65rem;
+	align-items: end;
+	flex-wrap: wrap;
+}
+.partner-filter > :is(label, div) {
+	display: grid;
+	gap: 0.25rem;
+	flex: 1 1 8rem;
+	min-width: 0;
+}
+.partner-filter :is(input, select) {
+	width: 100%;
+	min-width: 0;
+}
+.partner-lines,
+.partner-line {
+	min-width: 0;
+}
+.partner-line {
+	margin: 0.55rem 0;
+	padding: 0.65rem 0.8rem;
+	overflow-wrap: anywhere;
+}
+.partner-heading {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.6rem;
+	flex-wrap: wrap;
+}
+.partner-heading .term-link {
+	font-size: 0.85rem;
+}
+.partner-line p {
+	margin: 0.35rem 0;
+}
+.partner-line details > b {
+	display: block;
+	font-size: 0.88rem;
+}
+.partner-line summary {
+	cursor: pointer;
+	padding: 0.3rem 0;
+}
+.partner-line .grid-scroll {
+	max-width: 100%;
+	overflow-x: auto;
+}

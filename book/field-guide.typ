@@ -25,6 +25,29 @@
   [reset と reset and reverse の分岐],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/a21af993466648b994144cdd15ab1a39.html",
 )
+*例（同額の請求二件）.*　7月30日に AO 宛の請求 $A, B$ を各10,000円転記し、翌日に10,000円の入金 $P$ を受けた。送金通知が指定する請求は $B$ である。$O(t)$ を日 $t$ の終了時点で未消込の明細の集合とする。8月1日に $A$ と $P$ を誤って消し込み、3日にその消込を取り消し、4日に $B$ と $P$ を消し込むと、次の表を得る。
+
+#table(
+  columns: (auto, 1fr, auto),
+  table.header([*基準日*], [*$O(t)$*], [*借方額と貸方額の差*]),
+  [2026-07-31], [$\{A,B,P\}$], [10,000 円],
+  [2026-08-01], [$\{B\}$], [10,000 円],
+  [2026-08-03], [$\{A,B,P\}$], [10,000 円],
+  [2026-08-04], [$\{A\}$], [10,000 円],
+)
+
+各日とも残高は同じである。ゆえに、残高と入金額のみから消込の相手を決めることはできない。教材では `FBL5N AO CLEARED 2026-08-01` で入金 BANK の消込伝票 CLR-801 を開き、参照元の請求 AR-A（参照 S-71）を通知上の S-72 と比較する。`FBL1N` で同じ番号の仕入先を照会したときの母集団は別である。
+
+SAP S/4HANA Cloud Public Edition 2608 の *Manage Customer Line Items*（F0711）は顧客別の明細や期末の未充当入金を、*Manage Supplier Line Items*（F0712）は仕入先別の明細や基準日時点で支払期日を過ぎた未決済請求を検索できる。教材の OPEN、CLEARED、ALL は一つの基準日で再構成した通常明細の表示条件である。CLEARED はその日までに成立し、同日までに取り消されていない消込を表示する。過去の状態を再構成する手順は本教材の取引履歴に基づく。実機での消込取消前の状態の立証には、利用できる変更履歴や保存済みの月末明細も確かめる。
+#cite-field(
+  [F0711 の照会範囲],
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/37e57e54279c2457e10000000a44176d.html",
+)
+#cite-field(
+  [F0712 の照会範囲],
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/fd8427fa19d140c7b66d8457a70473a1/86248754a0cd9d62e10000000a445394.html",
+)
+
 #symptom-index("paid-invoice-dunned")
 
 == 「GR/IR に残高がある。何を消せばよいか」 <case-grir-balance>

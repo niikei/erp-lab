@@ -254,8 +254,10 @@ const companyFunctions = {
 		"テーブル照会",
 		"表名 [列=値…]　例 ACDOCA RACCT=5100。SELECT 文も入力できます",
 	],
-	FBL1N: ["仕入先の未消込明細", "仕入先（省略時は全件）"],
-	FBL5N: ["得意先の未消込明細", "得意先（省略時は全件）"],
+	FBL1N: ["仕入先明細", "仕入先 状態 基準日"],
+	F0712: ["Manage Supplier Line Items", "仕入先 状態 基準日"],
+	F0711: ["Manage Customer Line Items", "得意先 状態 基準日"],
+	FBL5N: ["得意先明細", "得意先 状態 基準日"],
 	FBL3N: ["G/L 勘定明細", "勘定番号　例 1000"],
 	F110: ["自動支払", "PROPOSE 仕入先 次回支払日 ／ RUN 支払案ID ／ HISTORY"],
 	F150: ["督促", "PROPOSE 得意先 ／ ISSUE 督促案ID ／ HISTORY"],
@@ -328,6 +330,12 @@ function activateTransaction(code, args = "") {
 	const [label, hint] =
 		companyFunctions[code] || operations[code.toLowerCase()];
 	tool.append(element("h2", code + "　" + label));
+	if (Object.hasOwn(partnerAccounts, code)) {
+		const output = element("div", "");
+		output.id = "company-output";
+		tool.append(output);
+		return;
+	}
 	if (code === "SM37") {
 		const output = element("div", "");
 		output.id = "company-output";
@@ -625,6 +633,9 @@ async function runCompany(raw, entered = false, proposal = null) {
 			practiceState.stage = "header";
 			practiceState.draft = null;
 		}
+		const partnerScope = Object.hasOwn(partnerAccounts, code)
+			? partnerSelection(args, workDate())
+			: null;
 		if (!entered || practiceState.transaction !== code)
 			activateTransaction(code, args.join(" "));
 		if (code === "FF_5" || code === "F1680") {
@@ -642,8 +653,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"BANK",
 			"POOL",
 			"FB03",
-			"FBL1N",
-			"FBL5N",
+			...Object.keys(partnerAccounts),
 			"SE16H",
 			"F110",
 			"F150",
@@ -830,17 +840,18 @@ async function runCompany(raw, entered = false, proposal = null) {
 			);
 			return;
 		}
-		if (["FBL1N", "FBL5N"].includes(code)) {
-			const grid = report(practiceLedger, date, "open");
-			grid.rows = grid.rows.filter(
-				(r) =>
-					r[grid.columns.indexOf("account")] ===
-						(code === "FBL1N" ? "2000" : "1100") &&
-					(!input ||
-						r[grid.columns.indexOf("party")].toUpperCase() ===
-							input.toUpperCase()),
+		if (partnerScope) {
+			const scope = partnerScope;
+			practiceState.partnerArgs = [scope.party, scope.status, scope.asOf];
+			savePractice();
+			const form = partnerWorklist(
+				$("company-output"),
+				() => practiceLedger,
+				code,
+				scope,
+				(options) => runCompany([code, ...options].join(" "), true),
 			);
-			companyGrid(grid);
+			form.querySelector(entered ? "button" : "input").focus();
 			return;
 		}
 		if (logCodes.includes(code)) {
@@ -956,6 +967,7 @@ async function receiveCompanyChange(code) {
 	const output = $("company-output");
 	if (code === companyCode) {
 		syncCompany();
+		output?.refreshPartnerItems?.();
 		showPracticeReport("docs");
 		$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
 	}

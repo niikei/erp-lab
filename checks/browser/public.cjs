@@ -369,6 +369,26 @@ async function main() {
 			null,
 			"2027-02-01 NEG-WEB negative-reverse DUP-WEB DUPLICATE",
 		);
+		await openCase(
+			page,
+			site,
+			"partner-history",
+			"partner-items",
+			"2026-08-01",
+		);
+		const historical = page
+			.getByRole("row")
+			.filter({ has: page.getByRole("button", { name: "AR-A", exact: true }) });
+		await historical
+			.getByRole("button", { name: "CLR-801", exact: true })
+			.click();
+		const evidence = page.getByRole("dialog");
+		await evidence
+			.getByRole("heading", { name: "伝票 CLR-801", exact: true })
+			.waitFor();
+		await evidence.getByRole("button", { name: "BANK", exact: true }).waitFor();
+		assert.doesNotMatch(await evidence.innerText(), /RST-803|CLR-804/);
+		await evidence.getByRole("button", { name: "閉じる" }).click();
 		await openCase(page, site, "cash-matching", "cash-matches", "2026-08-03");
 		const graph = page.locator(".match-graph");
 		await page.getByLabel("得意先と入金額").selectOption("AO · ¥64,000");

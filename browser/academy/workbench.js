@@ -241,6 +241,8 @@ function openWorkbench(mode) {
 					.filter(Boolean)
 					.join(" "),
 			);
+		else if (Object.hasOwn(partnerAccounts, code))
+			runCompany([code, ...(practiceState.partnerArgs || [])].join(" "));
 		else if (code === "F0691")
 			runCompany(
 				code + (practiceState.transferId ? " " + practiceState.transferId : ""),
