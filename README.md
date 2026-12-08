@@ -4,6 +4,10 @@
 
 **[ブラウザで帳簿を開く](https://niikei.github.io/erp-lab/lab/)** · **[教科書を読む（日本語 PDF）](https://niikei.github.io/erp-lab/pdf/erp-lab.pdf)** · **[FI 用語・症状辞典で引く](https://niikei.github.io/erp-lab/)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
 
+## キーボードで遊ぶ
+
+[月末夜勤局](https://niikei.github.io/erp-lab/night-desk/) は、一晩に届く四件の照会を解く FI のゲーム。Enter で出勤し、T-code と番号を入力して証憑を読む。返答は ↑ ↓ と Enter で選び、伝票番号や金額を添えて引き継ぐ。手帳は `?`、端末へ戻るには Esc。時間制限はない。再挑戦すると証憑が変わる。`?shift=42` のように当直番号を指定すれば同じ問題を再現できる。ローカルでは [ゲームの入口](browser/night-desk/index.html) をブラウザで開く。
+
 ## 最初に試す
 
 公開演習はインストール不要で、Rust と SQLite がブラウザ内で動く。四月末の仕掛品から伝票をたどることも、自分で転記することもできる。記録はブラウザの演習帳簿ごとに残る。「SQLite 帳簿を保存」で手元に取り出せる。「SQLite 帳簿を開く」で端末の ERP Lab 帳簿を選ぶと、ブラウザに演習用の写しを作る。同一ファイルを開き直せば、加筆した写しから再開できる。[工場の配賦図](https://niikei.github.io/erp-lab/lab/?case=plant-services&report=distribution) · [月次試験の引継帳簿](https://niikei.github.io/erp-lab/lab/?case=monthly-exam) · [年度決算の初見試験](https://niikei.github.io/erp-lab/lab/?case=year-end-17821)

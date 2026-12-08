@@ -86,4 +86,5 @@ run = [
   "cargo build --locked --bin erp",
   "npm ci --prefix checks/browser --ignore-scripts --no-audit --no-fund",
   "node checks/browser/public.cjs",
+  "node checks/browser/night-desk.cjs",
 ]

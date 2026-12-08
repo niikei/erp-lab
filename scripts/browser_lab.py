@@ -272,6 +272,9 @@ def main():
     (out / "cases.json").write_text(
         json.dumps(case_catalog(), ensure_ascii=False, separators=(",", ":"))
     )
+    shutil.copytree(
+        ROOT / "browser/night-desk", site / "night-desk", dirs_exist_ok=True
+    )
     (site / "pdf").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "output/reference.html", site / "index.html")
     shutil.copyfile(ROOT / "output/pdf/erp-lab.pdf", site / "pdf/erp-lab.pdf")
