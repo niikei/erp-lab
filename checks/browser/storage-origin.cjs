@@ -3,6 +3,8 @@ const { createHash } = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { launchBrowser } = require("./public.cjs");
+const { play } = require("./night-desk.cjs");
+const { observeKeyboardAudio } = require("./keyboard.cjs");
 async function main() {
 	const browser = await launchBrowser();
 	try {
@@ -180,6 +182,29 @@ async function main() {
 			.locator(".qas-desk")
 			.getByRole("heading", { name: /001.*MIKA.*L001/ })
 			.waitFor();
+		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
+		const night = "https://shared.example.test/night-desk/index.html";
+		const nightHtml = await fs.readFile(
+			path.resolve(__dirname, "../../target/reading/night-desk/index.html"),
+			"utf8",
+		);
+		await page.route(night + "*", (route) =>
+			route.fulfill({
+				contentType: "text/html; charset=utf-8",
+				body: nightHtml,
+			}),
+		);
+		await observeKeyboardAudio(page.context());
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await play(page, night, 42, true, false);
+		await page.locator("#sound-toggle").press("Enter");
+		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
+		await page.reload();
+		assert.equal(await page.locator("#best").textContent(), "");
+		assert.equal(
+			await page.locator("#sound-toggle").getAttribute("aria-pressed"),
+			"true",
+		);
 		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
 		console.log(
 			"Static asset hashes and network-free posting in separate browser profiles passed. Shared-origin normal work, guide and course ran without opening IndexedDB or reading or writing Web Storage; records stayed in memory.",

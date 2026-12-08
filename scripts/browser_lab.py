@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -236,7 +237,8 @@ def publish_night_desk(site):
     shutil.copytree(source, out, dirs_exist_ok=True)
     html = (source / "index.html").read_text()
     style = (source / "desk.css").read_text()
-    script = "\n".join((source / name).read_text() for name in ("cases.js", "desk.js"))
+    includes = re.compile(r'<script src="([./\w-]+\.js)" defer></script>')
+    script = "\n".join((source / name).read_text() for name in includes.findall(html))
     if "</script" in script.lower() or "</style" in style.lower():
         raise ValueError("embedded night desk asset contains a closing tag")
     policy = (
@@ -248,8 +250,7 @@ def publish_night_desk(site):
         '<link rel="stylesheet" href="desk.css">',
         f'<meta http-equiv="Content-Security-Policy" content="{policy}"><style>{style}</style>',
     )
-    for name in ("cases.js", "desk.js"):
-        html = html.replace(f'<script src="{name}" defer></script>', "")
+    html = includes.sub("", html)
     html = html.replace("</body>", f"<script>{script}</script></body>")
     (out / "index.html").write_text(
         html.replace("../../play/academy.html", "../play/academy.html").replace(

@@ -1,6 +1,11 @@
 // Verify the distributed HTML unchanged, including audio and IME event ordering.
 const assert = require("node:assert/strict");
 const { launchBrowser, serve } = require("./public.cjs");
+const {
+	observeKeyboardAudio,
+	tones,
+	confirmComposition,
+} = require("./keyboard.cjs");
 async function main() {
 	const server = process.env.ACADEMY_URL ? null : await serve();
 	const browser = await launchBrowser();
@@ -14,20 +19,7 @@ async function main() {
 			viewport: { width: 320, height: 740 },
 			reducedMotion: "reduce",
 		});
-		await context.addInitScript(() => {
-			window.notes = [];
-			const Context = window.AudioContext || window.webkitAudioContext;
-			const gain = Context.prototype.createGain;
-			Context.prototype.createGain = function (...args) {
-				window.deskContext = this;
-				return gain.apply(this, args);
-			};
-			const start = OscillatorNode.prototype.start;
-			OscillatorNode.prototype.start = function (...args) {
-				window.notes.push(Math.round(this.frequency.value));
-				return start.apply(this, args);
-			};
-		});
+		await observeKeyboardAudio(context);
 		const normal = await context.newPage(),
 			lesson = await context.newPage();
 		await Promise.all([normal.goto(url), lesson.goto(url + "?station=fb01")]);
@@ -35,7 +27,6 @@ async function main() {
 			cmd = lesson.locator("#cmd"),
 			seal = normal.locator("#company-receipt");
 		await Promise.all([field.waitFor(), cmd.waitFor()]);
-		const tones = (p) => p.evaluate(() => window.notes.splice(0));
 		async function send(raw, expected) {
 			await field.fill(raw);
 			await tones(normal);
@@ -128,29 +119,9 @@ async function main() {
 		await cmd.focus();
 		await tones(lesson);
 		const before = await lesson.locator("#position").innerText();
-		// Blink supports composition through its input protocol. In the other
-		// engines, use native key presses between DOM composition boundaries.
-		if (browser.browserType().name() === "chromium") {
-			const ime = await context.newCDPSession(lesson);
-			await ime.send("Input.imeSetComposition", {
-				text: "FB01",
-				selectionStart: 4,
-				selectionEnd: 4,
-			});
-			await cmd.press("Enter");
-			assert.equal(await lesson.locator("#receipt-seal").isVisible(), false);
-			assert.equal(await lesson.locator("#position").innerText(), before);
-			await ime.send("Input.insertText", { text: "FB01" });
-			await ime.detach();
-		} else {
-			await cmd.fill("FB01");
-			await cmd.dispatchEvent("compositionstart");
-			await cmd.press("Enter");
-			assert.equal(await lesson.locator("#receipt-seal").isVisible(), false);
-			assert.equal(await lesson.locator("#position").innerText(), before);
-			await cmd.dispatchEvent("compositionend");
-		}
-		assert.equal(await cmd.inputValue(), "FB01");
+		await confirmComposition(cmd, "FB01");
+		assert.equal(await lesson.locator("#receipt-seal").isVisible(), false);
+		assert.equal(await lesson.locator("#position").innerText(), before);
 		await cmd.press("Enter");
 		await lesson.locator("#receipt-seal").waitFor();
 		assert.deepEqual(await tones(lesson), []);

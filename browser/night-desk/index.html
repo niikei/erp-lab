@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#11172a"><title>月末夜勤局 ｜ ERP Lab</title>
-<link rel="stylesheet" href="desk.css"><script src="cases.js" defer></script><script src="desk.js" defer></script>
+<link rel="stylesheet" href="desk.css"><script src="../record-origin.js" defer></script><script src="../composition.js" defer></script><script src="../sound.js" defer></script><script src="cases.js" defer></script><script src="desk.js" defer></script>
 </head>
 <body>
-<header><a href="https://niikei.github.io/erp-lab/">ERP LAB</a><span>財務会計 ／ 調査演習</span><b>FI · NIGHT DESK</b></header>
+<header><a href="https://niikei.github.io/erp-lab/">ERP LAB</a><span class="section-name">財務会計 ／ 調査演習</span><div class="desk-audio" role="group" aria-label="操作音の設定"><button class="quiet" type="button" id="sound-toggle" aria-pressed="true">操作音 オン</button><label for="sound-volume">音量</label><input type="range" id="sound-volume" min="0" max="100" step="5" value="35"><span id="sound-level" aria-hidden="true">35%</span></div></header>
 <main>
 <div class="window"><canvas id="sky" width="960" height="124" aria-hidden="true"></canvas><div class="sign"><i></i> 月末夜勤局</div></div>
 <section id="welcome" class="cover">
-<div><small>JUL 31, 2026　／　L001 自転車製造</small><h1>月末夜勤局<span>THE CLOSING SHIFT</span></h1>
+<div><small><time datetime="2026-07-31">2026-07-31</time>　／　L001 自転車製造</small><h1>月末夜勤局<span>THE CLOSING SHIFT</span></h1>
 <p>工場の灯りが消えるころ、経理に四件の照会が届く。<br>端末に T-code を打ち、明細をたどり、朝の担当者へ返答せよ。</p>
 <p><a href="../../play/academy.html">長編を始める ─ FB01・SE16H・BASIS と決算実技 →</a></p>
 <button id="start" autofocus>勤務を始める　↵</button> <button class="quiet guide">操作手帳 <kbd>?</kbd></button>

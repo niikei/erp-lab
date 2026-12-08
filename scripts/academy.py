@@ -212,10 +212,11 @@ def bundle(runtime, output):
     for marker, file in [
         ("STYLE", "course.css"),
         ("OPS", "operations.js"),
+        ("RECORDORIGIN", "../record-origin.js"),
         ("LAB", "lab.js"),
         ("APP", "course.js"),
-        ("COMPOSITION", "composition.js"),
-        ("SOUND", "sound.js"),
+        ("COMPOSITION", "../composition.js"),
+        ("SOUND", "../sound.js"),
         ("HANDBOOK", "handbook.js"),
         ("STORAGE", "storage.js"),
         ("WORKBENCH", "workbench.js"),

@@ -2,11 +2,46 @@
 const assert = require("node:assert/strict");
 const { serve, launchBrowser } = require("./public.cjs");
 const { observePolicy, checkDocumentPolicy } = require("./document-policy.cjs");
+const {
+	observeKeyboardAudio,
+	tones,
+	confirmComposition,
+} = require("./keyboard.cjs");
+
+async function checkSharedSound(page, url) {
+	await page.goto(url);
+	const system = await page.context().newPage();
+	try {
+		await system.goto(new URL("../play/academy.html", url).href);
+		await system.locator("#sound-toggle").press("Enter");
+		await page.locator('#sound-toggle[aria-pressed="false"]').waitFor();
+		await page.bringToFront();
+		await page.locator("#sound-volume").press("ArrowLeft");
+		await system
+			.getByText("30%", { exact: true })
+			.waitFor({ state: "attached" });
+		await page.locator("#sound-toggle").press("Enter");
+		await system.locator('#sound-toggle[aria-pressed="true"]').waitFor();
+		await page.reload();
+		assert.equal(await page.locator("#sound-volume").inputValue(), "30");
+		assert.equal(
+			await page.locator("#sound-toggle").getAttribute("aria-pressed"),
+			"true",
+		);
+	} finally {
+		await system.close();
+	}
+}
+
 async function play(page, url, seed, retry, dictionaries) {
 	await page.goto(url + "?shift=" + seed);
 	if (retry) {
 		await checkDocumentPolicy(page, true);
 		await page.context().setOffline(true);
+	}
+	if (dictionaries) {
+		await page.locator("#sound-toggle").press("Enter");
+		await page.locator("#start").focus();
 	}
 	const key = (k) => page.keyboard.press(k),
 		text = (id) => page.locator(id).innerText();
@@ -70,11 +105,26 @@ async function play(page, url, seed, retry, dictionaries) {
 		}
 		await pick(prefix);
 		if (deliberate) {
+			await tones(page);
 			await enter("9999999999");
 			assert.match(await text(".notice"), /一致しません/);
+			assert.ok(!(await tones(page)).includes(392));
+			assert.equal(await page.locator(".handover-stamp").count(), 0);
 		}
+		await tones(page);
 		await enter(proof);
-		assert.match(await text("#output h2"), /引継済/);
+		const seal = page.locator(".handover-stamp");
+		assert.match(await seal.innerText(), /引継済/);
+		const notes = await tones(page);
+		if (retry) {
+			assert.ok(notes.includes(128), "Enter note");
+			assert.ok(
+				[392, 523, 659].every((n) => notes.includes(n)),
+				"handover chord",
+			);
+		}
+		if (dictionaries) assert.deepEqual(notes, []);
+		assert.equal(await seal.evaluate((el) => el.getAnimations().length), 0);
 		await key("Enter");
 	}
 	await key("?");
@@ -88,7 +138,17 @@ async function play(page, url, seed, retry, dictionaries) {
 	await enter("bogus");
 	assert.match(await text(".notice"), /未登録/);
 	const customer = (await text("#context")).match(/\d{6}/)[0];
-	await enter("/nfbl5n");
+	if (retry) {
+		const field = page.locator("#cmd");
+		await field.fill("");
+		const title = await text("#output h2");
+		await tones(page);
+		await confirmComposition(field, "FBL5N");
+		assert.equal(await text("#output h2"), title);
+		assert.ok(!(await tones(page)).includes(128), "IME confirmation was quiet");
+		await field.press("Enter");
+		assert.match(await text("#output h2"), /FBL5N.*照会条件/);
+	} else await enter("/nfbl5n");
 	await enter("0000");
 	assert.match(await text("#output"), /該当する明細/);
 	await enter(customer);
@@ -128,6 +188,8 @@ async function play(page, url, seed, retry, dictionaries) {
 		await text("#summary"),
 		new RegExp((retry ? 370 : 400) + " / 400"),
 	);
+	if (retry)
+		assert.ok((await tones(page)).includes(1046), "end-of-shift chord");
 	assert.ok(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= innerWidth,
@@ -152,12 +214,16 @@ async function main() {
 	let browser;
 	try {
 		browser = await launchBrowser();
-		const page = await browser.newPage({
-				viewport: { width: 390, height: 845 },
-			}),
+		const context = await browser.newContext({
+			viewport: { width: 320, height: 740 },
+			reducedMotion: "reduce",
+		});
+		const page = await context.newPage(),
 			errors = [];
 		page.on("pageerror", (e) => errors.push(e.message));
 		const violations = await observePolicy(page.context());
+		await observeKeyboardAudio(page.context());
+		await checkSharedSound(page, url);
 		const resources = [];
 		page.on("request", (r) => {
 			if (!r.isNavigationRequest()) resources.push(r.url());
@@ -172,18 +238,22 @@ async function main() {
 			outcomes.map((s) => s.size),
 			[3, 2, 2, 2],
 		);
+		await page.reload();
+		assert.match(await page.locator("#best").innerText(), /400 \/ 400/);
 		assert.deepEqual(errors, []);
 		assert.deepEqual(violations, []);
 		assert.deepEqual(resources, []);
 		console.log(
-			"Keyboard-only shifts completed, including a disconnected shift, four bilingual dictionary lookups, all evidence variants, incorrect entries, help, scoring and replay.",
+			"Verified four bilingual lookups, independent IME confirmation, cross-tab audio controls, correct and corrected handovers, silent receipts and all four offline enquiries at 320px.",
 		);
 	} finally {
 		await browser?.close();
 		server?.close();
 	}
 }
-main().catch((e) => {
-	console.error(e);
-	process.exitCode = 1;
-});
+module.exports = { play };
+if (require.main === module)
+	main().catch((e) => {
+		console.error(e);
+		process.exitCode = 1;
+	});

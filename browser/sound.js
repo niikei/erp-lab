@@ -136,14 +136,13 @@ function deskSound() {
 			);
 			return;
 		}
-		const pitches =
-			kind === "posted"
-				? [440, 659]
-				: kind === "matched" || kind === "cleared"
-					? [523, 659, 784]
-					: kind === "complete"
-						? [523, 659, 784, 1046]
-						: [659];
+		const pitches = {
+			posted: [440, 659],
+			matched: [523, 659, 784],
+			cleared: [523, 659, 784],
+			handover: [392, 523, 659],
+			complete: [523, 659, 784, 1046],
+		}[kind] || [659];
 		pitches.forEach((pitch, i) => pluck(pitch, t + 0.046 * i, 0.135, 0.22));
 	}
 	toggle.addEventListener("click", () => {
@@ -208,6 +207,7 @@ function receiptEffect(kind, seal = document.getElementById("receipt-seal")) {
 		cleared: "消込済",
 		reset: "消込解除",
 		matched: "照合済",
+		handover: "引継済",
 		confirmed: "確認済",
 		complete: "当番修了",
 		simulated: "試算済",
