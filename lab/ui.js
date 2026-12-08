@@ -169,6 +169,10 @@ const matchBasis = {
 	"no-exact-amount": "同額の候補なし",
 };
 const headings = {
+	reporting_JPY: "報告残高（円）",
+	comparison_JPY: "比較残高（円）",
+	difference_JPY: "報告 − 比較（円）",
+	contribution_JPY: "合計への寄与（円）",
 	receipt_outstanding: "当該入庫の残数量",
 	grir_credit_change_JPY: "GR/IR 貸方増減（円）",
 	action_day: "操作日",
@@ -335,6 +339,8 @@ let query = "",
 	page = 0,
 	history = [];
 let financialLedger = "0L";
+let statementComparison = "",
+	comparisonLedger = "0L";
 const selectedLedger = () =>
 	active === "trial" && reportName !== "ledger-bridge" ? financialLedger : "0L";
 const readReport = (name) =>
@@ -361,7 +367,9 @@ function journalSides(data) {
 		});
 	return { columns, rows };
 }
-function grid(data, mode = "", ledger = selectedLedger()) {
+function grid(data, mode = "", ledger = selectedLedger(), at = day()) {
+	const open = (type, id, book = ledger, date = at) =>
+		inspect(type, id, book, date);
 	if (!data.rows.length) return el("p", "該当する明細はありません。", "empty");
 	const wrap = el("div", undefined, "grid-wrap");
 	const table = el("table"),
@@ -388,24 +396,47 @@ function grid(data, mode = "", ledger = selectedLedger()) {
 				td.textContent = text;
 			} else if (mode === "payment-evidence" && key === "offset_docs") {
 				for (const doc of JSON.parse(value))
-					td.append(button(doc, () => inspect("document", doc)));
+					td.append(button(doc, () => open("document", doc)));
+			} else if (["fsv", "fsv-comparison"].includes(mode) && key === "node") {
+				td.append(button(text, () => open("node", value)));
 			} else if (
-				mode === "fsv" &&
-				key === "node" &&
-				!value.startsWith("SYS.")
+				mode === "fsv-comparison" &&
+				["reporting_JPY", "comparison_JPY"].includes(key)
 			) {
-				td.append(button(text, () => inspect("node", value)));
+				const other = key === "comparison_JPY",
+					node = row[data.columns.indexOf("node")];
+				td.append(
+					button(text, () =>
+						open(
+							"node",
+							node,
+							other ? comparisonLedger : ledger,
+							other ? statementComparison : at,
+						),
+					),
+				);
+			} else if (mode === "carry-sources" && key === "source_code") {
+				td.append(
+					button(text, () =>
+						open(
+							"account",
+							value,
+							ledger,
+							String(Number(at.slice(0, 4)) - 1).padStart(4, "0") + "-12-31",
+						),
+					),
+				);
 			} else if (mode === "center-actuals" && key === "center") {
-				td.append(button(value, () => inspect("center", value)));
+				td.append(button(value, () => open("center", value)));
 			} else if (mode === "fsv-map" && key === "code") {
-				td.append(button(text, () => inspect("account", value)));
+				td.append(button(text, () => open("account", value)));
 			} else if (mode === "trial" && code !== "TOTAL" && (i <= 1 || number)) {
-				td.append(button(text, () => inspect("account", code)));
+				td.append(button(text, () => open("account", code)));
 			} else if (mode === "fiscal" && key === "code" && /^\d{4}$/.test(value)) {
-				td.append(button(text, () => inspect("account", value, ledger)));
+				td.append(button(text, () => open("account", value, ledger)));
 			} else if (mode === "account-periods" && key === "period") {
 				td.append(
-					button(text, () => inspect("period", code + " " + value, ledger)),
+					button(text, () => open("period", code + " " + value, ledger)),
 				);
 			} else if (
 				((docColumns.has(key) &&
@@ -416,11 +447,11 @@ function grid(data, mode = "", ledger = selectedLedger()) {
 				mode !== "header" &&
 				mode !== "entries"
 			) {
-				td.append(button(text, () => inspect("document", value)));
+				td.append(button(text, () => open("document", value)));
 			} else if (key === "account" && /^\d{4}$/.test(value)) {
 				td.append(
 					button(text, () =>
-						inspect(
+						open(
 							"account",
 							value,
 							mode === "period-items"
@@ -437,7 +468,13 @@ function grid(data, mode = "", ledger = selectedLedger()) {
 	wrap.append(table);
 	return wrap;
 }
-async function inspect(type, id, ledger = selectedLedger(), remember = true) {
+async function inspect(
+	type,
+	id,
+	ledger = selectedLedger(),
+	at = day(),
+	remember = true,
+) {
 	const run = ++detailRevision;
 	const dialog = $("detail"),
 		pane = $("detail-content");
@@ -445,7 +482,7 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 		history = [];
 		dialog.showModal();
 	}
-	if (remember) history.push([type, id, ledger]);
+	if (remember) history.push([type, id, ledger, at]);
 	const titles = {
 		account: ["Account line items · " + ledger, "科目 "],
 		period: ["Posting period · " + ledger, "期間明細 "],
@@ -453,7 +490,7 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 		node: ["Financial statement item · " + ledger, "財務諸表項目 "],
 		document: ["Document flow", "伝票 "],
 	};
-	$("detail-type").textContent = titles[type][0];
+	$("detail-type").textContent = titles[type][0] + " · " + at;
 	$("detail-title").textContent = titles[type][1] + id;
 	pane.replaceChildren();
 	if (history.length > 1)
@@ -469,73 +506,106 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 		);
 	try {
 		if (type === "center") {
-			const data = await readReport("center-lines");
+			const data = await api("/api/report", {
+				day: at,
+				name: "center-lines",
+				ledger,
+			});
 			const column = data.columns.indexOf("center");
 			data.rows = data.rows.filter((row) => row[column] === id);
 			if (run === detailRevision)
-				pane.append(block("基準日までの費用明細", grid(data)));
+				pane.append(block("基準日までの費用明細", grid(data, "", ledger, at)));
 		} else if (type === "node") {
-			const data = await api("/api/report", {
-				day: day(),
-				name: "fsv-map",
-				ledger,
-			});
-			const column = data.columns.indexOf("selected_node");
-			data.rows = data.rows.filter((row) => row[column] === id);
+			const total = id.startsWith("SYS.");
+			const carry = id === "SYS.BF";
+			const name = carry ? "carryforward" : total ? "fsv" : "fsv-map";
+			const data = await api("/api/report", { day: at, name, ledger });
+			let title = "基準日に割り当てられた勘定",
+				mode = name;
+			if (carry) {
+				data.rows = data.rows.filter(
+					(row) => row[data.columns.indexOf("destination")] === "RE-BF",
+				);
+				title = "前年度末までの損益勘定（借方正）";
+				mode = "carry-sources";
+			} else if (total) {
+				const sections =
+					id === "SYS.A"
+						? ["asset"]
+						: id === "SYS.C"
+							? ["claim"]
+							: ["revenue", "expense"];
+				const section = data.columns.indexOf("section"),
+					amount = data.columns.indexOf("amount_JPY");
+				data.rows = data.rows.filter(
+					(row) => sections.includes(row[section]) && row[amount] !== "0",
+				);
+				data.columns.push("contribution_JPY");
+				for (const row of data.rows)
+					row.push(
+						String(
+							BigInt(row[amount]) * (row[section] === "expense" ? -1n : 1n),
+						),
+					);
+				title = "合計を構成する財務諸表項目";
+			} else {
+				const column = data.columns.indexOf("selected_node");
+				data.rows = data.rows.filter((row) => row[column] === id);
+			}
 			if (run === detailRevision)
-				pane.append(block("基準日に割り当てられた勘定", grid(data, "fsv-map")));
+				pane.append(block(title, grid(data, mode, ledger, at)));
 		} else if (type === "account") {
-			const fields = { day: day(), code: id, ledger };
+			const fields = { day: at, code: id, ledger };
 			const [data, periods] = await Promise.all([
 				api("/api/account", fields),
 				api("/api/account-periods", fields),
 			]);
 			if (run === detailRevision)
 				pane.append(
-					block("期間別残高", grid(periods, "account-periods", ledger)),
-					block("総勘定元帳明細", grid(data, "account")),
+					block("期間別残高", grid(periods, "account-periods", ledger, at)),
+					block("総勘定元帳明細", grid(data, "account", ledger, at)),
 				);
 		} else if (type === "period") {
 			const [code, period] = id.split(" ");
 			const items = await api("/api/account", {
-				day: day(),
+				day: at,
 				code,
 				period,
 				ledger,
 			});
 			if (run === detailRevision)
 				pane.append(
-					block("この期間の転記", grid(items, "period-items", ledger)),
+					block("この期間の転記", grid(items, "period-items", ledger, at)),
 				);
 		} else {
-			const data = await api("/api/trace", { day: day(), id });
+			const data = await api("/api/trace", { day: at, id });
 			if (run !== detailRevision) return;
 			const entries = journalSides(data.entries);
 			const isOrder =
 				data.header.rows[0][data.header.columns.indexOf("kind")] === "po";
 			const purchases = isOrder
 				? await api("/api/report", {
-						day: day(),
+						day: at,
 						name: "purchase-history",
 						po: id,
 					})
 				: null;
 			if (run !== detailRevision) return;
 			pane.append(
-				block("伝票ヘッダ", grid(data.header, "header")),
+				block("伝票ヘッダ", grid(data.header, "header", ledger, at)),
 				...(purchases
 					? [
 							block(
 								"この発注の入庫・請求履歴",
-								grid(purchases, "purchase-history"),
+								grid(purchases, "purchase-history", ledger, at),
 							),
 						]
 					: []),
-				block("仕訳明細", grid(entries, "entries")),
-				block("参照元の伝票", grid(data.sources)),
-				block("基準日までの後続伝票", grid(data.subsequent)),
+				block("仕訳明細", grid(entries, "entries", ledger, at)),
+				block("参照元の伝票", grid(data.sources, "", ledger, at)),
+				block("基準日までの後続伝票", grid(data.subsequent, "", ledger, at)),
 				...(data.centers.rows.length
-					? [block("原価センタへの割当", grid(data.centers))]
+					? [block("原価センタへの割当", grid(data.centers, "", ledger, at))]
 					: []),
 			);
 		}
@@ -545,7 +615,8 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 }
 $("dismiss").onclick = () => $("detail").close();
 $("detail").addEventListener("close", () => {
-	detailRevision++;
+	// A queued close event can arrive after the next keyboard inquiry opens.
+	if (!$("detail").open) detailRevision++;
 });
 function nav(key, requested) {
 	active = key;
@@ -562,8 +633,8 @@ for (const [key, [title]] of Object.entries(sections)) {
 	b.disabled = true;
 	$("menu").append(b);
 }
-function navReport(key, name) {
-	financialLedger = "0L";
+function navReport(key, name, ledger = "0L") {
+	financialLedger = ledger;
 	nav(key, name);
 }
 async function overview() {
@@ -1375,8 +1446,42 @@ async function render() {
 				};
 				bar.append(label("Ledger · 元帳", book));
 			}
-			const result = await readReport(reportName);
-			nodes = [bar, block(reports[reportName], grid(result, reportName))];
+			if (reportName === "fsv") {
+				const compareDate = input("date", statementComparison);
+				const compareBook = el("select");
+				for (const code of ["0L", "MG"])
+					compareBook.add(new Option(code, code));
+				compareBook.value = comparisonLedger;
+				compareBook.disabled = !statementComparison;
+				compareDate.onchange = () => {
+					statementComparison = compareDate.value;
+					render();
+				};
+				compareBook.onchange = () => {
+					comparisonLedger = compareBook.value;
+					render();
+				};
+				bar.append(
+					label("比較日", compareDate),
+					label("比較元帳", compareBook),
+				);
+			}
+			const compare = reportName === "fsv" && statementComparison;
+			const result = compare
+				? await api("/api/statement-comparison", {
+						day: day(),
+						ledger: selectedLedger(),
+						comparison_day: statementComparison,
+						comparison_ledger: comparisonLedger,
+					})
+				: await readReport(reportName);
+			nodes = [
+				bar,
+				block(
+					reports[reportName],
+					grid(result, compare ? "fsv-comparison" : reportName),
+				),
+			];
 			if (reportName === "bank-files") nodes.push(bankFileForm());
 			if (reportName === "cash-matches" && result.rows.length)
 				nodes.splice(1, 0, receiptGraph(result));
@@ -1416,8 +1521,20 @@ try {
 	const section = Object.keys(sections).find((key) =>
 		sections[key][2]?.includes(report),
 	);
-	if (section) navReport(section, report);
-	else nav("overview");
+	if (section) {
+		if (report === "fsv") {
+			statementComparison = input("date", params.get("compare") || "").value;
+			comparisonLedger =
+				params.get("comparison_ledger") === "MG"
+					? "MG"
+					: params.get("comparison_ledger") === "0L"
+						? "0L"
+						: params.get("ledger") === "MG"
+							? "MG"
+							: "0L";
+		}
+		navReport(section, report, params.get("ledger") === "MG" ? "MG" : "0L");
+	} else nav("overview");
 } catch (e) {
 	$("notice").textContent = e.message;
 }
