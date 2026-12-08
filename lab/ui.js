@@ -86,6 +86,7 @@ const sections = {
 		"Period end",
 		[
 			"close-review",
+			"posting-periods",
 			"journal-verification",
 			"audit",
 			"bank",
@@ -117,6 +118,7 @@ const reports = {
 	balance: "Balance sheet · 貸借対照表",
 	income: "Income statement · 損益計算書",
 	"cash-bridge": "利益から預金へ",
+	"posting-periods": "月末締めの履歴",
 	"journal-verification": "仕訳の申請・審査履歴",
 	aging: "Aging · 滞留日数",
 	"partner-items": "得意先・仕入先明細の消込履歴",
