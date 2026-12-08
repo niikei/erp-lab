@@ -6,7 +6,9 @@
 
 ## キーボードで遊ぶ
 
-[月末夜勤局](https://niikei.github.io/erp-lab/night-desk/) は、一晩に届く四件の照会を解く FI のゲーム。Enter で出勤し、T-code と番号を入力して証憑を読む。返答は ↑ ↓ と Enter で選び、伝票番号や金額を添えて引き継ぐ。手帳は `?`、端末へ戻るには Esc。時間制限はない。再挑戦すると証憑が変わる。`?shift=42` のように当直番号を指定すれば同じ問題を再現できる。ローカルでは [ゲームの入口](browser/night-desk/index.html) をブラウザで開く。
+[月末夜勤局を開く](https://rawcdn.githack.com/niikei/erp-lab/8b08c47925f991fe29cb595ab004e622733081ae/browser/night-desk/index.html)。配信元の確認画面が出たら、Tab で「Open the page」を選んで Enter。
+
+月末夜勤局は、一晩に届く四件の照会を解く FI のゲーム。Enter で出勤し、T-code と番号を入力して証憑を読む。返答は ↑ ↓ と Enter で選び、伝票番号や金額を添えて引き継ぐ。手帳は `?`、端末へ戻るには Esc。時間制限はない。再挑戦すると証憑が変わる。`?shift=42` のように当直番号を指定すれば同じ問題を再現できる。ローカルでは [ゲームの入口](browser/night-desk/index.html) をブラウザで開く。
 
 ## 最初に試す
 

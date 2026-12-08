@@ -107,9 +107,10 @@ async function main() {
 	const url =
 		(process.env.ERP_LAB_SITE ||
 			"http://127.0.0.1:" + server.address().port + "/erp-lab/") +
-		"night-desk/";
-	const browser = await launchBrowser();
+		"night-desk/index.html";
+	let browser;
 	try {
+		browser = await launchBrowser();
 		const page = await browser.newPage({
 				viewport: { width: 390, height: 845 },
 			}),
@@ -130,7 +131,7 @@ async function main() {
 			"Keyboard-only shifts completed. All evidence variants, incorrect entries, help, scoring and replay verified.",
 		);
 	} finally {
-		await browser.close();
+		await browser?.close();
 		server?.close();
 	}
 }
