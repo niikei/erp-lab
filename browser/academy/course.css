@@ -815,7 +815,8 @@ pre {
 	}
 }
 
-#screen:has(.bank-table) {
+#screen:has(.bank-table),
+#screen:has(.bank-work) {
 	max-height: none;
 }
 .bank-totals {
@@ -894,4 +895,64 @@ pre {
 }
 .statement-item span {
 	grid-column: 1 / -1;
+}
+
+.bank-work select,
+.bank-work input[type="search"] {
+	display: block;
+	max-width: 100%;
+	width: min(100%, 36rem);
+}
+.bank-work select {
+	padding: 0.5rem;
+	font: inherit;
+	background: var(--panel);
+	color: var(--text);
+}
+.bank-work-detail {
+	max-width: 42rem;
+	overflow-wrap: anywhere;
+}
+.bank-work-detail h4 {
+	margin: 1rem 0 0.25rem;
+}
+.bank-work-detail p {
+	margin: 0.45rem 0;
+}
+.bank-work-detail fieldset {
+	min-width: 0;
+	margin: 1rem 0;
+	border: 1px solid var(--line);
+}
+.bank-book-option {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	padding: 0.45rem;
+	border-bottom: 1px solid var(--line);
+	cursor: pointer;
+}
+.bank-book-option input {
+	flex: none;
+	width: 1.15rem;
+	height: 1.15rem;
+}
+.bank-book-option span span {
+	display: block;
+	font-size: 0.88rem;
+}
+.bank-book-option:has(:checked) {
+	background: var(--panel);
+}
+.bank-work button:disabled {
+	opacity: 0.55;
+}
+
+.bank-work-seal {
+	display: inline-block;
+	margin-top: 0.75rem;
+	padding: 0.1rem 0.45rem;
+	color: var(--mint);
+	border: 2px solid currentColor;
+	font-weight: bold;
 }

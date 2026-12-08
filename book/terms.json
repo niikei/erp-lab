@@ -665,6 +665,12 @@
       "publisher": "SAP Help Portal",
       "title": "Manage Incoming Payment Files (F1680)",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ce12687340f040afb02c3a9d01039a4c/a1597b757dfd404283a050ab12585e5a.html"
+    },
+    {
+      "id": "cfonb-statement",
+      "publisher": "CFONB",
+      "title": "Guide d’utilisation du standard ISO 20022 pour les relevés de compte camt.053 · AccountServicerReference",
+      "url": "https://www.cfonb.org/fichiers/20190718163442_Guide_dutilisation_ISO20022__Releve_de_compte__camt_053__V_1.2__05_2019.pdf"
     }
   ],
   "terms": [
@@ -4143,6 +4149,30 @@
         "swift-cgi-statement",
         "camt-mdr"
       ]
+    },
+    {
+      "key": "account-servicer-reference",
+      "english": "account servicer reference",
+      "japanese": "口座管理機関の参照番号",
+      "reading": "こうざかんりきかんのさんしょうばんごう",
+      "domain": "銀行",
+      "areas": [
+        "FI-BL",
+        "Treasury"
+      ],
+      "aliases": [
+        "AcctSvcrRef",
+        "銀行参照",
+        "銀行参照番号"
+      ],
+      "definition": "At statement-entry level, the identifier that the institution servicing the account assigns to that entry.",
+      "definition_ja": "銀行明細の一行に対し、その口座を管理する金融機関が付す識別番号。",
+      "example_en": "Our bank identifies the debit as DEBIT-32. The related transfer instruction in our books carries SW-32.",
+      "example_ja": "銀行は出金に DEBIT-32 を付した。その出金に対応する当社の振替指図の参照は SW-32 である。",
+      "sources": [
+        "cfonb-statement",
+        "camt-mdr"
+      ]
     }
   ],
   "cases": [
@@ -4668,6 +4698,33 @@
       "sources": [
         "pool-hsbc",
         "pool-2u8"
+      ]
+    },
+    {
+      "key": "wrong-bank-match",
+      "english": "A reconciled bank item points to the wrong transfer",
+      "symptom_ja": "40,000円の出金は照合済みだが、対応する貸付伝票の振替参照が送金通知と違う。",
+      "keywords": [
+        "F1520",
+        "DEBIT-32",
+        "SW-32",
+        "誤照合",
+        "同額"
+      ],
+      "evidence_ja": [
+        "銀行の出金行と取引通知を開き、銀行参照 DEBIT-32 と顧客参照 SW-32 を控える。",
+        "L22 と L35 の金額・振替参照を比較し、選択された仕訳と照合伝票の番号・日付を確認する。"
+      ],
+      "decision_ja": "通知が指定する指図を特定する。ERP Lab では旧照合を取り消し、正しい貸付伝票と照合する。10月末と翌日を照会して双方の履歴を確認する。",
+      "term_keys": [
+        "account-servicer-reference",
+        "bank-statement-item",
+        "bank-reconciliation",
+        "reference-document-number"
+      ],
+      "sources": [
+        "cfonb-statement",
+        "reprocess-statement"
       ]
     }
   ],
@@ -5290,14 +5347,16 @@
       "japanese": "銀行取引明細行の再処理",
       "area": "FI-BL",
       "evidence_ja": "自動処理で転記・消込を完了できなかった銀行取引明細行を調べる。該当行に対して処理理由を残せる。",
-      "lab_ja": "教材では BANK HQ で銀行側・帳簿側の各行を読み、reconcile で対応を記録する。F1520 の自動処理ルールは扱わない。",
+      "lab_ja": "通常端末の F1520 で既存の預金仕訳と銀行明細行を選んで照合する。「銀行照合の訂正」では同額の貸付の参照を確かめ、取消日より前と後の履歴を読む。",
       "term_keys": [
         "bank-statement-item",
         "bank-statement",
-        "bank-reconciliation"
+        "bank-reconciliation",
+        "account-servicer-reference"
       ],
       "case_keys": [
-        "pool-statement"
+        "pool-statement",
+        "wrong-bank-match"
       ],
       "sources": [
         "reprocess-statement"
@@ -6902,6 +6961,54 @@
       "sources": [
         "pool-2u8",
         "pool-hsbc"
+      ]
+    },
+    {
+      "key": "wrong-sweep-reference",
+      "english": "Which of the two debits did we match?",
+      "japanese": "同額の出金を取り違えた",
+      "keywords": [
+        "DEBIT-32",
+        "SW-31",
+        "SW-32",
+        "照合取消",
+        "同額"
+      ],
+      "turns": [
+        {
+          "role_en": "Cash accountant",
+          "role_ja": "出納担当",
+          "en": "Both loans were for ¥40,000. I matched DEBIT-32 to L22. The difference was zero.",
+          "ja": "貸付はどちらも40,000円でした。DEBIT-32 を L22 と照合すると差額が0円になりました。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "The bank’s debit advice names our transfer SW-32. L22 belongs to SW-31. Can you check L35?",
+          "ja": "銀行の出金通知が指定しているのは当社の振替 SW-32 です。L22 は SW-31 の伝票です。L35 を確認してもらえますか。"
+        },
+        {
+          "role_en": "Cash accountant",
+          "role_ja": "出納担当",
+          "en": "L35 carries SW-32. I reset the October match on November 1 and linked the item to L35. The October report still shows the original match.",
+          "ja": "L35 の参照は SW-32 でした。11月1日付で10月の照合を取り消し、この明細を L35 と照合しました。10月末の照合表では元の対応が見えます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "account-servicer-reference",
+        "bank-reconciliation",
+        "bank-statement-item"
+      ],
+      "case_keys": [
+        "wrong-bank-match"
+      ],
+      "app_keys": [
+        "f1520"
+      ],
+      "sources": [
+        "cfonb-statement",
+        "reprocess-statement"
       ]
     }
   ]

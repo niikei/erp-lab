@@ -76,6 +76,18 @@ async function main() {
 			.getByRole("button", { name: "登録した明細表を開く" })
 			.press("Enter");
 		await output.getByText(/L001-OCT31/).waitFor();
+		await output
+			.getByRole("button", { name: "SW-31 の照合処理を開く" })
+			.press("Enter");
+		await page.locator("#bank-work-item").waitFor();
+		assert.equal(
+			await page.locator("#bank-work-item").inputValue(),
+			"BS-2026-10-31-103.1",
+		);
+		assert.match(
+			await output.innerText(),
+			/経理記録日 2026-11-01.*銀行記帳日 2026-10-31/,
+		);
 		await command(page, "F1564 2026-10-31");
 		assert.match(await output.innerText(), /ありません/);
 		await command(page, "BANK 2026-11-01");

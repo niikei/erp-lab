@@ -200,6 +200,7 @@ def bundle(runtime, output):
         ("GLOSSARY", "glossary.js"),
         ("COMPANY", "company.js"),
         ("BANKFILES", "bank-files.js"),
+        ("BANKITEMS", "bank-items.js"),
     ]:
         template = template.replace("@@" + marker + "@@", (SOURCE / file).read_text())
     template = template.replace(

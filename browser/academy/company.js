@@ -228,6 +228,10 @@ const postingCodes = { ...alias, FB60: "ap-invoice", FB70: "ar-invoice" };
 const reportCodes = { "F.01": "fsv", FAGLB03: "trial", ME23N: "purchases" };
 const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const companyFunctions = {
+	F1520: [
+		"Reprocess Bank Statement Items",
+		"照合日（YYYY-MM-DD）と銀行明細ID。省略時は業務日",
+	],
 	FF_5: ["電子銀行明細の取込", "camt.053.001.08 の XML ファイル"],
 	F1680: ["Manage Incoming Payment Files", "銀行明細 XML の取込"],
 	F1564: ["Manage Bank Statements", "基準日（省略時は業務日）"],
@@ -611,6 +615,7 @@ async function runCompany(raw, entered = false) {
 		if (code === "MENU" || code === "FB01") return;
 		companyMessage("");
 		const autoList = [
+			"F1520",
 			"F1564",
 			"BANK",
 			"POOL",
@@ -704,6 +709,18 @@ async function runCompany(raw, entered = false) {
 			companyMessage(
 				companyCode + "　" + args[1] + "　" + number + "　参照 " + g.rows[0][1],
 			);
+			return;
+		}
+		if (code === "F1520") {
+			const [asOf = date, item] = args;
+			must(
+				args.length <= 2 && calendarDate(asOf),
+				"F1520 [YYYY-MM-DD] [銀行明細ID] と入力してください。",
+			);
+			practiceState.reportDate = asOf;
+			practiceState.bankItem = item || "";
+			savePractice();
+			openBankWorklist($("company-output"), asOf, item);
 			return;
 		}
 		if (code === "F1564") {
@@ -884,6 +901,8 @@ async function receiveCompanyChange(code) {
 		$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
 	}
 	if (!output?.dataset.asOf) return;
+	if (code === companyCode && practiceState.transaction === "F1520")
+		output.refreshBankItems?.();
 	if (code === companyCode && practiceState.transaction === "F1564")
 		showBankStatements(
 			output,

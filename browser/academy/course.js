@@ -86,6 +86,25 @@ track(
 	book.cases["bank-file-books"].events,
 );
 track(
+	"bank-items",
+	"銀行照合の訂正 ─ F1520",
+	assignments,
+	"40,000円の出金が二つある。振替参照で誤照合を見つけ、入金と手数料も照合する。",
+	bankItemSteps(),
+	[
+		"2026-10-30 CAP capital 100000",
+		"2026-10-30 INV ar-invoice CORAL SVC 2026-10-30 2026-11-20 30000",
+		"2026-10-31 L22 pool-lend H001 SW-31 40000",
+		"2026-10-31 L35 pool-lend H001 SW-32 40000",
+		"2026-10-31 NOTICE bank-line DEBIT-32 OUT 40000",
+		"2026-10-31 OLD reconcile NOTICE L22",
+		"2026-10-31 RECEIPT cash CORAL 30000 INV",
+		"2026-10-31 APPLY clear INV RECEIPT",
+		"2026-10-31 FEE journal REM-61 2026-10-31 5100 D 300 1000 C 300",
+		"2026-10-31 NET bank-line REM-61 IN 29700",
+	],
+);
+track(
 	"transactions",
 	"購買・売掛買掛の共通 T-code",
 	assignments,
@@ -709,8 +728,15 @@ function render() {
 	if (peer) bankEvidenceButtons();
 	if (active.id === "fb01" && (record.i === 1 || record.i === 2))
 		courseVoucherEditor(record.i);
-	$("cmd").focus();
+	if (active.id === "bank-items" && current.bankItem)
+		courseBankWorklist(current.bankItem);
+	else $("cmd").focus();
 	meter();
+}
+function courseBankWorklist(item) {
+	const pane = element("div", "");
+	$("screen").replaceChildren(pane);
+	openBankWorklist(pane, "2026-11-01", item, submit);
 }
 function paper(page, show) {
 	const pane = $("field-library");
@@ -837,6 +863,10 @@ function renderBankEvidence(target, ledger, company, asOf) {
 			},
 			pane,
 		);
+	if (target.id === "company-output")
+		addButton(target, "銀行明細の照合処理を開く", () =>
+			runCompany("F1520 " + asOf),
+		);
 	return pane;
 }
 function bankEvidenceButtons() {
@@ -919,6 +949,16 @@ async function runCommand(raw) {
 		) {
 			const [, company, asOf] = cmd.split(" ");
 			result(company, report(company === "HQ" ? peer : db, asOf, "pool-loans"));
+			return;
+		}
+		if (active.id === "bank-items" && cmd === "F1520") {
+			courseBankWorklist(cur.bankItem || "");
+			return;
+		}
+		if (active.id === "bank-items" && /^BANK\s/.test(cmd)) {
+			const date = cmd.slice(5).trim();
+			must(calendarDate(date), "基準日を YYYY-MM-DD で入力してください。");
+			renderBankEvidence($("screen"), db, "L001", date);
 			return;
 		}
 		if (active.id === "bank" && /^(F1564|BANK)\s/.test(cmd)) {

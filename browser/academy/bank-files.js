@@ -15,7 +15,7 @@ function groupBankStatements(grid) {
 function displayYen(value) {
 	return BigInt(value).toLocaleString("ja-JP") + "円";
 }
-function drawBankStatement(target, statement, expanded) {
+function drawBankStatement(target, statement, expanded, openItem) {
 	const details = element("details", "");
 	details.className = "statement-record";
 	details.open = expanded;
@@ -57,6 +57,11 @@ function drawBankStatement(target, statement, expanded) {
 			),
 			element("span", "明細ID " + row.item),
 		);
+		if (openItem)
+			addButton(item, "照合処理を開く", () => openItem(row.item)).setAttribute(
+				"aria-label",
+				row.bank_ref + " の照合処理を開く",
+			);
 		details.append(item);
 	}
 	if (!statement.items.length)
@@ -72,7 +77,14 @@ function showBankStatements(target, ledger, company, asOf) {
 			element("p", "この基準日までに取り込んだ明細表はありません。"),
 		);
 	for (const [i, statement] of statements.reverse().entries())
-		drawBankStatement(target, statement, i === 0);
+		drawBankStatement(
+			target,
+			statement,
+			i === 0,
+			target.id === "company-output"
+				? (id) => runCompany("F1520 " + asOf + " " + id)
+				: null,
+		);
 	addButton(target, "銀行照合表を開く", () =>
 		target.id === "screen"
 			? renderBankEvidence(target, ledger, company, asOf)

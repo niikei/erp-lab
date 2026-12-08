@@ -615,6 +615,60 @@ function basisSteps(seed) {
 		),
 	];
 }
+function bankItemSteps() {
+	const correction = (title, brief, item, action, args, id, hint) => ({
+		...step(title, brief, "F1520 または照合操作", hint, (raw) => {
+			const [verb, ...values] = tokens(raw);
+			must(
+				verb.toLowerCase() === action &&
+					values[0] === args[0] &&
+					eq(values.slice(1).sort(), args.slice(1).sort()),
+				hint,
+			);
+			return {
+				event: ["2026-11-01", id, action, ...values].join(" "),
+				message: "照合履歴に " + id + " を記録しました。",
+			};
+		}),
+		bankItem: item,
+	});
+	return [
+		correction(
+			"参照が異なる照合を取り消す",
+			"銀行の取引通知には銀行参照 DEBIT-32、顧客の振替参照 SW-32 とある。明細 NOTICE と現在の照合相手の伝票を読み、誤った対応を取り消せ。",
+			"NOTICE",
+			"unmatch",
+			["OLD"],
+			"RESET",
+			"SW-31 の貸付と SW-32 の貸付は各40,000円。取消対象は照合伝票 OLD。",
+		),
+		correction(
+			"正しい貸付伝票を選ぶ",
+			"銀行参照 DEBIT-32 の取引通知が指定する振替は SW-32。対応する貸付だけを選び、11月1日付で照合せよ。",
+			"NOTICE",
+			"reconcile",
+			["NOTICE", "L35"],
+			"FIX",
+			"差額が0円でも、通知の顧客参照 SW-32 と元伝票の参照を突き合わせる。",
+		),
+		correction(
+			"手数料控除後の入金を照合する",
+			"CORAL の送金通知 REM-61：請求 INV の入金30,000円から手数料300円を差し引く。銀行明細 NET を対応する二件の預金仕訳と照合せよ。",
+			"NET",
+			"reconcile",
+			["NET", "RECEIPT", "FEE"],
+			"NETMATCH",
+			"符号を保って合計する。入金の預金借方は正、手数料の預金貸方は負。",
+		),
+		exact(
+			"月末の証跡を引き継ぐ",
+			"BANK で10月31日と11月1日を照会せよ。NOTICE の照合伝票番号を日付順に、その後に10月末の帳簿預金残高を記せ。",
+			"10月末の照合 11月1日の照合 円額",
+			"OLD FIX 49700",
+			"資本金100,000円、貸付80,000円、差引入金29,700円。照合伝票は既存の仕訳に対応を付す。",
+		),
+	];
+}
 function bankSteps() {
 	return ["bank-opening", "bank-day"]
 		.flatMap((name, i) =>

@@ -78,6 +78,7 @@ async function main() {
 		}
 		async function open(id) {
 			const b = p.locator('[data-track="' + id + '"]');
+			await b.waitFor({ state: "attached" });
 			if (!(await b.isVisible())) {
 				const summary = b.locator("..").locator("summary");
 				await summary.focus();
@@ -366,6 +367,38 @@ async function main() {
 		await enter("HQ REPORT");
 		assert.match(await read("screen"), /75000/);
 		await pass("40000 5000 45000");
+		await home();
+		await open("bank-items");
+		const bankPane = p.locator("#screen .bank-work");
+		await bankPane
+			.getByRole("button", { name: "この照合を取り消す" })
+			.press("Enter");
+		await next();
+		const confirmMatch = bankPane.getByRole("button", {
+			name: "選択した仕訳と照合する",
+		});
+		await bankPane.getByRole("checkbox", { name: /L22/ }).press("Space");
+		await confirmMatch.press("Enter");
+		await p
+			.locator("#feedback")
+			.filter({ hasText: /元伝票の参照/ })
+			.waitFor();
+		await bankPane.getByRole("checkbox", { name: /L22/ }).press("Space");
+		await bankPane.getByRole("checkbox", { name: /L35/ }).press("Space");
+		await confirmMatch.press("Enter");
+		await next();
+		await p.reload();
+		await open("bank-items");
+		await bankPane.getByRole("checkbox", { name: /RECEIPT/ }).press("Space");
+		assert.equal(await confirmMatch.isEnabled(), false);
+		await bankPane.getByRole("checkbox", { name: /FEE/ }).press("Space");
+		await confirmMatch.press("Enter");
+		await next();
+		await enter("BANK 2026-10-31");
+		assert.match(await read("screen"), /OLD/);
+		await enter("BANK 2026-11-01");
+		assert.match(await read("screen"), /NETMATCH/);
+		await pass("OLD FIX 49700");
 		await home();
 		await open("bank");
 		for (const c of [
