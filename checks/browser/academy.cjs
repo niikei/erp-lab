@@ -626,6 +626,16 @@ async function main() {
 		await enter("F1564 2026-06-04");
 		assert.match(await read("screen"), /LAB-STATEMENT-63/);
 		await pass("62 63");
+		await enter("F6388 2026-06-04 2026-06-01");
+		await p.locator("#screen .bank-monitor").waitFor();
+		assert.match(await read("screen"), /未照合明細\s+1 ／ 1 件/);
+		await pass("0 1");
+		await enter("F6388 2026-06-04 2026-06-01");
+		const movements = p.locator("#screen .monitor-postings");
+		await movements.locator("summary").first().press("Enter");
+		await movements.locator('details[data-doc="FEE"] summary').press("Enter");
+		await movements.getByRole("cell", { name: /5100/ }).waitFor();
+		await pass("RECEIPT FEE 29700");
 		await home();
 		// All entries and all sections, including remediation after an incorrect answer.
 		for (const [key, unit] of Object.entries(cat.seminars)) {

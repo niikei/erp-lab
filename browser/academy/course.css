@@ -1453,3 +1453,40 @@ pre {
 	color: var(--gold);
 	font-weight: 700;
 }
+.bank-monitor {
+	max-width: 52rem;
+}
+.bank-monitor select {
+	max-width: 100%;
+	min-height: 2.75rem;
+	padding: 0.4rem 0.7rem;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	background: var(--panel);
+	color: var(--text);
+	font: inherit;
+}
+.bank-monitor time {
+	white-space: nowrap;
+}
+@media (max-width: 600px) {
+	.bank-monitor select {
+		width: 100%;
+	}
+	.bank-monitor summary {
+		padding-block: 0.5rem;
+	}
+}
+.bank-monitor label {
+	display: block;
+}
+.monitor-postings {
+	margin-block: 0.8rem;
+}
+.monitor-postings details {
+	margin-block: 0.4rem;
+}
+.monitor-postings summary {
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}

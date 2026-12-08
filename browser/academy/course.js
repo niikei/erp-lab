@@ -994,11 +994,17 @@ function renderBankEvidence(target, ledger, company, asOf) {
 			["同日帳簿残高", yen(closingBook)],
 			["期末差額（銀行−帳簿）", yen(closingBank - closingBook)],
 		];
-	} else
+	} else if (!rows.some((row) => row[1] === "bank"))
+		figures = [
+			["銀行期末残高", "未確認"],
+			["帳簿預金計", yen(bookTotal)],
+			["期末差額（銀行−帳簿）", "算定できません"],
+		];
+	else
 		figures = [
 			["銀行明細計", yen(bank)],
 			["帳簿預金計", yen(bookTotal)],
-			["差額（銀行−帳簿）", yen(bank - bookTotal)],
+			["登録済み増減の差額（銀行−帳簿）", yen(bank - bookTotal)],
 		];
 	figures.push(["未照合", unmatched + " 行"]);
 	for (const [label, value] of figures) {
@@ -1016,7 +1022,10 @@ function renderBankEvidence(target, ledger, company, asOf) {
 	target.append(pane);
 	if (rows.length && !rows.some((r) => r[1] === "bank"))
 		pane.append(
-			element("p", "この基準日までの銀行明細はまだ登録されていません。"),
+			element(
+				"p",
+				"この基準日までの銀行明細はまだ登録されていません。銀行の期末残高は未確認です。",
+			),
 		);
 	if (!rows.length)
 		pane.append(element("p", "この基準日までの明細・仕訳はありません。"));
@@ -1041,6 +1050,17 @@ function renderBankEvidence(target, ledger, company, asOf) {
 				]),
 			},
 			pane,
+		);
+	if (target.id === "company-output")
+		addButton(target, "日末の銀行明細を調べる", () =>
+			runCompany(
+				"F6388 " +
+					asOf +
+					(latest &&
+					Date.parse(asOf) - Date.parse(latest.closing_day) < 14 * 86400000
+						? " " + latest.closing_day
+						: ""),
+			),
 		);
 	if (target.id === "company-output")
 		addButton(target, "銀行明細の照合処理を開く", () =>
@@ -1230,6 +1250,15 @@ async function runCommand(raw) {
 			const date = cmd.slice(5).trim();
 			must(calendarDate(date), "基準日を YYYY-MM-DD で入力してください。");
 			renderBankEvidence($("screen"), db, "L001", date);
+			return;
+		}
+		if (active.id === "bank" && /^F6388\s/.test(cmd)) {
+			const [, asOf, closingDay = asOf, ...extra] = tokens(cmd);
+			must(
+				!extra.length && calendarDate(asOf) && calendarDate(closingDay),
+				"F6388 照会基準日 [期末日] と入力してください。",
+			);
+			showBankMonitor($("screen"), db, "L001", asOf, closingDay);
 			return;
 		}
 		if (active.id === "bank" && /^(F1564|BANK)\s/.test(cmd)) {

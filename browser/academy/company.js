@@ -235,6 +235,10 @@ const companyFunctions = {
 	],
 	FF_5: ["電子銀行明細の取込", "camt.053.001.08 の XML ファイル"],
 	F1680: ["Manage Incoming Payment Files", "銀行明細 XML の取込"],
+	F6388: [
+		"Bank Statement Monitor",
+		"照会基準日 [明細表の期末日]（YYYY-MM-DD）",
+	],
 	F1564: ["Manage Bank Statements", "基準日（省略時は業務日）"],
 	BANK: ["会社の銀行照合表", "基準日（省略時は業務日）"],
 	COMPANY: [
@@ -738,6 +742,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"F3265",
 			"F1520",
 			"F1564",
+			"F6388",
 			"BANK",
 			"POOL",
 			"FB03",
@@ -870,6 +875,28 @@ async function runCompany(raw, entered = false, proposal = null) {
 			practiceState.bankItem = item || "";
 			savePractice();
 			openBankWorklist($("company-output"), asOf, item);
+			return;
+		}
+		if (code === "F6388") {
+			const [asOf = date, closingDay = asOf] = args;
+			must(
+				args.length <= 2 && calendarDate(asOf) && calendarDate(closingDay),
+				"F6388 照会基準日 [期末日] と入力してください。",
+			);
+			const remember = (day) => {
+				practiceState.reportDate = asOf;
+				practiceState.monitorDay = day;
+				savePractice();
+			};
+			showBankMonitor(
+				$("company-output"),
+				practiceLedger,
+				companyCode,
+				asOf,
+				closingDay,
+				remember,
+			);
+			remember(closingDay);
 			return;
 		}
 		if (code === "F1564") {
@@ -1195,6 +1222,9 @@ async function receiveCompanyChange(code) {
 	if (!output?.dataset.asOf) return;
 	if (code === companyCode && practiceState.transaction === "F1520")
 		output.refreshBankItems?.();
+	if (code === companyCode && practiceState.transaction === "F6388") {
+		output.refreshMonitor?.(practiceLedger);
+	}
 	if (code === companyCode && practiceState.transaction === "F1564")
 		showBankStatements(
 			output,

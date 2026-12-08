@@ -38,6 +38,15 @@ async function main() {
 			});
 			assert.equal(await commit.isEnabled(), false);
 		}
+		await command(page, "BANK 2026-10-31");
+		assert.match(await output.innerText(), /銀行期末残高\s+未確認/);
+		await output
+			.getByRole("button", { name: "日末の銀行明細を調べる" })
+			.press("Enter");
+		const days = page.getByLabel("期末日を選択");
+		await days.waitFor();
+		assert.equal(await days.locator("option").count(), 14);
+		assert.match(await output.innerText(), /銀行残高は未確認/);
 		await command(page, "POST 2026-10-31 S pool-lend H001 SW-31 80000");
 		await command(page, "FF_5");
 		await page.getByLabel("取込日（YYYY-MM-DD）").fill("2026-11-01");
@@ -157,11 +166,69 @@ async function main() {
 			await output.innerText(),
 			/銀行期末残高\s+110,000円\s+同日帳簿残高\s+30,000円\s+期末差額（銀行−帳簿）\s+80,000円/,
 		);
+		await output
+			.getByRole("button", { name: "日末の銀行明細を調べる" })
+			.press("Enter");
+		assert.equal(await days.inputValue(), "2026-10-31");
+		assert.match(
+			await output.innerText(),
+			/80,000円[\s\S]*未照合明細\s+1 ／ 1 件/,
+		);
+		const later = output.locator(".monitor-postings");
+		await later.locator("summary").first().press("Enter");
+		const entry = later.locator('details[data-doc="H"]');
+		await entry.locator("summary").press("Enter");
+		await entry.getByRole("table").waitFor();
+		assert.match(await later.innerText(), /80,000円.*帳簿残高 110,000円/);
+		assert.match(await entry.innerText(), /会社\s+H001/);
+		await command(other, "POST 2026-11-02 NEW-FEE expense 400");
+		await page
+			.locator("#company-store")
+			.filter({ hasText: /別タブ/ })
+			.waitFor();
+		await entry.getByRole("table").waitFor();
+		assert.equal(await days.inputValue(), "2026-10-31");
+		assert.doesNotMatch(await later.innerText(), /NEW-FEE/);
+		await command(page, "F6388 2026-11-02 2026-10-31");
+		await later.locator("summary").first().press("Enter");
+		assert.match(await later.innerText(), /79,600円.*帳簿残高 109,600円/);
+		await days.selectOption("2026-11-01");
+		assert.match(await output.innerText(), /銀行残高は未確認/);
+		await days.selectOption("2026-10-31");
 		await page.reload();
 		await page
 			.locator("#company-output")
-			.getByText(/H001-OCT31/)
+			.getByText(/最終明細表 H001-OCT31/)
 			.waitFor();
+		await output.locator("details.statement-record summary").press("Enter");
+		const reopen = output.getByRole("button", {
+			name: "SW-31 の照合処理を開く",
+		});
+		await reopen.press("Enter");
+		await page.locator("#bank-work-item").waitFor();
+		assert.equal(
+			await page.locator("#bank-work-item").inputValue(),
+			"BS-2026-10-31-103.1",
+		);
+		await page
+			.getByRole("button", { name: /10-31 の日末残高に戻る/ })
+			.press("Enter");
+		await reopen.waitFor();
+		assert.equal(await days.inputValue(), "2026-10-31");
+		assert.ok(await reopen.evaluate((el) => el === document.activeElement));
+		await days.press("F1");
+		await page.locator("#term-dialog[open]").waitFor();
+		assert.match(
+			await page.locator("#term-content").innerText(),
+			/closing booked balance/i,
+		);
+		await page.keyboard.press("Escape");
+		assert.equal(await days.inputValue(), "2026-10-31");
+		assert.ok(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		);
 		const pending = page.waitForEvent("download");
 		await command(page, "EXPORT");
 		const saved = await pending;

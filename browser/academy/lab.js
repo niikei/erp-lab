@@ -800,6 +800,57 @@ function bankSteps() {
 					};
 				},
 			),
+			step(
+				"残高と未照合件数を検算する",
+				"6月4日の取込後、6月1日を期末とする明細の残高差額と、その明細表の未照合件数を尋ねられた。円額と件数を順に答えよ。",
+				"差額 未照合件数",
+				"F6388 2026-06-04 2026-06-01 で日末の残高と対応付けの件数を調べる。",
+				(raw, env) => {
+					const row = reportRows(env.db, "2026-06-04", "bank-monitor").find(
+						(r) => r.closing_day === "2026-06-01",
+					);
+					must(row?.last_statement, "明細表62番を取り込んでください。");
+					const answer = [
+						BigInt(row.closing_JPY) - BigInt(row.ledger_JPY),
+						BigInt(row.item_count) - BigInt(row.matched_count),
+					].join(" ");
+					must(
+						canon(raw) === answer,
+						"銀行残高と同日の帳簿残高との差、および未照合明細の件数を読んでください。",
+					);
+					return {
+						message: "残高は一致し、出資金の明細1件には照合伝票がありません。",
+					};
+				},
+			),
+			step(
+				"期末後の仕訳を特定する",
+				"6月1日の預金残高から4日の帳簿残高までを説明せよ。期末後の入金伝票ID、出金伝票ID、預金の純増減を順に答えよ。",
+				"入金伝票 出金伝票 純増減",
+				"F6388 2026-06-04 2026-06-01 の「期末後の預金仕訳」を開く。元伝票で勘定1000の借方・貸方を読む。",
+				(raw, env) => {
+					const later = report(
+						env.db,
+						"2026-06-04",
+						"bank-evidence",
+					).rows.filter(
+						([date, side]) => side === "book" && date > "2026-06-01",
+					);
+					const answer = [
+						later.find((r) => BigInt(r[4]) > 0n)?.[2],
+						later.find((r) => BigInt(r[4]) < 0n)?.[2],
+						later.reduce((sum, r) => sum + BigInt(r[4]), 0n),
+					].join(" ");
+					must(
+						canon(raw) === answer,
+						"元帳で預金が増えた伝票と減った伝票を見分け、符号付きの合計を求めてください。",
+					);
+					return {
+						message:
+							"100,000円に入金30,000円を加え、手数料300円を引くと129,700円。6月1日の期末残高は100,000円です。",
+					};
+				},
+			),
 		);
 }
 const alias = {

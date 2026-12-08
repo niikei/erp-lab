@@ -231,12 +231,20 @@ function openWorkbench(mode) {
 		showCompanyLegacy();
 		$("company-day").value = practiceState.workDay || day;
 		const code = practiceState.transaction || "MENU";
-		if (["BANK", "POOL", "F3265", "F3266A", "F1564", "F1520"].includes(code))
+		if (
+			["BANK", "POOL", "F3265", "F3266A", "F1564", "F1520", "F6388"].includes(
+				code,
+			)
+		)
 			runCompany(
 				[
 					code,
 					practiceState.reportDate || $("company-day").value,
-					code === "F1520" ? practiceState.bankItem : "",
+					code === "F1520"
+						? practiceState.bankItem
+						: code === "F6388"
+							? practiceState.monitorDay
+							: "",
 				]
 					.filter(Boolean)
 					.join(" "),

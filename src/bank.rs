@@ -23,6 +23,10 @@ pub fn evidence() -> String {
        LEFT JOIN matched_books a ON a.book_doc=m.doc")
 }
 
+pub fn monitor() -> String {
+    include_str!("bank_monitor.sql").replace("{active}", ACTIVE)
+}
+
 pub fn unmatched() -> String {
     format!(
         "SELECT side,doc,CASE side WHEN 'bank' THEN reference ELSE '' END AS reference,signed_JPY

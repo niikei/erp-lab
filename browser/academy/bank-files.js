@@ -31,6 +31,7 @@ function transactionReferenceLabel(row) {
 function drawBankStatement(target, statement, expanded, openItem) {
 	const details = element("details", "");
 	details.className = "statement-record";
+	details.dataset.statement = statement.statement_id;
 	details.open = expanded;
 	details.append(
 		element(
@@ -71,11 +72,11 @@ function drawBankStatement(target, statement, expanded, openItem) {
 			element("span", "明細ID " + row.item),
 		);
 		item.append(transactionReferenceLabel(row));
-		if (openItem)
-			addButton(item, "照合処理を開く", () => openItem(row.item)).setAttribute(
-				"aria-label",
-				row.bank_ref + " の照合処理を開く",
-			);
+		if (openItem) {
+			const open = addButton(item, "照合処理を開く", () => openItem(row.item));
+			open.setAttribute("aria-label", row.bank_ref + " の照合処理を開く");
+			open.dataset.item = row.item;
+		}
 		details.append(item);
 	}
 	if (!statement.items.length)
@@ -288,4 +289,206 @@ function bankImportForm(tool) {
 	form.append(fields);
 	tool.append(form, output);
 	example.focus();
+}
+
+function showBankMonitor(target, ledger, company, asOf, selectedDay, remember) {
+	let days = reportRows(ledger, asOf, "bank-monitor");
+	let statements = groupBankStatements(report(ledger, asOf, "bank-files"));
+	let movements = report(ledger, asOf, "bank-evidence").rows;
+	const list = element("select", "");
+	list.id = "bank-monitor-day";
+	list.dataset.term = "closing-booked-balance";
+	function fillDays() {
+		list.replaceChildren();
+		for (const day of days) {
+			const diff = BigInt(day.closing_JPY || 0) - BigInt(day.ledger_JPY);
+			const status = !day.last_statement
+				? "明細表なし"
+				: diff
+					? "差額 " + displayYen(diff)
+					: "残高一致";
+			list.add(new Option(day.closing_day + "　" + status, day.closing_day));
+		}
+	}
+	fillDays();
+	if (selectedDay) {
+		must(
+			days.some((d) => d.closing_day === selectedDay),
+			"期末日は照会基準日までの14日間から選んでください。",
+		);
+		list.value = selectedDay;
+	}
+	const label = element("label", "期末日を選択");
+	label.htmlFor = list.id;
+	const panel = element("section", "");
+	panel.setAttribute("aria-label", "日末残高の検算");
+	target.dataset.asOf = asOf;
+	const view = element("section", "");
+	view.className = "bank-monitor";
+	target.replaceChildren(view);
+	view.append(
+		element("h3", company + "-JPY　日末の銀行明細"),
+		element("p", "照会基準日 " + asOf + " までに受け付けた明細表"),
+		label,
+		list,
+		panel,
+	);
+	function inspect() {
+		const day = days.find((d) => d.closing_day === list.value);
+		panel.replaceChildren(element("h4", day.closing_day + " の日末"));
+		const balance = BigInt(day.ledger_JPY);
+		if (!day.last_statement) {
+			panel.append(
+				element(
+					"p",
+					"この日を期末とする明細表は受け付けていません。銀行残高は未確認です。",
+				),
+				element("p", "同日帳簿残高　" + displayYen(balance)),
+			);
+			return;
+		}
+		const figures = element("dl", "");
+		figures.className = "bank-totals";
+		for (const [name, value] of [
+			["銀行期末残高", displayYen(day.closing_JPY)],
+			["同日帳簿残高", displayYen(balance)],
+			["期末差額（銀行−帳簿）", displayYen(BigInt(day.closing_JPY) - balance)],
+			[
+				"未照合明細",
+				BigInt(day.item_count) -
+					BigInt(day.matched_count) +
+					" ／ " +
+					day.item_count +
+					" 件",
+			],
+		]) {
+			const pair = element("div", "");
+			pair.append(element("dt", name), element("dd", value));
+			figures.append(pair);
+		}
+		const received = element(
+			"p",
+			"最終明細表 " + day.last_statement + "　取込日 ",
+		);
+		const when = element("time", day.received_on);
+		when.dateTime = day.received_on;
+		received.append(when);
+		panel.append(figures, received);
+		async function openItem(id) {
+			const opening = runCompany("F1520 " + asOf + " " + id);
+			const request = companyCommand;
+			await opening;
+			if (
+				request !== companyCommand ||
+				companyCode !== company ||
+				practiceMode !== "free"
+			)
+				return;
+			const back = addButton(
+				$("company-tool"),
+				"← " + day.closing_day + " の日末残高に戻る",
+				async () => {
+					await runCompany("F6388 " + asOf + " " + day.closing_day);
+					const button = Array.from(
+						$("company-output")?.querySelectorAll("button[data-item]") || [],
+					).find((b) => b.dataset.item === id);
+					if (button) {
+						button.closest("details").open = true;
+						button.focus();
+					}
+				},
+			);
+			$("company-output").before(back);
+		}
+		for (const statement of statements.filter(
+			(s) => s.closing_day === day.closing_day,
+		))
+			drawBankStatement(
+				panel,
+				statement,
+				false,
+				target.id === "company-output" ? openItem : null,
+			);
+		const later = movements.filter(
+			([date, side]) => side === "book" && date > day.closing_day,
+		);
+		const net = later.reduce((sum, row) => sum + BigInt(row[4]), 0n);
+		const review = element("details", "");
+		review.className = "monitor-postings";
+		review.append(
+			element("summary", "期末後の預金仕訳　" + later.length + "件"),
+			element(
+				"p",
+				"期末後の増減 " +
+					displayYen(net) +
+					"　照会基準日の帳簿残高 " +
+					displayYen(balance + net),
+			),
+		);
+		for (const [date, , doc, ref, amount] of later) {
+			const details = element("details", "");
+			details.append(
+				element(
+					"summary",
+					date +
+						"　" +
+						doc +
+						"　" +
+						displayYen(amount) +
+						(ref ? "　" + ref : ""),
+				),
+			);
+			details.ontoggle = () => {
+				if (
+					details.open &&
+					details.isConnected &&
+					details.childElementCount === 1
+				)
+					drawJournalEntry(details, journalEntry(ledger, doc, asOf));
+			};
+			details.dataset.doc = doc;
+			review.append(details);
+		}
+		panel.append(review);
+	}
+	list.onchange = () => {
+		remember?.(list.value);
+		inspect();
+	};
+	target.refreshMonitor = (currentLedger) => {
+		if (!view.isConnected) return;
+		const currentDay = list.value;
+		const key = (el) => el.dataset.doc || el.dataset.statement || "";
+		const opened = new Set(
+			Array.from(
+				panel.querySelectorAll("details[open]"),
+				(el) => el.className + ":" + key(el),
+			),
+		);
+		const focused = document.activeElement;
+		const focusItem = panel.contains(focused) && focused.dataset.item;
+		const summary =
+			focused.tagName === "SUMMARY" && panel.contains(focused)
+				? focused.parentElement
+				: null;
+		const focusKey = summary && summary.className + ":" + key(summary);
+		ledger = currentLedger;
+		days = reportRows(ledger, asOf, "bank-monitor");
+		statements = groupBankStatements(report(ledger, asOf, "bank-files"));
+		movements = report(ledger, asOf, "bank-evidence").rows;
+		fillDays();
+		list.value = currentDay;
+		inspect();
+		for (const item of panel.querySelectorAll("details")) {
+			const id = item.className + ":" + key(item);
+			if (opened.has(id)) item.open = true;
+			if (id === focusKey)
+				item.querySelector("summary").focus({ preventScroll: true });
+		}
+		if (focusItem)
+			Array.from(panel.querySelectorAll("button[data-item]"))
+				.find((b) => b.dataset.item === focusItem)
+				?.focus({ preventScroll: true });
+	};
+	inspect();
 }

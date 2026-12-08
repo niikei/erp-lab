@@ -1882,3 +1882,36 @@ fn grir_confirmation_must_still_cover_the_current_receipts_and_invoices() {
         1
     );
 }
+
+#[test]
+fn end_of_day_monitor_uses_known_statements_and_each_days_ledger() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/bank-file-books.erp"));
+    let opening = include_str!("../cases/bank-opening.xml");
+    crate::bank_file::import(&mut db, "2026-06-03", opening, true).unwrap();
+    let monitor = |db: &Connection, day: &str| report::run(db, day, "bank-monitor").unwrap();
+    let received = monitor(&db, "2026-06-03");
+    assert_eq!(received.lines().count(), 15);
+    assert!(received.contains("2026-06-01\t1\tLAB-STATEMENT-62\t2026-06-03\t100000\t100000\t1\t0"));
+    assert!(monitor(&db, "2026-06-02").contains("2026-06-01\t0\t\t\t\t100000\t\t"));
+    // A second statement closes on the same day with no new items.
+    let (header, rest) = opening.split_once("<Ntry>").unwrap();
+    let ending = rest.split_once("</Ntry>").unwrap().1;
+    let empty = format!("{header}{ending}")
+        .replace("62", "63")
+        .replace("2026-05-31", "2026-06-01")
+        .replace(">0</Amt>", ">100000</Amt>");
+    crate::bank_file::import(&mut db, "2026-06-04", &empty, true).unwrap();
+    post(&mut db, "2026-06-04 M reconcile BS-2026-06-01-62.1 OPEN").unwrap();
+    post(&mut db, "2026-06-05 U unmatch M").unwrap();
+    assert_eq!(monitor(&db, "2026-06-03"), received);
+    assert!(
+        monitor(&db, "2026-06-04")
+            .contains("2026-06-01\t2\tLAB-STATEMENT-63\t2026-06-04\t100000\t100000\t1\t1")
+    );
+    assert!(
+        monitor(&db, "2026-06-05")
+            .contains("2026-06-01\t2\tLAB-STATEMENT-63\t2026-06-04\t100000\t100000\t1\t0")
+    );
+    assert!(!monitor(&db, "2026-06-15").contains("2026-06-01"));
+}
