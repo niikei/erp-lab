@@ -127,6 +127,100 @@ async function main() {
 		assert.ok(await choices.evaluate((e) => e === document.activeElement));
 		await page.goto(url);
 		const command = page.locator("#company-code");
+		const corpus = await page
+			.locator("#catalog")
+			.evaluate((c) => JSON.parse(c.textContent));
+		for (const lesson of corpus.dictionary.practice)
+			assert.equal(
+				await page.locator('[data-track="' + lesson.station + '"]').count(),
+				1,
+				lesson.station,
+			);
+		await command.fill("/nＭＲ１１ＳＨＯＷ MAINT-104");
+		await command.press("F1");
+		await definition
+			.getByRole("heading", {
+				name: "Display/Cancel Account Maintenance Document",
+			})
+			.waitFor();
+		await definition.locator(".term-related summary").press("Enter");
+		await definition
+			.getByRole("link", {
+				name: "納品と請求が済んだはずの発注に GR/IR 残がある",
+			})
+			.press("Enter");
+		await definition.getByRole("heading", { name: "確認する証憑" }).waitFor();
+		await definition.locator(".term-related summary").press("Enter");
+		await definition
+			.getByRole("link", { name: "勘定整備伝票", exact: true })
+			.press("Enter");
+		await definition
+			.getByRole("heading", { name: "account maintenance document" })
+			.waitFor();
+		await definition.locator(".term-reading summary").press("Enter");
+		await definition
+			.locator(".term-reading pre")
+			.filter({ hasText: "account maintenance document" })
+			.waitFor();
+		await definition
+			.locator(".term-reading mark")
+			.filter({ hasText: "account maintenance document 勘定整備伝票" })
+			.waitFor();
+		await definition
+			.getByRole("button", { name: "前の項目に戻る" })
+			.press("Enter");
+		await definition
+			.getByRole("heading", { name: "GR/IR has an unexplained balance" })
+			.waitFor();
+		assert.equal(
+			await definition
+				.getByRole("link", { name: "勘定整備伝票", exact: true })
+				.evaluate((a) => document.activeElement === a),
+			true,
+		);
+		await definition
+			.getByRole("button", { name: "前の項目に戻る" })
+			.press("Enter");
+		await definition
+			.getByRole("heading", {
+				name: "Display/Cancel Account Maintenance Document",
+			})
+			.waitFor();
+		await definition
+			.getByText("この項目を演習する", { exact: true })
+			.press("Enter");
+		const launchExercise = page.waitForEvent("popup");
+		await definition
+			.getByRole("link", { name: /MR11 と MR11SHOW で発注別/ })
+			.press("Enter");
+		const training = await launchExercise;
+		await training
+			.locator("#screen")
+			.getByText("GR-A　WHEEL", { exact: true })
+			.waitFor();
+		assert.equal(
+			new URL(training.url()).searchParams.get("station"),
+			"grir-desk",
+		);
+		await training.close();
+		await dialog.press("Escape");
+		assert.equal(await command.inputValue(), "/nＭＲ１１ＳＨＯＷ MAINT-104");
+		assert.equal(
+			await command.evaluate((el) => document.activeElement === el),
+			true,
+		);
+		await page.locator("#term-search").press("Enter");
+		await q.fill("Both orders have JPY 12,800 outstanding");
+		assert.equal(await results.inputValue(), "dialogue-which-grir-order");
+		await q.fill("未請求");
+		assert.equal(
+			await results.locator('option[value="case-grir-balance"]').count(),
+			1,
+		);
+		await q.fill("ＭＲ１１ＳＨＯＷ");
+		assert.equal(await results.inputValue(), "app-mr11show");
+		await dialog.press("Escape");
+
 		await command.fill("F3266A 2026-11-01");
 		await command.press("Enter");
 		const start = page.getByLabel("有効開始日", { exact: true });
@@ -189,7 +283,7 @@ async function main() {
 		}
 		assert.deepEqual(errors, []);
 		console.log(
-			"Field help, compact and spaced SAP message numbers, bilingual dialogue, source links, keyboard and touch return to unfinished entries, and mobile layout passed.",
+			"Context F1, all four article types, bilingual messages, textbook pages, a separate GR/IR exercise tab, nested back navigation and restoration of the original entry at 320px passed.",
 		);
 	} finally {
 		await browser.close();

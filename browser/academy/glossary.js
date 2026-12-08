@@ -12,34 +12,20 @@ const fieldTerms = {
 	amount: "amount-in-transaction-currency",
 };
 const vocabulary = new Map(book.dictionary.terms.map((t) => [t.key, t]));
-const termFold = (s) =>
-	s.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
-const indexedTerms = book.dictionary.terms.map((t) => ({
-	key: t.key,
-	label: t.english + "　" + t.japanese,
-	names: [t.english, t.japanese, t.reading, t.key, ...t.aliases].map(termFold),
-}));
-const dialogues = new Map(
-	book.dictionary.dialogues.map((d) => ["dialogue-" + d.key, d]),
+const fieldDictionary = createDictionaryIndex(book.dictionary);
+const fieldSources = new Map(
+	book.dictionary.sources.map((source) => [source.id, source]),
 );
-const indexedDialogues = Array.from(dialogues, ([key, d]) => ({
-	key,
-	label:
-		(d.system_messages.map((m) => m.code).join(" / ") || "会話") +
-		"　" +
-		d.japanese,
-	names: [
-		d.english,
-		d.japanese,
-		...d.keywords,
-		...d.system_messages.flatMap((m) => [
-			m.code,
-			m.code.replace(/\s/g, ""),
-			m.en,
-			m.ja,
-		]),
-	].map(termFold),
-}));
+const articleTrail = [];
+function fieldKey(entry) {
+	return entry.type === "term" ? entry.key : entry.anchor;
+}
+function fieldArticle(key) {
+	return (
+		fieldDictionary.byAnchor.get("glossary-" + key) ||
+		fieldDictionary.byAnchor.get(key)
+	);
+}
 let returnTo;
 function termLink(text, key, field) {
 	const a = document.createElement("a");
@@ -112,11 +98,11 @@ function linkTerms(node) {
 		node.replaceChildren(parts);
 	}
 }
-function dialogueBody(d) {
+function dialogueBody(d, includeTitle = true) {
 	const body = element("div", "");
 	body.className = "term-conversation";
 	for (const m of d.system_messages) {
-		const source = book.dictionary.sources.find((s) => s.id === m.source);
+		const source = fieldSources.get(m.source);
 		const link = element("a", "SAP の出典 ↗");
 		link.href = source.url;
 		link.target = "_blank";
@@ -132,7 +118,8 @@ function dialogueBody(d) {
 	}
 	const title = element("p", d.english);
 	title.lang = "en";
-	body.append(element("h5", "教材の英日会話"), title);
+	body.append(element("h5", "教材の英日会話"));
+	if (includeTitle) body.append(title);
 	for (const turn of d.turns) {
 		const english = element("p", turn.en);
 		english.lang = "en";
@@ -144,19 +131,7 @@ function dialogueBody(d) {
 	}
 	return body;
 }
-function renderTerm(key) {
-	const panel = $("term-content");
-	panel.replaceChildren();
-	const d = dialogues.get(key);
-	if (d) {
-		panel.append(element("h3", d.japanese), dialogueBody(d));
-		return;
-	}
-	const t = vocabulary.get(key);
-	if (!t) {
-		panel.append(element("p", "一致する項目がありません。"));
-		return;
-	}
+function renderDefinition(panel, t) {
 	const title = element("h3", t.english);
 	title.lang = "en";
 	panel.append(title, element("p", t.japanese + "　·　" + t.reading));
@@ -175,7 +150,7 @@ function renderTerm(key) {
 		element("p", t.example_ja),
 	);
 	const related = book.dictionary.dialogues.filter((d) =>
-		d.term_keys.includes(key),
+		d.term_keys.includes(t.key),
 	);
 	if (related.length)
 		panel.append(element("h4", "現場での使い方（教材の英日会話）"));
@@ -184,30 +159,183 @@ function renderTerm(key) {
 		details.append(element("summary", d.japanese), dialogueBody(d));
 		panel.append(details);
 	}
+}
+
+function textbookArticlePage(entry) {
+	const page = book.dictionary.pages[entry.anchor];
+	const reading = element("details", "");
+	reading.className = "term-reading";
+	reading.append(element("summary", "教科書 " + page + " 頁を読む"));
+	reading.ontoggle = () => {
+		if (!reading.open || reading.querySelector("pre")) return;
+		const lines = book.pages[page - 1].split("\n");
+		const pre = element("pre", "");
+		const index = lines.findIndex((line) => {
+			const start = line.trim().replace(/\s+/g, " ");
+			if (entry.type === "term")
+				return start.startsWith(entry.english + " " + entry.japanese);
+			if (entry.type === "app")
+				return start.startsWith(entry.key.toUpperCase() + " " + entry.english);
+			return entry.type === "dialogue" && start === entry.english;
+		});
+		if (index < 0) pre.textContent = lines.join("\n");
+		else {
+			if (index) pre.append(lines.slice(0, index).join("\n") + "\n");
+			pre.append(element("mark", lines[index]));
+			if (index + 1 < lines.length)
+				pre.append("\n" + lines.slice(index + 1).join("\n"));
+		}
+		const pdf = element("a", "PDF 原版 " + page + " 頁 ↗");
+		pdf.href = referenceUrl + "pdf/erp-lab.pdf#page=" + page;
+		pdf.target = "_blank";
+		pdf.rel = "noopener";
+		reading.append(pdf, pre);
+	};
+	return reading;
+}
+
+function renderTerm(key) {
+	const panel = $("term-content"),
+		entry = fieldArticle(key);
+	panel.replaceChildren();
+	panel.dataset.article = entry?.anchor || "";
+	if (!entry) {
+		panel.append(element("p", "一致する項目がありません。"));
+		return;
+	}
+	if (articleTrail.length) {
+		const back = element("button", "前の項目に戻る");
+		back.type = "button";
+		back.onclick = () => {
+			const previous = articleTrail.pop();
+			$("term-finder").open = previous.finder;
+			renderTerm(previous.key);
+			const related = $("term-content").querySelector(".term-related");
+			if (related) {
+				related.open = true;
+				Array.from(related.querySelectorAll("a"))
+					.find((a) => a.dataset.destination === entry.anchor)
+					?.focus({ preventScroll: true });
+			}
+			$("term-dialog").scrollTop = previous.scroll;
+		};
+		panel.append(back);
+	}
+	if (entry.type === "term") renderDefinition(panel, entry);
+	else {
+		const title = element("h3", entry.english);
+		title.lang = "en";
+		panel.append(title, element("p", entry.japanese || entry.symptom_ja));
+		if (entry.type === "dialogue") panel.append(dialogueBody(entry, false));
+		if (entry.type === "case") {
+			const evidence = element("ul", "");
+			for (const item of entry.evidence_ja)
+				evidence.append(element("li", item));
+			panel.append(
+				element("h4", "確認する証憑"),
+				evidence,
+				element("h4", "判断の分岐"),
+				element("p", entry.decision_ja),
+			);
+		}
+		if (entry.type === "app")
+			panel.append(
+				element("p", entry.key.toUpperCase() + "　" + entry.area),
+				element("h4", "実機で確かめること"),
+				element("p", entry.evidence_ja),
+				element("h4", "演習帳簿で調べる"),
+				element("p", entry.lab_ja),
+			);
+	}
+	const related = fieldDictionary
+		.related(entry)
+		.filter((e) => entry.type !== "term" || e.type !== "dialogue");
+	if (related.length) {
+		const box = element("details", "");
+		box.className = "term-related";
+		box.append(element("summary", "関連する項目　" + related.length + "件"));
+		for (const other of related) {
+			const name =
+				(other.type === "app" ? other.key.toUpperCase() + "　" : "") +
+				(other.japanese || other.symptom_ja);
+			const link = element("a", name);
+			link.href = referenceUrl + "#" + other.anchor;
+			link.target = "_blank";
+			link.rel = "noopener";
+			link.dataset.destination = other.anchor;
+			link.onclick = (e) => {
+				if (e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+				e.preventDefault();
+				articleTrail.push({
+					key,
+					finder: $("term-finder").open,
+					scroll: $("term-dialog").scrollTop,
+				});
+				$("term-finder").open = false;
+				renderTerm(fieldKey(other));
+				panel.querySelector("button").focus();
+			};
+			box.append(link);
+		}
+		panel.append(box);
+	}
+	const lessons = fieldDictionary.practice(entry);
+	if (lessons.length) {
+		const practice = element("details", "");
+		practice.append(element("summary", "この項目を演習する"));
+		for (const lesson of lessons) {
+			const url = new URL(location.href);
+			url.search = "";
+			url.hash = "";
+			url.searchParams.set("station", lesson.station);
+			const link = element("a", lesson.title + " ↗");
+			link.href = url.href;
+			link.target = "_blank";
+			link.rel = "noopener";
+			practice.append(link);
+		}
+		panel.append(practice);
+	}
+	const evidence = element("details", "");
+	evidence.append(element("summary", "典拠"));
+	for (const id of entry.sources) {
+		const source = fieldSources.get(id),
+			link = element("a", source.publisher + " · " + source.title);
+		link.href = source.url;
+		link.target = "_blank";
+		link.rel = "noopener";
+		evidence.append(link);
+	}
 	const more = element("a", "辞典全体でこの項目を開く ↗");
-	more.href = referenceUrl + "#glossary-" + key;
+	more.href = referenceUrl + "#" + entry.anchor;
 	more.target = "_blank";
 	more.rel = "noopener";
-	panel.append(more);
+	panel.append(textbookArticlePage(entry), evidence, more);
 }
 function searchTerms(selected) {
-	const needle = termFold($("term-query").value),
+	articleTrail.length = 0;
+	const needle = $("term-query").value.trim(),
 		list = $("term-results");
-	const matches = [...indexedTerms, ...indexedDialogues]
-		.filter(({ names }) => names.some((n) => n.includes(needle)))
-		.sort(
-			(a, b) =>
-				Number(b.names.includes(needle)) - Number(a.names.includes(needle)) ||
-				Number(dialogues.has(a.key)) - Number(dialogues.has(b.key)) ||
-				a.label.localeCompare(b.label, "en"),
-		);
+	const matches = fieldDictionary.search(needle);
+	const labels = { case: "症状", dialogue: "会話", app: "アプリ" };
 	list.replaceChildren(
-		...matches.map((entry) => new Option(entry.label, entry.key)),
+		...matches.map((entry) => {
+			const prefix =
+				entry.type === "app"
+					? entry.key.toUpperCase() + "　"
+					: labels[entry.type]
+						? labels[entry.type] + " · "
+						: "";
+			return new Option(
+				prefix + entry.english + "　" + (entry.japanese || entry.symptom_ja),
+				fieldKey(entry),
+			);
+		}),
 	);
 	list.size = Math.max(2, Math.min(4, matches.length));
-	list.disabled = matches.length === 0;
+	list.disabled = !matches.length;
 	if (matches.length) {
-		if (selected || needle) list.value = selected || matches[0].key;
+		if (selected || needle) list.value = selected || fieldKey(matches[0]);
 		else list.selectedIndex = -1;
 	}
 	$("term-count").textContent = "検索結果　" + matches.length + " 件";
@@ -235,6 +363,7 @@ function initGlossary() {
 	$("term-query").onkeydown = (e) => {
 		if (
 			!e.isComposing &&
+			e.keyCode !== 229 &&
 			["Enter", "ArrowDown"].includes(e.key) &&
 			!$("term-results").disabled
 		) {
@@ -247,7 +376,10 @@ function initGlossary() {
 			list.focus();
 		}
 	};
-	$("term-results").onchange = () => renderTerm($("term-results").value);
+	$("term-results").onchange = () => {
+		articleTrail.length = 0;
+		renderTerm($("term-results").value);
+	};
 	function closeGlossary() {
 		dialog.close();
 		if (returnTo?.isConnected) returnTo.focus();
@@ -269,6 +401,16 @@ function initGlossary() {
 		)
 			return;
 		e.preventDefault();
-		openGlossary(e.target.dataset?.term, e.target);
+		let key = e.target.dataset?.term;
+		if (e.target.id === "company-code") {
+			const [code] = e.target.value
+				.normalize("NFKC")
+				.trim()
+				.toLowerCase()
+				.replace(/^\/n/, "")
+				.split(/\s+/);
+			if (fieldDictionary.byAnchor.has("app-" + code)) key = "app-" + code;
+		}
+		openGlossary(key, e.target);
 	});
 }

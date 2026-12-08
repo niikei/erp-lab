@@ -8314,5 +8314,143 @@
         "grir-cancel-step"
       ]
     }
+  ],
+  "practice": [
+    {
+      "station": "fb01",
+      "title": "FB01 で銀行手数料を記帳する",
+      "articles": [
+        "glossary-journal-entry-type",
+        "glossary-posting-key",
+        "glossary-journal-entry",
+        "glossary-journal-entry-date",
+        "glossary-double-entry-bookkeeping",
+        "dialogue-bank-fee"
+      ]
+    },
+    {
+      "station": "se16h",
+      "title": "SE16H で伝票と元帳明細を照合する",
+      "articles": [
+        "glossary-universal-journal",
+        "glossary-line-item",
+        "glossary-general-ledger-account"
+      ]
+    },
+    {
+      "station": "pool",
+      "title": "工場の余資を親会社へ集中する",
+      "articles": [
+        "app-f3266a",
+        "app-f3265",
+        "glossary-cash-pooling",
+        "glossary-physical-cash-pooling",
+        "glossary-target-balance",
+        "case-pool-statement",
+        "dialogue-sweep-limit"
+      ]
+    },
+    {
+      "station": "pool-return",
+      "title": "同額の会社間貸借から元本を返済する",
+      "articles": [
+        "app-f3266a",
+        "app-f0691",
+        "glossary-payment-request",
+        "case-pool-statement",
+        "dialogue-november-pool-terms",
+        "dialogue-transfer-request-received"
+      ]
+    },
+    {
+      "station": "transfer-evidence",
+      "title": "振替依頼と親子二社の着金証跡を照合する",
+      "articles": [
+        "app-f0691",
+        "app-f1564",
+        "glossary-bank-statement-item",
+        "case-pool-statement",
+        "dialogue-transfer-request-received"
+      ]
+    },
+    {
+      "station": "pool-interest-desk",
+      "title": "親子会社の月末利息と着金日を照合する",
+      "articles": [
+        "glossary-accrued-interest",
+        "glossary-basis-point",
+        "glossary-act-365-fixed",
+        "app-f5941",
+        "dialogue-pool-interest-in-transit"
+      ]
+    },
+    {
+      "station": "bank",
+      "title": "銀行明細 XML を取り込み、基準日別に照合する",
+      "articles": [
+        "app-f1680",
+        "app-f1564",
+        "glossary-bank-statement",
+        "case-statement-import",
+        "dialogue-bank-booking-date"
+      ]
+    },
+    {
+      "station": "bank-items",
+      "title": "F1520 で誤照合を訂正する",
+      "articles": [
+        "app-f1520",
+        "glossary-bank-reconciliation",
+        "glossary-bank-statement-item",
+        "glossary-account-servicer-reference",
+        "case-wrong-bank-match",
+        "dialogue-wrong-sweep-reference"
+      ]
+    },
+    {
+      "station": "partner-items",
+      "title": "顧客・仕入先の基準日明細を照会する",
+      "articles": [
+        "app-f0711",
+        "app-f0712",
+        "glossary-open-item",
+        "glossary-clearing-date",
+        "case-paid-invoice-dunned",
+        "dialogue-prior-key-date"
+      ]
+    },
+    {
+      "station": "authorization-desk",
+      "title": "SU53 と SU56 で会社別の権限を照合する",
+      "articles": [
+        "glossary-authorization-object",
+        "glossary-user-authorization-buffer",
+        "case-company-auth-denied",
+        "dialogue-which-company-display"
+      ]
+    },
+    {
+      "station": "grir-desk",
+      "title": "MR11 と MR11SHOW で発注別の差額を整備する",
+      "articles": [
+        "app-mr11",
+        "app-mr11show",
+        "glossary-account-maintenance-document",
+        "glossary-gr-ir-clearing-account",
+        "glossary-standard-price",
+        "glossary-price-difference",
+        "case-grir-balance",
+        "dialogue-which-grir-order"
+      ]
+    },
+    {
+      "station": "basis",
+      "title": "支払実行の障害を追跡する",
+      "articles": [
+        "case-payment-recovery",
+        "dialogue-restored-payment",
+        "glossary-payment-proposal"
+      ]
+    }
   ]
 }

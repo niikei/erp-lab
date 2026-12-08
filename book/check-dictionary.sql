@@ -80,5 +80,11 @@ SELECT CASE
         OR NOT EXISTS (FROM lookup_dialogue('署名済み変更契約') WHERE key='invoice-tolerance')
         OR EXISTS (FROM lookup_dialogue(' '))
         THEN error('Dialogue search failed')
+    WHEN EXISTS (SELECT unnest(practice, recursive := true) FROM corpus EXCEPT ALL FROM practice_stations)
+        OR EXISTS (FROM practice_stations EXCEPT ALL SELECT unnest(practice, recursive := true) FROM corpus)
+        OR EXISTS (SELECT anchor FROM article_practice EXCEPT (
+            SELECT 'glossary-' || key FROM terms UNION ALL SELECT 'case-' || key FROM diagnostic_cases
+            UNION ALL SELECT 'dialogue-' || key FROM dialogues UNION ALL SELECT 'app-' || key FROM apps))
+        THEN error('A practice station or article link differs from the dictionary')
     ELSE 'Verified the published dictionary and lookup results'
 END AS verification;

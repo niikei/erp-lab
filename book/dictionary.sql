@@ -207,5 +207,15 @@ WITH needle AS (
 SELECT * EXCLUDE (rank, q), 'dialogue-' || key AS anchor FROM matches
 WHERE rank < 4 ORDER BY rank, key;
 
+-- Each row links one dictionary article to an actual guided exercise.
+CREATE OR REPLACE TABLE practice_stations (
+    station VARCHAR PRIMARY KEY,
+    title VARCHAR NOT NULL,
+    articles VARCHAR[] NOT NULL CHECK (len(articles) > 0 AND len(articles) = len(list_distinct(articles)))
+);
+INSERT INTO practice_stations BY NAME
+SELECT item.* FROM (SELECT unnest(practice) AS item FROM dictionary_input);
+CREATE OR REPLACE VIEW article_practice AS
+SELECT unnest(articles) AS anchor, station, title FROM practice_stations;
 DROP TABLE dictionary_input;
 COMMIT;

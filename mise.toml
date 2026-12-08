@@ -12,7 +12,7 @@ duckdb = "2.0.1"
 run = "cargo run --locked --quiet --bin fi-ledger-lab --"
 
 [tasks.fmt]
-run = ["cargo fmt", "typstyle -i book/*.typ", "biome format --write ui/ browser/ book/reference.css book/reference.js config/industrial-fsv.json checks/browser/*.cjs checks/browser/package.json", "ruff format checks exam scripts migration"]
+run = ["cargo fmt", "typstyle -i book/*.typ", "biome format --write ui/ browser/ book/reference.css book/reference.js book/dictionary-search.js config/industrial-fsv.json checks/browser/*.cjs checks/browser/package.json", "ruff format checks exam scripts migration"]
 
 [tasks.proof]
 run = "lean proof/Journal.lean"
@@ -21,7 +21,7 @@ run = "lean proof/Journal.lean"
 run = [
   "cargo fmt --check",
   "typstyle --check book/*.typ",
-  "biome format ui/ browser/ book/reference.css book/reference.js config/industrial-fsv.json checks/browser/*.cjs checks/browser/package.json",
+  "biome format ui/ browser/ book/reference.css book/reference.js book/dictionary-search.js config/industrial-fsv.json checks/browser/*.cjs checks/browser/package.json",
   "ruff format --check checks exam scripts migration",
   "cargo clippy --locked --all-targets -- -D warnings",
   "cargo test --locked",
@@ -75,6 +75,7 @@ description = "List FI exercises, or serve one in its own persistent ledger"
 run = "python3 scripts/case.py"
 
 [tasks.browser-lab]
+depends = ["book"]
 description = "Build the Rust/SQLite workbench for static hosting"
 run = "python3 scripts/browser_lab.py"
 
@@ -97,6 +98,7 @@ run = [
   "node checks/browser/handbook-tabs.cjs",
   "node checks/browser/workbench-modes.cjs",
   "node checks/browser/glossary.cjs",
+  "node checks/browser/dictionary.cjs",
   "node checks/browser/company.cjs",
   "node checks/browser/partner-items.cjs",
   "node checks/browser/journal-verification.cjs",

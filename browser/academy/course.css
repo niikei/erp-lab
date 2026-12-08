@@ -1433,3 +1433,23 @@ pre {
 #screen:has(.grir-record) {
 	max-height: none;
 }
+
+#term-content details > a {
+	display: block;
+	width: fit-content;
+	margin: 0.25rem 0;
+	padding: 0.3rem 0;
+	overflow-wrap: anywhere;
+}
+#term-content .term-reading pre {
+	white-space: pre-wrap;
+	font: inherit;
+	font-size: 0.9rem;
+	overflow-wrap: anywhere;
+}
+
+.term-reading mark {
+	background: transparent;
+	color: var(--gold);
+	font-weight: 700;
+}

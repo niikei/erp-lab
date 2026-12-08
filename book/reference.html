@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'sha256-__STYLE_HASH__'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FI 用語・症状辞典 ｜ ERP Lab</title>
 <style>__REFERENCE_STYLES__</style>
@@ -11,6 +12,7 @@
 <label class="search" for="q">英語・日本語・メッセージ・アプリ ID<input type="search" id="q" placeholder="例　already paid、督促、F5 903" autocomplete="off"></label>
 <label for="group">対象<select id="group"><option value="all">すべて</option><option value="term">用語</option><option value="case">症状</option><option value="dialogue">現場の会話</option><option value="app">SAP アプリ</option></select></label>
 </div>
+<p class="search-keys"><kbd>↓</kbd> 候補を選ぶ　<kbd>Enter</kbd> 本文を読む　<kbd>Esc</kbd> 検索に戻る</p>
 <div class="grid"><nav aria-label="検索結果"><p id="count" aria-live="polite"></p><ul id="list"></ul></nav>
 <article id="detail" aria-label="項目の内容" tabindex="-1"></article></div></main>
 <script type="application/json" id="corpus">__CORPUS__</script>

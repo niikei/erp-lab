@@ -14,6 +14,8 @@
 
 取引コードを打ち、Enter で業務を開く。「銀行照合」や英語の `cash pooling` でも候補を絞れる。↓・↑ で選び Enter で開く。空欄で ▾ または F4 を押すと、このタブで最近開いた機能が先に並ぶ。`FB01` で一般仕訳を転記し、`FB03` で伝票番号を選ぶ。`SE16H ACDOCA RACCT=5100` では同じ会社の費用勘定を調べられる。`FBL3N 1000` は業務日までの預金明細を表示する。`Ctrl+K`（Mac は ⌘K）で取引コード欄に戻る。会社帳簿はブラウザの IndexedDB に保存され、同じオリジンの別タブでも使える。二つのタブで同時に転記した場合も、各伝票を一つのデータベーストランザクションで記録する。SQLite の書き出しにも対応する。旧版の帳簿も読み込める。同じ伝票IDに異なる入力が残っていた場合は、会社コードの下に表示される「旧版の記録を保存」から旧版の内容を書き出し、現在の帳簿と照合する。
 
+仕訳の入力中に項目名を選ぶか F1 を押すと、英和辞典が開く。取引コード欄に `MR11SHOW` や `F3266A` を入力して F1 を押すと、該当アプリの説明を引ける。辞典の中で用語・症状・会話をたどり、「教科書 … 頁を読む」で同梱の本文を参照する。「この項目を演習する」で関連する当番を別タブに開ける。Esc で元の入力欄に戻る。辞典だけを開いたときは検索欄で ↓ を押すと候補へ、Enter で本文へ移る。検索語・対象区分は関連項目からブラウザーの「戻る」で復元される。
+
 [BASIS の権限診断を始める](https://niikei.github.io/erp-lab/play/academy.html?station=authorization-desk)。`SU53 MIKA` で直近に拒否された項目値、`SU56 MIKA` で利用者のバッファを確認する。`ZFI_AUTH MIKA FB03 H001` は教材の QAS で親会社の伝票照会を検査する。Rust 版では `mise run erp qas-check MIKA FB03 H001` で同じ検査列を読める。
 
 [同額の発注二件を GR/IR で照合する](https://niikei.github.io/erp-lab/play/academy.html?station=grir-desk)。`MR11` で追加請求のない発注だけを整備し、翌月に請求が届いたら `MR11SHOW` で元の整備伝票を取り消す。[月末の仕訳と発注明細](https://niikei.github.io/erp-lab/lab/?case=grir-maintenance&report=grir-position&day=2026-08-31) には同じ伝票が入っている。
@@ -240,6 +242,7 @@ mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, example
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT symptom_ja, evidence_ja, decision_ja FROM lookup_case('督促')"
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT upper(key), english, evidence_ja FROM lookup_app('F2223')"
 mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT english, japanese FROM lookup_dialogue('M8147')"
+mise exec -- duckdb -readonly book/dictionary.duckdb -c "SELECT station, title FROM article_practice WHERE anchor = 'app-mr11show'"
 ```
 
 ## 実装と SAP を照合する

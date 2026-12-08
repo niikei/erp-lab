@@ -132,7 +132,10 @@ def expression_worker():
 
 
 def bundle(runtime, output):
-    lex = json.loads((ROOT / "book/terms.json").read_text())
+    # Use the same entries and exact Typst page destinations as the reading edition.
+    reference = (ROOT / "output/reference.html").read_text(encoding="utf8")
+    corpus = reference.split('<script type="application/json" id="corpus">', 1)[1]
+    lex = json.loads(corpus.split("</script>", 1)[0])
     cases = {}
     for key, title in TITLES.items():
         cases[key] = dict(
@@ -195,7 +198,13 @@ def bundle(runtime, output):
         },
     )
     data["pages"] = field_library(data["seminars"])
-    template = (SOURCE / "index.html").read_text()
+    template = (
+        (SOURCE / "index.html")
+        .read_text()
+        .replace(
+            "@@DICTIONARYINDEX@@", (ROOT / "book/dictionary-search.js").read_text()
+        )
+    )
     for marker, file in [
         ("STYLE", "course.css"),
         ("OPS", "operations.js"),

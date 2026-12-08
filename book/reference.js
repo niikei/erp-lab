@@ -1,81 +1,39 @@
-"use strict";
 const data = JSON.parse(document.querySelector("#corpus").textContent);
 const sources = new Map(data.sources.map((s) => [s.id, s]));
-const entries = [
-	...data.terms.map((t) => ({
-		...t,
-		type: "term",
-		anchor: "glossary-" + t.key,
-	})),
-	...data.cases.map((c) => ({ ...c, type: "case", anchor: "case-" + c.key })),
-	...data.dialogues.map((d) => ({
-		...d,
-		type: "dialogue",
-		anchor: "dialogue-" + d.key,
-	})),
-	...data.apps.map((a) => ({ ...a, type: "app", anchor: "app-" + a.key })),
-];
-const byKey = new Map(entries.map((e) => [e.anchor, e]));
+const dictionary = createDictionaryIndex(data);
+const { entries, byAnchor: byKey } = dictionary;
 const q = document.querySelector("#q"),
 	group = document.querySelector("#group");
 const list = document.querySelector("#list"),
 	detail = document.querySelector("#detail");
 let selected = byKey.get(location.hash.slice(1)) || entries[0];
-const fold = (text) => text.normalize("NFKC").toLowerCase().trim();
-function score(e, query) {
-	if (!query) return 1;
-	const names = [
-		e.key,
-		e.english,
-		e.japanese,
-		e.reading,
-		e.symptom_ja,
-		e.area,
-		...(e.aliases || e.keywords || []),
-		...(e.areas || []),
-		...(e.system_messages || []).flatMap((m) => [
-			m.code,
-			m.code.replaceAll(" ", ""),
-		]),
-	]
-		.filter(Boolean)
-		.map(fold);
-	if (names.includes(query)) return 0;
-	if (names.some((n) => n.includes(query))) return 1;
-	const linkedNames = (e.term_keys || []).flatMap((k) => {
-		const t = byKey.get("glossary-" + k);
-		return [t.english, t.japanese, t.reading, ...t.aliases];
-	});
-	const body = [
-		e.definition,
-		e.definition_ja,
-		e.example_en,
-		e.example_ja,
-		e.decision_ja,
-		e.lab_ja,
-		...[e.evidence_ja || []].flat(),
-		...(e.turns || []).flatMap((t) => [t.role_en, t.role_ja, t.en, t.ja]),
-		...(e.system_messages || []).flatMap((m) => [m.en, m.ja]),
-		...linkedNames,
-	]
-		.filter(Boolean)
-		.join(" ");
-	return fold(body).includes(query) ? 2 : 3;
-}
 function element(tag, text, cls) {
 	const node = document.createElement(tag);
 	if (text !== undefined) node.textContent = text;
 	if (cls) node.className = cls;
 	return node;
 }
-function jumpTo(e, remember = true) {
+function rememberSelection(push = false) {
+	const anchor = selected?.anchor || "";
+	history[push ? "pushState" : "replaceState"](
+		{ anchor, query: q.value, group: group.value },
+		"",
+		"#" + anchor,
+	);
+}
+function focusArticle() {
+	detail.focus();
+	if (matchMedia("(max-width:670px)").matches)
+		detail.scrollIntoView({ block: "start" });
+}
+function jumpTo(entry) {
+	const changed = selected !== entry;
 	q.value = "";
 	group.value = "all";
-	selected = e;
-	if (remember && location.hash.slice(1) !== e.anchor)
-		history.pushState(null, "", "#" + e.anchor);
-	render();
-	detail.focus({ preventScroll: true });
+	selected = entry;
+	render(true);
+	rememberSelection(changed);
+	focusArticle();
 }
 function anchor(text, href) {
 	const a = element("a", text);
@@ -160,16 +118,27 @@ function display(e) {
 			element("p", e.decision_ja),
 		);
 	}
-	const related = [];
-	for (const [type, prefix, field] of [
-		["term", "glossary-", "term_keys"],
-		["case", "case-", "case_keys"],
-		["app", "app-", "app_keys"],
-	]) {
-		for (const key of e[field] || []) related.push(byKey.get(prefix + key));
-		if (e.type === type)
-			related.push(...entries.filter((entry) => entry[field]?.includes(e.key)));
+	const lessons = dictionary.practice(e);
+	if (lessons.length) {
+		detail.append(element("h3", "この項目を演習する"));
+		const box = element("div", undefined, "practice-links");
+		const published =
+			["https:", "http:"].includes(location.protocol) &&
+			/\/erp-lab\/(?:index\.html)?$/.test(location.pathname);
+		const game = new URL(
+			"play/academy.html",
+			published ? location.href : "https://niikei.github.io/erp-lab/",
+		);
+		for (const lesson of lessons) {
+			game.searchParams.set("station", lesson.station);
+			const link = anchor(lesson.title + " ↗", game.href);
+			link.target = "_blank";
+			link.rel = "noopener";
+			box.append(link);
+		}
+		detail.append(box);
 	}
+	const related = dictionary.related(e);
 	if (related.length) {
 		detail.append(element("h3", "関連する項目"));
 		const box = element("div", undefined, "related");
@@ -183,6 +152,7 @@ function display(e) {
 				"#" + entry.anchor,
 			);
 			a.addEventListener("click", (ev) => {
+				if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
 				ev.preventDefault();
 				jumpTo(entry);
 			});
@@ -206,18 +176,12 @@ function display(e) {
 	link.className = "jump";
 	detail.append(ul, link);
 }
-function render() {
-	const query = fold(q.value);
-	const matches = entries
-		.filter((e) => group.value === "all" || group.value === e.type)
-		.map((e) => ({ e, rank: score(e, query) }))
-		.filter((x) => x.rank < 3)
-		.sort((a, b) => a.rank - b.rank);
-	if (!matches.some((x) => x.e === selected && x.rank === matches[0].rank))
-		selected = matches[0]?.e;
+function render(keepSelection = false) {
+	const matches = dictionary.search(q.value, group.value);
+	if (!keepSelection || !matches.includes(selected)) selected = matches[0];
 	list.replaceChildren();
 	document.querySelector("#count").textContent = matches.length + " 件";
-	for (const { e } of matches) {
+	for (const e of matches) {
 		const li = element("li"),
 			btn = element(
 				"button",
@@ -227,30 +191,95 @@ function render() {
 		btn.type = "button";
 		btn.dataset.key = e.anchor;
 		btn.setAttribute("aria-current", String(e === selected));
+		btn.tabIndex = e === selected ? 0 : -1;
 		btn.addEventListener("click", () => {
-			list
-				.querySelector('[aria-current="true"]')
-				?.setAttribute("aria-current", "false");
+			const old = list.querySelector('[aria-current="true"]');
+			if (old) {
+				old.setAttribute("aria-current", "false");
+				old.tabIndex = -1;
+			}
+			const changed = selected !== e;
 			selected = e;
 			btn.setAttribute("aria-current", "true");
-			if (location.hash.slice(1) !== e.anchor)
-				history.pushState(null, "", "#" + e.anchor);
+			btn.tabIndex = 0;
+			rememberSelection(changed);
 			display(e);
+			focusArticle();
 		});
 		li.append(btn);
 		list.append(li);
 	}
 	display(selected);
+	const current = list.querySelector('[aria-current="true"]');
+	if (current) {
+		const container = list.getBoundingClientRect(),
+			row = current.getBoundingClientRect();
+		if (row.top < container.top) list.scrollTop += row.top - container.top;
+		else if (row.bottom > container.bottom)
+			list.scrollTop += row.bottom - container.bottom;
+	}
 }
 function searchChanged() {
 	render();
-	const anchor = selected?.anchor || "";
-	if (location.hash.slice(1) !== anchor)
-		history.replaceState(null, "", "#" + anchor);
+	rememberSelection();
+}
+function restoreLocation() {
+	const anchor = location.hash.slice(1);
+	const saved = history.state;
+	const known = byKey.get(anchor);
+	const restore = saved?.anchor === anchor;
+	q.value = restore ? saved.query : "";
+	group.value = restore ? saved.group : "all";
+	selected = known;
+	render(true);
 }
 q.addEventListener("input", searchChanged);
 group.addEventListener("change", searchChanged);
-window.addEventListener("hashchange", () =>
-	jumpTo(byKey.get(location.hash.slice(1)) || entries[0], false),
-);
-render();
+q.addEventListener("keydown", (e) => {
+	if (
+		e.isComposing ||
+		e.keyCode === 229 ||
+		e.altKey ||
+		e.ctrlKey ||
+		e.metaKey ||
+		e.shiftKey ||
+		!selected
+	)
+		return;
+	if (e.key === "ArrowDown") {
+		e.preventDefault();
+		list.querySelector('[aria-current="true"]')?.focus();
+	} else if (e.key === "Enter") {
+		e.preventDefault();
+		focusArticle();
+	}
+});
+list.addEventListener("keydown", (e) => {
+	if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.isComposing) return;
+	const button = e.target.closest("button");
+	if (!button) return;
+	const item = button.parentElement;
+	const next = {
+		ArrowDown: item.nextElementSibling,
+		ArrowUp: item.previousElementSibling,
+		Home: list.firstElementChild,
+		End: list.lastElementChild,
+	};
+	if (Object.hasOwn(next, e.key)) {
+		e.preventDefault();
+		(next[e.key] || item).querySelector("button").focus();
+	}
+});
+document.addEventListener("keydown", (e) => {
+	if (
+		e.key === "Escape" &&
+		!e.isComposing &&
+		(list.contains(e.target) || detail.contains(e.target))
+	) {
+		e.preventDefault();
+		q.focus();
+	}
+});
+window.addEventListener("popstate", restoreLocation);
+window.addEventListener("hashchange", restoreLocation);
+restoreLocation();
