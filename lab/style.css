@@ -308,8 +308,13 @@ dialog::backdrop {
 		border-right: 0;
 		border-bottom: 1px solid #d7dcd4;
 	}
-	aside > p,
-	aside > strong {
+	aside > .eyebrow,
+	aside > .company {
+		display: inline-block;
+		margin: 0 0.5rem 0.3rem 0;
+		font-size: 0.85rem;
+	}
+	aside > .unit {
 		display: none;
 	}
 	#menu {
