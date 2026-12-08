@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MfAOXG7UX39qoIaJ6aSC8AnMcwBatLqA/lYqedgzVyw=' 'wasm-unsafe-eval'; style-src 'sha256-IJUVvM175EAONWzHwiVZ11S0iuPg5GXWpaprGHl0s6E='; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#122036"><title>工場経理システム ｜ ERP Lab</title><style>:root {
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z8RUI/yllGFB/B4rE+sLN/BY5LFEehePAP5HLpDFmf4=' 'wasm-unsafe-eval'; style-src 'sha256-PQCtlNZhsd4JMns3e21NWBym0c9R3aC/8DmO0cEh1zY='; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#122036"><title>工場経理システム ｜ ERP Lab</title><style>:root {
 	color-scheme: dark;
 	--bg: #101a2c;
 	--panel: #1a2940;
@@ -283,7 +283,8 @@ pre {
 .work-head h3 {
 	margin: 0;
 }
-#receipt-seal {
+#receipt-seal,
+#company-receipt {
 	display: inline-block;
 	border: 2px double currentColor;
 	color: var(--mint);
@@ -295,11 +296,13 @@ pre {
 	transform: rotate(-3deg);
 	font-size: 0.9rem;
 }
-#receipt-seal[hidden] {
+#receipt-seal[hidden],
+#company-receipt[hidden] {
 	display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-	#receipt-seal {
+	#receipt-seal,
+	#company-receipt {
 		transform: none;
 	}
 }
@@ -1490,14 +1493,28 @@ pre {
 	cursor: pointer;
 	overflow-wrap: anywhere;
 }
+
+.company-feedback {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	flex-wrap: wrap;
+}
+.company-feedback p {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.company-feedback:has(#company-message:empty) {
+	display: none;
+}
 </style></head>
 <body><header><b>ERP LAB</b><span>財務会計・システム運用</span><span class="lamp">●　帳簿接続</span><nav id="main-nav" aria-label="作業領域" hidden><button id="nav-system" type="button">業務端末</button><button id="nav-course" type="button">当直演習</button><button id="nav-guide" type="button">初心者ガイド</button></nav><button type="button" id="term-search" hidden>用語辞典</button></header>
-<main><div class="banner"><div><small>FACTORY OPERATIONS　／　L001</small><h1>工場経理の当直手帳</h1><p>最初の仕事は、銀行手数料一件の仕訳。最後の仕事は、復旧した工場の帳簿を引き継ぎ、月次と年度の決算を自力で締めること。</p></div><div class="panel"><strong id="overall">帳簿を開いています…</strong><progress id="meter" max="100" value="0" aria-label="全課程の進捗"></progress><span id="storage"></span><div class="sound-controls"><button type="button" id="sound-toggle" aria-pressed="true">打鍵音 オン</button><label for="sound-volume">音量</label><input type="range" id="sound-volume" min="0" max="100" step="5" value="35"></div></div></div>
+<main><div class="banner"><div><small>FACTORY OPERATIONS　／　L001</small><h1>工場経理の当直手帳</h1><p>最初の仕事は、銀行手数料一件の仕訳。最後の仕事は、復旧した工場の帳簿を引き継ぎ、月次と年度の決算を自力で締めること。</p></div><div class="panel"><strong id="overall">帳簿を開いています…</strong><progress id="meter" max="100" value="0" aria-label="全課程の進捗"></progress><span id="storage"></span><div class="sound-controls"><button type="button" id="sound-toggle" aria-pressed="true">操作音 オン</button><label for="sound-volume">音量</label><input type="range" id="sound-volume" min="0" max="100" step="5" value="35"><span id="sound-level" aria-hidden="true">35%</span></div></div></div>
 <section id="dispatch" hidden><h2>今日の仕事</h2><div class="mode-grid"><div><h3>初めての仕訳</h3><p>銀行通知を読み、借方と貸方を入力し、預金の動きを確かめる。</p><button id="start-guide" type="button">ガイドで始める</button></div><div><h3>当直コース</h3><p id="resume-task">転記、照会、障害対応を手帳に記録する。</p><button id="resume">当直に入る　↵</button></div><div><h3>通常業務</h3><p>会社 L001 の帳簿で取引コードを指定し、転記や照会を行う。</p><button id="start-free" type="button">業務端末を開く</button></div></div><h2>配属先を選ぶ</h2><div id="chapters"></div><details class="handbook"><summary>別の端末に手帳を持ち出す</summary><p>課題の進捗、途中の仕訳、復旧演習のバックアップが一つのファイルに入ります。</p><button id="handbook-save" type="button">この手帳を書き出す</button><label for="handbook-file">手帳ファイルを選ぶ</label><input id="handbook-file" type="file" accept=".json,application/json"><p id="handbook-status" role="status"></p><button id="handbook-apply" type="button" hidden>選んだ手帳を開く</button></details></section>
 <section id="station" hidden><div class="bar"><button id="home">← 配属先　Esc</button><strong id="position"></strong></div>
 <div class="desk"><article><small id="area"></small><h2 id="name"></h2><p id="intro"></p><div id="ticket"></div><details id="notebook"><summary>操作手帳・用語・例を見る</summary><div id="notes"></div><div id="field-library"></div></details></article>
 <div class="terminal"><div class="work-head"><h3 id="work-title">作業端末</h3><span id="receipt-seal" aria-hidden="true" hidden></span></div><div id="screen" aria-live="polite"></div><div id="voucher-editor" hidden></div><form id="line"><label for="cmd" id="label">入力</label><div><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false"><button>実行 ↵</button></div></form><div id="buttons"></div><p id="feedback" role="status"></p></div></div></section>
-<section id="workbench" hidden><section id="company-shell" hidden><div class="system-heading"><div><label for="company-select">会社コード</label> <select id="company-select"></select><h1>工場経理システム</h1></div><span id="company-store"></span></div><div id="company-legacy" role="status" hidden><p></p><button type="button">旧版の記録を保存</button></div><form id="company-command" class="system-entry"><label for="company-code">取引コード</label><div class="command-field"><div class="command-line"><input id="company-code" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="command-options" autocomplete="off" spellcheck="false" placeholder="コード・業務名"><button id="command-toggle" type="button" aria-label="取引の候補を表示" title="取引の候補（F4）" aria-controls="command-options" aria-expanded="false">▾</button><button type="submit">開く　↵</button></div><div id="command-picker" hidden><p id="command-count" role="status"></p><ul id="command-options" role="listbox" aria-label="取引の候補"></ul></div></div><label for="company-day">業務日</label><input id="company-day" type="text" size="12" maxlength="10" value="2026-07-31"></form><details id="company-catalog"><summary>機能一覧・入力例</summary><div id="company-list"></div></details><small>架空の伝票を入力してください。帳簿と書き出したファイルには入力内容が残ります。</small><p role="status" id="company-message"></p><div id="company-tool"></div></section><div class="bar"><button id="wb-home" type="button">← 配属先　Esc</button><strong id="wb-mode"></strong></div><div class="workspace-grid"><article><h2 id="wb-title"></h2><p id="wb-brief"></p><div id="wb-slip" class="bank-slip" hidden><div><strong>銀行引落通知</strong><b>BK-731</b></div><dl><dt>記帳日</dt><dd>2026-07-31</dd><dt>摘要</dt><dd>銀行手数料</dd><dt>引落額</dt><dd class="slip-amount">¥600</dd></dl></div><div id="wb-guide"></div><p id="wb-storage"></p></article><div class="terminal"><h3>仕訳入力 <span id="wb-receipt" hidden aria-hidden="true"></span></h3><div id="wb-form"></div><div id="wb-draft" class="grid-scroll"></div><div id="wb-actions" class="action-row"></div><p role="status" id="wb-status"></p></div></div><section class="ledger-view"><h3>元帳照会</h3><form id="wb-query" class="action-row"><label for="wb-asof">Key Date（基準日）</label><input id="wb-asof" type="text" required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" placeholder="YYYY-MM-DD" size="12" maxlength="10"><button id="wb-trial" type="submit">試算表</button><button id="wb-docs" type="submit">伝票一覧</button><button id="wb-export" type="button">SQLite を保存</button></form><p id="wb-query-status" role="status"></p><div id="wb-result" class="grid-scroll" aria-live="polite"></div></section></section>
+<section id="workbench" hidden><section id="company-shell" hidden><div class="system-heading"><div><label for="company-select">会社コード</label> <select id="company-select"></select><h1>工場経理システム</h1></div><span id="company-store"></span></div><div id="company-legacy" role="status" hidden><p></p><button type="button">旧版の記録を保存</button></div><form id="company-command" class="system-entry"><label for="company-code">取引コード</label><div class="command-field"><div class="command-line"><input id="company-code" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="command-options" autocomplete="off" spellcheck="false" placeholder="コード・業務名"><button id="command-toggle" type="button" aria-label="取引の候補を表示" title="取引の候補（F4）" aria-controls="command-options" aria-expanded="false">▾</button><button type="submit">開く　↵</button></div><div id="command-picker" hidden><p id="command-count" role="status"></p><ul id="command-options" role="listbox" aria-label="取引の候補"></ul></div></div><label for="company-day">業務日</label><input id="company-day" type="text" size="12" maxlength="10" value="2026-07-31"></form><details id="company-catalog"><summary>機能一覧・入力例</summary><div id="company-list"></div></details><small>架空の伝票を入力してください。帳簿と書き出したファイルには入力内容が残ります。</small><div class="company-feedback"><span id="company-receipt" aria-hidden="true" hidden></span><p role="status" id="company-message"></p></div><div id="company-tool"></div></section><div class="bar"><button id="wb-home" type="button">← 配属先　Esc</button><strong id="wb-mode"></strong></div><div class="workspace-grid"><article><h2 id="wb-title"></h2><p id="wb-brief"></p><div id="wb-slip" class="bank-slip" hidden><div><strong>銀行引落通知</strong><b>BK-731</b></div><dl><dt>記帳日</dt><dd>2026-07-31</dd><dt>摘要</dt><dd>銀行手数料</dd><dt>引落額</dt><dd class="slip-amount">¥600</dd></dl></div><div id="wb-guide"></div><p id="wb-storage"></p></article><div class="terminal"><h3>仕訳入力 <span id="wb-receipt" hidden aria-hidden="true"></span></h3><div id="wb-form"></div><div id="wb-draft" class="grid-scroll"></div><div id="wb-actions" class="action-row"></div><p role="status" id="wb-status"></p></div></div><section class="ledger-view"><h3>元帳照会</h3><form id="wb-query" class="action-row"><label for="wb-asof">Key Date（基準日）</label><input id="wb-asof" type="text" required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" placeholder="YYYY-MM-DD" size="12" maxlength="10"><button id="wb-trial" type="submit">試算表</button><button id="wb-docs" type="submit">伝票一覧</button><button id="wb-export" type="button">SQLite を保存</button></form><p id="wb-query-status" role="status"></p><div id="wb-result" class="grid-scroll" aria-live="polite"></div></section></section>
 <details class="sources"><summary>SAP 実機との対応・出典</summary><p>SAP GUI の T-code は主に S/4HANA のオンプレミス・Private Edition 向けの練習です。Public Edition のアプリ名と ID は辞典当番で扱います。架空の L001 社を使い、教材の BKPF と ACDOCA は対応するフィールドを抜粋した照会ビューです。SE16H の条件入力と BASIS ログは演習向けに簡略化しています。SQL は同梱の SQLite、転記・消込・決算は ERP Lab の Rust エンジンで実行します。</p><p><a href="https://help.sap.com/docs/SUPPORT_CONTENT/ficontrolling/3361878883.html">SAP・FI 直接転記</a> ／ <a href="https://help.sap.com/docs/SAP_ERP/34e83d3c59844048bb8289f00ce23ddd/fe4ad953189a424de10000000a174cb4.html">FI 伝票ヘッダ</a> ／ <a href="https://help.sap.com/docs/s4hana-cloud-best-practices/intercompany-process-for-cash-concentration-2u8-de/manage-cash-pools-version2">資金集中（2U8）</a> ／ <a href="https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/3cb1182b4a184bdd93f8d62e3f1f0741/12f6c353fad0b44ce10000000a174cb4.html">Posting key</a> ／ <a href="https://help.sap.com/docs/SUPPORT_CONTENT/fiaccounting/3361880465.html">FB08・FBRA</a> ／ <a href="https://community.sap.com/t5/technology-blog-posts-by-members/try-se16h/ba-p/13568703">SE16H 操作例（SAP Community）</a> ／ <a href="https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611716.html">BASIS の日常運用</a> ／ <a href="https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611686.html">保守用 T-code</a> ／ <a href="https://help.sap.com/docs/ABAP_PLATFORM_NEW/ad77b44570314f6d8c3a8a807273084c/526716b3439b11d1896f0000e8322d00.html">SU53</a> ／ <a href="https://github.com/SAP-samples/abap-cheat-sheets/blob/main/03_ABAP_SQL.md">SAP の ABAP SQL 用例</a> ／ <a href="https://help.sap.com/docs/SAP_NETWEAVER_AS_ABAP_FOR_SOH_740/4a368c163b08418890a406d413933ba7/5738e26c4eb711d182bf0000e829fbfe.html">移送の結果コード</a> ／ <a href="https://help.sap.com/docs/ANGOLA_USER_GUIDE/f0c862bcc7e6419e886ff2de03fb7e63/6a9cf310fa7f4165bb0a981e6fe359d0.html">MM の購買・入庫・請求</a> ／ <a href="https://help.sap.com/doc/a9616f4a29354fc297c58499b754e3f8/2020.001/en-US/loio4857c0540cf5ef05e10000000a4450e5.pdf#page=198">入出金と消込</a></p><details><summary>同梱ライブラリのライセンス</summary><pre>anyhow 1.0.105  (MIT OR Apache-2.0)
 https://github.com/dtolnay/anyhow
                               Apache License
@@ -11205,6 +11222,7 @@ const operations = {
 	release: ["検収資料を確認して支払保留を解く", "請求 解除根拠"],
 	"bank-line": ["受領した銀行明細一行を記録する", "銀行参照 入出金 金額"],
 	reconcile: ["銀行明細行と会計伝票を照合する", "銀行明細 対応伝票…"],
+	unmatch: ["銀行明細と仕訳の照合を取り消す", "照合伝票"],
 	journal: ["会計証憑から手動仕訳を作る", "証憑参照 証憑日 勘定 借貸 金額…"],
 	terms: ["割引期限と率を設定する", "請求 起算日 日数 割引率bp…"],
 	"discount-pay": [
@@ -13425,24 +13443,95 @@ function poolReturnSteps() {
 	];
 }
 
+// Leave preedit keystrokes to the IME. Implicit form submission can follow
+// keydown even when an application ignores the composing KeyboardEvent.
+function protectComposition() {
+	let editing, confirmationForm, cancelDialog;
+	document.addEventListener(
+		"compositionstart",
+		(e) => {
+			editing = e.target;
+		},
+		true,
+	);
+	document.addEventListener(
+		"compositionend",
+		(e) => {
+			if (editing === e.target) editing = null;
+		},
+		true,
+	);
+	document.addEventListener(
+		"focusout",
+		(e) => {
+			if (editing === e.target) editing = null;
+		},
+		true,
+	);
+	function release() {
+		confirmationForm = null;
+		cancelDialog = null;
+	}
+	document.addEventListener(
+		"keydown",
+		(e) => {
+			release();
+			if (e.target !== editing && !e.isComposing && e.keyCode !== 229) return;
+			if (e.key === "Enter" || e.key === "Process" || e.keyCode === 229)
+				confirmationForm = e.target.form;
+			if (e.key === "Escape" || e.key === "Process" || e.keyCode === 229)
+				cancelDialog = e.target.closest?.("dialog");
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener(
+		"submit",
+		(e) => {
+			if (e.target !== confirmationForm && e.target !== editing?.form) return;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener(
+		"cancel",
+		(e) => {
+			if (e.target !== cancelDialog && e.target !== editing?.closest("dialog"))
+				return;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener("keyup", release, true);
+	document.addEventListener("pointerdown", release, true);
+}
+protectComposition();
+
 // Short, locally synthesized key and receipt sounds. Audio starts on interaction.
 function deskSound() {
 	const setting = "erp-lab-desk-audio";
-	let prefs = { enabled: true, volume: 35 };
-	try {
-		const old =
-			localRecordsAllowed && JSON.parse(localStorage.getItem(setting));
-		if (
-			old &&
-			typeof old.enabled === "boolean" &&
-			Number.isFinite(old.volume)
-		) {
-			prefs = {
-				enabled: old.enabled,
-				volume: Math.max(0, Math.min(100, old.volume)),
-			};
-		}
-	} catch {}
+	const defaults = { enabled: true, volume: 35 };
+	let persist = localRecordsAllowed;
+	function stored() {
+		if (!persist) return;
+		try {
+			const raw = localStorage.getItem(setting);
+			if (raw === null) return { ...defaults };
+			const value = JSON.parse(raw);
+			if (
+				value &&
+				typeof value.enabled === "boolean" &&
+				Number.isFinite(value.volume)
+			)
+				return {
+					enabled: value.enabled,
+					volume: Math.max(0, Math.min(100, value.volume)),
+				};
+		} catch {}
+	}
+	let prefs = stored() || { ...defaults };
 	let audio,
 		out,
 		noise,
@@ -13451,8 +13540,10 @@ function deskSound() {
 		slider = document.getElementById("sound-volume");
 	function settings() {
 		toggle.setAttribute("aria-pressed", String(prefs.enabled));
-		toggle.textContent = prefs.enabled ? "打鍵音 オン" : "打鍵音 オフ";
+		toggle.textContent = prefs.enabled ? "操作音 オン" : "操作音 オフ";
 		slider.value = String(prefs.volume);
+		slider.setAttribute("aria-valuetext", prefs.volume + "%");
+		document.getElementById("sound-level").textContent = prefs.volume + "%";
 		if (out)
 			out.gain.setTargetAtTime(
 				prefs.enabled ? 0.25 * (prefs.volume / 100) ** 1.4 : 0,
@@ -13460,12 +13551,14 @@ function deskSound() {
 				0.006,
 			);
 	}
-	function save() {
+	function save(change) {
+		prefs = { ...(stored() || prefs), ...change };
 		settings();
 		try {
-			if (localRecordsAllowed)
-				localStorage.setItem(setting, JSON.stringify(prefs));
-		} catch {}
+			if (persist) localStorage.setItem(setting, JSON.stringify(prefs));
+		} catch {
+			persist = false;
+		}
 	}
 	function unlock() {
 		if (!prefs.enabled || !prefs.volume || document.hidden) return;
@@ -13557,7 +13650,7 @@ function deskSound() {
 		const pitches =
 			kind === "posted"
 				? [440, 659]
-				: kind === "matched"
+				: kind === "matched" || kind === "cleared"
 					? [523, 659, 784]
 					: kind === "complete"
 						? [523, 659, 784, 1046]
@@ -13565,17 +13658,23 @@ function deskSound() {
 		pitches.forEach((pitch, i) => pluck(pitch, t + 0.046 * i, 0.135, 0.22));
 	}
 	toggle.addEventListener("click", () => {
-		prefs.enabled = !prefs.enabled;
-		save();
+		save({ enabled: !prefs.enabled });
 		unlock();
 		sound("confirmed");
 	});
 	slider.addEventListener("input", () => {
-		prefs.volume = Number(slider.value);
-		save();
+		save({ volume: Number(slider.value) });
 		unlock();
 	});
 	slider.addEventListener("change", () => sound("confirmed"));
+	if (localRecordsAllowed)
+		window.addEventListener("storage", (event) => {
+			if (event.key !== setting && event.key !== null) return;
+			const latest = stored();
+			if (!latest) return;
+			prefs = latest;
+			settings();
+		});
 	document.addEventListener("pointerdown", unlock, { passive: true });
 	document.addEventListener("keydown", (e) => {
 		if (
@@ -13594,13 +13693,18 @@ function deskSound() {
 			e.target !== slider
 		)
 			sound("enter");
-		else if (e.key === "Backspace" && e.target.id === "cmd") sound("key");
 	});
 	// input also covers soft keyboards and committed composition on mobile.
 	document.addEventListener("input", (e) => {
-		if (!(e.target instanceof HTMLInputElement) || e.target.type !== "text")
+		if (
+			!(e.target instanceof HTMLTextAreaElement) &&
+			!(
+				e.target instanceof HTMLInputElement &&
+				["text", "search"].includes(e.target.type)
+			)
+		)
 			return;
-		if (!e.isComposing && (e.inputType || "").startsWith("insert"))
+		if (!e.isComposing && /^(insert|delete)/.test(e.inputType || ""))
 			sound("key");
 	});
 	settings();
@@ -13610,6 +13714,10 @@ const playDeskSound = deskSound();
 function receiptEffect(kind, seal = document.getElementById("receipt-seal")) {
 	seal.textContent = {
 		posted: "転記済",
+		recorded: "記録済",
+		cancelled: "取消済",
+		cleared: "消込済",
+		reset: "消込解除",
 		matched: "照合済",
 		confirmed: "確認済",
 		complete: "当番修了",
@@ -14247,6 +14355,7 @@ const companyFunctions = {
 	MENU: ["取引メニュー", ""],
 };
 function companyMessage(text) {
+	$("company-receipt").hidden = true;
 	$("company-message").textContent = text;
 }
 function workDate() {
@@ -15123,8 +15232,47 @@ async function runCompany(raw, entered = false, proposal = null) {
 		);
 		$("wb-asof").value = on;
 		showPracticeReport("docs");
-		companyGrid(captureDoc(event.id, practiceLedger));
-		playDeskSound("posted");
+		// A payment run or approval can create accounting documents of its own.
+		const idSql = "'" + event.id.replaceAll("'", "''") + "'";
+		const journal = sql(
+			practiceLedger,
+			`WITH posted_docs(doc) AS (
+			SELECT ${idSql} UNION SELECT payment FROM payment_run_entries WHERE run = ${idSql}
+			UNION SELECT journal FROM verification_decisions WHERE doc = ${idSql}
+		) SELECT doc AS LAB_ID, ledger AS RLDNR, account AS RACCT, amount AS HSL, 'JPY' AS RHCUR
+		  FROM ledger_lines WHERE doc IN (SELECT doc FROM posted_docs) ORDER BY doc,ordinal`,
+		);
+		if (journal.rows.length) companyGrid(journal);
+		else $("company-output").replaceChildren(element("p", "元帳明細　0件"));
+		if (verb === "verify-approve" && !journal.rows.length) {
+			const [decision] = sql(
+				practiceLedger,
+				"SELECT status,reason FROM verification_decisions WHERE doc=" + idSql,
+			).rows;
+			if (decision?.[0] === "Failed")
+				companyMessage(
+					"転記失敗　" +
+						event.id +
+						"　" +
+						decision[1] +
+						"　F2729 で判定を照会できます。",
+				);
+			return;
+		}
+		if (!accepted.existing) {
+			const kind =
+				{
+					clear: "cleared",
+					reconcile: "matched",
+					reset: "reset",
+					unmatch: "cancelled",
+					reverse: "cancelled",
+					"negative-reverse": "cancelled",
+					"reverse-adjust": "cancelled",
+					"grir-cancel": "cancelled",
+				}[verb] || (journal.rows.length ? "posted" : "recorded");
+			receiptEffect(kind, $("company-receipt"));
+		}
 	} catch (e) {
 		companyMessage(e.message || String(e));
 	} finally {
@@ -17348,7 +17496,7 @@ function bankImportForm(tool) {
 					? "同じ銀行明細は登録済みです。"
 					: "銀行明細を登録しました。",
 			);
-			playDeskSound(posted.existing ? "enter" : "posted");
+			if (!posted.existing) receiptEffect("recorded", $("company-receipt"));
 			addButton(output, "登録した明細表を開く", () =>
 				runCompany("F1564 " + day),
 			).focus();
@@ -17675,7 +17823,7 @@ function openBankWorklist(output, asOf, requested, lessonPost) {
 				action === "reconcile"
 					? "照合伝票 " + id + " を登録しました。"
 					: "照合 " + args[0] + " を取り消しました。取消伝票 " + id;
-			receiptEffect(action === "reconcile" ? "matched" : "confirmed", seal);
+			receiptEffect(action === "reconcile" ? "matched" : "cancelled", seal);
 		} catch (e) {
 			if (!output.isConnected) return;
 			refresh();
@@ -19658,7 +19806,7 @@ function verificationDesk(root, code, day, getLedger, apply, options = {}) {
 					asOf: last.action_day,
 				});
 			if (last?.status === "Posted") receiptEffect("posted", seal);
-			else playDeskSound(last?.status === "Failed" ? "enter" : "confirmed");
+			else if (last && last.status !== "Failed") playDeskSound("confirmed");
 			if (last?.status === "Failed")
 				message.textContent += "　申請者が原因を確認して再申請してください。";
 			actor.focus();
