@@ -28,3 +28,4 @@ cutover|2026-03-31|aging|HILL の未決済明細 A-R2 の元の支払期日を Y
 partner-history|2026-08-03|partner-items|参照 S-71 が再び未消込になったとき、last_reset に載る伝票番号は。|RST-803|CLR-801 の関係を解消した伝票は RST-803。BANK の入金仕訳は残る。
 journal-review|2026-08-01|journal-verification|FEE-731 の修正版が元帳に転記された際の journal の値は。|CHECK-3.GL|承認を指示しても閉鎖期間なら Failed となる。仕訳番号は Posted となった版の行にだけ載る。
 pool-interest|2026-09-02|pool-interest|通知 INT-0831 で計上し、決済を終えた利息は何円か。|362|元本60,000円は貸付残高。未収利息362円は受取時に預金へ振り替える。
+grir-maintenance|2026-09-02|grir-position|9月に整備を取り消し、遅延請求を1本計上した。PO-104 の未処理額合計は何円か。|9600|GR-A に1本、GR-B に2本残る。各3,200円。PO-140 は別の発注である。

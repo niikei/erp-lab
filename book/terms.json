@@ -803,6 +803,24 @@
       "publisher": "SAP",
       "title": "Managing Authorizations (ABAP Platform)",
       "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/ad77b44570314f6d8c3a8a807273084c/625e0ed136084caf92a82bcb7923a549.html"
+    },
+    {
+      "id": "grir-posting-logic",
+      "publisher": "SAP",
+      "title": "Clear GR/IR Clearing Account",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/af9ef57f504840d2b81be8667206d485/72256b54f94c8f4ce10000000a4450e5.html"
+    },
+    {
+      "id": "grir-cloud-apps",
+      "publisher": "SAP",
+      "title": "Supplier Invoice Apps Grouped by Basic Operations (2608)",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0e602d466b99490187fcbb30d1dc897c/61dbea8a65014f779f97e5da07284ad0.html"
+    },
+    {
+      "id": "grir-cancel-step",
+      "publisher": "SAP",
+      "title": "Cancel Accounting Document (Optional, 2608)",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/service-and-material-procurement-project-based-services-j13-de/cancel-accounting-document-optional?locale=en-US&state=PRODUCTION&version=2608"
     }
   ],
   "terms": [
@@ -4667,6 +4685,31 @@
         "abap-auth-analysis",
         "abap-auth-check"
       ]
+    },
+    {
+      "key": "account-maintenance-document",
+      "english": "account maintenance document",
+      "japanese": "勘定整備伝票",
+      "reading": "かんじょうせいびでんぴょう",
+      "domain": "SAP",
+      "areas": [
+        "MM-IV",
+        "FI-GL"
+      ],
+      "aliases": [
+        "GR/IR account maintenance document",
+        "GR/IR 整備伝票",
+        "MR11SHOW"
+      ],
+      "definition": "In GR/IR account maintenance, the document recording a manually posted difference for selected purchase order items.",
+      "definition_ja": "GR/IR 勘定の整備で、選択した発注明細について手動で転記した差額を記録する伝票。",
+      "example_en": "Please send me the account maintenance document number. I need to check which purchase order we cleared before the late invoice arrived.",
+      "example_ja": "勘定整備伝票の番号を教えてください。遅れて届いた請求書の処理前に、どの発注を整備したか確認します。",
+      "sources": [
+        "grir-posting-logic",
+        "grir-cloud-apps",
+        "grir-cancel-step"
+      ]
     }
   ],
   "cases": [
@@ -4732,12 +4775,14 @@
         "gr-ir-clearing-account",
         "material-document",
         "price-difference",
-        "three-way-match"
+        "three-way-match",
+        "account-maintenance-document"
       ],
       "sources": [
         "reconcile",
         "grir",
-        "price"
+        "price",
+        "grir-posting-logic"
       ]
     },
     {
@@ -5991,6 +6036,50 @@
       "sources": [
         "ihb-rates",
         "ihb-conditions"
+      ]
+    },
+    {
+      "key": "mr11",
+      "english": "Clear GR/IR Clearing Account",
+      "japanese": "GR/IR 勘定を整備する",
+      "area": "MM-IV",
+      "evidence_ja": "追加の入庫・請求の見込み、発注明細、数量差、価格管理区分を照合する。",
+      "lab_ja": "MR11 PO-104 で入庫別の残数を調べ、仕入先回答を記録し、試算した仕訳を転記する。",
+      "term_keys": [
+        "account-maintenance-document",
+        "gr-ir-clearing-account",
+        "standard-price",
+        "price-difference"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "sources": [
+        "grir-posting-logic",
+        "grir-cloud-apps",
+        "grir-cancel-step"
+      ]
+    },
+    {
+      "key": "mr11show",
+      "english": "Display/Cancel Account Maintenance Document",
+      "japanese": "勘定整備伝票を照会・取消する",
+      "area": "MM-IV",
+      "evidence_ja": "元の整備伝票とその対象発注、取消の根拠と転記日を控える。",
+      "lab_ja": "MR11SHOW MAINT-104 で元の仕訳を開く。取消後は入庫別の未処理数量と取消日を確認する。",
+      "term_keys": [
+        "account-maintenance-document",
+        "gr-ir-clearing-account",
+        "standard-price",
+        "price-difference"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "sources": [
+        "grir-posting-logic",
+        "grir-cloud-apps",
+        "grir-cancel-step"
       ]
     }
   ],
@@ -8166,6 +8255,63 @@
       "sources": [
         "abap-auth-check",
         "abap-auth-analysis"
+      ]
+    },
+    {
+      "key": "which-grir-order",
+      "english": "Which order did the supplier confirm?",
+      "japanese": "追加請求がないのはどちらの発注ですか",
+      "keywords": [
+        "MR11",
+        "MR11SHOW",
+        "GR/IR",
+        "late invoice",
+        "追加請求"
+      ],
+      "turns": [
+        {
+          "role_en": "Accounts payable clerk",
+          "role_ja": "買掛金担当",
+          "en": "Both orders have JPY 12,800 outstanding. Which one did the supplier confirm?",
+          "ja": "どちらの発注にも12,800円残っています。仕入先が確認したのはどちらですか。"
+        },
+        {
+          "role_en": "Buyer",
+          "role_ja": "購買担当",
+          "en": "RIM confirmed that no further invoice was due for PO-104. We are still waiting for their reply on PO-140.",
+          "ja": "追加請求なしとの回答は PO-104 です。PO-140 はまだ回答待ちです。"
+        },
+        {
+          "role_en": "Buyer",
+          "role_ja": "購買担当",
+          "en": "RIM has corrected its reply. An invoice just arrived for one wheel from receipt GR-A.",
+          "ja": "先ほど仕入先から訂正の連絡がありました。入庫 GR-A の車輪1本分について請求書が届いています。"
+        },
+        {
+          "role_en": "Accounts payable clerk",
+          "role_ja": "買掛金担当",
+          "en": "I will cancel maintenance document MAINT-104 with the September posting date, then match the invoice to GR-A. The August close stays as posted.",
+          "ja": "9月の転記日で整備伝票 MAINT-104 を取り消してから、請求書を GR-A に照合します。8月末の帳簿には当時の整備仕訳が残ります。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "account-maintenance-document",
+        "gr-ir-clearing-account",
+        "standard-price",
+        "price-difference"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "app_keys": [
+        "mr11",
+        "mr11show"
+      ],
+      "sources": [
+        "grir-posting-logic",
+        "grir-cloud-apps",
+        "grir-cancel-step"
       ]
     }
   ]

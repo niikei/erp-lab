@@ -56,6 +56,9 @@ async function main() {
 		await field.fill("ｃａｓｈ　ｐｏｏｌｉｎｇ");
 		await list.getByRole("option", { name: /POOL.*教材コマンド/ }).tap();
 		await panel.getByRole("heading", { name: /POOL/ }).waitFor();
+		await field.fill("Display/Cancel Account Maintenance Document");
+		await field.press("Enter");
+		await panel.getByRole("heading", { name: /MR11SHOW/ }).waitFor();
 		await field.fill("display document");
 		await field.press("Enter");
 		await panel.getByRole("heading", { name: /FB03/ }).waitFor();

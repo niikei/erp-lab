@@ -167,6 +167,18 @@ track(
 	book.pool_return.plant,
 	{ starter: book.pool_return.hq, asOf: "2026-11-01" },
 );
+const grirCase = book.cases["grir-maintenance"].events;
+track(
+	"grir-desk",
+	"工場購買 ─ MR11・MR11SHOW",
+	assignments,
+	"同額の GR/IR 二件から仕入先回答の対象を特定し、整備・取消・遅延請求を追う。",
+	grirLessonSteps(),
+	grirCase.slice(
+		0,
+		grirCase.findIndex((line) => splitEvent(line).verb === "grir-confirm"),
+	),
+);
 track(
 	"pool-interest-desk",
 	"資金集中 ─ 利率改定と親子の着金差",
@@ -823,6 +835,7 @@ function render() {
 		courseVoucherEditor(record.i);
 	if (current.interestDesk) interestCourseDesk(current.interestDesk);
 	if (current.qas) qasLessonView(current.qas);
+	if (current.grir) grirLessonView(current.grir);
 	if (current.periodScope) showPeriodLesson(current.periodScope);
 	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
 	if (current.partnerCode) showPartnerLesson(current.partnerCode, []);
@@ -1069,6 +1082,19 @@ async function runCommand(raw) {
 		cmd = canon(raw);
 	$("feedback").textContent = "";
 	try {
+		if (cur.grir && /^(?:MR11|MR11SHOW)(?:\s|$)/.test(cmd)) {
+			const [mode, id, date, ...more] = tokens(cmd);
+			must(
+				!more.length && (!date || calendarDate(date)),
+				"取引コード 対象 [基準日] と入力してください。",
+			);
+			const scope = { ...cur.grir, day: date || cur.grir.day };
+			if (scope.day !== cur.grir.day) scope.action = "inspect";
+			grirLessonView(scope, mode, id || "");
+			$("cmd").value = "";
+			$("cmd").focus();
+			return;
+		}
 		if (cur.qas && /^(?:SU53|SU56|ZFI_AUTH)(?:\s|$)/.test(cmd)) {
 			const [view, user = cur.qas.user, ...params] = tokens(cmd);
 			must(

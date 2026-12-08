@@ -369,6 +369,27 @@ async function main() {
 			null,
 			"2027-02-01 NEG-WEB negative-reverse DUP-WEB DUPLICATE",
 		);
+		for (const [day, cancelled] of [
+			["2026-08-31", false],
+			["2026-09-02", true],
+		]) {
+			await openCase(page, site, "grir-maintenance", "grir-maintenance", day);
+			await page
+				.getByRole("button", { name: "MAINT-104", exact: true })
+				.click();
+			const entry = page.getByRole("dialog");
+			await entry
+				.getByRole("button", { name: "ACK-104", exact: true })
+				.waitFor();
+			assert.match(await entry.innerText(), /12,800/);
+			assert.equal(
+				await entry
+					.getByRole("button", { name: "CANCEL-104", exact: true })
+					.count(),
+				cancelled ? 1 : 0,
+			);
+			await entry.getByRole("button", { name: "閉じる" }).click();
+		}
 		await openCase(page, site, "pool-interest", "pool-interest", "2026-09-02");
 		const interest = page.getByRole("row").filter({ hasText: "INT-0831" });
 		assert.equal(

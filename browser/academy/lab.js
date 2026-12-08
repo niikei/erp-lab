@@ -22,6 +22,12 @@ function report(db, date, name) {
 		),
 	);
 }
+function reportRows(ledger, day, name) {
+	const data = report(ledger, day, name);
+	return data.rows.map((row) =>
+		Object.fromEntries(data.columns.map((key, i) => [key, row[i]])),
+	);
+}
 function fail(message) {
 	throw Error(message);
 }

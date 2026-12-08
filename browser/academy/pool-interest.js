@@ -34,12 +34,6 @@ function interestGrid(quote) {
 		]),
 	};
 }
-function interestRegister(ledger, day, name) {
-	const data = report(ledger, day, name);
-	return data.rows.map((row) =>
-		Object.fromEntries(data.columns.map((key, i) => [key, row[i]])),
-	);
-}
 function interestEvidence(ledger, day, row) {
 	const detail = element("details", "");
 	const contents = element("div", "");
@@ -64,7 +58,7 @@ function interestEvidence(ledger, day, row) {
 			contents.append(element("p", day + " までの利息決済は0件です。"));
 			return;
 		}
-		const evidence = interestRegister(ledger(), day, "bank-evidence");
+		const evidence = reportRows(ledger(), day, "bank-evidence");
 		for (const [date, doc] of payments) {
 			const book = evidence.find((r) => r.side === "book" && r.doc === doc);
 			const bank =
@@ -245,7 +239,7 @@ function interestDesk(root, getLedger, initial, apply, remember) {
 				"この会社に貸借伝票がありません。貸手は POOL-LEND、借手は POOL-BORROW で原振替を記帳してください。",
 			);
 		rates.replaceChildren();
-		const rs = interestRegister(l, day, "pool-rates").filter(
+		const rs = reportRows(l, day, "pool-rates").filter(
 			(r) => r.loan === loan.value,
 		);
 		if (rs.length)
@@ -257,7 +251,7 @@ function interestDesk(root, getLedger, initial, apply, remember) {
 				rates,
 			);
 		else rates.append(element("p", "この貸借の利率条件は未登録です。"));
-		posted = interestRegister(l, day, "pool-interest").filter(
+		posted = reportRows(l, day, "pool-interest").filter(
 			(r) => r.loan === loan.value,
 		);
 		const opened = new Set(
@@ -425,7 +419,7 @@ function interestDesk(root, getLedger, initial, apply, remember) {
 		bookAction("pool-rate", [loan.value, effective.value, rate.value.trim()]),
 	);
 	submitForm(settleForm, () => {
-		const selected = interestRegister(getLedger(), day, "pool-interest").find(
+		const selected = reportRows(getLedger(), day, "pool-interest").find(
 			(r) => r.doc === accrual.value,
 		);
 		must(selected, "未決済の利息伝票を選んでください。");
@@ -578,8 +572,8 @@ function poolInterestSteps() {
 			"工場の未収額 親の未払額",
 			"各社の利息台帳を ZPOOL_INT PLANT または ZPOOL_INT HQ で調べる。",
 			(raw, env) => {
-				const left = interestRegister(env.db, sep1, "pool-interest")[0],
-					right = interestRegister(env.peer, sep1, "pool-interest")[0];
+				const left = reportRows(env.db, sep1, "pool-interest")[0],
+					right = reportRows(env.peer, sep1, "pool-interest")[0];
 				must(
 					canon(raw) ===
 						left.outstanding_interest_JPY +
@@ -623,8 +617,7 @@ function poolInterestSteps() {
 			(raw, env) => {
 				const verdict = [env.db, env.peer].map((l) => [
 					report(l, sep2, "pool-loans").rows[0][6],
-					interestRegister(l, sep2, "pool-interest")[0]
-						.outstanding_interest_JPY,
+					reportRows(l, sep2, "pool-interest")[0].outstanding_interest_JPY,
 					report(l, sep2, "bank").rows.length,
 				]);
 				const [factory, parent] = verdict;

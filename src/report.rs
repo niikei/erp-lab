@@ -386,6 +386,8 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
            JOIN discount_tiers b ON b.terms=t.doc JOIN maturities m ON m.doc=o.doc ORDER BY o.party,o.doc,b.last_day"),[day]),
         "purchases" => table(db,crate::procurement::HISTORY,[day]),
         "invoice-check" => table(db,crate::procurement::CHECKS,[day]),
+        "grir-position" => table(db,crate::grir::POSITIONS,[day]),
+        "grir-maintenance" => table(db,crate::grir::HISTORY,[day]),
         "grir" => table(db, GRIR, [day]),
         "journal" => table(
             db,

@@ -79,6 +79,8 @@ const sections = {
 			"purchases",
 			"invoice-check",
 			"grir",
+			"grir-position",
+			"grir-maintenance",
 		],
 	],
 	close: [
@@ -120,6 +122,8 @@ const reports = {
 	balance: "Balance sheet · 貸借対照表",
 	income: "Income statement · 損益計算書",
 	"cash-bridge": "利益から預金へ",
+	"grir-position": "入庫別の GR/IR 数量と金額",
+	"grir-maintenance": "GR/IR 整備伝票と取消",
 	"pool-rates": "会社間貸借の契約利率",
 	"pool-interest": "会社間利息の計上と決済",
 	"posting-periods": "月末締めの履歴",
@@ -273,6 +277,9 @@ const amountColumns = new Set([
 ]);
 const docColumns = new Set([
 	"clearing",
+	"confirmation",
+	"maintenance",
+	"cancellation",
 	"last_reset",
 	"reset_target",
 	"match_id",

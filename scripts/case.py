@@ -22,6 +22,7 @@ TITLES = {
     "wrong-clearing": "同額の別請求を消し込んだ帳簿",
     "reset-clearing": "誤消込の取消と正しい再消込",
     "supplier-advance": "仕入先前払金の請求・支払・充当・返金",
+    "grir-maintenance": "同額二件の GR/IR・整備・翌月取消",
     "pool-interest": "貸付元本の一部返済・利率改定・利息決済",
     "journal-review": "仕訳の申請・差戻し・締め後の転記",
     "partner-history": "月末の顧客明細と消込履歴",

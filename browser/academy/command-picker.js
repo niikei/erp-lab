@@ -37,14 +37,16 @@ function initCommandPicker() {
 		SE16H: ["universal-journal"],
 	};
 	const names = {
-		FB01: "post document",
-		FB03: "display document journal entry",
-		SE16H: "table browser BKPF ACDOCA",
-		SM37: "background job ジョブ監視",
-		SU53: "authorization 権限エラー",
-		SU56: "user authorization buffer 利用者バッファ",
-		ZFI_AUTH: "会社別活動 QAS 権限検算",
-		ST22: "ABAP runtime error",
+		FB01: ["post document"],
+		FB03: ["display document", "journal entry"],
+		SE16H: ["table browser", "BKPF", "ACDOCA"],
+		SM37: ["background job", "ジョブ監視"],
+		SU53: ["authorization", "権限エラー"],
+		SU56: ["user authorization buffer", "利用者バッファ"],
+		MR11: ["入庫", "請求", "GR/IR 整備"],
+		MR11SHOW: ["整備伝票", "整備伝票の取消"],
+		ZFI_AUTH: ["会社別活動", "QAS", "権限検算"],
+		ST22: ["ABAP runtime error"],
 	};
 	const fold = (value) => value.normalize("NFKC").toLowerCase().trim();
 	const registry = { ...companyFunctions, ...operations };
@@ -65,13 +67,15 @@ function initCommandPicker() {
 				return t ? [t.english, t.japanese, t.reading, ...t.aliases] : [];
 			});
 			const title = app ? app.japanese : label;
+			const exactNames = [label, title, app?.english, ...(names[code] || [])]
+				.filter(Boolean)
+				.map(fold);
 			return {
 				code,
 				title,
 				kind,
-				search: fold(
-					[code, label, title, kind, names[code] || "", ...related].join(" "),
-				),
+				exactNames,
+				search: fold([code, kind, ...exactNames, ...related].join(" ")),
 				english: app?.english,
 			};
 		},
@@ -234,7 +238,12 @@ function initCommandPicker() {
 			first !== "help" &&
 			first !== "?"
 		) {
-			if (list.children.length === 1) choose(list.firstElementChild);
+			const exact = catalog.filter((item) =>
+				item.exactNames.includes(fold(input.value)),
+			);
+			if (exact.length === 1)
+				choose(document.getElementById("command-option-" + exact[0].code));
+			else if (list.children.length === 1) choose(list.firstElementChild);
 			else {
 				input.focus();
 				highlight(0);

@@ -81,6 +81,44 @@ SAP S/4HANA Cloud Public Edition 2608 の *Manage Customer Line Items*（F0711�
   [処理履歴と root cause],
   "https://help.sap.com/docs/SAP_S4HANA_CLOUD/c0c54048d35849128be8e872df5bea6d/2f6ca5c000384017a2c985ab290aae97.html",
 )
+#pagebreak(weak: true)
+
+=== 追加請求が来ないときの勘定整備
+
+*定義.*　標準価格の在庫品を一定の発注単価 $p$ で購入する。ある入庫について、基準日までの入庫数量を $g$、請求済数量を $i$、勘定整備により処理した正味数量を $m$ とする。取消済みの整備を $m$ から除く。未処理数量は $u = g - i - m$ である。教材では入庫先行・円建てとし、GR/IR 勘定の当該入庫に帰属する貸方残高は $p u$ 円となる。
+
+*例.*　仕入先 RIM から車輪を1本3,200円で買い入れた。発注 PO-104 の入庫は5本と3本、各入庫に対する請求は3本と1本である。同じ仕入先への PO-140 には未請求の4本がある。いずれの発注にも12,800円が残る。8月28日、PO-104 に限り追加請求をしない旨の回答を受けた。回答を記録した時点で仕訳は生じない。8月31日に `MR11` で PO-104 の4本を整備すると、借方 GR/IR 勘定、貸方 purchase price variance に各12,800円を計上する。在庫数量12本と既計上の買掛金12,800円は保たれる。PO-140 の残高は回答の範囲外にある。
+
+*命題.*　数量 $x$ の整備とその全額取消を順に行い、間に他の異動がなければ、取消後の未処理額は整備直前の額に等しい。実際、整備直後の額に取消額を加えると $p (u - x) + p x = p u$ を得る。取消の転記日が翌月であれば、整備日の月末残高は当日のまま残る。
+
+9月1日に回答が訂正された。`MR11SHOW` で整備伝票 MAINT-104 を照会し、9月1日付で取り消す。翌日、最初の入庫に対する1本分の請求を転記する。次表の中央二列は発注別の GR/IR 貸方残高、右列は両方の発注を合わせた仕入先 RIM の買掛金残高である。単位は円とする。
+
+#table(
+  columns: (1fr, 1fr, 1fr, 1fr),
+  align: (left, right, right, right),
+  table.header([*基準日*], [*PO-104*], [*PO-140*], [*買掛金*]),
+  [2026-08-28], [12,800], [12,800], [12,800],
+  [2026-08-31], [0], [12,800], [12,800],
+  [2026-09-01], [12,800], [12,800], [12,800],
+  [2026-09-02], [9,600], [12,800], [16,000],
+)
+
+9月2日、GR/IR の貸方残高は合計22,400円である。この金額は発注単価と未処理数量から得られる。一方、買掛金16,000円の裏付けは3枚の請求書であり、そのうち3,200円が当日に増加した。
+
+SAP S/4HANA Cloud Public Edition 2608 の直接材購買手順には MR11 による整備と MR11SHOW による取消がある。SAP S/4HANA の勘定決定では、標準価格の品目には価格差異勘定を用いる。移動平均価格品の相手勘定は在庫充足状況に依存し、勘定設定付き発注では原価・資産等の発注明細の勘定設定に従う。教材の確認伝票 ACK-104 は、仕入先回答の対象を記録するための演習上の伝票である。
+#cite-field(
+  [直接材購買の処理一覧],
+  "https://help.sap.com/docs/s4hana-cloud-best-practices/procurement-of-direct-materials-j45-ro/overview-table?version=2608",
+)
+#cite-field(
+  [価格管理と整備時の相手勘定],
+  "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/af9ef57f504840d2b81be8667206d485/72256b54f94c8f4ce10000000a4450e5.html",
+)
+#cite-field(
+  [取消日を指定した整備伝票の取消],
+  "https://help.sap.com/docs/s4hana-cloud-best-practices/service-and-material-procurement-project-based-services-j13-de/cancel-accounting-document-optional?locale=en-US&state=PRODUCTION&version=2608",
+)
+
 #symptom-index("grir-balance")
 
 == 「前月分を転記できない」「先月分が今月に出た」 <case-posting-period>

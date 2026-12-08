@@ -1,0 +1,12 @@
+# Two orders have the same GR/IR balance; only PO-104 has a supplier confirmation.
+2026-08-01 PO-104 po RIM WHEEL 8 3200
+2026-08-01 PO-140 po RIM WHEEL 4 3200
+2026-08-04 GR-A receive PO-104 5
+2026-08-08 GR-B receive PO-104 3
+2026-08-08 GR-C receive PO-140 4
+2026-08-15 BILL-A bill-part GR-A 3 9600
+2026-08-15 BILL-B bill-part GR-B 1 3200
+2026-08-28 ACK-104 grir-confirm PO-104 RIM-0831
+2026-08-31 MAINT-104 grir-maintain ACK-104
+2026-09-01 CANCEL-104 grir-cancel MAINT-104 LATE-INVOICE
+2026-09-02 BILL-LATE bill-part GR-A 1 3200

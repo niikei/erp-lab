@@ -16,6 +16,8 @@
 
 [BASIS の権限診断を始める](https://niikei.github.io/erp-lab/play/academy.html?station=authorization-desk)。`SU53 MIKA` で直近に拒否された項目値、`SU56 MIKA` で利用者のバッファを確認する。`ZFI_AUTH MIKA FB03 H001` は教材の QAS で親会社の伝票照会を検査する。Rust 版では `mise run erp qas-check MIKA FB03 H001` で同じ検査列を読める。
 
+[同額の発注二件を GR/IR で照合する](https://niikei.github.io/erp-lab/play/academy.html?station=grir-desk)。`MR11` で追加請求のない発注だけを整備し、翌月に請求が届いたら `MR11SHOW` で元の整備伝票を取り消す。[月末の仕訳と発注明細](https://niikei.github.io/erp-lab/lab/?case=grir-maintenance&report=grir-position&day=2026-08-31) には同じ伝票が入っている。
+
 [月末の会社間利息を照合する](https://niikei.github.io/erp-lab/play/academy.html?station=pool-interest-desk)。通常業務では `ZPOOL_INT` で利率の登録、試算、計上、利息の決済ができる。`POOL` に戻ると、親子の元本と未決済利息を同じ基準日で照合できる。
 
 通常業務で `F2293 転記日 基準日` を入力すると、その会社で対象日を締めた月末伝票を調べられる。例は `F2293 2026-07-31 2026-08-01`。仕訳審査で PERIOD-CLOSED が出た場合は、F2729 の判定履歴から、失敗時の二つの日付を引き継いで照会できる。

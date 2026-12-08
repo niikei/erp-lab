@@ -964,7 +964,8 @@ pre {
 	margin: 0.25rem 0;
 	overflow-wrap: anywhere;
 }
-.qas-desk .partner-filter select {
+.qas-desk .partner-filter select,
+.grir-fields :is(input, select) {
 	min-height: 2.75rem;
 	width: 100%;
 	padding-inline: 0.55rem;
@@ -1408,4 +1409,27 @@ pre {
 .review-history details {
 	padding: 0.4rem 0;
 	border-top: 1px solid var(--line);
+}
+
+.grir-receipt,
+.grir-record {
+	border-inline-start: 3px solid var(--line);
+	padding: 0.45rem 0.75rem;
+	margin-block: 0.5rem;
+	overflow-wrap: anywhere;
+}
+.grir-receipt p,
+.grir-record p {
+	margin: 0.25rem 0;
+}
+.grir-record summary {
+	padding-block: 0.7rem;
+	cursor: pointer;
+}
+.grir-record .grid-scroll {
+	overflow-x: auto;
+}
+#screen:has(.grir-receipt),
+#screen:has(.grir-record) {
+	max-height: none;
 }

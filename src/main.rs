@@ -9,7 +9,7 @@ erp init DB [COMPANY_CODE]
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-interest|pool-rates|pool-loans|posting-figures|open|posting-periods|journal-verification|partner-items|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|bank|bank-files|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-interest|pool-rates|pool-loans|posting-figures|open|posting-periods|journal-verification|partner-items|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|bank|bank-files|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|grir-position|grir-maintenance|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
 erp pool-plan PLANT_DB HEADER_DB AS_OF both|up|down TARGET_JPY MIN_JPY MAX_JPY
@@ -22,6 +22,8 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   capital AMOUNT                   expense AMOUNT
   po VENDOR KIT|WHEEL QTY [UNIT_JPY [UPPER_TOL_BPS]]     receive PO QTY
   bill RECEIPT AMOUNT [DUE] [I75|I0 NET|GROSS]    pay BILL [CREDIT_NOTE...]
+  grir-confirm PO SUPPLIER_REFERENCE      grir-maintain CONFIRMATION
+  grir-cancel MAINTENANCE REASON
   bill-part RECEIPT QTY AMOUNT [DUE] [I75|I0 NET|GROSS]
   order QTY                        issue ORDER QTY
   labor ORDER QTY [ACTUAL_JPY]     finish ORDER QTY

@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 24;
+pub(crate) const SCHEMA_VERSION: i64 = 25;
 
 pub(crate) const UPGRADES: [&str; (SCHEMA_VERSION - 1) as usize] = [
     include_str!("terms.sql"),
@@ -33,6 +33,7 @@ pub(crate) const UPGRADES: [&str; (SCHEMA_VERSION - 1) as usize] = [
     include_str!("bank_transaction_refs.sql"),
     include_str!("journal_verification.sql"),
     include_str!("pool_interest.sql"),
+    include_str!("grir.sql"),
 ];
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
@@ -333,6 +334,7 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
             crate::dunning::apply(&p, kind, args)?
         }
         "accrue" | "reverse-accrual" | "match-accrual" => crate::year_end::apply(&p, kind, args)?,
+        "grir-confirm" | "grir-maintain" | "grir-cancel" => crate::grir::apply(&p, kind, args)?,
         "po" | "receive" | "bill" | "bill-part" => crate::procurement::apply(&p, kind, args)?,
         "bank-line" | "reconcile" | "unmatch" => crate::bank::apply(&p, kind, args)?,
         "fx-invoice" | "fx-value" | "fx-receipt" => crate::fx::apply(&p, kind, args)?,

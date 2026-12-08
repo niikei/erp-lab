@@ -71,6 +71,9 @@ function glossaryField(caption, input, key) {
 // Use unambiguous phrases in prose; raw commands and typed answers stay intact.
 const proseTerms = new Map([
 	["ジョブログ", "job-log"],
+	["整備伝票", "account-maintenance-document"],
+	["標準価格", "standard-price"],
+	["価格差異", "price-difference"],
 	["伝票タイプ", "journal-entry-type"],
 	["Document Type", "journal-entry-type"],
 	["Document Date", "journal-entry-date"],

@@ -352,6 +352,52 @@ async function main() {
 		assert.doesNotMatch(await evidence.innerText(), /LCR-02/);
 		await pass("HDB-01 LCR-01");
 		await home();
+		await open("grir-desk");
+		const grir = p.locator("#screen");
+		await p.locator("#notebook > summary").press("Enter");
+		await p
+			.locator("#notes")
+			.getByRole("link", { name: "整備伝票" })
+			.press("Enter");
+		await p
+			.getByRole("dialog")
+			.getByText("account maintenance document", { exact: true })
+			.first()
+			.waitFor();
+		await p.keyboard.press("Escape");
+		await p.locator("#field-library button").first().press("Enter");
+		await p
+			.locator("#field-library pre")
+			.filter({ hasText: "MAINT-104" })
+			.waitFor();
+		await p.locator("#notebook > summary").press("Enter");
+		await pass("PO-104 4 12800");
+		await grir.getByLabel("仕入先の回答参照").fill("RIM-0831");
+		await grir
+			.getByRole("button", { name: "追加請求なしの回答を記録" })
+			.press("Enter");
+		await p.locator("#line").waitFor({ state: "hidden" });
+		await next();
+		await grir.getByRole("button", { name: "仕訳を試算" }).press("Enter");
+		await grir.getByText(/借方.*2100.*12,800/).waitFor();
+		await grir.getByText(/貸方.*5200.*12,800/).waitFor();
+		await grir.getByRole("button", { name: "GR/IR 差額を転記" }).press("Enter");
+		await p.locator("#line").waitFor({ state: "hidden" });
+		await next();
+		await grir.getByText("整備仕訳　MAINT-104").press("Enter");
+		await pass("2100 5200 12800");
+		await pass("12800");
+		await grir.getByLabel("取消根拠の参照").fill("LATE-INVOICE");
+		await grir.getByRole("button", { name: "仕訳を試算" }).press("Enter");
+		await grir.getByText(/借方.*5200.*12,800/).waitFor();
+		await grir.getByRole("button", { name: "整備を取り消す" }).press("Enter");
+		await p.locator("#line").waitFor({ state: "hidden" });
+		await next();
+		await pass("bill-part GR-A 1 3200");
+		await enter("MR11 PO-104 2026-08-31");
+		await grir.getByRole("heading", { name: /追加請求待ち.*0/ }).waitFor();
+		await pass("0 9600 12800");
+		await home();
 		await open("authorization-desk");
 		const qas = p.locator("#screen .qas-desk");
 		await qas.getByRole("heading", { name: /001.*MIKA.*FB01.*L001/ }).waitFor();

@@ -339,3 +339,19 @@ example :
     allowed exampleGrants "H001" "03" = false := by decide
 
 end Authorization
+
+namespace GrirMaintenance
+
+-- Open quantity on one receipt. Cancelled maintenance has already been deducted.
+def outstanding (received invoiced maintained : Int) : Int :=
+  received - invoiced - maintained
+
+theorem restore_value (price received invoiced maintained extra : Int) :
+    price * outstanding received invoiced (maintained + extra) + price * extra =
+      price * outstanding received invoiced maintained := by
+  unfold outstanding
+  rw [show received - invoiced - (maintained + extra) =
+      (received - invoiced - maintained) - extra by omega, Int.mul_sub]
+  omega
+
+end GrirMaintenance

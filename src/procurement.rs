@@ -6,18 +6,15 @@ use crate::{
 use anyhow::{Result, bail, ensure};
 use rusqlite::params;
 
-pub const GRIR:&str="WITH invoiced AS (SELECT b.receipt,sum(b.quantity) AS qty FROM supplier_bills b
- JOIN documents d ON d.id=b.doc WHERE d.day<=?1 GROUP BY b.receipt),
- remaining AS (SELECT r.doc AS receipt,r.po,o.vendor,o.sku,r.quantity-coalesce(i.qty,0) AS quantity,t.unit_price
- FROM receipts r JOIN documents d ON d.id=r.doc JOIN purchases o ON o.doc=r.po
- JOIN purchase_terms t ON t.po=o.doc LEFT JOIN invoiced i ON i.receipt=r.doc WHERE d.day<=?1)
- SELECT receipt,po,vendor,sku,quantity,quantity*unit_price AS pending_invoice_JPY FROM remaining WHERE quantity>0 ORDER BY receipt";
+pub use crate::grir::PENDING as GRIR;
 
 pub const HISTORY:&str="WITH deliveries AS (SELECT r.po,sum(r.quantity) AS qty FROM receipts r JOIN documents d ON d.id=r.doc
  WHERE d.day<=?1 GROUP BY r.po), invoiced AS (SELECT r.po,sum(b.quantity) AS qty FROM supplier_bills b
  JOIN receipts r ON r.doc=b.receipt JOIN documents d ON d.id=b.doc WHERE d.day<=?1 GROUP BY r.po)
  SELECT o.doc AS po,o.vendor,o.sku,o.quantity AS ordered,coalesce(r.qty,0) AS received,coalesce(b.qty,0) AS invoiced,
- o.quantity-coalesce(r.qty,0) AS pending_delivery,coalesce(r.qty,0)-coalesce(b.qty,0) AS pending_invoice,
+ o.quantity-coalesce(r.qty,0) AS pending_delivery,coalesce(r.qty,0)-coalesce(b.qty,0)-
+ coalesce((SELECT sum(a.maintained) FROM grir_activity a JOIN receipts item ON item.doc=a.receipt
+ JOIN documents moved ON moved.id=a.doc WHERE item.po=o.doc AND moved.day<=?1),0) AS pending_invoice,
  t.unit_price AS order_unit_JPY,t.tolerance_bps FROM purchases o JOIN documents d ON d.id=o.doc
  JOIN purchase_terms t ON t.po=o.doc LEFT JOIN deliveries r ON r.po=o.doc LEFT JOIN invoiced b ON b.po=o.doc
  WHERE d.day<=?1 ORDER BY d.seq";
@@ -82,10 +79,14 @@ fn bill(
     amount: i64,
     options: &[&str],
 ) -> Result<()> {
-    let (vendor,price,limit,remaining):(String,i64,Option<i64>,i64)=p.db.query_row(
-        "SELECT o.vendor,t.unit_price,t.tolerance_bps,r.quantity-(SELECT coalesce(sum(b.quantity),0) FROM supplier_bills b WHERE b.receipt=r.doc)
-        FROM receipts r JOIN purchases o ON o.doc=r.po JOIN purchase_terms t ON t.po=o.doc WHERE r.doc=?1",
-        [receipt], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?;
+    let terms = "SELECT o.vendor,t.unit_price,t.tolerance_bps,
+        (SELECT sum(a.received-a.invoiced-a.maintained) FROM grir_activity a WHERE a.receipt=r.doc)
+        FROM receipts r JOIN purchases o ON o.doc=r.po
+        JOIN purchase_terms t ON t.po=o.doc WHERE r.doc=?1";
+    let (vendor, price, limit, remaining): (String, i64, Option<i64>, i64) =
+        p.db.query_row(terms, [receipt], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        })?;
     let qty = qty.unwrap_or(remaining);
     ensure!(
         qty > 0 && qty <= remaining,

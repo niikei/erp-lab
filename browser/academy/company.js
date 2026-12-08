@@ -256,6 +256,8 @@ const companyFunctions = {
 	],
 	FBL1N: ["仕入先明細", "仕入先 状態 基準日"],
 	F2547A: ["仕訳の申請・再申請", "[申請番号]"],
+	MR11: ["GR/IR 差額の検討と整備", "[発注番号]"],
+	MR11SHOW: ["GR/IR 整備伝票の照会と取消", "[整備伝票]"],
 	ZPOOL_INT: ["会社間貸借の利率・未収未払利息・決済", "[元の貸借伝票]"],
 	F2293: ["転記期間と締め履歴を照会", "[転記日 [照会の基準日]]"],
 	F2729: ["仕訳の審査結果（送信箱）", "[申請番号]"],
@@ -342,9 +344,16 @@ function activateTransaction(code, args = "") {
 	tool.append(element("h2", code + "　" + label));
 	if (
 		Object.hasOwn(partnerAccounts, code) ||
-		["ZPOOL_INT", "F2293", "F2547A", "F2728", "F2729", ...qasViews].includes(
-			code,
-		)
+		[
+			"MR11",
+			"MR11SHOW",
+			"ZPOOL_INT",
+			"F2293",
+			"F2547A",
+			"F2728",
+			"F2729",
+			...qasViews,
+		].includes(code)
 	) {
 		const output = element("div", "");
 		output.id = "company-output";
@@ -564,7 +573,7 @@ async function showCompanyPool(asOf) {
 				pair[lend ? "asset" : "liability"] = { doc, original, outstanding };
 				loans.set(key, pair);
 			}
-			for (const row of interestRegister(ledger, asOf, "pool-interest")) {
+			for (const row of reportRows(ledger, asOf, "pool-interest")) {
 				const other =
 					row.counterparty === "HQ"
 						? "H001"
@@ -737,6 +746,8 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"F2728",
 			"F2729",
 			"F2293",
+			"MR11",
+			"MR11SHOW",
 			"ZPOOL_INT",
 			"SE16H",
 			"F110",
@@ -921,6 +932,48 @@ async function runCompany(raw, entered = false, proposal = null) {
 						new URLSearchParams({ day: date, code: input }).toString(),
 					),
 				),
+			);
+			return;
+		}
+		if (code === "MR11" || code === "MR11SHOW") {
+			must(args.length <= 1, code + " の後に照会対象を一つ指定してください。");
+			const isShow = code === "MR11SHOW",
+				key = isShow ? "maintenance" : "po";
+			const rows = reportRows(
+				practiceLedger,
+				date,
+				isShow ? "grir-maintenance" : "grir-position",
+			);
+			if (input)
+				must(
+					rows.some((r) => r[key] === input),
+					"この基準日で照会できる対象を指定してください。",
+				);
+			const remember = (selected) => {
+				practiceState.grirSelection = {
+					...practiceState.grirSelection,
+					[code]: selected,
+				};
+				savePractice();
+			};
+			if (input) remember(input);
+			grirDesk(
+				$("company-output"),
+				() => practiceLedger,
+				{
+					day: date,
+					mode: code,
+					selected: input || practiceState.grirSelection?.[code],
+				},
+				async (at, action, check) => {
+					must(workDate() === at, "現在の業務日で試算してください。");
+					const r = await postCompany((events, candidate) => {
+						check(candidate);
+						return [at, nextCompanyId(events), ...action].join(" ");
+					});
+					return r && splitEvent(r.line).id;
+				},
+				remember,
 			);
 			return;
 		}
@@ -1132,6 +1185,7 @@ async function receiveCompanyChange(code) {
 		output?.refreshPartnerItems?.();
 		output?.refreshPeriods?.();
 		output?.refreshInterest?.();
+		output?.refreshGrir?.();
 		output?.refreshVerification?.();
 		showPracticeReport("docs");
 		$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
@@ -1207,6 +1261,7 @@ function initCompany() {
 			practiceState.workDay = $("company-day").value;
 			$("company-output")?.refreshVerification?.(practiceState.workDay);
 			$("company-output")?.refreshInterest?.(practiceState.workDay);
+			$("company-output")?.refreshGrir?.(practiceState.workDay);
 			savePractice();
 		}
 	};

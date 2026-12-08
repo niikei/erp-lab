@@ -1786,3 +1786,99 @@ fn old_pool_loans_gain_interest_conditions_without_changing_principal_and_round_
             .contains("supported JPY posting size")
     );
 }
+
+#[test]
+fn grir_maintenance_changes_only_clearing_and_price_variance_at_its_own_date() {
+    let mut db = fresh();
+    let events = include_str!("../cases/grir-maintenance.erp");
+    let (before, after) = events.split_once("2026-08-31 MAINT-104").unwrap();
+    replay(&mut db, before);
+    let at = |db: &Connection, day: &str, name: &str| report::run(db, day, name).unwrap();
+    let received = at(&db, "2026-08-28", "stock");
+    let payables = at(&db, "2026-08-28", "open");
+    let lines = |db: &Connection, id: &str| -> Vec<(String, i64)> {
+        db.prepare("SELECT account,amount FROM lines WHERE doc=?1 ORDER BY ordinal")
+            .unwrap()
+            .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    };
+    let sim = store::simulate(
+        &mut db,
+        &["2026-08-31", "MAINT-104", "grir-maintain", "ACK-104"],
+    )
+    .unwrap();
+    assert!(sim.entries.contains("12800"));
+    assert!(lines(&db, "MAINT-104").is_empty());
+    assert!(at(&db, "2026-08-31", "grir-maintenance").contains("Confirmed"));
+    let maintain = "2026-08-31 MAINT-104 grir-maintain ACK-104";
+    assert!(post(&mut db, maintain).unwrap());
+    assert!(!post(&mut db, maintain).unwrap());
+    assert_eq!(
+        lines(&db, "MAINT-104"),
+        [("2100".into(), 12800), ("5200".into(), -12800)]
+    );
+    assert!(post(&mut db, "2026-08-31 AGAIN grir-maintain ACK-104").is_err());
+    assert!(post(&mut db, "2026-08-31 EARLY bill-part GR-A 1 3200").is_err());
+    assert_eq!(at(&db, "2026-08-31", "stock"), received);
+    assert_eq!(at(&db, "2026-08-31", "open"), payables);
+    assert!(at(&db, "2026-08-28", "grir").contains("GR-A\tPO-104"));
+    assert!(!at(&db, "2026-08-31", "grir").contains("GR-A"));
+    assert!(at(&db, "2026-08-31", "grir").contains("GR-C\tPO-140\tRIM\tWHEEL\t4\t12800"));
+    replay(&mut db, after.split_once('\n').unwrap().1);
+    assert_eq!(
+        lines(&db, "CANCEL-104"),
+        [("5200".into(), 12800), ("2100".into(), -12800)]
+    );
+    assert!(post(&mut db, "2026-09-02 TWICE grir-cancel MAINT-104 DUPLICATE").is_err());
+    assert!(at(&db, "2026-08-31", "grir-maintenance").contains("Posted\tMAINT-104\t\t"));
+    assert!(at(&db, "2026-09-01", "grir-maintenance").contains("Cancelled\tMAINT-104\tCANCEL-104"));
+    assert!(
+        at(&db, "2026-09-02", "grir-position")
+            .contains("GR-A\tPO-104\tRIM\tWHEEL\t5\t4\t0\t1\t3200\t3200")
+    );
+    assert_eq!(at(&db, "2026-09-02", "stock"), received);
+    assert!(at(&db, "2026-09-02", "purchases").contains("PO-104\tRIM\tWHEEL\t8\t8\t5\t0\t3"));
+    for day in ["2026-08-28", "2026-08-31", "2026-09-01", "2026-09-02"] {
+        let audit = at(&db, day, "audit");
+        assert!(audit.lines().any(|row| row.starts_with("GR/IR\t")));
+        for row in audit.lines().skip(1) {
+            let fields: Vec<_> = row.split('\t').collect();
+            assert_eq!(fields.len(), 3, "{day}: {row}");
+            assert_eq!(fields[1], fields[2], "{day}: {row}");
+        }
+    }
+}
+
+#[test]
+fn grir_confirmation_must_still_cover_the_current_receipts_and_invoices() {
+    let mut old = fresh_at(24);
+    post(&mut old, "2026-06-01 O po V KIT 4 4000").unwrap();
+    post(&mut old, "2026-06-02 R receive O 3").unwrap();
+    let mut db = store::configure(old, true).unwrap();
+    post(&mut db, "2026-06-03 A grir-confirm O MEMO-A").unwrap();
+    post(&mut db, "2026-06-03 B bill-part R 1 3900").unwrap();
+    assert!(post(&mut db, "2026-06-03 BAD grir-maintain A").is_err());
+    post(&mut db, "2026-06-03 A2 grir-confirm O MEMO-B").unwrap();
+    post(&mut db, "2026-06-04 R2 receive O 1").unwrap();
+    assert!(post(&mut db, "2026-06-04 BAD2 grir-maintain A2").is_err());
+    post(&mut db, "2026-06-04 A3 grir-confirm O MEMO-C").unwrap();
+    post(&mut db, "2026-06-04 M grir-maintain A3").unwrap();
+    let state = report::run(&db, "2026-06-04", "grir-maintenance").unwrap();
+    assert_eq!(state.matches("Outdated").count(), 2);
+    assert!(state.contains("MEMO-C\t2026-06-04\t3\t12000\tPosted"));
+    assert!(post(&mut db, "2026-06-05 NONE grir-confirm O NOTHING").is_err());
+    assert!(post(&mut db, "2026-06-30 CL close").is_ok());
+    assert!(post(&mut db, "2026-06-30 BACK grir-cancel M WRONG-DAY").is_err());
+    post(&mut db, "2026-07-01 C grir-cancel M CORRECTED-ADVICE").unwrap();
+    post(&mut db, "2026-07-02 B2 bill R 8100").unwrap();
+    post(&mut db, "2026-07-02 B3 bill R2 4000").unwrap();
+    assert_eq!(
+        report::run(&db, "2026-07-02", "grir")
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+}
