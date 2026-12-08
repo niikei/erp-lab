@@ -161,7 +161,7 @@ fn version_twenty_ledgers_keep_factory_identity_and_document_numbers() {
     let mut db = fresh();
     post(&mut db, "2026-04-01 OLD capital 10000").unwrap();
     db.execute_batch(
-        "DROP TABLE bank_transaction_refs; DROP TABLE company; PRAGMA user_version=20;",
+        "DROP TABLE verification_decisions; DROP TABLE verification_submissions; DROP TABLE bank_transaction_refs; DROP TABLE company; PRAGMA user_version=20;",
     )
     .unwrap();
     let mut upgraded = store::configure(db, true).unwrap();
@@ -1395,11 +1395,189 @@ fn bank_transaction_references_preserve_batch_ordinal_and_old_replays() {
         .event;
     assert!(!event.contains("TXREFS"));
     legacy
-        .execute_batch("DROP TABLE bank_transaction_refs; PRAGMA user_version=21;")
+        .execute_batch("DROP TABLE verification_decisions; DROP TABLE verification_submissions; DROP TABLE bank_transaction_refs; PRAGMA user_version=21;")
         .unwrap();
     let mut upgraded = store::configure(legacy, true).unwrap();
     let repeated = crate::bank_file::import(&mut upgraded, "2026-11-02", original, true).unwrap();
     assert_eq!(repeated.status, "already imported");
     assert_eq!(repeated.event, event);
     assert_eq!(count(&upgraded), 0);
+}
+
+#[test]
+fn verification_preserves_rejected_and_failed_versions_and_posts_once() {
+    let mut db = fresh();
+    let lines = include_str!("../cases/journal-review.erp")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .collect::<Vec<_>>();
+    for line in &lines[..2] {
+        post(&mut db, line).unwrap();
+    }
+    let original = report::run(&db, "9999-12-31", "trial").unwrap();
+    for event in [
+        "2026-07-30 X verify-approve JV-731 MIKA",
+        "2026-07-30 X verify-approve JV-731 AYA",
+        "2026-07-30 X verify-submit MIKA MIKA 2026-07-30 F 2026-07-30 5100 D 1 1000 C 1",
+        "2026-07-30 X verify-submit MIKA REN 2026-07-30 F 2026-07-30 5100 D 2 1000 C 1",
+    ] {
+        assert!(post(&mut db, event).is_err());
+        assert!(report::trace(&db, "X", "9999-12-31").is_err());
+    }
+    for line in &lines[2..7] {
+        post(&mut db, line).unwrap();
+    }
+    assert_eq!(original, report::run(&db, "9999-12-31", "trial").unwrap());
+    assert!(post(&mut db, "2026-08-01 DUP verify-approve REV-2 REN").is_err());
+    assert!(post(&mut db,"2026-08-01 STALE verify-resubmit CHECK-1 MIKA REN 2026-08-01 F 2026-07-30 5100 D 1 1000 C 1").is_err());
+    let sim = store::simulate(&mut db, &lines[7].split_whitespace().collect::<Vec<_>>()).unwrap();
+    assert!(!sim.existing);
+    assert!(sim.entries.contains("CHECK-3.GL"));
+    assert!(sim.centers.contains("ASSY"));
+    assert_eq!(original, report::run(&db, "9999-12-31", "trial").unwrap());
+    assert!(post(&mut db, lines[7]).unwrap());
+    assert!(!post(&mut db, lines[7]).unwrap());
+    assert!(post(&mut db, "2026-08-01 DUP verify-approve REV-3 REN").is_err());
+    let history = report::run(&db, "2026-08-01", "journal-verification").unwrap();
+    assert_eq!(
+        history
+            .lines()
+            .skip(1)
+            .map(|l| l.split('\t').nth(4).unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "Submitted",
+            "Rejected",
+            "Submitted",
+            "Failed",
+            "Submitted",
+            "Posted"
+        ]
+    );
+    assert!(history.contains("PERIOD-CLOSED"));
+    assert!(history.contains("CHECK-3.GL"));
+    assert_eq!(
+        report::run(&db, "2026-07-31", "journal-verification")
+            .unwrap()
+            .lines()
+            .count(),
+        4
+    );
+    db.execute_batch(include_str!("training.sql")).unwrap();
+    let (n, total): (i64, i64) = db
+        .query_row(
+            "SELECT count(*),sum(HSL) FROM ACDOCA WHERE RACCT='5100'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((n, total), (1, 4500));
+    assert!(
+        report::trace(&db, "CHECK-3.GL", "2026-08-01")
+            .unwrap()
+            .contains("CHECK-1")
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT count(*) FROM center_assignments WHERE center='ASSY'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        1
+    );
+}
+
+#[test]
+fn approved_open_period_keeps_the_requested_posting_day_and_checks_new_duplicate_references() {
+    let mut db = fresh();
+    post(
+        &mut db,
+        "2026-07-30 A verify-submit MIKA REN 2026-07-29 X 2026-07-28 5100 D 120 1000 C 120",
+    )
+    .unwrap();
+    post(&mut db, "2026-07-31 OK verify-approve A REN").unwrap();
+    let header:(String,String)=db.query_row("SELECT d.day,v.doc_date FROM vouchers v JOIN documents d ON v.doc=d.id WHERE v.doc='OK.GL'",[],|r| Ok((r.get(0)?,r.get(1)?))).unwrap();
+    assert_eq!(header, ("2026-07-29".into(), "2026-07-28".into()));
+    assert!(
+        !report::run(&db, "2026-07-30", "journal-verification")
+            .unwrap()
+            .contains("Posted")
+    );
+    post(
+        &mut db,
+        "2026-08-01 B verify-submit MIKA REN 2026-08-01 FEE 2026-08-01 5100 D 80 1000 C 80",
+    )
+    .unwrap();
+    post(
+        &mut db,
+        "2026-08-01 REAL journal FEE 2026-08-01 5100 D 80 1000 C 80",
+    )
+    .unwrap();
+    post(&mut db, "2026-08-02 DEC verify-approve B REN").unwrap();
+    assert!(
+        report::run(&db, "2026-08-02", "journal-verification")
+            .unwrap()
+            .contains("DUPLICATE-REFERENCE")
+    );
+    assert!(report::trace(&db, "DEC.GL", "2026-08-02").is_err());
+}
+
+#[test]
+fn existing_books_gain_an_empty_verification_history_without_renumbering() {
+    let mut db = fresh();
+    post(
+        &mut db,
+        "2026-04-30 OLD journal APR 2026-04-29 5100 D 6 1000 C 6",
+    )
+    .unwrap();
+    let before = report::trace(&db, "OLD", "2026-04-30").unwrap();
+    db.execute_batch("DROP TABLE verification_decisions; DROP TABLE verification_submissions; PRAGMA user_version=22;").unwrap();
+    let mut db = store::configure(db, true).unwrap();
+    assert_eq!(before, report::trace(&db, "OLD", "2026-04-30").unwrap());
+    assert_eq!(
+        report::run(&db, "9999-12-31", "journal-verification")
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+    post(
+        &mut db,
+        "2026-05-01 FIRST verify-submit MIKA REN 2026-05-01 MAY 2026-05-01 5100 D 5 1000 C 5",
+    )
+    .unwrap();
+    assert_eq!(
+        report::run(&db, "9999-12-31", "journal-verification")
+            .unwrap()
+            .lines()
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn approval_rechecks_the_frozen_amounts_before_creating_a_journal() {
+    let mut db = fresh();
+    post(
+        &mut db,
+        "2026-07-31 R verify-submit MIKA REN 2026-07-31 FEE 2026-07-31 5100 D 100 1000 C 100",
+    )
+    .unwrap();
+    // An externally edited SQLite file may still pass foreign-key checks.
+    db.execute(
+        "UPDATE verification_submissions SET line_args='5100 D 100 1000 C 10' WHERE doc='R'",
+        [],
+    )
+    .unwrap();
+    assert!(post(&mut db, "2026-08-01 OK verify-approve R REN").is_err());
+    for id in ["OK", "OK.GL"] {
+        assert!(report::trace(&db, id, "9999-12-31").is_err());
+    }
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM verification_decisions", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
 }

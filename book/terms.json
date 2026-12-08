@@ -725,6 +725,30 @@
       "publisher": "ISO 20022",
       "title": "Bank-to-Customer Cash Management · Message Definition Report, Part 2 (2019)",
       "url": "https://www.iso20022.org/sites/default/files/documents/messages/mdr_part_2/ISO20022_MDRPart2_BankToCustomerCashManagement_2018_2019_v1_0.pdf"
+    },
+    {
+      "id": "review-process-2608",
+      "publisher": "SAP",
+      "title": "Workflow of Verification for General Journal Entries",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/f93a8ef54de144c8befe6eb64624e319.html"
+    },
+    {
+      "id": "review-processor-2608",
+      "publisher": "SAP",
+      "title": "Verify Journal Entries in General Ledger – For Processor (Inbox) and (Outbox)",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/5c67982146f842cabcb732bb02e120e4.html"
+    },
+    {
+      "id": "review-1ga-2608",
+      "publisher": "SAP",
+      "title": "1GA · General Ledger Accounting · Netherlands · 2608",
+      "url": "https://help.sap.com/doc/fd6535d7e3d2e09091c753cde458a335/2608/en-US/1GA_S4CLD2608_BPD_EN_NL.pdf"
+    },
+    {
+      "id": "review-roles",
+      "publisher": "SAP",
+      "title": "Managing Document Parking and Workflow",
+      "url": "https://learning.sap.com/courses/configuring-additional-settings-in-financial-accounting-in-sap-s-4hana/managing-document-parking-and-workflow"
     }
   ],
   "terms": [
@@ -4416,6 +4440,53 @@
         "help-f0711",
         "help-f0712"
       ]
+    },
+    {
+      "key": "journal-entry-verification",
+      "english": "journal entry verification",
+      "japanese": "仕訳の検証",
+      "reading": "しわけのけんしょう",
+      "domain": "総勘定元帳",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "仕訳審査",
+        "仕訳の承認",
+        "verification workflow"
+      ],
+      "definition": "A workflow in which a submitted journal entry is checked by an assigned processor before posting. The recorded status distinguishes rejection from failure during posting.",
+      "definition_ja": "提出された仕訳を、割り当てられた処理担当者が転記前に確認する手続。審査による差戻しと、承認後の転記処理の失敗を履歴の状態で区別する。",
+      "example_en": "Verification of REV-2 ended in Failed because the proposed posting period had closed.",
+      "example_ja": "REV-2 は予定転記期間がすでに閉じていたため、検証後の状態が Failed となった。",
+      "sources": [
+        "review-process-2608",
+        "review-processor-2608"
+      ]
+    },
+    {
+      "key": "four-eyes-principle",
+      "english": "four-eyes principle",
+      "japanese": "二者による確認",
+      "reading": "にしゃによるかくにん",
+      "domain": "内部統制",
+      "areas": [
+        "FI-GL",
+        "BASIS"
+      ],
+      "aliases": [
+        "maker-checker",
+        "四眼原則",
+        "自己承認の禁止"
+      ],
+      "definition": "A control requiring a second person to review an action initiated by another person. In journal entry verification, the original requester cannot perform the approval.",
+      "definition_ja": "起案した人と別の人がその行為を確認する統制。仕訳の検証では、元の申請者は自分の提出版を承認できない。",
+      "example_en": "Mika prepared the journal. Ren compared it with the bank advice and returned it for correction.",
+      "example_ja": "ミカが仕訳を起案した。レンは銀行通知と照合し、訂正を求めて差し戻した。",
+      "sources": [
+        "review-roles",
+        "review-processor-2608"
+      ]
     }
   ],
   "cases": [
@@ -5628,6 +5699,69 @@
       ],
       "sources": [
         "bank-transfer-j78"
+      ]
+    },
+    {
+      "key": "f2547a",
+      "english": "Verify General Journal Entries – For Requester",
+      "japanese": "仕訳の申請・再申請",
+      "area": "FI-GL",
+      "evidence_ja": "提出した仕訳の状態と処理結果を調べ、差戻しまたは転記失敗の版を修正して再提出する。",
+      "lab_ja": "会社の仕訳を直接入力するか FB01 の入力内容を取り込み、処理担当を指定する。元の証憑日と各版の転記予定日を保存する。",
+      "term_keys": [
+        "journal-entry-verification",
+        "four-eyes-principle",
+        "posting-period"
+      ],
+      "case_keys": [
+        "posting-period"
+      ],
+      "sources": [
+        "review-1ga-2608",
+        "review-processor-2608",
+        "review-roles"
+      ]
+    },
+    {
+      "key": "f2728",
+      "english": "Verify Journal Entries in General Ledger – For Processor (Inbox)",
+      "japanese": "仕訳の審査・受信箱",
+      "area": "FI-GL",
+      "evidence_ja": "割り当てられた Submitted の仕訳を証憑と比較し、承認、差戻し、保留を選ぶ。申請者自身は処理できない。",
+      "lab_ja": "役を切り替えて承認または差戻しを行う。閉鎖期間と既転記の証憑参照は、承認後の転記失敗として履歴に残る。",
+      "term_keys": [
+        "journal-entry-verification",
+        "four-eyes-principle",
+        "posting-period"
+      ],
+      "case_keys": [
+        "posting-period"
+      ],
+      "sources": [
+        "review-1ga-2608",
+        "review-processor-2608",
+        "review-roles"
+      ]
+    },
+    {
+      "key": "f2729",
+      "english": "Verify Journal Entries in General Ledger – For Processor (Outbox)",
+      "japanese": "仕訳の審査結果・送信箱",
+      "area": "FI-GL",
+      "evidence_ja": "当該処理担当が処理した仕訳の結果を見直す。",
+      "lab_ja": "担当者と判定を選び、提出版、理由、転記が成立した場合の仕訳伝票を読み取る。",
+      "term_keys": [
+        "journal-entry-verification",
+        "four-eyes-principle",
+        "posting-period"
+      ],
+      "case_keys": [
+        "posting-period"
+      ],
+      "sources": [
+        "review-1ga-2608",
+        "review-processor-2608",
+        "review-roles"
       ]
     }
   ],
@@ -7577,6 +7711,66 @@
       "sources": [
         "help-f0711",
         "help-f2223"
+      ]
+    },
+    {
+      "key": "approval-posting-failed",
+      "english": "I approved it. Where is the journal entry?",
+      "japanese": "承認した仕訳の伝票番号が見つからない",
+      "keywords": [
+        "F2547A",
+        "F2728",
+        "F2729",
+        "仕訳審査",
+        "PERIOD-CLOSED",
+        "差戻し",
+        "転記失敗"
+      ],
+      "turns": [
+        {
+          "role_en": "Processor",
+          "role_ja": "処理担当",
+          "en": "I approved the revised fee this morning. Do you have the journal entry number for the assembly team?",
+          "ja": "今朝、訂正された手数料を承認しました。組立部門に渡す仕訳伝票番号は出ていますか。"
+        },
+        {
+          "role_en": "Requester",
+          "role_ja": "申請者",
+          "en": "The worklist says Failed. The July posting period closed after I submitted the correction. There is no posted number for that version.",
+          "ja": "一覧の状態は Failed です。修正版を提出したあとに7月の転記期間が閉じました。この版の仕訳番号はありません。"
+        },
+        {
+          "role_en": "Processor",
+          "role_ja": "処理担当",
+          "en": "The controller has authorized August 1 for this case. Keep the July 30 document date and the reference on the bank advice.",
+          "ja": "経理責任者から本件は8月1日計上との指示が出ました。7月30日の証憑日と銀行通知の参照は維持してください。"
+        },
+        {
+          "role_en": "Requester",
+          "role_ja": "申請者",
+          "en": "The new version now shows Posted. CHECK-3.GL debits assembly expense and credits bank for JPY 4,500.",
+          "ja": "新しい版が Posted になりました。CHECK-3.GL は組立部門の費用借方と預金貸方に各4,500円です。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "journal-entry-verification",
+        "four-eyes-principle",
+        "journal-entry",
+        "posting-date",
+        "posting-period"
+      ],
+      "case_keys": [
+        "posting-period"
+      ],
+      "app_keys": [
+        "f2547a",
+        "f2728",
+        "f2729"
+      ],
+      "sources": [
+        "review-process-2608",
+        "review-processor-2608"
       ]
     }
   ]

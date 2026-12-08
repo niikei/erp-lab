@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 22;
+pub(crate) const SCHEMA_VERSION: i64 = 23;
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
     let flags = if initialize {
@@ -56,6 +56,7 @@ pub(crate) fn configure(mut db: Connection, initialize: bool) -> Result<Connecti
             include_str!("pooling.sql"),
             include_str!("company.sql"),
             include_str!("bank_transaction_refs.sql"),
+            include_str!("journal_verification.sql"),
         ];
         ensure!(
             (1..=SCHEMA_VERSION).contains(&version),
@@ -134,6 +135,16 @@ pub struct Posting<'a> {
 }
 
 impl Posting<'_> {
+    pub(crate) fn check_balance(&self) -> Result<()> {
+        let net: i64 = self.db.query_row(
+            "SELECT coalesce(sum(amount),0) FROM ledger_lines WHERE doc=?1",
+            [self.id],
+            |r| r.get(0),
+        )?;
+        ensure!(net == 0, "unbalanced posting");
+        Ok(())
+    }
+
     pub fn line(&self, account: &str, amount: i64) -> Result<()> {
         if amount != 0 {
             self.db.execute(
@@ -201,7 +212,16 @@ pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let existing = !apply(&tx, tokens)?;
     let id = tokens[1];
-    let entries = crate::report::posting_entries(&tx, id)?;
+    let reviewed_journal: Option<String> = if tokens[2] == "verify-approve" {
+        tx.query_row(
+            "SELECT journal FROM verification_decisions WHERE doc=?1",
+            [id],
+            |r| r.get(0),
+        )?
+    } else {
+        None
+    };
+    let entries = crate::report::posting_entries(&tx, reviewed_journal.as_deref().unwrap_or(id))?;
     let movements = crate::report::table(
         &tx,
         "SELECT sku,quantity FROM movements WHERE doc=?1 ORDER BY sku",
@@ -220,7 +240,7 @@ pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
     )?;
     let dunning = crate::dunning::preview(&tx, id)?;
     let payments = crate::payments::preview(&tx, id)?;
-    let centers = crate::centers::detail(&tx, id)?;
+    let centers = crate::centers::detail(&tx, reviewed_journal.as_deref().unwrap_or(id))?;
     let advances = crate::advances::preview(&tx, tokens[0], id, tokens[2])?;
     tx.rollback()?;
     Ok(Simulation {
@@ -298,6 +318,9 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
         "credit-note" | "terms" | "pay" | "discount-pay" | "discount-receive" => {
             crate::discounts::apply(&p, kind, args)?
         }
+        "verify-submit" | "verify-resubmit" | "verify-reject" | "verify-approve" => {
+            crate::verification::apply(&p, kind, args)?
+        }
         "close" => {
             ensure!(
                 args.is_empty()
@@ -323,11 +346,6 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
         }
         _ => factory::apply(&p, kind, args)?,
     }
-    let net: i64 = tx.query_row(
-        "SELECT coalesce(sum(amount),0) FROM ledger_lines WHERE doc=?1",
-        [id],
-        |r| r.get(0),
-    )?;
-    ensure!(net == 0, "unbalanced posting");
+    p.check_balance()?;
     Ok(true)
 }

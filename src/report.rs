@@ -339,6 +339,7 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
          FROM accounts a LEFT JOIN amounts m ON m.account=a.code ORDER BY a.code",[day]),
         "pool-loans" => table(db, &format!("SELECT * FROM ({}) ORDER BY loan", crate::pooling::LOANS),[day]),
         "accruals" => table(db,crate::year_end::REGISTER,[day]),
+        "journal-verification" => table(db,crate::verification::HISTORY,[day]),
         "partner-items" => table(db, include_str!("partner_items.sql"), [day]),
         "open" => table(
             db,

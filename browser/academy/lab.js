@@ -820,6 +820,7 @@ function verbSlip(ev) {
 	);
 }
 function scenarioSteps(key, c) {
+	if (key === "journal-review") return journalReviewSteps(c);
 	const steps = c.events.map((line) => {
 		const e = splitEvent(line);
 		const [label, signature] = operations[e.verb];

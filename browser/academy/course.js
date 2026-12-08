@@ -805,6 +805,7 @@ function render() {
 	if (peer) bankEvidenceButtons();
 	if (active.id === "fb01" && (record.i === 1 || record.i === 2))
 		courseVoucherEditor(record.i);
+	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
 	if (current.partnerCode) showPartnerLesson(current.partnerCode, []);
 	if (active.id === "bank-items" && current.bankItem)
 		courseBankWorklist(current.bankItem);
@@ -1099,6 +1100,19 @@ async function runCommand(raw) {
 			result(company, report(company === "HQ" ? peer : db, asOf, "pool-loans"));
 			return;
 		}
+		if (
+			active.id === "journal-review" &&
+			["F2547A", "F2728", "F2729"].includes(cmd)
+		) {
+			showReviewLesson({
+				...cur.reviewDesk,
+				code: cmd,
+				day: cur.reviewDesk?.day || "2026-08-01",
+			});
+			$("cmd").value = "";
+			$("cmd").focus();
+			return;
+		}
 		if (active.id === "partner-items") {
 			const [code, ...args] = tokens(cmd.replace(/^\/N/, ""));
 			if (Object.hasOwn(partnerAccounts, code)) {
@@ -1180,6 +1194,22 @@ async function runCommand(raw) {
 			importFile(r.xml, r.day);
 			record.events.push({ xml: r.xml, day: r.day });
 		}
+		if (r.reviewEvent) {
+			const row = report(
+				db,
+				splitEvent(r.event).date,
+				"journal-verification",
+			).rows.find((x) => x[1] === r.reviewEvent);
+			r.message = [r.reviewEvent, row[4], row[11], row[12]]
+				.filter(Boolean)
+				.join("　");
+			r.showDoc = row[12];
+			if (!r.showDoc)
+				r.grid = {
+					columns: ["提出版", "証憑参照", "予定した仕訳", "転記された仕訳行"],
+					rows: [[row[3], row[8], row[10], "0"]],
+				};
+		}
 		if (r.showDoc && !r.grid)
 			r.grid = captureDoc(r.showDoc, r.company === "HQ" ? peer : db);
 		record.last = { message: r.message || "照合できました。", grid: r.grid };
@@ -1197,8 +1227,11 @@ async function runCommand(raw) {
 		meter();
 		if (!r.stay) {
 			const verb = r.event?.split(" ")[2];
-			const kind =
-				verb === "reconcile"
+			const kind = r.reviewEvent
+				? r.showDoc
+					? "posted"
+					: "confirmed"
+				: verb === "reconcile"
 					? "matched"
 					: r.event
 						? "posted"

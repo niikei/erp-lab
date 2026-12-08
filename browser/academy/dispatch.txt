@@ -26,3 +26,4 @@ bank-presentation|2026-12-31|fsv|12月末に借越として負債側に表示す
 management-ledger|2026-11-30|ledger-bridge|費用勘定5120について管理元帳だけに加わる金額は。|7500|保証費用の調整は基礎元帳に書き込まない。管理報告は基礎と差分の合計。
 cutover|2026-03-31|aging|HILL の未決済明細 A-R2 の元の支払期日を YYYY-MM-DD で。|2026-04-25|合計額が一致していても期日の入替えを検出できる。
 partner-history|2026-08-03|partner-items|参照 S-71 が再び未消込になったとき、last_reset に載る伝票番号は。|RST-803|CLR-801 の関係を解消した伝票は RST-803。BANK の入金仕訳は残る。
+journal-review|2026-08-01|journal-verification|FEE-731 の修正版が元帳に転記された際の journal の値は。|CHECK-3.GL|承認を指示しても閉鎖期間なら Failed となる。仕訳番号は Posted となった版の行にだけ載る。

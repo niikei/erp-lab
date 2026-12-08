@@ -560,8 +560,42 @@ async function main() {
 		}
 		for (const [key, c] of Object.entries(cat.cases)) {
 			await open(key);
-			for (const line of c.events)
-				await pass(line.split(/\s+/).slice(2).join(" "));
+			for (const line of c.events) {
+				const [, id, op, ...args] = line.split(/\s+/);
+				if (key !== "journal-review" || !op.startsWith("verify-")) {
+					await pass([op, ...args].join(" "));
+					continue;
+				}
+				const review = p.locator("#lesson-review-desk");
+				if (op === "verify-submit") {
+					await review.getByLabel("証憑参照").fill("FEE-731");
+					await review
+						.getByLabel("仕訳明細")
+						.fill("5100.ASSY D 45000\n1000 C 45000");
+					await review
+						.getByRole("button", { name: "確認を依頼", exact: true })
+						.press("Enter");
+				} else if (op === "verify-resubmit") {
+					await review.getByLabel("転記日", { exact: true }).fill(args[3]);
+					await review
+						.getByLabel("仕訳明細")
+						.fill("5100.ASSY D 4500\n1000 C 4500");
+					await review
+						.getByRole("button", { name: "修正した仕訳を再申請" })
+						.press("Enter");
+				} else {
+					await review
+						.getByRole("button", {
+							name: op === "verify-reject" ? "差し戻す" : "承認して転記",
+						})
+						.press("Enter");
+				}
+				await p.locator("#line").waitFor({ state: "hidden" });
+				if (id === "CHECK-2")
+					assert.match(await read("screen"), /Failed.*PERIOD-CLOSED/);
+				if (id === "CHECK-3") assert.match(await read("screen"), /CHECK-3.GL/);
+				await next();
+			}
 			await pass("REPORT " + c.dispatch.date + " " + c.dispatch.report);
 			await pass(c.dispatch.answer);
 			await home();

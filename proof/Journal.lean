@@ -227,3 +227,52 @@ theorem capped_sweep_above_target (plant target ceiling : Int)
     (h : ceiling < plant - target) : target < plant - ceiling := by omega
 
 end CashConcentration
+
+namespace Verification
+
+-- One frozen submission. Resubmission creates a new version in the workflow.
+inductive Status | submitted | rejected | failed | posted deriving DecidableEq
+
+def approve (requester assigned actor : Nat) (canPost : Bool) (lines : List Int)
+    (state : Status × List Int) : Status × List Int :=
+  if state.1 = .submitted ∧ actor = assigned ∧ actor ≠ requester then
+    if canPost then (.posted, state.2 ++ lines) else (.failed, state.2)
+  else state
+
+theorem requester_cannot_approve (requester assigned : Nat) (canPost : Bool)
+    (lines : List Int) (state : Status × List Int) :
+    approve requester assigned requester canPost lines state = state := by
+  simp [approve]
+
+-- Even when posting conditions later change, repeating the decision on the same
+-- submission cannot create another journal or turn a recorded failure into a posting.
+theorem decision_replay (requester assigned actor : Nat) (first second : Bool)
+    (lines : List Int) (state : Status × List Int) :
+    approve requester assigned actor second lines
+      (approve requester assigned actor first lines state) =
+    approve requester assigned actor first lines state := by
+  by_cases allowed : state.1 = .submitted ∧ actor = assigned ∧ actor ≠ requester
+  · have accepted (b : Bool) :
+        approve requester assigned actor b lines state =
+          (if b then (.posted, state.2 ++ lines) else (.failed, state.2)) := by
+      unfold approve
+      rw [ite_eq_left allowed]
+    rw [accepted first]
+    cases first <;> simp [approve]
+  · unfold approve
+    rw [ite_eq_right allowed]
+    simp [allowed]
+
+theorem approval_preserves_balance (requester assigned actor : Nat) (canPost : Bool)
+    (lines : List Int) (state : Status × List Int)
+    (hLedger : net state.2 = 0) (hLines : net lines = 0) :
+    net (approve requester assigned actor canPost lines state).2 = 0 := by
+  by_cases allowed : state.1 = .submitted ∧ actor = assigned ∧ actor ≠ requester
+  · unfold approve
+    rw [ite_eq_left allowed]
+    cases canPost <;> simp [net_append, hLedger, hLines]
+  · unfold approve
+    rw [ite_eq_right allowed]
+    exact hLedger
+
+end Verification

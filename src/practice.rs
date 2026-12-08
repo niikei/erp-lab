@@ -61,7 +61,12 @@ fn invoice(
     Ok(())
 }
 
-fn journal(p: &Posting<'_>, reference: &str, doc_date: &str, lines: &[&str]) -> Result<()> {
+pub(crate) fn journal(
+    p: &Posting<'_>,
+    reference: &str,
+    doc_date: &str,
+    lines: &[&str],
+) -> Result<()> {
     ensure!(
         lines.len() >= 6 && lines.len().is_multiple_of(3),
         "enter at least two ACCOUNT D|C AMOUNT lines"

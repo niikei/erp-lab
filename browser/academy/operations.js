@@ -1,5 +1,15 @@
 // Printed on the issue slip as labelled evidence. The operator chooses the posting.
 const operations = {
+	"verify-submit": [
+		"仕訳を審査に提出する",
+		"申請者 処理担当 転記日 参照 証憑日 勘定 D/C 円額…",
+	],
+	"verify-resubmit": [
+		"修正仕訳を再申請する",
+		"直近の差戻し・転記失敗の受付番号 申請者 処理担当 転記日 参照 証憑日 勘定 D/C 円額…",
+	],
+	"verify-reject": ["申請を差し戻す", "提出版の受付番号 処理担当 理由"],
+	"verify-approve": ["申請を承認して転記する", "提出版の受付番号 処理担当"],
 	"pool-repay": ["会社間借入の元本を返済する", "元借入 銀行参照 円額"],
 	"pool-collect": ["会社間貸付の元本を回収する", "元貸付 銀行参照 円額"],
 	"pool-lend": ["資金プールの新規貸付", "借手 銀行参照 円額"],

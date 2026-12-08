@@ -7,7 +7,7 @@ erp init DB [COMPANY_CODE]
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-loans|posting-figures|open|partner-items|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|bank|bank-files|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-loans|posting-figures|open|journal-verification|partner-items|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|bank|bank-files|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|invoice-check|grir|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
 erp pool-plan PLANT_DB HEADER_DB AS_OF both|up|down TARGET_JPY MIN_JPY MAX_JPY
@@ -31,6 +31,9 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   ap-invoice VENDOR REF DOC_DATE DUE AMOUNT [I75|I0 NET|GROSS]
   journal REF DOC_DATE ACCOUNT D|C AMOUNT [ACCOUNT D|C AMOUNT...]
     for expense account assignments use 5100.UTIL, 5100.ASSY, 5100.FINISH or 5100.PACK
+  verify-submit REQUESTER PROCESSOR POSTING_DATE REF DOC_DATE ACCOUNT D|C AMOUNT ...
+  verify-reject SUBMISSION PROCESSOR REASON    verify-approve SUBMISSION PROCESSOR
+  verify-resubmit LAST_DECISION REQUESTER PROCESSOR POSTING_DATE REF DOC_DATE ACCOUNT D|C AMOUNT ...
   distribute SOURCE LINE RECEIVER WEIGHT RECEIVER WEIGHT [RECEIVER WEIGHT...]
   credit-note INVOICE REF DOC_DATE AMOUNT
   terms INVOICE BASELINE DAYS BPS [DAYS BPS]

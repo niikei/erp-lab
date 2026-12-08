@@ -25,6 +25,7 @@ pub mod store;
 mod taxes;
 #[cfg(test)]
 mod transaction_tests;
+mod verification;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod web;
 mod year_end;

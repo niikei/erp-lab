@@ -239,3 +239,46 @@ mise run erp trace correction.db NEG
 
 SAP S/4HANA Cloud Public Edition では、会社コード、伝票タイプ、取消理由の設定を用途に応じて確かめる。Negative posting を示す明細では転記キー、借貸区分、金額の符号を併読する。2608 の Posting API の説明では、正の金額と H、又は負の金額と S の組合せが negative posting に当たる。帳簿上の取引高への寄与と、個々の画面・API に現れる欄の表示とは区別を要する。本演習の `negative-reverse` は L001 の一般仕訳、費用、出資の三種を対象とし、理由には DUPLICATE 又は WRONG-ACCOUNT を記録する。実装固有の伝票番号と理由は SAP の設定値とは別に定めた。
 #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/8a5da6952ae44ea794d87d244c82fcb6.html")[SAP Help · Negative Postings]　#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/75295ae1ef4a44d9972df8ebd0f64a44.html")[明細の表示]　#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/ee9ee0ca4c3942068ea584d2f929b5b1/4c8919e7ef1142259af59b9ed1e2dce8.html")[2608 の API 入力検査]
+
+== 仕訳を申請した日と転記した日 <journal-verification>
+
+*定義.*　*Journal entry verification*（仕訳の検証）とは、申請者が提出した仕訳を処理担当者が調べ、転記の可否を判断する手続である。*Four-eyes principle*（二者による確認）を課すとき、申請者 $a$ と判定者 $b$ は $a != b$ を満たす。両者が別人であることと、借方合計が貸方合計に等しいことは独立の条件である。45,000円を両側に記入しても貸借は一致する。銀行通知が4,500円なら証憑との照合で誤りが見つかる。
+
+S/4HANA Cloud Public Edition 2608 の標準例では、申請者は *Verify General Journal Entries – For Requester*（F2547A）から提出し、担当者は *Verify Journal Entries in General Ledger – For Processor (Inbox)*（F2728）で承認、差戻し、保留を選ぶ。担当者の判定結果は *Outbox*（F2729）でも調べられる。ワークフローの設定と担当者の決定が必要であり、申請者自身は自分が提出した仕訳を審査できない。承認時の転記処理に失敗した状態が *Failed*、審査者が差し戻した状態が *Rejected* である。どちらも申請者の修正・再提出を要する。
+#link(
+  "https://help.sap.com/doc/fd6535d7e3d2e09091c753cde458a335/2608/en-US/1GA_S4CLD2608_BPD_EN_NL.pdf",
+)[〔SAP・2608 の標準業務例 1GA〕]
+#link(
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/f93a8ef54de144c8befe6eb64624e319.html",
+)[〔SAP・申請の状態遷移〕]
+#link(
+  "https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/5c67982146f842cabcb732bb02e120e4.html",
+)[〔SAP・処理担当の受信箱と送信箱〕]
+
+*例.*　組立部門の手数料について、銀行通知 FEE-731 の証憑日は7月30日、金額は4,500円とする。次表の「元帳への加算」は当該操作で生じた費用の借方額である。
+
+#table(
+  columns: (auto, auto, 1fr, auto),
+  table.header([*操作日*], [*版*], [*判定と根拠*], [*元帳への加算*]),
+  [2026-07-30],
+  [JV-731],
+  [45,000円で提出。銀行通知と一桁違い、金額相違で差戻し。],
+  [0 円],
+
+  [2026-07-31], [REV-2], [4,500円に訂正して再提出。7月の帳簿を締める。], [0 円],
+  [2026-08-01],
+  [REV-2],
+  [担当者は承認したが、指定した7月31日の転記期間が閉じている。],
+  [0 円],
+
+  [2026-08-01],
+  [REV-3],
+  [この事例では責任者が8月1日付の計上を指示した。再提出・承認を経て CHECK-3.GL が生成される。],
+  [4,500 円],
+)
+
+仕訳の借方は費用勘定5100（原価センタ ASSY）、貸方は預金勘定1000である。各提出版を $v$、その借方額を $d(v)$、元帳に転記された版の集合を $P$ と書く。この証憑から費用に加わる額は $sum_(v in P) d(v) = 4 500$ 円となる。提出履歴の三つの金額を足した54,000円を費用としてはならない。再申請の前には元の証憑と転記期間を確認する。計上日の変更には、当該会社の期間帰属に関する判断が要る。
+
+*命題.*　同じ提出版について、同じ担当者が承認操作を繰り返しても元帳への加算は一度に限る。実際、最初の承認で版は Posted または Failed に移る。いずれも次の承認を受け付ける Submitted 状態ではない。失敗の原因が後で解消しても、元の版の判定は変わらない。この状態遷移について `Verification.decision_replay` が成立する。
+
+*照会.*　教材の `journal-verification` は操作日までに行われた申請・判定を返す。帳簿の残高は仕訳の転記日で集計する。例えば開いている7月29日を指定した仕訳が7月31日に承認されれば、その後に再計算した7月29日の残高にはその仕訳が含まれる。7月29日に当時の担当者が見た画面を復元するには、当時の帳票または登録時点を含む記録を要する。教材の各会社では一人の学習者が役を交替し、提出時に指定した一人が判定する。実機では担当チーム・代理・条件ごとの経路の設定が関わる。

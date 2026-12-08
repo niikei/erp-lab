@@ -372,6 +372,26 @@ async function main() {
 		await openCase(
 			page,
 			site,
+			"journal-review",
+			"journal-verification",
+			"2026-08-01",
+		);
+		const approved = page.getByRole("row").filter({ hasText: "Posted" });
+		await approved
+			.getByRole("button", { name: "CHECK-3.GL", exact: true })
+			.click();
+		const postedJournal = page.getByRole("dialog");
+		await postedJournal
+			.getByRole("heading", { name: "伝票 CHECK-3.GL" })
+			.waitFor();
+		await postedJournal
+			.getByRole("button", { name: "CHECK-2", exact: true })
+			.waitFor();
+		assert.match(await postedJournal.innerText(), /4,500/);
+		await postedJournal.getByRole("button", { name: "閉じる" }).click();
+		await openCase(
+			page,
+			site,
 			"partner-history",
 			"partner-items",
 			"2026-08-01",

@@ -579,3 +579,36 @@ fn partner_items_reconstruct_clearing_at_each_day_end() {
         }
     }
 }
+
+#[test]
+fn concurrent_approval_posts_one_journal_for_one_submission() {
+    let books = Books::new();
+    books.run(
+        "2026-08-01 REV verify-submit MIKA REN 2026-08-01 SERVICE 2026-07-31 5100 D 600 1000 C 600",
+    );
+    let attempts = std::thread::scope(|scope| {
+        let handles = ["A", "B"].map(|id| {
+            scope
+                .spawn(|| books.invoke("post", &["2026-08-01", id, "verify-approve", "REV", "REN"]))
+        });
+        handles.map(|handle| handle.join().unwrap())
+    });
+    assert_eq!(
+        attempts.iter().filter(|out| out.status.success()).count(),
+        1
+    );
+    let history = books.report("2026-08-01", "journal-verification");
+    assert_eq!(history.lines().count(), 3);
+    assert_eq!(
+        history
+            .lines()
+            .filter(|line| line.contains("\tPosted\t"))
+            .count(),
+        1
+    );
+    assert!(
+        books
+            .report("2026-08-01", "trial")
+            .contains("5100\tOperating expenses\t600\t0\t600\t0")
+    );
+}
