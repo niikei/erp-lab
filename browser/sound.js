@@ -196,6 +196,8 @@ function deskSound() {
 			sound("key");
 	});
 	settings();
+	toggle.disabled = false;
+	slider.disabled = false;
 	return sound;
 }
 const playDeskSound = deskSound();

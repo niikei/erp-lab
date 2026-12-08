@@ -1434,6 +1434,8 @@ try {
 	initWorkbench();
 	initGlossary();
 	await prepareCompany();
+	const focused = document.activeElement;
+	const soundControl = focused?.closest(".sound-controls") ? focused : null;
 	initCompany();
 	home(false);
 	const params = new URLSearchParams(location.search);
@@ -1441,6 +1443,7 @@ try {
 	if (t) openTrack(t);
 	else if (params.get("mode") === "course") home();
 	else openWorkbench(params.get("mode") === "guide" ? "guide" : "free");
+	soundControl?.focus({ preventScroll: true });
 } catch (e) {
 	$("overall").textContent = "起動エラー　" + String(e);
 	console.error(e);

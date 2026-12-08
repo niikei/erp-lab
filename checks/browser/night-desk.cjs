@@ -13,7 +13,7 @@ async function checkSharedSound(page, url) {
 	const system = await page.context().newPage();
 	try {
 		await system.goto(new URL("../play/academy.html", url).href);
-		await system.locator("#sound-toggle").press("Enter");
+		await system.locator("#sound-toggle:enabled").press("Enter");
 		await page.locator('#sound-toggle[aria-pressed="false"]').waitFor();
 		await page.bringToFront();
 		await page.locator("#sound-volume").press("ArrowLeft");

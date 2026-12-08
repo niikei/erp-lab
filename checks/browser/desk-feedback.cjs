@@ -57,10 +57,18 @@ async function main() {
 		);
 		await page.waitForFunction(() => typeof window.finishBoot === "function");
 		assert.equal(await page.locator("#dispatch").isVisible(), false);
+		const toggle = page.locator("#sound-toggle:enabled");
+		await toggle.press("Enter");
+		assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+		await toggle.press("Enter");
+		assert.equal(await toggle.getAttribute("aria-pressed"), "true");
 		await page.unroute("**/play/academy.html*");
 		await page.evaluate(() => window.finishBoot());
 		await page.locator("#resume").waitFor();
-		await page.waitForFunction(() => document.activeElement.id === "resume");
+		await page.waitForFunction(
+			() => document.activeElement.id === "sound-toggle",
+		);
+		await page.locator("#resume").focus();
 		await page.keyboard.press("Enter");
 		await page.locator("#cmd").waitFor();
 		await page.keyboard.type("FB01", { delay: 75 });

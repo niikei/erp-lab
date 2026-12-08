@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D82/jABCQZeWnrZFij7MqQGBTOPdbNqURZ5bdVrgmFQ=' 'wasm-unsafe-eval'; style-src 'sha256-PQCtlNZhsd4JMns3e21NWBym0c9R3aC/8DmO0cEh1zY='; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#122036"><title>工場経理システム ｜ ERP Lab</title><style>:root {
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KpiNJqv1nXkTOr3hnhjQOZ1z8ACfmEkrKdptfu3BjTg=' 'wasm-unsafe-eval'; style-src 'sha256-PQCtlNZhsd4JMns3e21NWBym0c9R3aC/8DmO0cEh1zY='; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#122036"><title>工場経理システム ｜ ERP Lab</title><style>:root {
 	color-scheme: dark;
 	--bg: #101a2c;
 	--panel: #1a2940;
@@ -1509,7 +1509,7 @@ pre {
 }
 </style></head>
 <body><header><b>ERP LAB</b><span>財務会計・システム運用</span><span class="lamp">●　帳簿接続</span><nav id="main-nav" aria-label="作業領域" hidden><button id="nav-system" type="button">業務端末</button><button id="nav-course" type="button">当直演習</button><button id="nav-guide" type="button">初心者ガイド</button></nav><button type="button" id="term-search" hidden>用語辞典</button></header>
-<main><div class="banner"><div><small>FACTORY OPERATIONS　／　L001</small><h1>工場経理の当直手帳</h1><p>最初の仕事は、銀行手数料一件の仕訳。最後の仕事は、復旧した工場の帳簿を引き継ぎ、月次と年度の決算を自力で締めること。</p></div><div class="panel"><strong id="overall">帳簿を開いています…</strong><progress id="meter" max="100" value="0" aria-label="全課程の進捗"></progress><span id="storage"></span><div class="sound-controls"><button type="button" id="sound-toggle" aria-pressed="true">操作音 オン</button><label for="sound-volume">音量</label><input type="range" id="sound-volume" min="0" max="100" step="5" value="35"><span id="sound-level" aria-hidden="true">35%</span></div></div></div>
+<main><div class="banner"><div><small>FACTORY OPERATIONS　／　L001</small><h1>工場経理の当直手帳</h1><p>最初の仕事は、銀行手数料一件の仕訳。最後の仕事は、復旧した工場の帳簿を引き継ぎ、月次と年度の決算を自力で締めること。</p></div><div class="panel"><strong id="overall">帳簿を開いています…</strong><progress id="meter" max="100" value="0" aria-label="全課程の進捗"></progress><span id="storage"></span><div class="sound-controls"><button type="button" id="sound-toggle" disabled aria-pressed="true">操作音 オン</button><label for="sound-volume">音量</label><input type="range" id="sound-volume" disabled min="0" max="100" step="5" value="35"><span id="sound-level" aria-hidden="true">35%</span></div></div></div>
 <section id="dispatch" hidden><h2>今日の仕事</h2><div class="mode-grid"><div><h3>初めての仕訳</h3><p>銀行通知を読み、借方と貸方を入力し、預金の動きを確かめる。</p><button id="start-guide" type="button">ガイドで始める</button></div><div><h3>当直コース</h3><p id="resume-task">転記、照会、障害対応を手帳に記録する。</p><button id="resume">当直に入る　↵</button></div><div><h3>通常業務</h3><p>会社 L001 の帳簿で取引コードを指定し、転記や照会を行う。</p><button id="start-free" type="button">業務端末を開く</button></div></div><h2>配属先を選ぶ</h2><div id="chapters"></div><details class="handbook"><summary>別の端末に手帳を持ち出す</summary><p>課題の進捗、途中の仕訳、復旧演習のバックアップが一つのファイルに入ります。</p><button id="handbook-save" type="button">この手帳を書き出す</button><label for="handbook-file">手帳ファイルを選ぶ</label><input id="handbook-file" type="file" accept=".json,application/json"><p id="handbook-status" role="status"></p><button id="handbook-apply" type="button" hidden>選んだ手帳を開く</button></details></section>
 <section id="station" hidden><div class="bar"><button id="home">← 配属先　Esc</button><strong id="position"></strong></div>
 <div class="desk"><article><small id="area"></small><h2 id="name"></h2><p id="intro"></p><div id="ticket"></div><details id="notebook"><summary>操作手帳・用語・例を見る</summary><div id="notes"></div><div id="field-library"></div></details></article>
@@ -11294,6 +11294,306 @@ const localRecordsAllowed =
 	location.origin === "https://niikei.github.io" ||
 	["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 
+// Leave preedit keystrokes to the IME. Implicit form submission can follow
+// keydown even when an application ignores the composing KeyboardEvent.
+function protectComposition() {
+	let editing, confirmationForm, cancelDialog;
+	document.addEventListener(
+		"compositionstart",
+		(e) => {
+			editing = e.target;
+		},
+		true,
+	);
+	document.addEventListener(
+		"compositionend",
+		(e) => {
+			if (editing === e.target) editing = null;
+		},
+		true,
+	);
+	document.addEventListener(
+		"focusout",
+		(e) => {
+			if (editing === e.target) editing = null;
+		},
+		true,
+	);
+	function release() {
+		confirmationForm = null;
+		cancelDialog = null;
+	}
+	document.addEventListener(
+		"keydown",
+		(e) => {
+			release();
+			if (e.target !== editing && !e.isComposing && e.keyCode !== 229) return;
+			if (e.key === "Enter" || e.key === "Process" || e.keyCode === 229)
+				confirmationForm = e.target.form;
+			if (e.key === "Escape" || e.key === "Process" || e.keyCode === 229)
+				cancelDialog = e.target.closest?.("dialog");
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener(
+		"submit",
+		(e) => {
+			if (e.target !== confirmationForm && e.target !== editing?.form) return;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener(
+		"cancel",
+		(e) => {
+			if (e.target !== cancelDialog && e.target !== editing?.closest("dialog"))
+				return;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener("keyup", release, true);
+	document.addEventListener("pointerdown", release, true);
+}
+protectComposition();
+
+// Short, locally synthesized key and receipt sounds. Audio starts on interaction.
+function deskSound() {
+	const setting = "erp-lab-desk-audio";
+	const defaults = { enabled: true, volume: 35 };
+	let persist = localRecordsAllowed;
+	function stored() {
+		if (!persist) return;
+		try {
+			const raw = localStorage.getItem(setting);
+			if (raw === null) return { ...defaults };
+			const value = JSON.parse(raw);
+			if (
+				value &&
+				typeof value.enabled === "boolean" &&
+				Number.isFinite(value.volume)
+			)
+				return {
+					enabled: value.enabled,
+					volume: Math.max(0, Math.min(100, value.volume)),
+				};
+		} catch {}
+	}
+	let prefs = stored() || { ...defaults };
+	let audio,
+		out,
+		noise,
+		lastKey = -Infinity;
+	const toggle = document.getElementById("sound-toggle"),
+		slider = document.getElementById("sound-volume");
+	function settings() {
+		toggle.setAttribute("aria-pressed", String(prefs.enabled));
+		toggle.textContent = prefs.enabled ? "操作音 オン" : "操作音 オフ";
+		slider.value = String(prefs.volume);
+		slider.setAttribute("aria-valuetext", prefs.volume + "%");
+		document.getElementById("sound-level").textContent = prefs.volume + "%";
+		if (out)
+			out.gain.setTargetAtTime(
+				prefs.enabled ? 0.25 * (prefs.volume / 100) ** 1.4 : 0,
+				audio.currentTime,
+				0.006,
+			);
+	}
+	function save(change) {
+		prefs = { ...(stored() || prefs), ...change };
+		settings();
+		try {
+			if (persist) localStorage.setItem(setting, JSON.stringify(prefs));
+		} catch {
+			persist = false;
+		}
+	}
+	function unlock() {
+		if (!prefs.enabled || !prefs.volume || document.hidden) return;
+		try {
+			if (!audio) {
+				const Context = window.AudioContext || window.webkitAudioContext;
+				if (!Context) return;
+				audio = new Context();
+				out = audio.createGain();
+				out.connect(audio.destination);
+				out.gain.value = 0.25 * (prefs.volume / 100) ** 1.4;
+				noise = audio.createBuffer(
+					1,
+					Math.ceil(audio.sampleRate * 0.052),
+					audio.sampleRate,
+				);
+				const data = noise.getChannelData(0);
+				for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+			}
+			if (audio.state === "suspended") audio.resume().catch(() => {});
+		} catch {
+			/* Browsers that disallow sound still accept every command. */
+		}
+	}
+	function pluck(freq, at, len, power, wave = "sine") {
+		const voice = audio.createOscillator(),
+			env = audio.createGain();
+		voice.type = wave;
+		voice.frequency.setValueAtTime(freq, at);
+		voice.frequency.exponentialRampToValueAtTime(freq * 0.965, at + len);
+		env.gain.setValueAtTime(0.0001, at);
+		env.gain.exponentialRampToValueAtTime(power, at + 0.004);
+		env.gain.exponentialRampToValueAtTime(0.0001, at + len);
+		voice.connect(env);
+		env.connect(out);
+		voice.onended = () => {
+			voice.disconnect();
+			env.disconnect();
+		};
+		voice.start(at);
+		voice.stop(at + len + 0.003);
+	}
+	function sound(kind) {
+		if (
+			!prefs.enabled ||
+			!prefs.volume ||
+			!out ||
+			!noise ||
+			audio.state !== "running" ||
+			document.hidden
+		)
+			return;
+		const t = audio.currentTime;
+		if (kind === "key" || kind === "enter") {
+			if (kind === "key" && t - lastKey < 0.028) return;
+			lastKey = t;
+			const enter = kind === "enter";
+			const click = audio.createBufferSource(),
+				filter = audio.createBiquadFilter(),
+				env = audio.createGain();
+			click.buffer = noise;
+			filter.type = "bandpass";
+			filter.frequency.value = enter ? 1070 : 1650 + Math.random() * 450;
+			filter.Q.value = 0.8;
+			env.gain.setValueAtTime(0.0001, t);
+			env.gain.exponentialRampToValueAtTime(enter ? 0.7 : 0.44, t + 0.002);
+			env.gain.exponentialRampToValueAtTime(
+				0.0001,
+				t + (enter ? 0.048 : 0.027),
+			);
+			click.connect(filter);
+			filter.connect(env);
+			env.connect(out);
+			click.onended = () => {
+				click.disconnect();
+				filter.disconnect();
+				env.disconnect();
+			};
+			click.start(t);
+			pluck(
+				enter ? 128 : 225,
+				t,
+				enter ? 0.082 : 0.032,
+				enter ? 0.4 : 0.17,
+				"triangle",
+			);
+			return;
+		}
+		const pitches = {
+			posted: [440, 659],
+			matched: [523, 659, 784],
+			cleared: [523, 659, 784],
+			handover: [392, 523, 659],
+			complete: [523, 659, 784, 1046],
+		}[kind] || [659];
+		pitches.forEach((pitch, i) => pluck(pitch, t + 0.046 * i, 0.135, 0.22));
+	}
+	toggle.addEventListener("click", () => {
+		save({ enabled: !prefs.enabled });
+		unlock();
+		sound("confirmed");
+	});
+	slider.addEventListener("input", () => {
+		save({ volume: Number(slider.value) });
+		unlock();
+	});
+	slider.addEventListener("change", () => sound("confirmed"));
+	if (localRecordsAllowed)
+		window.addEventListener("storage", (event) => {
+			if (event.key !== setting && event.key !== null) return;
+			const latest = stored();
+			if (!latest) return;
+			prefs = latest;
+			settings();
+		});
+	document.addEventListener("pointerdown", unlock, { passive: true });
+	document.addEventListener("keydown", (e) => {
+		if (
+			e.ctrlKey ||
+			e.metaKey ||
+			e.altKey ||
+			e.isComposing ||
+			e.keyCode === 229
+		)
+			return;
+		unlock();
+		if (
+			e.key === "Enter" &&
+			!e.repeat &&
+			e.target !== toggle &&
+			e.target !== slider
+		)
+			sound("enter");
+	});
+	// input also covers soft keyboards and committed composition on mobile.
+	document.addEventListener("input", (e) => {
+		if (
+			!(e.target instanceof HTMLTextAreaElement) &&
+			!(
+				e.target instanceof HTMLInputElement &&
+				["text", "search"].includes(e.target.type)
+			)
+		)
+			return;
+		if (!e.isComposing && /^(insert|delete)/.test(e.inputType || ""))
+			sound("key");
+	});
+	settings();
+	toggle.disabled = false;
+	slider.disabled = false;
+	return sound;
+}
+const playDeskSound = deskSound();
+function receiptEffect(kind, seal = document.getElementById("receipt-seal")) {
+	seal.textContent = {
+		posted: "転記済",
+		recorded: "記録済",
+		cancelled: "取消済",
+		cleared: "消込済",
+		reset: "消込解除",
+		matched: "照合済",
+		handover: "引継済",
+		confirmed: "確認済",
+		complete: "当番修了",
+		simulated: "試算済",
+	}[kind];
+	seal.hidden = false;
+	if (
+		!matchMedia("(prefers-reduced-motion: reduce)").matches &&
+		typeof seal.animate === "function"
+	) {
+		seal.getAnimations().forEach((a) => a.cancel());
+		seal.animate(
+			[
+				{ transform: "scale(1.12) rotate(-5deg)", opacity: 0.25 },
+				{ transform: "scale(0.97) rotate(-3deg)", opacity: 1, offset: 0.64 },
+				{ transform: "scale(1) rotate(-3deg)", opacity: 1 },
+			],
+			{ duration: 220, easing: "ease-out" },
+		);
+	}
+	playDeskSound(kind);
+}
+
 const book = JSON.parse(document.getElementById("catalog").textContent);
 const day = "2026-07-31";
 let Ledger;
@@ -13442,304 +13742,6 @@ function poolReturnSteps() {
 			},
 		),
 	];
-}
-
-// Leave preedit keystrokes to the IME. Implicit form submission can follow
-// keydown even when an application ignores the composing KeyboardEvent.
-function protectComposition() {
-	let editing, confirmationForm, cancelDialog;
-	document.addEventListener(
-		"compositionstart",
-		(e) => {
-			editing = e.target;
-		},
-		true,
-	);
-	document.addEventListener(
-		"compositionend",
-		(e) => {
-			if (editing === e.target) editing = null;
-		},
-		true,
-	);
-	document.addEventListener(
-		"focusout",
-		(e) => {
-			if (editing === e.target) editing = null;
-		},
-		true,
-	);
-	function release() {
-		confirmationForm = null;
-		cancelDialog = null;
-	}
-	document.addEventListener(
-		"keydown",
-		(e) => {
-			release();
-			if (e.target !== editing && !e.isComposing && e.keyCode !== 229) return;
-			if (e.key === "Enter" || e.key === "Process" || e.keyCode === 229)
-				confirmationForm = e.target.form;
-			if (e.key === "Escape" || e.key === "Process" || e.keyCode === 229)
-				cancelDialog = e.target.closest?.("dialog");
-			e.stopPropagation();
-		},
-		true,
-	);
-	document.addEventListener(
-		"submit",
-		(e) => {
-			if (e.target !== confirmationForm && e.target !== editing?.form) return;
-			e.preventDefault();
-			e.stopPropagation();
-		},
-		true,
-	);
-	document.addEventListener(
-		"cancel",
-		(e) => {
-			if (e.target !== cancelDialog && e.target !== editing?.closest("dialog"))
-				return;
-			e.preventDefault();
-			e.stopPropagation();
-		},
-		true,
-	);
-	document.addEventListener("keyup", release, true);
-	document.addEventListener("pointerdown", release, true);
-}
-protectComposition();
-
-// Short, locally synthesized key and receipt sounds. Audio starts on interaction.
-function deskSound() {
-	const setting = "erp-lab-desk-audio";
-	const defaults = { enabled: true, volume: 35 };
-	let persist = localRecordsAllowed;
-	function stored() {
-		if (!persist) return;
-		try {
-			const raw = localStorage.getItem(setting);
-			if (raw === null) return { ...defaults };
-			const value = JSON.parse(raw);
-			if (
-				value &&
-				typeof value.enabled === "boolean" &&
-				Number.isFinite(value.volume)
-			)
-				return {
-					enabled: value.enabled,
-					volume: Math.max(0, Math.min(100, value.volume)),
-				};
-		} catch {}
-	}
-	let prefs = stored() || { ...defaults };
-	let audio,
-		out,
-		noise,
-		lastKey = -Infinity;
-	const toggle = document.getElementById("sound-toggle"),
-		slider = document.getElementById("sound-volume");
-	function settings() {
-		toggle.setAttribute("aria-pressed", String(prefs.enabled));
-		toggle.textContent = prefs.enabled ? "操作音 オン" : "操作音 オフ";
-		slider.value = String(prefs.volume);
-		slider.setAttribute("aria-valuetext", prefs.volume + "%");
-		document.getElementById("sound-level").textContent = prefs.volume + "%";
-		if (out)
-			out.gain.setTargetAtTime(
-				prefs.enabled ? 0.25 * (prefs.volume / 100) ** 1.4 : 0,
-				audio.currentTime,
-				0.006,
-			);
-	}
-	function save(change) {
-		prefs = { ...(stored() || prefs), ...change };
-		settings();
-		try {
-			if (persist) localStorage.setItem(setting, JSON.stringify(prefs));
-		} catch {
-			persist = false;
-		}
-	}
-	function unlock() {
-		if (!prefs.enabled || !prefs.volume || document.hidden) return;
-		try {
-			if (!audio) {
-				const Context = window.AudioContext || window.webkitAudioContext;
-				if (!Context) return;
-				audio = new Context();
-				out = audio.createGain();
-				out.connect(audio.destination);
-				out.gain.value = 0.25 * (prefs.volume / 100) ** 1.4;
-				noise = audio.createBuffer(
-					1,
-					Math.ceil(audio.sampleRate * 0.052),
-					audio.sampleRate,
-				);
-				const data = noise.getChannelData(0);
-				for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-			}
-			if (audio.state === "suspended") audio.resume().catch(() => {});
-		} catch {
-			/* Browsers that disallow sound still accept every command. */
-		}
-	}
-	function pluck(freq, at, len, power, wave = "sine") {
-		const voice = audio.createOscillator(),
-			env = audio.createGain();
-		voice.type = wave;
-		voice.frequency.setValueAtTime(freq, at);
-		voice.frequency.exponentialRampToValueAtTime(freq * 0.965, at + len);
-		env.gain.setValueAtTime(0.0001, at);
-		env.gain.exponentialRampToValueAtTime(power, at + 0.004);
-		env.gain.exponentialRampToValueAtTime(0.0001, at + len);
-		voice.connect(env);
-		env.connect(out);
-		voice.onended = () => {
-			voice.disconnect();
-			env.disconnect();
-		};
-		voice.start(at);
-		voice.stop(at + len + 0.003);
-	}
-	function sound(kind) {
-		if (
-			!prefs.enabled ||
-			!prefs.volume ||
-			!out ||
-			!noise ||
-			audio.state !== "running" ||
-			document.hidden
-		)
-			return;
-		const t = audio.currentTime;
-		if (kind === "key" || kind === "enter") {
-			if (kind === "key" && t - lastKey < 0.028) return;
-			lastKey = t;
-			const enter = kind === "enter";
-			const click = audio.createBufferSource(),
-				filter = audio.createBiquadFilter(),
-				env = audio.createGain();
-			click.buffer = noise;
-			filter.type = "bandpass";
-			filter.frequency.value = enter ? 1070 : 1650 + Math.random() * 450;
-			filter.Q.value = 0.8;
-			env.gain.setValueAtTime(0.0001, t);
-			env.gain.exponentialRampToValueAtTime(enter ? 0.7 : 0.44, t + 0.002);
-			env.gain.exponentialRampToValueAtTime(
-				0.0001,
-				t + (enter ? 0.048 : 0.027),
-			);
-			click.connect(filter);
-			filter.connect(env);
-			env.connect(out);
-			click.onended = () => {
-				click.disconnect();
-				filter.disconnect();
-				env.disconnect();
-			};
-			click.start(t);
-			pluck(
-				enter ? 128 : 225,
-				t,
-				enter ? 0.082 : 0.032,
-				enter ? 0.4 : 0.17,
-				"triangle",
-			);
-			return;
-		}
-		const pitches = {
-			posted: [440, 659],
-			matched: [523, 659, 784],
-			cleared: [523, 659, 784],
-			handover: [392, 523, 659],
-			complete: [523, 659, 784, 1046],
-		}[kind] || [659];
-		pitches.forEach((pitch, i) => pluck(pitch, t + 0.046 * i, 0.135, 0.22));
-	}
-	toggle.addEventListener("click", () => {
-		save({ enabled: !prefs.enabled });
-		unlock();
-		sound("confirmed");
-	});
-	slider.addEventListener("input", () => {
-		save({ volume: Number(slider.value) });
-		unlock();
-	});
-	slider.addEventListener("change", () => sound("confirmed"));
-	if (localRecordsAllowed)
-		window.addEventListener("storage", (event) => {
-			if (event.key !== setting && event.key !== null) return;
-			const latest = stored();
-			if (!latest) return;
-			prefs = latest;
-			settings();
-		});
-	document.addEventListener("pointerdown", unlock, { passive: true });
-	document.addEventListener("keydown", (e) => {
-		if (
-			e.ctrlKey ||
-			e.metaKey ||
-			e.altKey ||
-			e.isComposing ||
-			e.keyCode === 229
-		)
-			return;
-		unlock();
-		if (
-			e.key === "Enter" &&
-			!e.repeat &&
-			e.target !== toggle &&
-			e.target !== slider
-		)
-			sound("enter");
-	});
-	// input also covers soft keyboards and committed composition on mobile.
-	document.addEventListener("input", (e) => {
-		if (
-			!(e.target instanceof HTMLTextAreaElement) &&
-			!(
-				e.target instanceof HTMLInputElement &&
-				["text", "search"].includes(e.target.type)
-			)
-		)
-			return;
-		if (!e.isComposing && /^(insert|delete)/.test(e.inputType || ""))
-			sound("key");
-	});
-	settings();
-	return sound;
-}
-const playDeskSound = deskSound();
-function receiptEffect(kind, seal = document.getElementById("receipt-seal")) {
-	seal.textContent = {
-		posted: "転記済",
-		recorded: "記録済",
-		cancelled: "取消済",
-		cleared: "消込済",
-		reset: "消込解除",
-		matched: "照合済",
-		handover: "引継済",
-		confirmed: "確認済",
-		complete: "当番修了",
-		simulated: "試算済",
-	}[kind];
-	seal.hidden = false;
-	if (
-		!matchMedia("(prefers-reduced-motion: reduce)").matches &&
-		typeof seal.animate === "function"
-	) {
-		seal.getAnimations().forEach((a) => a.cancel());
-		seal.animate(
-			[
-				{ transform: "scale(1.12) rotate(-5deg)", opacity: 0.25 },
-				{ transform: "scale(0.97) rotate(-3deg)", opacity: 1, offset: 0.64 },
-				{ transform: "scale(1) rotate(-3deg)", opacity: 1 },
-			],
-			{ duration: 220, easing: "ease-out" },
-		);
-	}
-	playDeskSound(kind);
 }
 
 // A portable handbook carries only the learner's progress. Rebuild the ledgers
@@ -22899,6 +22901,8 @@ try {
 	initWorkbench();
 	initGlossary();
 	await prepareCompany();
+	const focused = document.activeElement;
+	const soundControl = focused?.closest(".sound-controls") ? focused : null;
 	initCompany();
 	home(false);
 	const params = new URLSearchParams(location.search);
@@ -22906,6 +22910,7 @@ try {
 	if (t) openTrack(t);
 	else if (params.get("mode") === "course") home();
 	else openWorkbench(params.get("mode") === "guide" ? "guide" : "free");
+	soundControl?.focus({ preventScroll: true });
 } catch (e) {
 	$("overall").textContent = "起動エラー　" + String(e);
 	console.error(e);
