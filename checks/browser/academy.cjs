@@ -303,6 +303,17 @@ async function main() {
 		await proposal.locator('[data-signed="-35000"]').waitFor();
 		assert.match(await proposal.innerText(), /11,000円 不足/);
 		await pass("H001 L001 35000 11000");
+		const register = p.locator("#screen .pool-register");
+		assert.match(await register.innerText(), /OCT-26.*期間終了/);
+		await register.getByLabel("契約参照").fill("NOV-26");
+		await register.getByLabel("有効終了日").fill("2026-11-30");
+		await register.getByLabel("契約の振替方向").selectOption("down");
+		await register.getByLabel("子口座の目標残高").fill("66000");
+		await register.getByLabel("一回の下限").fill("10000");
+		await register.getByLabel("一回の上限").fill("35000");
+		await register.getByRole("button", { name: "契約を登録" }).press("Enter");
+		await p.locator("#line").waitFor({ state: "hidden" });
+		await next();
 		for (const [label, code, value] of [
 			["工場", "1160", sweep],
 			["親会社", "2160", -sweep],

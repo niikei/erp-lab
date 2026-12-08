@@ -241,6 +241,7 @@ const companyFunctions = {
 		"会社帳簿を切り替える",
 		"会社コード L001（工場子会社）または H001（親会社）",
 	],
+	F3266A: ["資金プール契約台帳", "基準日（YYYY-MM-DD、省略時は業務日）"],
 	F3265: ["資金集中の振替案", "基準日（YYYY-MM-DD、省略時は業務日）"],
 	POOL: ["会社間貸借の照合", "基準日（省略時は業務日）"],
 	FB01: ["一般仕訳入力", ""],
@@ -601,7 +602,7 @@ async function runCompany(raw, entered = false) {
 		if (
 			companyStore &&
 			!operation &&
-			!["F3265", "POOL", "POST", "MENU", "FB01"].includes(code)
+			!["F3266A", "F3265", "POOL", "POST", "MENU", "FB01"].includes(code)
 		) {
 			await accessCompanyBooks([companyCode]);
 			if (
@@ -630,6 +631,7 @@ async function runCompany(raw, entered = false) {
 		if (code === "MENU" || code === "FB01" || code === "SM37") return;
 		companyMessage("");
 		const autoList = [
+			"F3266A",
 			"F3265",
 			"F1520",
 			"F1564",
@@ -758,7 +760,7 @@ async function runCompany(raw, entered = false) {
 			companyMessage(companyCode + "　" + asOf + " までの取込済み明細表");
 			return;
 		}
-		if (code === "BANK" || code === "POOL" || code === "F3265") {
+		if (["BANK", "POOL", "F3265", "F3266A"].includes(code)) {
 			const asOf = input || date;
 			must(
 				args.length <= 1 && calendarDate(asOf),
@@ -766,10 +768,10 @@ async function runCompany(raw, entered = false) {
 			);
 			practiceState.reportDate = asOf;
 			savePractice();
-			if (code === "F3265") {
+			if (code === "F3265" || code === "F3266A") {
 				const output = $("company-output");
 				output.dataset.asOf = asOf;
-				showCashProposal(output, asOf, companyCashProposal);
+				await openCompanyPoolTool(code, asOf, output);
 				return;
 			}
 			if (code === "POOL") {
@@ -915,6 +917,10 @@ async function runCompany(raw, entered = false) {
 	}
 }
 async function receiveCompanyChange(code) {
+	if (code === poolRegisterKey && practiceMode === "free") {
+		$("company-output")?.notifyContractChange?.();
+		return;
+	}
 	if (!companyStore || !Object.hasOwn(companies, code)) return;
 	await accessCompanyBooks([code]);
 	if (practiceMode !== "free" || companyPosting) return;
@@ -1021,6 +1027,7 @@ function initCompany() {
 			companyMessage(e.message || String(e)),
 		);
 	window.addEventListener("storage", (event) => {
+		if (event.key === poolRegisterKey) refresh(poolRegisterKey);
 		const code = Object.keys(companies).find(
 			(id) => companyKey(id) === event.key,
 		);

@@ -230,7 +230,7 @@ function openWorkbench(mode) {
 		showCompanyLegacy();
 		$("company-day").value = practiceState.workDay || day;
 		const code = practiceState.transaction || "MENU";
-		if (["BANK", "POOL", "F3265", "F1564", "F1520"].includes(code))
+		if (["BANK", "POOL", "F3265", "F3266A", "F1564", "F1520"].includes(code))
 			runCompany(
 				[
 					code,

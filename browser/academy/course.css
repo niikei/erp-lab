@@ -1207,3 +1207,24 @@ pre {
 #screen:has(.cash-proposal) {
 	max-height: none;
 }
+.pool-register {
+	min-width: 0;
+	white-space: normal;
+}
+.pool-register article {
+	margin-block: 0.5rem;
+	padding: 0.6rem;
+	border-inline-start: 3px solid var(--line);
+}
+.pool-register button {
+	margin: 0.3rem 0.4rem 0.3rem 0;
+}
+.pool-register details {
+	margin-top: 0.8rem;
+}
+.pool-register details p {
+	margin: 0.2rem 0;
+}
+#screen:has(.pool-register) {
+	max-height: none;
+}

@@ -125,6 +125,25 @@ async function main() {
 			/PAPER/,
 		);
 		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
+		await cmd.fill("F3266A 2026-11-01");
+		await cmd.press("Enter");
+		const register = page.locator(".pool-register");
+		await register.getByLabel("契約参照").fill("TAB-ONLY");
+		await register.getByRole("button", { name: "契約を登録" }).press("Enter");
+		await register.getByText("TAB-ONLY の契約条件を記録しました。").waitFor();
+		await register
+			.getByRole("button", { name: "同じ基準日の振替案を開く" })
+			.press("Enter");
+		await page
+			.locator(".proposal-result")
+			.getByText(/登録条件を適用.*TAB-ONLY/)
+			.waitFor();
+		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
+		await page.reload();
+		await cmd.fill("F3266A 2026-11-01");
+		await cmd.press("Enter");
+		await register.getByText("変更履歴　0件").waitFor({ state: "attached" });
+		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
 		console.log(
 			"Static asset hashes and network-free posting in separate browser profiles passed. Shared-origin normal work, guide and course ran without opening IndexedDB or reading or writing Web Storage; records stayed in memory.",
 		);

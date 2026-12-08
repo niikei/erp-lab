@@ -81,21 +81,13 @@ function drawCashProposal(output, p) {
 		),
 	);
 }
-function showCashProposal(target, asOf, read) {
-	const section = element("section", "");
-	section.className = "cash-proposal";
-	section.append(
-		element("h3", "資金振替案"),
-		element(
-			"p",
-			asOf +
-				"　L001・H001 ／ JPY。勘定1000の帳簿残高から、一回の振替を当座貸越なしで試算します。",
-		),
-	);
-	const definition = element("p", "");
-	definition.append(termLink("目標残高", "target-balance"), "と契約条件");
-	section.append(definition);
-	const form = element("form", "");
+const defaultPoolTerms = {
+	direction: "both",
+	target: "20000",
+	minimum: "0",
+	maximum: "0",
+};
+function poolTermFields(initial) {
 	const fields = element("div", "");
 	fields.className = "proposal-fields";
 	const direction = element("select", "");
@@ -105,6 +97,7 @@ function showCashProposal(target, asOf, read) {
 		["down", "親から子のみ"],
 	])
 		direction.add(new Option(label, value));
+	direction.value = initial.direction;
 	function field(caption, input) {
 		const label = element("label", caption);
 		label.append(input);
@@ -119,13 +112,61 @@ function showCashProposal(target, asOf, read) {
 		input.maxLength = 19;
 		return field(label, input);
 	}
-	const targetBalance = amount("子口座の目標残高（円）", "20000"),
-		minimum = amount("一回の下限（円）", "0"),
-		maximum = amount("一回の上限（円）", "0");
+	const targetBalance = amount("子口座の目標残高（円）", initial.target),
+		minimum = amount("一回の下限（円）", initial.minimum),
+		maximum = amount("一回の上限（円）", initial.maximum);
+	return {
+		fields,
+		values: () => ({
+			direction: direction.value,
+			target: targetBalance.value.trim().normalize("NFKC"),
+			minimum: minimum.value.trim().normalize("NFKC") || "0",
+			maximum: maximum.value.trim().normalize("NFKC") || "0",
+		}),
+	};
+}
+function showCashProposal(target, asOf, read, agreement) {
+	const initial = agreement || defaultPoolTerms;
+	const section = element("section", "");
+	section.className = "cash-proposal";
+	section.append(
+		element("h3", "資金振替案"),
+		element(
+			"p",
+			asOf +
+				"　L001・H001 ／ JPY。勘定1000の帳簿残高から、一回の振替を当座貸越なしで試算します。",
+		),
+	);
+	const definition = element("p", "");
+	definition.append(termLink("目標残高", "target-balance"), "と契約条件");
+	section.append(definition);
+	if (agreement !== undefined) {
+		section.append(
+			element(
+				"p",
+				agreement
+					? "適用条件　" +
+							agreement.ref +
+							"　変更 " +
+							agreement.rev +
+							"　" +
+							agreement.from +
+							" ～ " +
+							(agreement.to || "期限なし")
+					: "基準日に有効な登録がありません。任意条件で試算できます。",
+			),
+		);
+		addButton(section, "契約台帳を開く", () => runCompany("F3266A " + asOf));
+		addButton(section, "基準日の登録条件を再読込", () =>
+			runCompany("F3265 " + asOf),
+		);
+	}
+	const form = element("form", "");
+	const editor = poolTermFields(initial);
 	const button = element("button", "振替案を計算　↵");
 	button.type = "submit";
 	form.append(
-		fields,
+		editor.fields,
 		element(
 			"p",
 			"上下限の0は制限なし。試算で会社帳簿と銀行残高は変わりません。",
@@ -144,19 +185,38 @@ function showCashProposal(target, asOf, read) {
 	}
 	form.oninput = () =>
 		invalidate("条件を変更しました。振替案を再計算してください。");
-	target.invalidateProposal = () =>
-		invalidate("会社帳簿が更新されました。基準日の残高で再計算してください。");
+	target.invalidateProposal = (message) =>
+		invalidate(
+			message || "会社帳簿が更新されました。基準日の残高で再計算してください。",
+		);
 	async function preview() {
 		const current = ++revision;
 		try {
-			const p = await read(asOf, {
-				direction: direction.value,
-				target: targetBalance.value.trim().normalize("NFKC"),
-				minimum: minimum.value.trim().normalize("NFKC") || "0",
-				maximum: maximum.value.trim().normalize("NFKC") || "0",
-			});
-			if (current === revision && section.isConnected)
+			const terms = editor.values();
+			const p = await read(asOf, terms);
+
+			if (current === revision && section.isConnected) {
 				drawCashProposal(output, p);
+				if (agreement !== undefined) {
+					const matched =
+						agreement &&
+						terms.direction === agreement.direction &&
+						["target", "minimum", "maximum"].every(
+							(k) => BigInt(terms[k]) === BigInt(agreement[k]),
+						);
+					output.prepend(
+						element(
+							"p",
+							matched
+								? "登録条件を適用　" +
+										agreement.ref +
+										" ／ 変更 " +
+										agreement.rev
+								: "仮条件による試算",
+						),
+					);
+				}
+			}
 		} catch (e) {
 			if (current === revision)
 				output.replaceChildren(element("p", e.message || String(e)));

@@ -791,6 +791,39 @@ function render() {
 	if (active.id === "bank-items" && current.bankItem)
 		courseBankWorklist(current.bankItem);
 	else {
+		if (current.contractDay) {
+			const history = [
+				{
+					...defaultPoolTerms,
+					ref: "OCT-26",
+					from: "2026-10-01",
+					to: "2026-10-31",
+					rev: 1,
+					changedAt: "2026-09-30T02:15:00Z",
+				},
+			];
+			showPoolRegister(
+				$("screen"),
+				current.contractDay,
+				history,
+				async (data, expected) => {
+					const row = nextPoolRevision(history, data, expected);
+					await submit(
+						[
+							"F3266A",
+							row.ref,
+							row.from,
+							row.to,
+							row.direction,
+							row.target,
+							row.minimum,
+							row.maximum,
+						].join(" "),
+					);
+					return null;
+				},
+			);
+		}
 		if (current.proposalDay)
 			showCashProposal($("screen"), current.proposalDay, (day, terms) =>
 				readCashProposal(db, peer, day, terms),

@@ -4303,6 +4303,31 @@
       "sources": [
         "sap-pool-contract"
       ]
+    },
+    {
+      "key": "validity-period",
+      "english": "validity period",
+      "japanese": "有効期間",
+      "reading": "ゆうこうきかん",
+      "domain": "資金管理",
+      "areas": [
+        "Treasury",
+        "FI-BL"
+      ],
+      "aliases": [
+        "Valid From",
+        "Valid To",
+        "適用期間",
+        "有効開始日",
+        "有効終了日"
+      ],
+      "definition": "The interval of dates during which an assignment or a set of terms applies. In the training cash pool, both boundary dates belong to the interval.",
+      "definition_ja": "割当てや条件が適用される日付の区間。本教材の資金プールでは、開始日と終了日をともに含む。",
+      "example_en": "Check the validity period for the plant account assignment before preparing the November transfer.",
+      "example_ja": "11月分の振替案を作る前に、工場口座の割当ての有効期間を確認する。",
+      "sources": [
+        "sap-pool-contract"
+      ]
     }
   ],
   "cases": [
@@ -5439,12 +5464,13 @@
       "japanese": "資金プールを設定する",
       "area": "Treasury",
       "evidence_ja": "親口座、子口座、契約で許された振替方向、子口座の目標残高を確認する。",
-      "lab_ja": "資金集中当番で工場から親会社への振替を計算し、二つの帳簿と銀行明細を照合する。",
+      "lab_ja": "業務端末の F3266A で L001 と H001 の契約期間・方向・限度額を登録する。F3265 で基準日別に適用した参照と変更番号を確かめ、契約台帳で新旧の内容を照合する。",
       "term_keys": [
         "cash-pooling",
         "physical-cash-pooling",
         "notional-pooling",
-        "target-balance"
+        "target-balance",
+        "validity-period"
       ],
       "case_keys": [
         "pool-statement"
@@ -7285,6 +7311,52 @@
       "sources": [
         "sap-pool-contract",
         "pool-2u8"
+      ]
+    },
+    {
+      "key": "november-pool-terms",
+      "english": "Which terms apply on October 31?",
+      "japanese": "月末の振替案にどの契約を使うか",
+      "keywords": [
+        "F3266A",
+        "F3265",
+        "変更履歴",
+        "有効期間"
+      ],
+      "turns": [
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "We already entered the November terms. Why does the October 31 proposal still use the old target?",
+          "ja": "十一月契約はもう登録しました。10月31日の振替案が従来の目標残高を使うのはなぜですか。"
+        },
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "OCT-26 is valid through October 31. NOV-26 takes effect on November 1, regardless of when we entered it.",
+          "ja": "OCT-26 の有効終了日は10月31日です。NOV-26 を登録した時刻にかかわらず、適用開始は11月1日です。"
+        },
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "I will send the key date, agreement reference and revision number with the proposal.",
+          "ja": "基準日、契約参照、変更番号を振替案に添えて送ります。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "validity-period",
+        "target-balance"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "app_keys": [
+        "f3266a",
+        "f3265"
+      ],
+      "sources": [
+        "sap-pool-contract"
       ]
     }
   ]
