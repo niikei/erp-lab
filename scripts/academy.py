@@ -176,6 +176,10 @@ def bundle(runtime, output):
             company: events(CASES / "treasury" / f"return-{company}.erp")
             for company in ("plant", "hq")
         },
+        sweep_statements={
+            code: (CASES / "treasury" / f"sweep-{code}.xml").read_text()
+            for code in ("L001", "H001")
+        },
         monthly=monthly,
         annual=annual,
         xml={
@@ -195,6 +199,7 @@ def bundle(runtime, output):
         ("WORKBENCH", "workbench.js"),
         ("GLOSSARY", "glossary.js"),
         ("COMPANY", "company.js"),
+        ("BANKFILES", "bank-files.js"),
     ]:
         template = template.replace("@@" + marker + "@@", (SOURCE / file).read_text())
     template = template.replace(

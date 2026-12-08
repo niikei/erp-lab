@@ -99,7 +99,7 @@ pub fn write(db: &mut Connection, route: &str, data: &[u8]) -> Result<Value> {
         let input: BankFileRequest = serde_json::from_slice(data)?;
         let result = crate::bank_file::import(db, &input.day, &input.xml, input.commit)?;
         return Ok(
-            json!({"status":result.status,"document":result.document,"entries":grid(&result.detail)}),
+            json!({"status":result.status,"document":result.document,"event":result.event,"entries":grid(&result.detail)}),
         );
     }
     let tokens: Vec<String> = serde_json::from_slice(data)?;

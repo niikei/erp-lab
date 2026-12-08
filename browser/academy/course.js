@@ -562,14 +562,14 @@ function rehydrate() {
 		db.training_tables();
 	}
 	for (const e of record.events) {
-		if (e.xml) importFile(e.xml);
+		if (e.xml) importFile(e.xml, e.day);
 		else (e.company === "HQ" ? peer : db).replay(e.line);
 	}
 }
-function importFile(name) {
+function importFile(name, recordedDay = "2026-06-03") {
 	return db.change(
 		"/api/bank-file",
-		JSON.stringify({ day: "2026-06-03", xml: book.xml[name], commit: true }),
+		JSON.stringify({ day: recordedDay, xml: book.xml[name], commit: true }),
 	);
 }
 function openTrack(t) {
@@ -764,12 +764,39 @@ function renderBankEvidence(target, ledger, company, asOf) {
 	);
 	const totals = element("dl", "");
 	totals.className = "bank-totals";
-	for (const [label, value] of [
-		["銀行明細計", yen(bank)],
-		["帳簿預金計", yen(bookTotal)],
-		["差額（銀行−帳簿）", yen(bank - bookTotal)],
-		["未照合", unmatched + " 行"],
-	]) {
+	const statements = groupBankStatements(report(ledger, asOf, "bank-files"));
+	const latest = statements.at(-1);
+	let figures;
+	if (latest) {
+		const trial = report(ledger, latest.closing_day, "trial").rows.find(
+			(row) => row[0] === "1000",
+		);
+		const closingBook = trial ? BigInt(trial[4]) - BigInt(trial[5]) : 0n;
+		const closingBank = BigInt(latest.closing_JPY);
+		target.append(
+			element(
+				"p",
+				"直近の取込明細表 " +
+					latest.statement_id +
+					"　期末 " +
+					latest.closing_day +
+					"　取込 " +
+					latest.imported,
+			),
+		);
+		figures = [
+			["銀行期末残高", yen(closingBank)],
+			["同日帳簿残高", yen(closingBook)],
+			["期末差額（銀行−帳簿）", yen(closingBank - closingBook)],
+		];
+	} else
+		figures = [
+			["銀行明細計", yen(bank)],
+			["帳簿預金計", yen(bookTotal)],
+			["差額（銀行−帳簿）", yen(bank - bookTotal)],
+		];
+	figures.push(["未照合", unmatched + " 行"]);
+	for (const [label, value] of figures) {
 		const item = element("div", "");
 		item.append(element("dt", label), element("dd", value));
 		totals.append(item);
@@ -779,7 +806,9 @@ function renderBankEvidence(target, ledger, company, asOf) {
 	pane.tabIndex = 0;
 	pane.setAttribute("role", "region");
 	pane.setAttribute("aria-label", company + " の銀行照合表");
-	target.append(totals, pane);
+	target.append(totals);
+	if (latest) target.append(element("p", "下表と未照合行数の基準日　" + asOf));
+	target.append(pane);
 	if (rows.length && !rows.some((r) => r[1] === "bank"))
 		pane.append(
 			element("p", "この基準日までの銀行明細はまだ登録されていません。"),
@@ -892,6 +921,16 @@ async function runCommand(raw) {
 			result(company, report(company === "HQ" ? peer : db, asOf, "pool-loans"));
 			return;
 		}
+		if (active.id === "bank" && /^(F1564|BANK)\s/.test(cmd)) {
+			const [action, date, ...extra] = cmd.split(/\s+/);
+			must(
+				!extra.length && calendarDate(date),
+				"基準日を YYYY-MM-DD で入力してください。",
+			);
+			if (action === "F1564") showBankStatements($("screen"), db, "L001", date);
+			else renderBankEvidence($("screen"), db, "L001", date);
+			return;
+		}
 		if (peer && cmd.startsWith("BANK ")) {
 			const [, company, asOf = active.partner.asOf, ...other] = tokens(cmd);
 			must(
@@ -941,8 +980,8 @@ async function runCommand(raw) {
 				record.events.push({ line: r.event, company: r.company });
 		}
 		if (r.xml) {
-			importFile(r.xml);
-			record.events.push({ xml: r.xml });
+			importFile(r.xml, r.day);
+			record.events.push({ xml: r.xml, day: r.day });
 		}
 		if (r.showDoc && !r.grid)
 			r.grid = captureDoc(r.showDoc, r.company === "HQ" ? peer : db);

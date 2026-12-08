@@ -99,5 +99,6 @@ run = [
   "node checks/browser/glossary.cjs",
   "node checks/browser/company.cjs",
   "node checks/browser/company-storage.cjs",
+  "node checks/browser/bank-files.cjs",
   "node checks/browser/storage-origin.cjs",
 ]

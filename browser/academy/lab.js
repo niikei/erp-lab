@@ -624,8 +624,8 @@ function bankSteps() {
 					name +
 						".xml。" +
 						(i
-							? "開始100,000円、入金30,000円・手数料300円。"
-							: "最初の明細。口座と通貨を確認する。"),
+							? "6月4日受領。開始100,000円、入金30,000円・手数料300円。"
+							: "6月3日受領。最初の明細。口座と通貨を確認する。"),
 					mode + " ファイル名",
 					"実際に camt.053 を解析し、残高・口座・重複を検査する。",
 					(raw, env) => {
@@ -634,20 +634,39 @@ function bankSteps() {
 							"対象ファイルと操作を確認してください。",
 						);
 						const body = {
-							day: "2026-06-03",
+							day: i ? "2026-06-04" : "2026-06-03",
 							xml: book.xml[name],
 							commit: mode === "IMPORT",
 						};
 						if (mode === "IMPORT")
-							return { xml: name, message: "帳簿に明細を取り込みました。" };
+							return {
+								xml: name,
+								day: body.day,
+								message: "帳簿に明細を取り込みました。",
+							};
+						const preview = JSON.parse(
+							env.db.change("/api/bank-file", JSON.stringify(body)),
+						);
+						const [statement] = groupBankStatements(preview.entries);
 						return {
-							message: JSON.stringify(
-								JSON.parse(
-									env.db.change("/api/bank-file", JSON.stringify(body)),
-								),
-								null,
-								2,
-							),
+							message:
+								"検査完了　明細表 " +
+								statement.sequence +
+								"　取込日 " +
+								body.day +
+								"　期首 " +
+								displayYen(statement.opening_JPY) +
+								"　期末 " +
+								displayYen(statement.closing_JPY),
+							grid: {
+								columns: ["銀行参照", "記帳日", "起算日", "入出金 JPY"],
+								rows: statement.items.map((row) => [
+									row.bank_ref,
+									row.booking_day,
+									row.value_day || "—",
+									row.signed_JPY,
+								]),
+							},
 						};
 					},
 				),
@@ -660,6 +679,26 @@ function bankSteps() {
 				"円額",
 				"129700",
 				"銀行の記帳基準日と帳簿の取込処理日は別々に照会できる。",
+			),
+			step(
+				"取込日で照会範囲を区切る",
+				"6月3日と4日の業務終了時に経理が受け付けていた最後の明細表通番を、二つ順に回答する。",
+				"6月3日の通番 6月4日の通番",
+				"F1564 2026-06-03 と F1564 2026-06-04 を開く。明細表の期末日と取込日は異なる。",
+				(raw, env) => {
+					const sequences = ["2026-06-03", "2026-06-04"].map(
+						(day) =>
+							groupBankStatements(report(env.db, day, "bank-files")).at(-1)
+								?.sequence,
+					);
+					must(
+						canon(raw) === sequences.join(" "),
+						"基準日までの取込記録のうち、最後の明細表通番を読み取ってください。",
+					);
+					return {
+						message: "取込記録で確認した通番　" + sequences.join(" → "),
+					};
+				},
 			),
 		);
 }

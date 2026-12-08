@@ -317,6 +317,7 @@ pub fn post_statement(tx: &Transaction<'_>, p: &Posting<'_>, args: &[&str]) -> R
 }
 
 pub struct ImportResult {
+    pub event: String,
     pub status: &'static str,
     pub document: String,
     pub summary: String,
@@ -339,6 +340,7 @@ pub fn import(db: &mut Connection, day: &str, xml: &str, commit: bool) -> Result
     let mut tokens = vec![prior.as_deref().unwrap_or(day), &key, "bank-statement"];
     tokens.extend(normalized.iter().map(String::as_str));
     let new = store::apply(&tx, &tokens)?;
+    let event = tokens.join(" ");
     let detail = table(
         &tx,
         &format!("{REGISTER} WHERE s.doc=?1 ORDER BY r.ordinal"),
@@ -361,6 +363,7 @@ pub fn import(db: &mut Connection, day: &str, xml: &str, commit: bool) -> Result
         tx.rollback()?;
     }
     Ok(ImportResult {
+        event,
         status: state,
         document: key,
         summary,

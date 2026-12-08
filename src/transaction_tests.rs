@@ -848,6 +848,16 @@ fn booked_bank_file_is_dated_evidence_with_exact_yen_and_idempotent_delivery() {
             .contains("2026-06-02\t2026-06-03\tREF-RECEIPT-610\t30000")
     );
     assert!(report::trace(&db, &preview.document, "2026-06-04").is_err());
+    let mut journal = fresh();
+    replay(&mut journal, &start.event);
+    replay(&mut journal, &preview.event);
+    assert_eq!(
+        crate::bank_file::import(&mut journal, "2026-07-01", current, false)
+            .unwrap()
+            .event,
+        preview.event
+    );
+
     assert_eq!(
         crate::bank_file::import(&mut db, "2026-06-04", current, true)
             .unwrap()

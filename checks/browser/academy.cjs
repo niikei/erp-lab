@@ -376,6 +376,12 @@ async function main() {
 			"129700",
 		])
 			await pass(c);
+		await enter("F1564 2026-06-03");
+		assert.match(await read("screen"), /LAB-STATEMENT-62/);
+		assert.doesNotMatch(await read("screen"), /LAB-STATEMENT-63/);
+		await enter("F1564 2026-06-04");
+		assert.match(await read("screen"), /LAB-STATEMENT-63/);
+		await pass("62 63");
 		await home();
 		// All entries and all sections, including remediation after an incorrect answer.
 		for (const [key, unit] of Object.entries(cat.seminars)) {

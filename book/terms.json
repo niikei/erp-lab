@@ -653,6 +653,18 @@
       "publisher": "SAP Help Portal",
       "title": "Reprocess Bank Statement Items (F1520), SAP S/4HANA Cloud Public Edition",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/031c345485b84c8c94265be9ef61d3a8/bc1fe656fe590950e10000000a44147b.html"
+    },
+    {
+      "id": "swift-cgi-statement",
+      "publisher": "SWIFT · CGI-MP",
+      "title": "Bank-to-Customer Statement CGI Implementation Guidelines, ElectronicSequenceNumber",
+      "url": "https://www.swift.com/sites/default/files/documents/swift_corporates_banktocustomer_iso20022_b2c_statementv2cgi2mig0160701finalpublication.pdf"
+    },
+    {
+      "id": "incoming-payment-files",
+      "publisher": "SAP Help Portal",
+      "title": "Manage Incoming Payment Files (F1680)",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ce12687340f040afb02c3a9d01039a4c/a1597b757dfd404283a050ab12585e5a.html"
     }
   ],
   "terms": [
@@ -4108,6 +4120,29 @@
         "camt-mdr",
         "reprocess-statement"
       ]
+    },
+    {
+      "key": "electronic-sequence-number",
+      "english": "electronic sequence number",
+      "japanese": "電子明細表通番",
+      "reading": "でんしめいさいひょうつうばん",
+      "domain": "銀行",
+      "areas": [
+        "FI-BL"
+      ],
+      "aliases": [
+        "ElctrncSeqNb",
+        "明細表通番",
+        "statement sequence number"
+      ],
+      "definition": "A number assigned by the account servicer to indicate where an electronic account report or statement falls in a sequence.",
+      "definition_ja": "銀行などの口座管理機関が、電子的に送る取引報告または明細表の発行順序を示すために付す番号。",
+      "example_en": "For account L001-JPY the last accepted statement was 103. Could you send us statement 104 before we process 105?",
+      "example_ja": "L001-JPY で最後に受け付けた明細表は103番です。105番を処理する前に、104番をお送りいただけますか。",
+      "sources": [
+        "swift-cgi-statement",
+        "camt-mdr"
+      ]
     }
   ],
   "cases": [
@@ -4824,7 +4859,7 @@
       "japanese": "銀行明細表から処理状況をたどる",
       "area": "FI-BL",
       "evidence_ja": "口座と明細表番号を選び、銀行の残高・明細と、後続の処理状況を確かめる。",
-      "lab_ja": "bank-files と bank の同一基準日の照会を比べる。",
+      "lab_ja": "F1564 2026-11-01 で受領済みの口座明細表を選び、通番・期末残高・明細行を調べる。銀行照合表で同じ期末日の帳簿と比較する。",
       "term_keys": [
         "booking-date",
         "value-date",
@@ -4832,7 +4867,8 @@
         "opening-booked-balance",
         "closing-booked-balance",
         "bank-reconciliation",
-        "posting-date"
+        "posting-date",
+        "electronic-sequence-number"
       ],
       "case_keys": [
         "statement-import"
@@ -4869,7 +4905,7 @@
       "japanese": "銀行ファイルの取込結果を確かめる",
       "area": "FI-BL",
       "evidence_ja": "受信ファイルの種別、形式、処理結果、メッセージと取込件数を確認する。",
-      "lab_ja": "bank-day.xml をプレビューし、二つの銀行明細を一括で記録する。",
+      "lab_ja": "通常端末で F1680 を開く。自社口座の XML を検査し、取込日と期末記帳残高を読んで登録する。同じファイルが再送されたときは元の取込日を確かめる。",
       "term_keys": [
         "booking-date",
         "value-date",
@@ -4877,14 +4913,16 @@
         "opening-booked-balance",
         "closing-booked-balance",
         "bank-reconciliation",
-        "posting-date"
+        "posting-date",
+        "electronic-sequence-number"
       ],
       "case_keys": [
         "statement-import"
       ],
       "sources": [
         "camt-format",
-        "camt-map"
+        "camt-map",
+        "incoming-payment-files"
       ]
     },
     {
@@ -6543,7 +6581,8 @@
         "opening-booked-balance",
         "closing-booked-balance",
         "bank-reconciliation",
-        "posting-date"
+        "posting-date",
+        "electronic-sequence-number"
       ],
       "case_keys": [
         "statement-import"

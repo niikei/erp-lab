@@ -183,9 +183,9 @@ async function postCompany(build) {
 			let line, existing;
 			const code = companyCode;
 			const apply = (events) => {
-				line = build(events);
-				must(!/[\r\n#]/.test(line), "伝票は一行で入力してください。");
 				candidate = companyLedger(code, events);
+				line = build(events, candidate);
+				must(!/[\r\n#]/.test(line), "伝票は一行で入力してください。");
 				existing = candidate.replay(line) === "posted 0, already posted 1";
 				return existing ? events : [...events, line];
 			};
@@ -228,6 +228,9 @@ const postingCodes = { ...alias, FB60: "ap-invoice", FB70: "ar-invoice" };
 const reportCodes = { "F.01": "fsv", FAGLB03: "trial", ME23N: "purchases" };
 const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const companyFunctions = {
+	FF_5: ["電子銀行明細の取込", "camt.053.001.08 の XML ファイル"],
+	F1680: ["Manage Incoming Payment Files", "銀行明細 XML の取込"],
+	F1564: ["Manage Bank Statements", "基準日（省略時は業務日）"],
 	BANK: ["会社の銀行照合表", "基準日（省略時は業務日）"],
 	COMPANY: [
 		"会社帳簿を切り替える",
@@ -316,6 +319,10 @@ function activateTransaction(code) {
 	const [label, hint] =
 		companyFunctions[code] || operations[code.toLowerCase()];
 	tool.append(element("h2", code + "　" + label));
+	if (code === "FF_5" || code === "F1680") {
+		bankImportForm(tool);
+		return;
+	}
 	const form = element("form", "");
 	form.className = "tool-input";
 	const input = element("input", "");
@@ -597,9 +604,14 @@ async function runCompany(raw, entered = false) {
 		}
 		if (!entered || practiceState.transaction !== code)
 			activateTransaction(code);
+		if (code === "FF_5" || code === "F1680") {
+			must(!args.length, "画面で教材例または XML ファイルを選択してください。");
+			return;
+		}
 		if (code === "MENU" || code === "FB01") return;
 		companyMessage("");
 		const autoList = [
+			"F1564",
 			"BANK",
 			"POOL",
 			"FB03",
@@ -692,6 +704,23 @@ async function runCompany(raw, entered = false) {
 			companyMessage(
 				companyCode + "　" + args[1] + "　" + number + "　参照 " + g.rows[0][1],
 			);
+			return;
+		}
+		if (code === "F1564") {
+			const asOf = input || date;
+			must(
+				args.length <= 1 && calendarDate(asOf),
+				"F1564 [YYYY-MM-DD] と入力してください。",
+			);
+			practiceState.reportDate = asOf;
+			savePractice();
+			showBankStatements(
+				$("company-output"),
+				practiceLedger,
+				companyCode,
+				asOf,
+			);
+			companyMessage(companyCode + "　" + asOf + " までの取込済み明細表");
 			return;
 		}
 		if (code === "BANK" || code === "POOL") {
@@ -855,6 +884,13 @@ async function receiveCompanyChange(code) {
 		$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
 	}
 	if (!output?.dataset.asOf) return;
+	if (code === companyCode && practiceState.transaction === "F1564")
+		showBankStatements(
+			output,
+			practiceLedger,
+			companyCode,
+			output.dataset.asOf,
+		);
 	if (practiceState.transaction === "POOL")
 		await showCompanyPool(output.dataset.asOf);
 	if (

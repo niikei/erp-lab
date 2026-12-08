@@ -45,7 +45,9 @@ function portableHandbook() {
 						((typeof e.line === "string" &&
 							e.line.length <= 8192 &&
 							!/[\r\n]/.test(e.line)) ||
-							(id === "bank" && Object.hasOwn(book.xml, e.xml))),
+							(id === "bank" &&
+								Object.hasOwn(book.xml, e.xml) &&
+								(e.day === undefined || calendarDate(e.day)))),
 				),
 			);
 			const review = r.review ?? [];

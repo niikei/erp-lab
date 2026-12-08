@@ -858,3 +858,40 @@ pre {
 	border: 1px solid var(--line);
 	border-radius: 4px;
 }
+
+.statement-import fieldset {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.45rem;
+	max-width: 32rem;
+	margin: 0.75rem 0;
+	border: 1px solid var(--line);
+	min-width: 0;
+}
+.statement-import :is(input, button) {
+	max-width: 100%;
+}
+.statement-import button:disabled {
+	opacity: 0.55;
+}
+.statement-import p {
+	margin: 0.25rem 0;
+	overflow-wrap: anywhere;
+}
+.statement-record {
+	margin: 0.75rem 0;
+	padding: 0.6rem;
+	border: 1px solid var(--line);
+}
+.statement-item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0.15rem 0.6rem;
+	padding: 0.5rem 0;
+	border-top: 1px solid var(--line);
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+.statement-item span {
+	grid-column: 1 / -1;
+}
