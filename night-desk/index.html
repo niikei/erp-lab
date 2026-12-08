@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#11172a"><title>月末夜勤局 ｜ ERP Lab</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Gn5T9L3iDu11pAKof/fz0IIRvVG4XYgQ4jFqw3AL/88='; style-src 'sha256-Dhw08uiYu7nyxQy3EHxM/3lQOWAcp1MVfl8uQBIcLwo='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><style>:root {
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r0uIwIoouerWQ34QlQp4e9Gh1ao7vfREZ0CadXAWA/U='; style-src 'sha256-BhgQyMow/JLgd9hu+I0Xa4Rx/CSv0MrPM3N8u6+L0po='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><style>:root {
 	color-scheme: dark;
 	--bg: #101628;
 	--panel: #172036;
@@ -38,14 +38,44 @@ header {
 	letter-spacing: 0.08em;
 }
 header a {
+	flex-shrink: 0;
+	white-space: nowrap;
 	color: var(--ink);
 	font-weight: 900;
 	text-decoration: none;
 	font-size: 1.05rem;
 }
-header b {
+.desk-audio {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	white-space: nowrap;
+	gap: 6px;
 	margin-left: auto;
+	letter-spacing: normal;
+}
+.desk-audio button {
+	min-height: 30px;
+	padding: 2px 8px;
+}
+.desk-audio input {
+	width: 64px;
+	min-width: 44px;
+	min-height: 28px;
+	padding: 0;
+	accent-color: var(--aqua);
+}
+#sound-level {
+	min-width: 4ch;
+	text-align: right;
+}
+#output .handover-stamp {
+	display: inline-block;
+	padding: 1px 9px;
+	border: 2px solid currentColor;
+	border-radius: 3px;
 	color: var(--aqua);
+	transform: rotate(-3deg);
 }
 main {
 	padding: 0 24px 40px;
@@ -340,8 +370,8 @@ dd {
 		padding: 12px;
 		gap: 8px;
 	}
-	header b {
-		font-size: 0.65rem;
+	header .section-name {
+		display: none;
 	}
 	article {
 		padding: 0;
@@ -367,11 +397,11 @@ dd {
 </style>
 </head>
 <body>
-<header><a href="https://niikei.github.io/erp-lab/">ERP LAB</a><span>財務会計 ／ 調査演習</span><b>FI · NIGHT DESK</b></header>
+<header><a href="https://niikei.github.io/erp-lab/">ERP LAB</a><span class="section-name">財務会計 ／ 調査演習</span><div class="desk-audio" role="group" aria-label="操作音の設定"><button class="quiet" type="button" id="sound-toggle" aria-pressed="true">操作音 オン</button><label for="sound-volume">音量</label><input type="range" id="sound-volume" min="0" max="100" step="5" value="35"><span id="sound-level" aria-hidden="true">35%</span></div></header>
 <main>
 <div class="window"><canvas id="sky" width="960" height="124" aria-hidden="true"></canvas><div class="sign"><i></i> 月末夜勤局</div></div>
 <section id="welcome" class="cover">
-<div><small>JUL 31, 2026　／　L001 自転車製造</small><h1>月末夜勤局<span>THE CLOSING SHIFT</span></h1>
+<div><small><time datetime="2026-07-31">2026-07-31</time>　／　L001 自転車製造</small><h1>月末夜勤局<span>THE CLOSING SHIFT</span></h1>
 <p>工場の灯りが消えるころ、経理に四件の照会が届く。<br>端末に T-code を打ち、明細をたどり、朝の担当者へ返答せよ。</p>
 <p><a href="../play/academy.html">長編を始める ─ FB01・SE16H・BASIS と決算実技 →</a></p>
 <button id="start" autofocus>勤務を始める　↵</button> <button class="quiet guide">操作手帳 <kbd>?</kbd></button>
@@ -389,7 +419,311 @@ dd {
 <p>返答を選ぶときは ↑ ↓ と Enter。資料を読み直すときは Esc。時間制限はありません。各案件は初回の正答で100点、訂正後は70点です。</p>
 <p>架空の会社と証憑で SAP GUI の照会目的を練習します。実機では権限・設定により利用できる照会が変わります。Public Edition の関連アプリは各案件の解説に記載しました。</p>
 <p class="sources">SAP 公式資料　<a href="https://help.sap.com/docs/SUPPORT_CONTENT/fiaccounting/3361880329.html?locale=en-US" target="_blank" rel="noopener">明細照会</a> · <a href="https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/3cb1182b4a184bdd93f8d62e3f1f0741/5704c55368511d4be10000000a174cb4.html" target="_blank" rel="noopener">支払案のログ</a> · <a href="https://help.sap.com/docs/SAP_ERP/b1f00e6e67d64c4d9218c3247f57de23/f236d7531a4d444de10000000a174cb4.html" target="_blank" rel="noopener">会計伝票</a> · <a href="https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/8a57feade137489098f59374c06f1e0e/a806b753128eb44ce10000000a174cb4.html" target="_blank" rel="noopener">発注照会</a></p><button id="close-manual" autofocus>戻る　Esc</button></dialog>
-<script>// Each file is an independent enquiry in the same company code and fiscal year.
+<script>// Shared HTML mirrors must never receive the company's browser storage.
+const localRecordsAllowed =
+	location.protocol === "file:" ||
+	location.origin === "https://niikei.github.io" ||
+	["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
+// Leave preedit keystrokes to the IME. Implicit form submission can follow
+// keydown even when an application ignores the composing KeyboardEvent.
+function protectComposition() {
+	let editing, confirmationForm, cancelDialog;
+	document.addEventListener(
+		"compositionstart",
+		(e) => {
+			editing = e.target;
+		},
+		true,
+	);
+	document.addEventListener(
+		"compositionend",
+		(e) => {
+			if (editing === e.target) editing = null;
+		},
+		true,
+	);
+	document.addEventListener(
+		"focusout",
+		(e) => {
+			if (editing === e.target) editing = null;
+		},
+		true,
+	);
+	function release() {
+		confirmationForm = null;
+		cancelDialog = null;
+	}
+	document.addEventListener(
+		"keydown",
+		(e) => {
+			release();
+			if (e.target !== editing && !e.isComposing && e.keyCode !== 229) return;
+			if (e.key === "Enter" || e.key === "Process" || e.keyCode === 229)
+				confirmationForm = e.target.form;
+			if (e.key === "Escape" || e.key === "Process" || e.keyCode === 229)
+				cancelDialog = e.target.closest?.("dialog");
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener(
+		"submit",
+		(e) => {
+			if (e.target !== confirmationForm && e.target !== editing?.form) return;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener(
+		"cancel",
+		(e) => {
+			if (e.target !== cancelDialog && e.target !== editing?.closest("dialog"))
+				return;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener("keyup", release, true);
+	document.addEventListener("pointerdown", release, true);
+}
+protectComposition();
+
+// Short, locally synthesized key and receipt sounds. Audio starts on interaction.
+function deskSound() {
+	const setting = "erp-lab-desk-audio";
+	const defaults = { enabled: true, volume: 35 };
+	let persist = localRecordsAllowed;
+	function stored() {
+		if (!persist) return;
+		try {
+			const raw = localStorage.getItem(setting);
+			if (raw === null) return { ...defaults };
+			const value = JSON.parse(raw);
+			if (
+				value &&
+				typeof value.enabled === "boolean" &&
+				Number.isFinite(value.volume)
+			)
+				return {
+					enabled: value.enabled,
+					volume: Math.max(0, Math.min(100, value.volume)),
+				};
+		} catch {}
+	}
+	let prefs = stored() || { ...defaults };
+	let audio,
+		out,
+		noise,
+		lastKey = -Infinity;
+	const toggle = document.getElementById("sound-toggle"),
+		slider = document.getElementById("sound-volume");
+	function settings() {
+		toggle.setAttribute("aria-pressed", String(prefs.enabled));
+		toggle.textContent = prefs.enabled ? "操作音 オン" : "操作音 オフ";
+		slider.value = String(prefs.volume);
+		slider.setAttribute("aria-valuetext", prefs.volume + "%");
+		document.getElementById("sound-level").textContent = prefs.volume + "%";
+		if (out)
+			out.gain.setTargetAtTime(
+				prefs.enabled ? 0.25 * (prefs.volume / 100) ** 1.4 : 0,
+				audio.currentTime,
+				0.006,
+			);
+	}
+	function save(change) {
+		prefs = { ...(stored() || prefs), ...change };
+		settings();
+		try {
+			if (persist) localStorage.setItem(setting, JSON.stringify(prefs));
+		} catch {
+			persist = false;
+		}
+	}
+	function unlock() {
+		if (!prefs.enabled || !prefs.volume || document.hidden) return;
+		try {
+			if (!audio) {
+				const Context = window.AudioContext || window.webkitAudioContext;
+				if (!Context) return;
+				audio = new Context();
+				out = audio.createGain();
+				out.connect(audio.destination);
+				out.gain.value = 0.25 * (prefs.volume / 100) ** 1.4;
+				noise = audio.createBuffer(
+					1,
+					Math.ceil(audio.sampleRate * 0.052),
+					audio.sampleRate,
+				);
+				const data = noise.getChannelData(0);
+				for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+			}
+			if (audio.state === "suspended") audio.resume().catch(() => {});
+		} catch {
+			/* Browsers that disallow sound still accept every command. */
+		}
+	}
+	function pluck(freq, at, len, power, wave = "sine") {
+		const voice = audio.createOscillator(),
+			env = audio.createGain();
+		voice.type = wave;
+		voice.frequency.setValueAtTime(freq, at);
+		voice.frequency.exponentialRampToValueAtTime(freq * 0.965, at + len);
+		env.gain.setValueAtTime(0.0001, at);
+		env.gain.exponentialRampToValueAtTime(power, at + 0.004);
+		env.gain.exponentialRampToValueAtTime(0.0001, at + len);
+		voice.connect(env);
+		env.connect(out);
+		voice.onended = () => {
+			voice.disconnect();
+			env.disconnect();
+		};
+		voice.start(at);
+		voice.stop(at + len + 0.003);
+	}
+	function sound(kind) {
+		if (
+			!prefs.enabled ||
+			!prefs.volume ||
+			!out ||
+			!noise ||
+			audio.state !== "running" ||
+			document.hidden
+		)
+			return;
+		const t = audio.currentTime;
+		if (kind === "key" || kind === "enter") {
+			if (kind === "key" && t - lastKey < 0.028) return;
+			lastKey = t;
+			const enter = kind === "enter";
+			const click = audio.createBufferSource(),
+				filter = audio.createBiquadFilter(),
+				env = audio.createGain();
+			click.buffer = noise;
+			filter.type = "bandpass";
+			filter.frequency.value = enter ? 1070 : 1650 + Math.random() * 450;
+			filter.Q.value = 0.8;
+			env.gain.setValueAtTime(0.0001, t);
+			env.gain.exponentialRampToValueAtTime(enter ? 0.7 : 0.44, t + 0.002);
+			env.gain.exponentialRampToValueAtTime(
+				0.0001,
+				t + (enter ? 0.048 : 0.027),
+			);
+			click.connect(filter);
+			filter.connect(env);
+			env.connect(out);
+			click.onended = () => {
+				click.disconnect();
+				filter.disconnect();
+				env.disconnect();
+			};
+			click.start(t);
+			pluck(
+				enter ? 128 : 225,
+				t,
+				enter ? 0.082 : 0.032,
+				enter ? 0.4 : 0.17,
+				"triangle",
+			);
+			return;
+		}
+		const pitches = {
+			posted: [440, 659],
+			matched: [523, 659, 784],
+			cleared: [523, 659, 784],
+			handover: [392, 523, 659],
+			complete: [523, 659, 784, 1046],
+		}[kind] || [659];
+		pitches.forEach((pitch, i) => pluck(pitch, t + 0.046 * i, 0.135, 0.22));
+	}
+	toggle.addEventListener("click", () => {
+		save({ enabled: !prefs.enabled });
+		unlock();
+		sound("confirmed");
+	});
+	slider.addEventListener("input", () => {
+		save({ volume: Number(slider.value) });
+		unlock();
+	});
+	slider.addEventListener("change", () => sound("confirmed"));
+	if (localRecordsAllowed)
+		window.addEventListener("storage", (event) => {
+			if (event.key !== setting && event.key !== null) return;
+			const latest = stored();
+			if (!latest) return;
+			prefs = latest;
+			settings();
+		});
+	document.addEventListener("pointerdown", unlock, { passive: true });
+	document.addEventListener("keydown", (e) => {
+		if (
+			e.ctrlKey ||
+			e.metaKey ||
+			e.altKey ||
+			e.isComposing ||
+			e.keyCode === 229
+		)
+			return;
+		unlock();
+		if (
+			e.key === "Enter" &&
+			!e.repeat &&
+			e.target !== toggle &&
+			e.target !== slider
+		)
+			sound("enter");
+	});
+	// input also covers soft keyboards and committed composition on mobile.
+	document.addEventListener("input", (e) => {
+		if (
+			!(e.target instanceof HTMLTextAreaElement) &&
+			!(
+				e.target instanceof HTMLInputElement &&
+				["text", "search"].includes(e.target.type)
+			)
+		)
+			return;
+		if (!e.isComposing && /^(insert|delete)/.test(e.inputType || ""))
+			sound("key");
+	});
+	settings();
+	return sound;
+}
+const playDeskSound = deskSound();
+function receiptEffect(kind, seal = document.getElementById("receipt-seal")) {
+	seal.textContent = {
+		posted: "転記済",
+		recorded: "記録済",
+		cancelled: "取消済",
+		cleared: "消込済",
+		reset: "消込解除",
+		matched: "照合済",
+		handover: "引継済",
+		confirmed: "確認済",
+		complete: "当番修了",
+		simulated: "試算済",
+	}[kind];
+	seal.hidden = false;
+	if (
+		!matchMedia("(prefers-reduced-motion: reduce)").matches &&
+		typeof seal.animate === "function"
+	) {
+		seal.getAnimations().forEach((a) => a.cancel());
+		seal.animate(
+			[
+				{ transform: "scale(1.12) rotate(-5deg)", opacity: 0.25 },
+				{ transform: "scale(0.97) rotate(-3deg)", opacity: 1, offset: 0.64 },
+				{ transform: "scale(1) rotate(-3deg)", opacity: 1 },
+			],
+			{ duration: 220, easing: "ease-out" },
+		);
+	}
+	playDeskSound(kind);
+}
+
+// Each file is an independent enquiry in the same company code and fiscal year.
 function makeShift(seed) {
 	let state = seed;
 	function pick(n) {
@@ -799,7 +1133,9 @@ function screen(name) {
 	for (const id of ["welcome", "game", "end"]) $(id).hidden = id !== name;
 }
 function output(title) {
-	$("output").replaceChildren(node("h2", title));
+	const heading = node("h2", title);
+	$("output").replaceChildren(heading);
+	return heading;
 }
 function say(text) {
 	$("output").append(node("p", text));
@@ -964,7 +1300,10 @@ function finishCase() {
 	$("points").textContent = score + " pt";
 	$("reply").hidden = true;
 	$("command-form").hidden = true;
-	output("引継済　＋" + points + " pt");
+	const seal = output("");
+	seal.className = "handover-stamp";
+	receiptEffect("handover", seal);
+	seal.append("　＋" + points + " pt");
 	say(selected.text + "\n" + c.proof + "　" + c.answer + "\n" + c.note);
 	const next = button(
 		index === 3 ? "朝の引継簿を開く　↵" : "次の着信へ　↵",
@@ -1001,13 +1340,16 @@ function end() {
 	$("results").replaceChildren(
 		...archive.map(([title, p]) => node("li", title + "　" + p + " pt")),
 	);
-	try {
-		const best = Math.max(
-			score,
-			Number(localStorage.getItem("erp-night-best")) || 0,
-		);
-		localStorage.setItem("erp-night-best", best);
-	} catch {}
+	playDeskSound("complete");
+	if (localRecordsAllowed) {
+		try {
+			const best = Math.max(
+				score,
+				Number(localStorage.getItem("erp-night-best")) || 0,
+			);
+			localStorage.setItem("erp-night-best", best);
+		} catch {}
+	}
 	$("again").focus();
 }
 function guide() {
@@ -1100,10 +1442,12 @@ document.addEventListener("keydown", (e) => {
 		].focus();
 	}
 });
-try {
-	const best = localStorage.getItem("erp-night-best");
-	if (best) $("best").textContent = "自己最高 " + best + " / 400 pt";
-} catch {}
+if (localRecordsAllowed) {
+	try {
+		const best = localStorage.getItem("erp-night-best");
+		if (best) $("best").textContent = "自己最高 " + best + " / 400 pt";
+	} catch {}
+}
 skyline(0);
 $("start").focus();
 </script></body></html>

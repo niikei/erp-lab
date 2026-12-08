@@ -33,14 +33,44 @@ header {
 	letter-spacing: 0.08em;
 }
 header a {
+	flex-shrink: 0;
+	white-space: nowrap;
 	color: var(--ink);
 	font-weight: 900;
 	text-decoration: none;
 	font-size: 1.05rem;
 }
-header b {
+.desk-audio {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	white-space: nowrap;
+	gap: 6px;
 	margin-left: auto;
+	letter-spacing: normal;
+}
+.desk-audio button {
+	min-height: 30px;
+	padding: 2px 8px;
+}
+.desk-audio input {
+	width: 64px;
+	min-width: 44px;
+	min-height: 28px;
+	padding: 0;
+	accent-color: var(--aqua);
+}
+#sound-level {
+	min-width: 4ch;
+	text-align: right;
+}
+#output .handover-stamp {
+	display: inline-block;
+	padding: 1px 9px;
+	border: 2px solid currentColor;
+	border-radius: 3px;
 	color: var(--aqua);
+	transform: rotate(-3deg);
 }
 main {
 	padding: 0 24px 40px;
@@ -335,8 +365,8 @@ dd {
 		padding: 12px;
 		gap: 8px;
 	}
-	header b {
-		font-size: 0.65rem;
+	header .section-name {
+		display: none;
 	}
 	article {
 		padding: 0;

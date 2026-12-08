@@ -80,7 +80,9 @@ function screen(name) {
 	for (const id of ["welcome", "game", "end"]) $(id).hidden = id !== name;
 }
 function output(title) {
-	$("output").replaceChildren(node("h2", title));
+	const heading = node("h2", title);
+	$("output").replaceChildren(heading);
+	return heading;
 }
 function say(text) {
 	$("output").append(node("p", text));
@@ -245,7 +247,10 @@ function finishCase() {
 	$("points").textContent = score + " pt";
 	$("reply").hidden = true;
 	$("command-form").hidden = true;
-	output("引継済　＋" + points + " pt");
+	const seal = output("");
+	seal.className = "handover-stamp";
+	receiptEffect("handover", seal);
+	seal.append("　＋" + points + " pt");
 	say(selected.text + "\n" + c.proof + "　" + c.answer + "\n" + c.note);
 	const next = button(
 		index === 3 ? "朝の引継簿を開く　↵" : "次の着信へ　↵",
@@ -282,13 +287,16 @@ function end() {
 	$("results").replaceChildren(
 		...archive.map(([title, p]) => node("li", title + "　" + p + " pt")),
 	);
-	try {
-		const best = Math.max(
-			score,
-			Number(localStorage.getItem("erp-night-best")) || 0,
-		);
-		localStorage.setItem("erp-night-best", best);
-	} catch {}
+	playDeskSound("complete");
+	if (localRecordsAllowed) {
+		try {
+			const best = Math.max(
+				score,
+				Number(localStorage.getItem("erp-night-best")) || 0,
+			);
+			localStorage.setItem("erp-night-best", best);
+		} catch {}
+	}
 	$("again").focus();
 }
 function guide() {
@@ -381,9 +389,11 @@ document.addEventListener("keydown", (e) => {
 		].focus();
 	}
 });
-try {
-	const best = localStorage.getItem("erp-night-best");
-	if (best) $("best").textContent = "自己最高 " + best + " / 400 pt";
-} catch {}
+if (localRecordsAllowed) {
+	try {
+		const best = localStorage.getItem("erp-night-best");
+		if (best) $("best").textContent = "自己最高 " + best + " / 400 pt";
+	} catch {}
+}
 skyline(0);
 $("start").focus();

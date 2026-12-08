@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z8RUI/yllGFB/B4rE+sLN/BY5LFEehePAP5HLpDFmf4=' 'wasm-unsafe-eval'; style-src 'sha256-PQCtlNZhsd4JMns3e21NWBym0c9R3aC/8DmO0cEh1zY='; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#122036"><title>工場経理システム ｜ ERP Lab</title><style>:root {
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D82/jABCQZeWnrZFij7MqQGBTOPdbNqURZ5bdVrgmFQ=' 'wasm-unsafe-eval'; style-src 'sha256-PQCtlNZhsd4JMns3e21NWBym0c9R3aC/8DmO0cEh1zY='; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#122036"><title>工場経理システム ｜ ERP Lab</title><style>:root {
 	color-scheme: dark;
 	--bg: #101a2c;
 	--panel: #1a2940;
@@ -11288,12 +11288,13 @@ const operations = {
 	"advance-refund": ["前払残額の返還を受ける", "前払伝票 返還額"],
 };
 
-const book = JSON.parse(document.getElementById("catalog").textContent);
 // Shared HTML mirrors must never receive the company's browser storage.
 const localRecordsAllowed =
 	location.protocol === "file:" ||
 	location.origin === "https://niikei.github.io" ||
 	["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
+const book = JSON.parse(document.getElementById("catalog").textContent);
 const day = "2026-07-31";
 let Ledger;
 function openLedger(events = [], company = "L001") {
@@ -13647,14 +13648,13 @@ function deskSound() {
 			);
 			return;
 		}
-		const pitches =
-			kind === "posted"
-				? [440, 659]
-				: kind === "matched" || kind === "cleared"
-					? [523, 659, 784]
-					: kind === "complete"
-						? [523, 659, 784, 1046]
-						: [659];
+		const pitches = {
+			posted: [440, 659],
+			matched: [523, 659, 784],
+			cleared: [523, 659, 784],
+			handover: [392, 523, 659],
+			complete: [523, 659, 784, 1046],
+		}[kind] || [659];
 		pitches.forEach((pitch, i) => pluck(pitch, t + 0.046 * i, 0.135, 0.22));
 	}
 	toggle.addEventListener("click", () => {
@@ -13719,6 +13719,7 @@ function receiptEffect(kind, seal = document.getElementById("receipt-seal")) {
 		cleared: "消込済",
 		reset: "消込解除",
 		matched: "照合済",
+		handover: "引継済",
 		confirmed: "確認済",
 		complete: "当番修了",
 		simulated: "試算済",
