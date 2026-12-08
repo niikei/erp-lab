@@ -33,11 +33,24 @@ async function main() {
 				return gain;
 			};
 		});
+		await page.route("**/play/academy.html", async (route) => {
+			const fetched = await route.fetch();
+			const html = (await fetched.text()).replace(
+				"const book = JSON.parse",
+				"await new Promise(resolve=>window.finishBoot=resolve); const book = JSON.parse",
+			);
+			await route.fulfill({ response: fetched, body: html });
+		});
 		await page.goto(
 			"http://127.0.0.1:" +
 				server.address().port +
 				"/erp-lab/play/academy.html",
+			{ waitUntil: "commit" },
 		);
+		await page.waitForFunction(() => typeof window.finishBoot === "function");
+		assert.equal(await page.locator("#dispatch").isVisible(), false);
+		await page.unroute("**/play/academy.html");
+		await page.evaluate(() => window.finishBoot());
 		await page.locator("#resume").waitFor();
 		await page.waitForFunction(() => document.activeElement.id === "resume");
 		await page.keyboard.press("Enter");

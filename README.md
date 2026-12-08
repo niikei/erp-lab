@@ -6,13 +6,13 @@
 
 ## キーボードで遊ぶ
 
-**[工場経理の当直手帳で遊ぶ](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.2/play/academy.html)** · [オフライン版を保存](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
+**[工場経理の当直手帳で遊ぶ](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.2.1/play/academy.html)** · [オフライン版を保存](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
 
 Enter で最初の当直に入る。銀行から届いた手数料通知を読み、`FB01` で転記キー・勘定・金額を入力する。転記した伝票は `FB03` で開き、`SE16H` と自分の SQL で元帳明細まで照合できる。証憑の読み方や操作に迷ったら `?` で手帳を開く。Esc で配属先に戻れる。進捗と入力途中の仕訳は同じブラウザに保存される。打鍵、Enter、転記、銀行照合で異なる音が鳴る。「打鍵音」と音量はキーボードでも調整でき、次回に引き継がれる。「別の端末に手帳を持ち出す」から進捗と仕掛中の帳簿を一ファイルに保存し、別のブラウザで再開できる。
 
 製造業の27帳簿、各節の判断・計算、英和辞典、月次と年度の実技試験まで、教科書を開かずに進める。BASIS 当番では支払ジョブの失敗を追い、銀行への二重送信を防ぐ。復旧当番では SQLite のバックアップを実際に戻し、復元点で欠けた仕訳を回復する。SAP の画面・ログと移送は簡略化した演習で、対応する版や出典をゲーム内で引ける。
 
-[資金集中の当番を開く](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.2/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。[翌日の返済当番](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.2/play/academy.html?station=pool-return)では、同額の借入二件から返済通知が指定する一件を探す。親会社と工場で伝票番号は異なる。
+[資金集中の当番を開く](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.2.1/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。[翌日の返済当番](https://rawcdn.githack.com/niikei/erp-lab/academy-v2.2.1/play/academy.html?station=pool-return)では、同額の借入二件から返済通知が指定する一件を探す。親会社と工場で伝票番号は異なる。
 
 ダウンロードした `academy.html` は一ファイルで動く。手元のソースから再作成するには Poppler（`pdftotext`）を入れて `mise run academy` を実行する。
 
