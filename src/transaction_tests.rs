@@ -1843,6 +1843,17 @@ fn grir_maintenance_changes_only_clearing_and_price_variance_at_its_own_date() {
         lines(&db, "CANCEL-104"),
         [("5200".into(), 12800), ("2100".into(), -12800)]
     );
+    let history = at(&db, "2026-09-01", "purchase-history");
+    assert_eq!(
+        history
+            .lines()
+            .filter(|r| r.contains("\tMAINT-104\t"))
+            .count(),
+        2
+    );
+    assert!(history.contains("MAINT-104\tgrir-maintain\tGR-A\t0\t0\t2\t0\t-6400"));
+    assert!(history.contains("CANCEL-104\tgrir-cancel\tGR-A\t0\t0\t-2\t2\t6400"));
+    assert!(history.contains("CANCEL-104\tgrir-cancel\tGR-B\t0\t0\t-2\t2\t6400"));
     assert!(post(&mut db, "2026-09-02 TWICE grir-cancel MAINT-104 DUPLICATE").is_err());
     assert!(at(&db, "2026-08-31", "grir-maintenance").contains("Posted\tMAINT-104\t\t"));
     assert!(at(&db, "2026-09-01", "grir-maintenance").contains("Cancelled\tMAINT-104\tCANCEL-104"));

@@ -58,6 +58,15 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
         "/api/report" => {
             let name = field("name")?;
             ensure!(name != "all", "select one report");
+            if name == "purchase-history"
+                && let Some(po) = q.get("po")
+            {
+                return Ok(grid(&crate::procurement::purchase_history(
+                    db,
+                    day,
+                    Some(po),
+                )?));
+            }
             Ok(grid(&report::run_in(db, day, name, ledger)?))
         }
         "/api/pool-interest" => Ok(serde_json::to_value(crate::pool_interest::quote(

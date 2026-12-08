@@ -225,7 +225,7 @@ function markNavigation(name) {
 	}
 }
 const postingCodes = { ...alias, FB60: "ap-invoice", FB70: "ar-invoice" };
-const reportCodes = { "F.01": "fsv", ME23N: "purchases" };
+const reportCodes = { "F.01": "fsv" };
 const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const menuCodes = ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"];
 const companyFunctions = {
@@ -280,7 +280,7 @@ const companyFunctions = {
 	"F.01": ["財務諸表", ""],
 	FAGLB03: ["G/L 勘定残高", "[勘定|*] [基準日] [0L|MG]"],
 	F0707A: ["Display G/L Account Balances", "[勘定|*] [基準日] [0L|MG]"],
-	ME23N: ["購買発注照会", "発注ID（省略時は全件）"],
+	ME23N: ["購買発注照会", "[発注番号|*] [基準日 YYYY-MM-DD]"],
 	...Object.fromEntries(
 		Object.entries(postingCodes).map(([c, v]) => [c, operations[v]]),
 	),
@@ -357,6 +357,7 @@ function activateTransaction(code, args = "") {
 		Object.hasOwn(partnerAccounts, code) ||
 		balanceCodes.includes(code) ||
 		[
+			"ME23N",
 			"F0770",
 			"F6782",
 			"MR11",
@@ -747,6 +748,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 		if (code === "MENU" || code === "FB01" || code === "SM37") return;
 		companyMessage("");
 		const autoList = [
+			"ME23N",
 			"F0691",
 			"F3266A",
 			"F3265",
@@ -960,6 +962,19 @@ async function runCompany(raw, entered = false, proposal = null) {
 					"　" +
 					asOf +
 					" 現在　銀行照合表",
+			);
+			return;
+		}
+		if (code === "ME23N") {
+			const scope = purchaseSelection(args, date);
+			practiceState.purchaseInquiry = scope;
+			savePractice();
+			purchaseDesk(
+				$("company-output"),
+				() => practiceLedger,
+				companyCode,
+				scope,
+				(opts) => runCompany(["ME23N", ...opts].join(" ")),
 			);
 			return;
 		}
@@ -1297,6 +1312,7 @@ async function receiveCompanyChange(code) {
 		output?.refreshPartnerItems?.();
 		output?.refreshPaymentEvidence?.();
 		output?.refreshBalances?.();
+		output?.refreshPurchase?.();
 		output?.refreshPeriods?.();
 		output?.refreshInterest?.();
 		output?.refreshGrir?.();

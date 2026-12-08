@@ -78,6 +78,7 @@ const sections = {
 			"center-lines",
 			"distribution",
 			"purchases",
+			"purchase-history",
 			"invoice-check",
 			"grir",
 			"grir-position",
@@ -116,6 +117,7 @@ const reports = {
 	carryforward: "期首残高の内訳",
 	accruals: "未払費用の台帳",
 	purchases: "発注の数量履歴",
+	"purchase-history": "発注履歴（入庫・請求・GR/IR 整備）",
 	"invoice-check": "入荷と仕入請求の照合",
 	"tax-summary": "税コード別の月計",
 	tax: "課税明細",
@@ -167,6 +169,8 @@ const matchBasis = {
 	"no-exact-amount": "同額の候補なし",
 };
 const headings = {
+	receipt_outstanding: "当該入庫の残数量",
+	grir_credit_change_JPY: "GR/IR 貸方増減（円）",
 	action_day: "操作日",
 	posting_day: "転記予定日",
 	document_day: "証憑日",
@@ -507,8 +511,26 @@ async function inspect(type, id, ledger = selectedLedger(), remember = true) {
 			const data = await api("/api/trace", { day: day(), id });
 			if (run !== detailRevision) return;
 			const entries = journalSides(data.entries);
+			const isOrder =
+				data.header.rows[0][data.header.columns.indexOf("kind")] === "po";
+			const purchases = isOrder
+				? await api("/api/report", {
+						day: day(),
+						name: "purchase-history",
+						po: id,
+					})
+				: null;
+			if (run !== detailRevision) return;
 			pane.append(
 				block("伝票ヘッダ", grid(data.header, "header")),
+				...(purchases
+					? [
+							block(
+								"この発注の入庫・請求履歴",
+								grid(purchases, "purchase-history"),
+							),
+						]
+					: []),
 				block("仕訳明細", grid(entries, "entries")),
 				block("参照元の伝票", grid(data.sources)),
 				block("基準日までの後続伝票", grid(data.subsequent)),

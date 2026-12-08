@@ -104,11 +104,23 @@ RED-4 を受けた時点で、仕入先への正味の債務は $100000-10000=90
 
 7月末の六個の内訳は、最初の入荷の残り二個と次の入荷の四個である。供給者への未払いと、入荷済み未請求の義務を混同すると、すでに買掛金に移した四個まで GR/IR に含めてしまう。発注単位で数量を合わせた後、入荷番号に戻る。
 
+*定義.*　#term("purchase-order-history") は発注明細を参照して記録された取引の列である。本例では一つの発注に一品目を記録する。
+
+#block(breakable: false)[
+  入庫伝票 $r$ につき、基準日 $t$ までの入庫数を $G(r,t)$、請求済数量を $I(r,t)$、GR/IR 整備済数量を $M(r,t)$ と置く。整備の取消はその数量を負で数える。発注単価 $p$ が一定のとき、この発注明細に帰属する GR/IR 貸方残高は
+  $ p sum_r (G(r,t) - I(r,t) - M(r,t)). $
+]
+7月31日の PO-7 では $M(r,t)=0$ であり、貸方残高は $3200 ((6-4)+(4-0))=19200$ 円である。8月2日には DOCK-1 の残数量が零になる。支払保留となった AP-81 も、受領して計上した請求書なので $I(r,t)$ に含める。
+
+S/4HANA Cloud Public Edition 2608 の照会例では、*Display Purchase Order - Advanced*（ME23N）から発注を開く。S/4HANA 2025 FPS02 の CDS view `I_PurchaseOrderHistoryAPI01` は発注明細を単位として入庫や請求書受領などの履歴を返す。ERP Lab の発注履歴は入庫、請求、GR/IR 整備とその取消を対象とする。業務端末で `ME23N PO-7 2026-08-02` を入力し、AP-81 の数量とその仕訳を照合せよ。
+#link("https://help.sap.com/doc/b18f97ae97b66b6885b301a9337aa0aa/2608/en-US/6DI_S4CLD2608_BPD_EN_DE.pdf#page=56")[SAP・2608 の標準業務例 6DI]　#link("https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/ee6ff9b281d8448f96b4fe6c89f2bdc8/1c5ef1f414f74b1bba6967346c59c1d6.html")[SAP Help · Purchase Order History]
+
 ```sh
 mise run erp init dock.db
 mise run erp run dock.db cases/partial-invoices.erp
 mise run erp report dock.db 2026-07-31 grir
 mise run erp report dock.db 2026-08-03 purchases
+mise run erp report dock.db 2026-08-02 purchase-history
 mise run erp report dock.db 2026-08-04 invoice-check
 mise run erp report dock.db 2026-08-05 paylist
 ```

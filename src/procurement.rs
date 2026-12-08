@@ -19,6 +19,10 @@ pub const HISTORY:&str="WITH deliveries AS (SELECT r.po,sum(r.quantity) AS qty F
  JOIN purchase_terms t ON t.po=o.doc LEFT JOIN deliveries r ON r.po=o.doc LEFT JOIN invoiced b ON b.po=o.doc
  WHERE d.day<=?1 ORDER BY d.seq";
 
+pub fn purchase_history(db: &rusqlite::Connection, day: &str, po: Option<&str>) -> Result<String> {
+    crate::report::table(db, include_str!("purchase_history.sql"), params![day, po])
+}
+
 pub const CHECKS: &str =
     "SELECT d.day,b.doc,b.receipt,r.po,b.quantity,b.quantity*t.unit_price AS expected_JPY,
  b.net_amount AS invoice_net_JPY,b.net_amount-b.quantity*t.unit_price AS variance_JPY,

@@ -112,6 +112,14 @@ track(
 	],
 );
 track(
+	"purchase-desk",
+	"発注履歴の照合 ─ ME23N",
+	assignments,
+	"工場に十個の車輪が届いた。分けて届いた請求書と二枚の入庫伝票から、月末の GR/IR を説明する。",
+	purchaseLessonSteps(),
+	book.cases["partial-invoices"].events,
+);
+track(
 	"balance-desk",
 	"勘定残高の照合 ─ FAGLB03・F0707A",
 	assignments,
@@ -855,6 +863,7 @@ function render() {
 	if (current.grir) grirLessonView(current.grir);
 	if (current.periodScope) showPeriodLesson(current.periodScope);
 	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
+	if (current.purchaseDesk) showPurchaseLesson([]);
 	if (current.balanceDesk) showBalanceLesson("FAGLB03", []);
 	if (current.paymentDesk) showPaymentLesson(current.paymentDesk, []);
 	if (current.partnerCode) showPartnerLesson(current.partnerCode, []);
@@ -1248,6 +1257,12 @@ async function runCommand(raw) {
 				code: cmd,
 				day: cur.reviewDesk?.day || "2026-08-01",
 			});
+			$("cmd").value = "";
+			$("cmd").focus();
+			return;
+		}
+		if (cur.purchaseDesk && /^(?:\/N)?ME23N(?:\s|$)/.test(cmd)) {
+			showPurchaseLesson(tokens(raw.normalize("NFKC")).slice(1));
 			$("cmd").value = "";
 			$("cmd").focus();
 			return;

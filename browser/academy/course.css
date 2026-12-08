@@ -1549,3 +1549,29 @@ pre {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
+
+.purchase-results > button {
+	display: block;
+	margin: 0.5rem 0;
+}
+.purchase-results article {
+	border-top: 1px solid var(--line);
+	padding: 0.8rem 0;
+	overflow-wrap: anywhere;
+}
+.purchase-results p {
+	margin: 0.4rem 0;
+}
+.purchase-quantities {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem 1.4rem;
+	margin: 0.8rem 0;
+}
+.purchase-quantities dt {
+	font-size: 0.85em;
+}
+.purchase-quantities dd {
+	margin: 0.2rem 0;
+	font-weight: 700;
+}

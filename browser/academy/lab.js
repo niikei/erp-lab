@@ -9,16 +9,16 @@ function openLedger(events = [], company = "L001") {
 function sql(db, text) {
 	return JSON.parse(db.select(text));
 }
-function report(db, date, name) {
+function report(db, date, name, filters = {}) {
 	return JSON.parse(
 		db.query(
 			"/api/report",
-			new URLSearchParams({ day: date, name }).toString(),
+			new URLSearchParams({ ...filters, day: date, name }).toString(),
 		),
 	);
 }
-function reportRows(ledger, day, name) {
-	const data = report(ledger, day, name);
+function reportRows(ledger, day, name, filters) {
+	const data = report(ledger, day, name, filters);
 	return data.rows.map((row) =>
 		Object.fromEntries(data.columns.map((key, i) => [key, row[i]])),
 	);

@@ -232,6 +232,7 @@ def bundle(runtime, output):
         ("BANKITEMS", "bank-items.js"),
         ("PARTNERITEMS", "partner-items.js"),
         ("PAYMENTPROPOSALS", "payment-proposal.js"),
+        ("PURCHASEHISTORY", "purchase-history.js"),
         ("ACCOUNTBALANCES", "account-balances.js"),
         ("POOLINTEREST", "pool-interest.js"),
         ("GRIR", "grir.js"),

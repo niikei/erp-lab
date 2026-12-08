@@ -394,6 +394,22 @@ async function main() {
 			.getByRole("button", { name: "ORD", exact: true })
 			.waitFor();
 		await periodView.getByRole("button", { name: "閉じる" }).click();
+		await openCase(page, site, "partial-invoices", "purchases", "2026-08-02");
+		await page.getByRole("button", { name: "PO-7", exact: true }).click();
+		const poDialog = page.getByRole("dialog");
+		const receipts = poDialog.locator("section").filter({
+			has: page.getByRole("heading", { name: "この発注の入庫・請求履歴" }),
+		});
+		await receipts
+			.getByRole("button", { name: "AP-81", exact: true })
+			.waitFor();
+		assert.doesNotMatch(await receipts.innerText(), /AP-82/);
+		assert.match(await receipts.innerText(), /6,750/);
+		await receipts.getByRole("button", { name: "AP-81", exact: true }).click();
+		await poDialog
+			.getByRole("button", { name: "DOCK-1", exact: true })
+			.waitFor();
+		await poDialog.getByRole("button", { name: "閉じる" }).click();
 		for (const [day, cancelled] of [
 			["2026-08-31", false],
 			["2026-09-02", true],

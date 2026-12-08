@@ -833,6 +833,18 @@
       "publisher": "SAP Help Portal",
       "title": "Display G/L Account Balances",
       "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/7a0c8054747b053de10000000a441470.html"
+    },
+    {
+      "id": "me23n-2608",
+      "publisher": "SAP",
+      "title": "Billing Document Processing (6DI), S/4HANA Cloud Public Edition 2608 · Display Purchase Order",
+      "url": "https://help.sap.com/doc/b18f97ae97b66b6885b301a9337aa0aa/2608/en-US/6DI_S4CLD2608_BPD_EN_DE.pdf#page=56"
+    },
+    {
+      "id": "po-history-cds",
+      "publisher": "SAP Help Portal",
+      "title": "Purchase Order History · I_PurchaseOrderHistoryAPI01 (SAP S/4HANA 2025 FPS02)",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/ee6ff9b281d8448f96b4fe6c89f2bdc8/1c5ef1f414f74b1bba6967346c59c1d6.html"
     }
   ],
   "terms": [
@@ -4722,6 +4734,29 @@
         "grir-cloud-apps",
         "grir-cancel-step"
       ]
+    },
+    {
+      "key": "purchase-order-history",
+      "english": "purchase order history",
+      "japanese": "購買発注履歴",
+      "reading": "こうばいはっちゅうりれき",
+      "domain": "SAP",
+      "areas": [
+        "MM",
+        "FI-AP"
+      ],
+      "aliases": [
+        "PO history",
+        "発注履歴",
+        "購買発注明細履歴"
+      ],
+      "definition": "The record of transactions referring to a purchase order item, including its goods receipts and invoice receipts.",
+      "definition_ja": "購買発注の一明細を参照して生じた取引の記録。入庫や請求書受領を伝票、転記日、数量、金額とともにたどれる。",
+      "example_en": "The purchase order history shows two receipts for ten wheels. Only four wheels had been invoiced by July 31.",
+      "example_ja": "発注履歴には車輪十個の入庫が二件ある。7月31日までに請求を受けたのは、そのうち四個である。",
+      "sources": [
+        "po-history-cds"
+      ]
     }
   ],
   "cases": [
@@ -6133,6 +6168,28 @@
       "sources": [
         "help-f0707a"
       ]
+    },
+    {
+      "key": "me23n",
+      "english": "Display Purchase Order - Advanced",
+      "japanese": "購買発注と明細の履歴を照会する",
+      "area": "MM",
+      "evidence_ja": "発注番号で購買伝票を照会し、発注明細に対応する入庫・請求の伝票を確認する。",
+      "lab_ja": "ME23N PO-7 2026-07-31 を実行する。教材では一発注に車輪一品目を記録し、二度の入庫に対応する請求待ちの個数を基準日で計算する。",
+      "term_keys": [
+        "purchase-order",
+        "purchase-order-history",
+        "goods-receipt",
+        "invoice-receipt",
+        "gr-ir-clearing-account"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "sources": [
+        "me23n-2608",
+        "po-history-cds"
+      ]
     }
   ],
   "dialogues": [
@@ -6624,14 +6681,16 @@
         "gr-ir-clearing-account",
         "material-document",
         "storage-location",
-        "raw-materials"
+        "raw-materials",
+        "purchase-order-history"
       ],
       "case_keys": [
         "grir-balance"
       ],
       "app_keys": [
         "f3303",
-        "f0843"
+        "f0843",
+        "me23n"
       ],
       "sources": [
         "grir",
@@ -6675,7 +6734,8 @@
         "subsequent-credit",
         "price-difference",
         "invoice-receipt",
-        "purchase-order"
+        "purchase-order",
+        "purchase-order-history"
       ],
       "case_keys": [
         "payment-excluded",
@@ -6683,7 +6743,8 @@
       ],
       "app_keys": [
         "f0712",
-        "f3303"
+        "f3303",
+        "me23n"
       ],
       "sources": [
         "invoice",
@@ -8530,6 +8591,19 @@
         "glossary-balance-carryforward",
         "case-negative-turnover",
         "dialogue-negative-turnover"
+      ]
+    },
+    {
+      "station": "purchase-desk",
+      "title": "発注履歴から入庫別の未請求数量を照合する",
+      "articles": [
+        "app-me23n",
+        "glossary-purchase-order-history",
+        "glossary-purchase-order",
+        "glossary-invoice-receipt",
+        "dialogue-grir-one-wheel",
+        "dialogue-invoice-tolerance",
+        "case-grir-balance"
       ]
     }
   ]

@@ -162,7 +162,7 @@ mise run erp trace desk.db MATCH-02
 
 [貸方票と早期支払割引](cases/payment-differences.erp)、[製造差異](cases/production-variance.erp)、[USD 建て債権](cases/foreign-currency.erp)、[固定資産](cases/equipment.erp)にも独立した帳簿がある。同じ `init` と `run` で記帳し、`orders`、`fx`、`assets` で時点を変えて調べる。それぞれの金額、仕訳、手計算は[三つの評価実験](book/closing-labs.typ)にある。
 
-[分割請求と支払保留](cases/partial-invoices.erp)では、発注十個・入荷十個・請求九個を `purchases` と `grir` で照合する。発注価格と標準原価の差、仕入請求時の差、許容率ちょうどの請求と超過した請求を別々に検算できる。
+[分割請求と支払保留](cases/partial-invoices.erp)では、発注十個・入荷十個・請求九個を `purchases` と `grir` で照合する。発注価格と標準原価の差、仕入請求時の差、許容率ちょうどの請求と超過した請求を別々に検算できる。[発注履歴の当番](https://niikei.github.io/erp-lab/play/academy.html?station=purchase-desk)で `ME23N PO-7 2026-07-31` を入力すると、入庫二件に残る六個の内訳を調べられる。[8月3日の発注履歴](https://niikei.github.io/erp-lab/lab/?case=partial-invoices&report=purchase-history&day=2026-08-03)
 
 [入金と督促](cases/dunning.erp)では、同じ日に作った二つの督促案を比較する。一万円の入金が午後に判明したときに三万円の朝の案を使えるか、残余明細の期日と督促段階をどう引き継ぐかを、`dunning` と `dunning-history` で確かめる。
 

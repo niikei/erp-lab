@@ -447,6 +447,10 @@ fn partial_supplier_bills_release_only_the_order_value_of_units_invoiced() {
         b.report("2026-08-31", "purchases")
             .contains("10\t10\t9\t0\t1\t3200\t500")
     );
+    let history = b.report("2026-08-02", "purchase-history");
+    assert_eq!(history.lines().count(), 5);
+    assert!(history.contains("AP-81\tbill\tDOCK-1\t0\t2\t0\t0\t-6400\t6750\t350\tprice-variance"));
+    assert!(!history.contains("AP-82"));
     let checks = b.report("2026-08-04", "invoice-check");
     assert!(checks.contains("AP-71\tDOCK-1\tPO-7\t4\t12800\t13440\t640\t\n"));
     assert!(checks.contains("AP-81\tDOCK-1\tPO-7\t2\t6400\t6750\t350\tprice-variance"));
