@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { launchBrowser } = require("./public.cjs");
@@ -20,6 +21,73 @@ async function main() {
 			path.resolve(__dirname, "../../play/academy.html"),
 			"utf8",
 		);
+		const publicUrl =
+			process.env.ACADEMY_URL ||
+			"https://niikei.github.io/erp-lab/play/academy.html";
+		const owner = await browser.newContext();
+		const visitor = await browser.newContext();
+		const [writer, reader] = await Promise.all([
+			owner.newPage(),
+			visitor.newPage(),
+		]);
+		for (const client of [writer, reader]) {
+			if (!process.env.ACADEMY_URL)
+				await client.route(publicUrl, (route) =>
+					route.fulfill({
+						contentType: "text/html; charset=utf-8",
+						body: html,
+					}),
+				);
+			await client.goto(publicUrl);
+			await client.locator("#company-code").waitFor();
+		}
+		const integrity = await writer.evaluate(() => ({
+			policy: document.querySelector(
+				'meta[http-equiv="Content-Security-Policy"]',
+			).content,
+			script: document.querySelector('script[type="module"]').textContent,
+			style: document.querySelector("style").textContent,
+		}));
+		const directives = Object.fromEntries(
+			integrity.policy.split(";").map((line) => {
+				const [key, ...values] = line.trim().split(/\s+/);
+				return [key, values];
+			}),
+		);
+		const hash = (content) =>
+			"'sha256-" + createHash("sha256").update(content).digest("base64") + "'";
+		assert.deepEqual(
+			directives["script-src"].sort(),
+			[hash(integrity.script), "'wasm-unsafe-eval'"].sort(),
+		);
+		assert.deepEqual(directives["style-src"], [hash(integrity.style)]);
+		assert.deepEqual(directives["connect-src"], ["'none'"]);
+		const requests = [];
+		writer.on("request", (request) => requests.push(request.url()));
+		const entry = writer.locator("#company-code");
+		await entry.fill("POST 2026-07-31 LOCAL-ONLY expense 200");
+		await entry.press("Enter");
+		await writer
+			.locator("#company-message")
+			.filter({ hasText: /登録しました/ })
+			.waitFor();
+		await entry.fill("FB03");
+		await entry.press("Enter");
+		await writer
+			.locator("#company-output")
+			.getByText("LOCAL-ONLY", { exact: true })
+			.first()
+			.waitFor();
+		await reader.locator("#company-code").fill("FB03");
+		await reader.locator("#company-code").press("Enter");
+		await reader.locator("#company-output tbody tr").first().waitFor();
+		assert.doesNotMatch(
+			await reader.locator("#company-output").innerText(),
+			/LOCAL-ONLY/,
+		);
+		assert.deepEqual(requests, []);
+		await owner.close();
+		await visitor.close();
 		await page.route("https://shared.example.test/**", (route) =>
 			route.fulfill({ contentType: "text/html; charset=utf-8", body: html }),
 		);
@@ -53,7 +121,7 @@ async function main() {
 		);
 		assert.deepEqual(await page.evaluate(() => window.storageTouches), []);
 		console.log(
-			"Shared-origin normal work, guide and course ran without reading or writing Web Storage; records stayed in memory.",
+			"Static asset hashes and network-free posting in separate browser profiles passed. Shared-origin normal work, guide and course ran without reading or writing Web Storage; records stayed in memory.",
 		);
 	} finally {
 		await browser.close();

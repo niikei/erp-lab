@@ -758,9 +758,8 @@ function scenarioSteps(key, c) {
 }
 function codeTest(raw, examples) {
 	must(raw.length <= 4096, "式は4096文字以内で入力してください。");
-	const script = Uint8Array.from(
-		atob(document.getElementById("expression-engine").textContent.trim()),
-		(c) => c.charCodeAt(0),
+	const script = Uint8Array.from(atob(expressionWorker), (c) =>
+		c.charCodeAt(0),
 	);
 	const url = URL.createObjectURL(
 		new Blob([script], { type: "text/javascript" }),

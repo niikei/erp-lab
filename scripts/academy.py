@@ -203,25 +203,40 @@ def bundle(runtime, output):
             "<", "\\u003c"
         ),
     )
-    for marker, filename in [
-        ("ENGINE", "fi_ledger_lab.js"),
-        ("WASM", "fi_ledger_lab_bg.wasm"),
-    ]:
-        template = template.replace(
-            "@@" + marker + "@@",
-            base64.b64encode((runtime / filename).read_bytes()).decode(),
-        )
     from html import escape
 
     worker, notices = expression_worker()
+    # Compile just the synchronous browser bindings into the trusted page module.
+    # Loading from file:// and HTTPS then requires the same restrictive policy.
+    engine = subprocess.run(
+        [
+            ROOT / "browser/expression-runtime/node_modules/.bin/esbuild",
+            "--bundle",
+            "--format=iife",
+            "--global-name=ledgerEngine",
+            "--target=es2022",
+            "--log-level=error",
+        ],
+        cwd=runtime,
+        input='export { BrowserLedger, initSync } from "./fi_ledger_lab.js";',
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout
+    template = template.replace("@@ENGINE@@", engine)
+    template = template.replace(
+        "@@WASM@@",
+        base64.b64encode((runtime / "fi_ledger_lab_bg.wasm").read_bytes()).decode(),
+    )
     template = template.replace("@@EXPRESSION@@", worker)
     template = template.replace(
         "@@NOTICES@@",
         escape((runtime / "third-party.txt").read_text() + "\n\n" + notices),
     )
-    module = re.search(r'<script type="module">(.*?)</script>', template, re.S)[1]
-    script_hash = base64.b64encode(hashlib.sha256(module.encode()).digest()).decode()
-    template = template.replace("@@MODULEHASH@@", script_hash)
+    for marker, tag in [("MODULEHASH", 'script type="module"'), ("STYLEHASH", "style")]:
+        content = template.split(f"<{tag}>", 1)[1].split(f"</{tag.split()[0]}>", 1)[0]
+        digest = base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()
+        template = template.replace(f"@@{marker}@@", digest)
     assert not re.search(r"@@[A-Z]+@@", template)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(template)

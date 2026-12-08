@@ -1024,14 +1024,9 @@ document.addEventListener("keydown", (e) => {
 	}
 });
 try {
-	const module = await import(
-		"data:text/javascript;base64," + $("engine").textContent.trim()
-	);
-	const bytes = Uint8Array.from(atob($("wasm").textContent.trim()), (c) =>
-		c.charCodeAt(0),
-	);
-	module.initSync({ module: bytes });
-	Ledger = module.BrowserLedger;
+	const bytes = Uint8Array.from(atob(ledgerWasm), (c) => c.charCodeAt(0));
+	ledgerEngine.initSync({ module: bytes });
+	Ledger = ledgerEngine.BrowserLedger;
 	portableHandbook();
 	initWorkbench();
 	initGlossary();
