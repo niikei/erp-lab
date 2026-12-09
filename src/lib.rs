@@ -6,6 +6,7 @@ mod bank;
 pub mod bank_file;
 #[cfg(target_arch = "wasm32")]
 mod browser;
+pub mod cash_flow;
 mod centers;
 mod closing;
 pub mod cutover;

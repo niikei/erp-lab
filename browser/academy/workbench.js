@@ -285,6 +285,12 @@ function openWorkbench(mode, initialCode) {
 					...(scope ? [scope.proposal, scope.asOf] : []),
 				].join(" "),
 			);
+		} else if (cashFlowCodes.includes(code)) {
+			runCompany(
+				!initialCode && practiceState.cashScope
+					? code + " " + cashArgs(practiceState.cashScope)
+					: code,
+			);
 		} else if (transportCodes.includes(code))
 			runCompany(
 				[code, initialCode ? "" : practiceState.transportSelection]

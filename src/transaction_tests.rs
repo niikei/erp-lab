@@ -2235,3 +2235,108 @@ fn transfer_repayment_preserves_legacy_principal_and_requires_individual_bank_ev
         0
     );
 }
+
+#[test]
+fn cash_forecast_keeps_legal_entities_sides_and_due_dates_separate() {
+    let mut db = fresh();
+    replay(&mut db, include_str!("../cases/treasury/cash-forecast.erp"));
+    let quote = |db: &Connection, cut, end, reserve| {
+        crate::cash_flow::analyze(db, cut, end, reserve, &[]).unwrap()
+    };
+    let q = quote(&db, "2026-07-31", "2026-08-31", 20000);
+    assert_eq!(
+        (&q["actual"], &q["planned"], &q["ceiling"]),
+        (&"110000".into(), &"94000".into(), &"58000".into())
+    );
+    assert_eq!(q["lowest"], "78000");
+    assert_eq!(q["lowDate"], "2026-08-05");
+    assert_eq!(q["buckets"][1]["gross"], "20000");
+    assert_eq!(q["buckets"][1]["offset"], "10000");
+    assert_eq!(q["buckets"][0]["expected"], "-24000");
+    assert_eq!(
+        quote(&db, "2026-07-31", "2026-08-04", 20000)["ceiling"],
+        "82000"
+    );
+    post(&mut db, "2026-08-01 CLR clear AR-A BANK").unwrap();
+    post(&mut db, "2026-08-03 RST reset CLR").unwrap();
+    assert_eq!(quote(&db, "2026-07-31", "2026-08-31", 20000), q);
+    let cleared = quote(&db, "2026-08-01", "2026-08-31", 20000);
+    assert_eq!(cleared["planned"], "94000");
+    assert_eq!(cleared["buckets"][1]["offset"], "0");
+    let reset = quote(&db, "2026-08-03", "2026-08-31", 20000);
+    assert_eq!(reset["buckets"][1]["offset"], "10000");
+    let no_funds = quote(&db, "2026-07-31", "2026-08-31", 100000);
+    assert_eq!(no_funds["ceiling"], "0");
+    assert_eq!(no_funds["shortfall"], "22000");
+    assert!(crate::cash_flow::analyze(&db, "2026-07-31", "2026-07-30", 0, &[]).is_err());
+}
+
+#[test]
+fn cash_forecast_minimum_uses_daily_closes_when_the_first_flow_is_positive() {
+    let mut db = fresh();
+    post(
+        &mut db,
+        "2026-07-31 A ar-invoice AO R-1 2026-07-31 2026-07-31 5000",
+    )
+    .unwrap();
+    let q = crate::cash_flow::analyze(&db, "2026-07-31", "2026-08-01", 0, &[]).unwrap();
+    assert_eq!(q["actual"], "0");
+    assert_eq!(q["lowest"], "5000");
+    assert_eq!(q["prudent"], "0");
+    assert_eq!(q["lowDate"], "2026-07-31");
+}
+
+#[test]
+fn each_released_payment_contributes_once_through_the_bank_debit() {
+    use crate::cash_flow::{PaymentRequest, analyze};
+    let mut db = fresh();
+    store::initialize_company(&db, "H001").unwrap();
+    post(&mut db, "2026-10-01 CAP capital 100000").unwrap();
+    let requests = [PaymentRequest {
+        id: "PR-000001".into(),
+        reference: "TOP-1101".into(),
+        due: "2026-11-01".into(),
+        released: "2026-10-30".into(),
+        payer: "H001".into(),
+        receiver: "L001".into(),
+        amount: "35000".into(),
+    }];
+    let run = "2026-11-01 PAY pool-lend L001 TOP-1101 35000 F111 PR-000001 2026-10-30 2026-11-01 RUN01 L001";
+    post(&mut db, run).unwrap();
+    let xml = include_str!("../cases/treasury/transfer-H001.xml");
+    crate::bank_file::import(&mut db, "2026-11-02", xml, true).unwrap();
+    let item: String = db
+        .query_row(
+            "SELECT doc FROM bank_lines WHERE bank_ref='HDB-01'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    post(
+        &mut db,
+        &format!("2026-11-02 DEBIT transfer-debit PAY {item}"),
+    )
+    .unwrap();
+    for (day, level, actual, planned) in [
+        ("2026-10-29", "", "100000", "100000"),
+        ("2026-10-30", "LAB_REQ", "100000", "65000"),
+        ("2026-11-01", "SI_CIT", "100000", "65000"),
+        ("2026-11-02", "ACTUAL", "65000", "65000"),
+    ] {
+        let q = analyze(&db, day, "2026-11-30", 0, &requests).unwrap();
+        assert_eq!(q["actual"], actual);
+        assert_eq!(q["planned"], planned);
+        let movement: Vec<_> = q["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|i| i["doc"] != "CAP")
+            .collect();
+        if level.is_empty() {
+            assert!(movement.is_empty());
+        } else {
+            assert_eq!(movement.len(), 1);
+            assert_eq!(movement[0]["level"], level);
+        }
+    }
+}

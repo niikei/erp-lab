@@ -378,6 +378,17 @@ async function main() {
 		await pass("qas-b_QAS_01 1 BATCH_FI");
 		await pass("Waiting SM37");
 		await home();
+		await open("cash-forecast");
+		for (const cmd of [
+			"110000 102000",
+			"BANK 10000",
+			"10000 24000",
+			"2026-08-05 78000",
+			"58000 32000",
+			"AR-B 10000",
+		])
+			await pass(cmd);
+		await home();
 		await open("treasury-payment");
 		await pass("F111 PR-000001 2026-11-01 NOV01");
 		await pass("0 0");

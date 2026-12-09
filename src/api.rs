@@ -69,6 +69,21 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
             }
             Ok(grid(&report::run_in(db, day, name, ledger)?))
         }
+        "/api/cash-forecast" => {
+            ensure!(
+                ledger == crate::ledger::Ledger::Base,
+                "cash forecast uses the leading ledger"
+            );
+            let requests: Vec<crate::cash_flow::PaymentRequest> =
+                serde_json::from_str(q.get("requests").map(|s| s.as_ref()).unwrap_or("[]"))?;
+            crate::cash_flow::analyze(
+                db,
+                day,
+                field("until")?,
+                field("reserve")?.parse()?,
+                &requests,
+            )
+        }
         "/api/pool-interest" => Ok(serde_json::to_value(crate::pool_interest::quote(
             db,
             day,

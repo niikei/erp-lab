@@ -16,7 +16,7 @@ const guideRoutes = [
 	],
 	[
 		"銀行・資金集中",
-		"bank bank-items bank-file-books pool treasury-payment transfer-evidence pool-return pool-interest-desk pool-interest",
+		"bank bank-items bank-file-books cash-forecast pool treasury-payment transfer-evidence pool-return pool-interest-desk pool-interest",
 	],
 	[
 		"BASIS・開発",
@@ -24,6 +24,7 @@ const guideRoutes = [
 	],
 ];
 const guideCodes = {
+	"cash-forecast": "F2332 F0735 F3265",
 	fb01: "FB01 FB03",
 	transactions: "ME21N MIGO MIRO FB60 FB70 F-28 F-32 F-53 FB08 FBRA",
 	"journal-review": "F2547A F2728 F2729 F2293",
@@ -81,6 +82,11 @@ const guideFoundations = [
 	],
 ];
 const guideSubjects = {
+	"cash-forecast": [
+		"Liquidity Forecast（資金繰り予測）",
+		"取引先からいつお金が入り、いつ支払うかを見積もって、将来の口座残高を調べる仕事です。",
+		"今日は預金があっても、次の入金より先に仕入代金の支払日が来ることがあります。今月末の口座と来月の支払予定を順に見てみましょう。",
+	],
 	"job-scheduling": [
 		"Background Job（バックグラウンドジョブ）",
 		"システムに任せて実行する一まとまりの仕事です。何をするかをステップに、いつ始めるかを開始条件に記録します。",
@@ -647,11 +653,17 @@ function renderStepCoach(task) {
 	guidePrimer(root, active, record.i === 0);
 	if (record.i === 0) root.querySelector("summary").focus();
 	root.append(element("h3", "操作ガイド"));
-	if (active.id === "stms" || active.id === "transport-organizer") {
-		const link = element("a", "通常業務で移送依頼を作る（別タブ）");
+	if (["stms", "transport-organizer", "cash-forecast"].includes(active.id)) {
+		const forecast = active.id === "cash-forecast";
+		const link = element(
+			"a",
+			forecast
+				? "自分の会社の資金繰りを調べる（別タブ）"
+				: "通常業務で移送依頼を作る（別タブ）",
+		);
 		const url = new URL(location.href);
 		url.search = "";
-		url.searchParams.set("tcode", "SE09");
+		url.searchParams.set("tcode", forecast ? "F2332" : "SE09");
 		link.href = url.href;
 		link.target = "_blank";
 		link.rel = "noopener";

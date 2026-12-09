@@ -1781,3 +1781,59 @@ pre {
 	padding-inline-start: 0.8rem;
 	border-inline-start: 2px solid currentColor;
 }
+.cash-flow-desk .grid-scroll {
+	max-width: 100%;
+}
+.cash-flow-company {
+	margin-block: 1rem;
+	border-top: 1px solid var(--line);
+}
+.cash-flow-figures {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0.35rem 1rem;
+	max-width: 36rem;
+	font-variant-numeric: tabular-nums;
+}
+.cash-flow-figures dd {
+	margin: 0;
+	text-align: right;
+}
+.cash-flow-source:empty {
+	display: none;
+}
+.cash-flow-chart {
+	margin: 0.8rem 0;
+	max-width: 40rem;
+	padding: 0.7rem;
+	border: 1px solid #43566c;
+	border-radius: 0.3rem;
+}
+.cash-flow-chart figcaption {
+	font-weight: 700;
+}
+.cash-flow-chart canvas {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin-top: 0.5rem;
+	background: #102134;
+}
+.cash-flow-chart p {
+	margin: 0.4rem 0;
+}
+.cash-flow-chart label,
+.cash-flow-chart input {
+	display: block;
+	width: 100%;
+}
+.cash-chart-reading {
+	font-variant-numeric: tabular-nums;
+}
+
+.cash-chart-dates {
+	display: flex;
+	justify-content: space-between;
+	font-variant-numeric: tabular-nums;
+	font-size: 0.85rem;
+}

@@ -1,0 +1,9 @@
+# July close. The customer has two equally sized invoices and one unapplied receipt.
+2026-07-01 CAPITAL capital 100000
+2026-07-24 AR-A ar-invoice AO S-71 2026-07-24 2026-08-10 10000
+2026-07-24 AR-B ar-invoice AO S-72 2026-07-24 2026-08-10 10000
+2026-07-27 AP-A ap-invoice AO V-71 2026-07-27 2026-08-05 24000
+2026-07-28 AR-Y ar-invoice YUKI Y-82 2026-07-28 2026-08-22 6000
+2026-07-31 BANK cash AO 10000
+2026-07-31 PAY pool-lend H001 SW-731 8000 F111 PR-000001 2026-07-30 2026-07-31 RUN31 H001
+2026-08-01 CLR clear AR-A BANK

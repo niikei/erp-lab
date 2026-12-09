@@ -977,6 +977,36 @@
       "publisher": "SAP",
       "title": "Return Codes in the Transport Log",
       "url": "https://help.sap.com/docs/SAP_NETWEAVER_AS_ABAP_FOR_SOH_740/4a368c163b08418890a406d413933ba7/5738e26c4eb711d182bf0000e829fbfe.html"
+    },
+    {
+      "id": "cash-flow-analyzer",
+      "publisher": "SAP",
+      "title": "Cash Flow Analyzer",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/186460fdc35a4b64a713da9bb00deb1e/cd6705281eef4230b81ef5a7b1ec54ee.html"
+    },
+    {
+      "id": "one-exposure",
+      "publisher": "SAP",
+      "title": "One Exposure from Operations",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/ac319d8fa4ea4624b40a58d23e3c4627/abd32554225fea6fe10000000a423f68.html"
+    },
+    {
+      "id": "cash-flow-certainty",
+      "publisher": "SAP",
+      "title": "Integration of Accounting Documents",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/ac319d8fa4ea4624b40a58d23e3c4627/87d0fa56cf3a495ce10000000a4450e5.html"
+    },
+    {
+      "id": "cash-flow-items",
+      "publisher": "SAP",
+      "title": "Check Cash Flow Items",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/ac319d8fa4ea4624b40a58d23e3c4627/c76d8054f87c033de10000000a441470.html"
+    },
+    {
+      "id": "cash-flow-items-id",
+      "publisher": "SAP",
+      "title": "Check Cash Flow Items (Before Approval)",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-ae/check-cash-flow-items-before-approval"
     }
   ],
   "terms": [
@@ -5204,6 +5234,98 @@
         "cts-rc",
         "cts-history"
       ]
+    },
+    {
+      "key": "cash-position",
+      "english": "cash position",
+      "japanese": "資金ポジション",
+      "reading": "しきんぽじしょん",
+      "domain": "SAP",
+      "areas": [
+        "Treasury"
+      ],
+      "definition": "Cash available or expected in the short term, shown by date and account.",
+      "definition_ja": "日付・口座別にみた足元の資金の状態。数値を比較するときは、帳簿預金、銀行明細、入出金予定のどの資料を含むかをそろえる。",
+      "example_en": "Does today's cash position already include the bank debit?",
+      "example_ja": "今日の資金ポジションには、銀行の引落がもう含まれていますか。",
+      "aliases": [],
+      "sources": [
+        "cash-flow-analyzer"
+      ]
+    },
+    {
+      "key": "liquidity-forecast",
+      "english": "liquidity forecast",
+      "japanese": "資金繰り予測",
+      "reading": "しきんぐりよそく",
+      "domain": "SAP",
+      "areas": [
+        "Treasury"
+      ],
+      "definition": "An estimate of future cash availability based on expected dates and amounts of receipts and payments.",
+      "definition_ja": "収入と支出の予想日および金額から、将来の資金残高を見積もったもの。",
+      "example_en": "Which supplier payment falls due before our next customer receipt?",
+      "example_ja": "次の売掛金の入金より先に、どの仕入先への支払期限が来ますか。",
+      "aliases": [],
+      "sources": [
+        "cash-flow-analyzer"
+      ]
+    },
+    {
+      "key": "certainty-level",
+      "english": "certainty level",
+      "japanese": "確度区分",
+      "reading": "かくどくぶん",
+      "domain": "SAP",
+      "areas": [
+        "Treasury"
+      ],
+      "definition": "A classification assigned to a cash flow according to the source and stage of the business process that generated it.",
+      "definition_ja": "資金明細を、それを生じた業務と処理段階に応じた見込みの確かさで分類する区分。",
+      "example_en": "Filter by certainty level to distinguish a receivable from an actual receipt.",
+      "example_ja": "確度区分で絞り込んで、売掛金の予定と実際の入金を見分けてください。",
+      "aliases": [],
+      "sources": [
+        "one-exposure",
+        "cash-flow-certainty"
+      ]
+    },
+    {
+      "key": "cash-in-transit",
+      "english": "cash in transit",
+      "japanese": "決済途上の資金",
+      "reading": "けっさいとじょうのしきん",
+      "domain": "SAP",
+      "areas": [
+        "Treasury"
+      ],
+      "definition": "A cash flow for which payment has been initiated and final cash posting is outstanding.",
+      "definition_ja": "支払などを開始した後、最終的な預金の入出金記帳を待っている資金。",
+      "example_en": "The payment run finished, but the outgoing transfer is still cash in transit.",
+      "example_ja": "支払実行は完了しましたが、出金振替はまだ決済途上です。",
+      "aliases": [],
+      "sources": [
+        "cash-flow-certainty"
+      ]
+    },
+    {
+      "key": "one-exposure",
+      "english": "One Exposure from Operations",
+      "japanese": "資金管理の業務明細集約基盤",
+      "reading": "しきんかんりのぎょうむめいさいしゅうやくきばん",
+      "domain": "SAP",
+      "areas": [
+        "Treasury"
+      ],
+      "definition": "SAP's hub for operational cash flow data from the applications used for cash and liquidity management.",
+      "definition_ja": "SAP の資金管理で、複数の発生元アプリケーションから資金関連の業務明細を集約する場所。",
+      "example_en": "Which source application supplied this flow to One Exposure from Operations?",
+      "example_ja": "この明細はどの発生元アプリケーションから One Exposure from Operations に入りましたか。",
+      "aliases": [],
+      "sources": [
+        "one-exposure",
+        "cash-flow-analyzer"
+      ]
     }
   ],
   "cases": [
@@ -5810,6 +5932,32 @@
       "sources": [
         "cts-history",
         "cts-rc"
+      ]
+    },
+    {
+      "key": "cash-sweep-shortfall",
+      "english": "The proposed sweep would leave the plant short of cash",
+      "symptom_ja": "今日の預金なら送金できるのに、来月の仕入代金を払えない",
+      "keywords": [
+        "F2332",
+        "F3265",
+        "F0735",
+        "余資",
+        "未充当"
+      ],
+      "term_keys": [
+        "cash-position",
+        "liquidity-forecast",
+        "cash-in-transit"
+      ],
+      "evidence_ja": [
+        "会社、基準日、予測末日をそろえ、買掛金の期限と決済途上の出金を照合する。",
+        "同じ取引先の売掛明細と未充当入金を調べ、入金を実績と将来の予定に重ねていないか確かめる。"
+      ],
+      "decision_ja": "入金が遅れても支払える額を工場に残す条件で、送金上限を計算して振替案と比較する。",
+      "sources": [
+        "cash-flow-analyzer",
+        "cash-flow-certainty"
       ]
     }
   ],
@@ -6903,6 +7051,44 @@
         "cts-export",
         "cts-history",
         "cts-rc"
+      ]
+    },
+    {
+      "key": "f2332",
+      "english": "Cash Flow Analyzer",
+      "japanese": "資金ポジションと資金繰り予測",
+      "area": "Treasury",
+      "evidence_ja": "実機では One Exposure の資金明細を使い、Cash Position、Liquidity Forecast、Actual Cash Flows を日付や会社などで分析する。",
+      "lab_ja": "両社の円建て帳簿と支払依頼台帳から資金を分析する。未充当分の予測上の控除と、入金を見込まない送金上限は教材の計算条件。",
+      "term_keys": [
+        "liquidity-forecast",
+        "cash-position"
+      ],
+      "case_keys": [
+        "cash-sweep-shortfall"
+      ],
+      "sources": [
+        "cash-flow-analyzer",
+        "one-exposure"
+      ]
+    },
+    {
+      "key": "f0735",
+      "english": "Check Cash Flow Items",
+      "japanese": "資金明細の照会",
+      "area": "Treasury",
+      "evidence_ja": "期間・確度区分などで資金明細を絞り、発生元の業務記録を調べる。",
+      "lab_ja": "F2332 の期日から同じ会社・補助元帳・取引先の明細に移り、未消込の二枚の請求書、先に入金した伝票、支払依頼や振替仕訳をたどれる。",
+      "term_keys": [
+        "certainty-level",
+        "cash-in-transit"
+      ],
+      "case_keys": [
+        "cash-sweep-shortfall"
+      ],
+      "sources": [
+        "cash-flow-items",
+        "cash-flow-items-id"
       ]
     }
   ],
@@ -9407,6 +9593,65 @@
           "ja": "日本語の見出しを確認し、二つの明細を元の仕訳と突き合わせます。"
         }
       ]
+    },
+    {
+      "key": "how-much-can-the-plant-send",
+      "english": "How much can the plant send today?",
+      "japanese": "工場から今日いくら送れますか",
+      "keywords": [
+        "F2332",
+        "F0735",
+        "F3265",
+        "cash in transit",
+        "送金上限"
+      ],
+      "app_keys": [
+        "f2332",
+        "f0735",
+        "f3265"
+      ],
+      "case_keys": [
+        "cash-sweep-shortfall"
+      ],
+      "term_keys": [
+        "cash-position",
+        "liquidity-forecast",
+        "certainty-level",
+        "cash-in-transit",
+        "one-exposure"
+      ],
+      "sources": [
+        "cash-flow-analyzer",
+        "cash-flow-certainty",
+        "one-exposure"
+      ],
+      "system_messages": [],
+      "turns": [
+        {
+          "role_en": "Group treasurer",
+          "role_ja": "親会社の資金担当",
+          "en": "The plant shows 110,000 yen in the bank. Can you send 90,000 and keep 20,000?",
+          "ja": "工場の帳簿預金は110,000円です。20,000円を残して90,000円を送れますか。"
+        },
+        {
+          "role_en": "Plant treasurer",
+          "role_ja": "工場の資金担当",
+          "en": "We have an outgoing transfer of 8,000 in transit. A supplier is due 24,000 before the next customer receipt.",
+          "ja": "8,000円の振込が引落待ちです。次の得意先入金より先に、仕入先へ24,000円の支払があります。"
+        },
+        {
+          "role_en": "Group treasurer",
+          "role_ja": "親会社の資金担当",
+          "en": "Does the forecast count the customer's payment twice? Show me the source items.",
+          "ja": "得意先からの入金が予測に二度入っていませんか。元の資金明細を見せてください。"
+        },
+        {
+          "role_en": "Plant treasurer",
+          "role_ja": "工場の資金担当",
+          "en": "The receipt is already in the bank balance. Without counting any further receipts, we can send up to 58,000 yen today.",
+          "ja": "受取済みの額は預金残高に入っています。その後の入金を見込まない条件なら、今日送れる上限は58,000円です。"
+        }
+      ]
     }
   ],
   "practice": [
@@ -9683,6 +9928,21 @@
         "app-se10",
         "glossary-transport-task",
         "glossary-transport-request"
+      ]
+    },
+    {
+      "station": "cash-forecast",
+      "title": "二社の資金明細と支払期限から工場の送金上限を求める",
+      "articles": [
+        "glossary-cash-position",
+        "glossary-liquidity-forecast",
+        "glossary-certainty-level",
+        "glossary-cash-in-transit",
+        "glossary-one-exposure",
+        "case-cash-sweep-shortfall",
+        "app-f2332",
+        "app-f0735",
+        "dialogue-how-much-can-the-plant-send"
       ]
     }
   ]

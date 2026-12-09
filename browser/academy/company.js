@@ -25,12 +25,24 @@ function mergedCompanyEvents(committed, legacy) {
 function companyEvents(code = companyCode) {
 	return (temporaryEvents || committedBooks)[code] || [];
 }
-function accessCompanyBooks(codes, change, initialPlant = []) {
+function accessCompanyBooks(
+	codes,
+	change,
+	initialPlant = [],
+	readRegisters = [],
+) {
 	return new Promise((resolve, reject) => {
 		const tx = companyStore.transaction("companies", "readwrite");
 		const store = tx.objectStore("companies");
 		const results = {},
 			problems = {};
+		const registers = {};
+		for (const key of readRegisters) {
+			const req = store.get(key);
+			req.onsuccess = () => {
+				registers[key] = req.result || [];
+			};
+		}
 		let failure;
 		for (const code of codes) {
 			const req = store.get(code);
@@ -75,7 +87,7 @@ function accessCompanyBooks(codes, change, initialPlant = []) {
 			Object.assign(committedBooks, results);
 			for (const code of codes) legacyProblems[code] = problems[code];
 			if (codes.includes(companyCode)) showCompanyLegacy();
-			resolve(results);
+			resolve({ ...results, ...registers });
 		};
 	});
 }
@@ -229,6 +241,11 @@ const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const menuCodes = ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"];
 const transportCodes = ["SE09", "SE10", "STMS"];
 const companyFunctions = {
+	F2332: [
+		"Cash Flow Analyzer",
+		"[基準日] [予測末日] [留保額] [L001|H001|GROUP] [FORECAST|POSITION|ACTUAL] [実績開始日]",
+	],
+	F0735: ["Check Cash Flow Items", "資金明細・確度区分と原伝票"],
 	SE09: ["移送オーガナイザ", "[依頼番号]"],
 	SE10: ["移送オーガナイザ", "[依頼番号]"],
 	STMS: ["移送管理システム", "[QAS] [依頼番号]"],
@@ -407,7 +424,16 @@ function activateTransaction(code, args = "") {
 		tool.append(output);
 		return;
 	}
-	if (["SM36", "SM37", "SP01", "F1240", ...transportCodes].includes(code)) {
+	if (
+		[
+			"SM36",
+			"SM37",
+			"SP01",
+			"F1240",
+			...transportCodes,
+			...cashFlowCodes,
+		].includes(code)
+	) {
 		const output = element("div", "");
 		output.id = "company-output";
 		tool.append(output);
@@ -758,6 +784,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 				args.length <= 2 && args.every(calendarDate),
 				"F2293 転記日 照会の基準日 の順に YYYY-MM-DD で指定してください。",
 			);
+		const forecastScope = cashFlowCodes.includes(code) ? cashScope(args) : null;
 		const partnerScope = Object.hasOwn(partnerAccounts, code)
 			? partnerSelection(args, workDate())
 			: null;
@@ -768,6 +795,17 @@ async function runCompany(raw, entered = false, proposal = null) {
 			return;
 		}
 		if (code === "MENU" || code === "FB01") return;
+		if (forecastScope) {
+			const scope = forecastScope;
+			if (code === "F0735" && !args.length) {
+				practiceState.cashFlowFilter = {};
+				practiceState.cashReturn = null;
+			}
+			practiceState.cashScope = scope;
+			savePractice();
+			await cashFlowDesk($("company-output"), code, scope);
+			return;
+		}
 		if (transportCodes.includes(code)) {
 			const ids = code === "STMS" && args[0] === "QAS" ? args.slice(1) : args;
 			must(
@@ -1417,6 +1455,11 @@ async function receiveCompanyChange(code) {
 		return;
 	}
 	if (code === transferRegisterKey || code === transferReleaseKey) {
+		if (practiceMode === "free") {
+			await $("company-output")?.refreshCashForecast?.();
+			if (practiceState.transaction === "F3265")
+				$("company-output")?.invalidateProposal?.();
+		}
 		if (
 			practiceMode === "free" &&
 			["F0691", "F111"].includes(practiceState.transaction)
@@ -1432,6 +1475,7 @@ async function receiveCompanyChange(code) {
 	await accessCompanyBooks([code]);
 	if (practiceMode !== "free" || companyPosting) return;
 	const output = $("company-output");
+	await output?.refreshCashForecast?.();
 	if (code === companyCode) {
 		syncCompany();
 		output?.refreshPartnerItems?.();

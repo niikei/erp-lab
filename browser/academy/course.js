@@ -266,6 +266,14 @@ track(
 	{ starter: book.pool_interest.hq, asOf: "2026-09-02" },
 );
 track(
+	"cash-forecast",
+	"送ってよい余資はいくらか ─ F2332・F0735",
+	assignments,
+	"翌月の支払と未充当入金を調べ、会社に残す金額を親会社へ引き継ぐ。",
+	cashForecastSteps(),
+	book.cash_forecast,
+);
+track(
 	"treasury-payment",
 	"支払依頼から銀行引落へ ─ F111",
 	assignments,
@@ -941,6 +949,8 @@ function render() {
 			[...jobs.values()].reverse().map(scheduledMonitorRun),
 		);
 	}
+	if (current.cashForecastStage !== undefined)
+		cashForecastLessonDesk($("screen"), db, current.cashForecastStage);
 	if (current.applicationJobs) applicationJobsDesk($("screen"));
 	if (current.processView)
 		processDesk($("screen"), current.processView, current.instance);
@@ -1623,7 +1633,10 @@ try {
 	else if (params.get("mode") === "guide") openWorkbench("guide");
 	else {
 		const code = canon(params.get("tcode") || "");
-		openWorkbench("free", transportCodes.includes(code) ? code : undefined);
+		openWorkbench(
+			"free",
+			[...transportCodes, ...cashFlowCodes].includes(code) ? code : undefined,
+		);
 	}
 	soundControl?.focus({ preventScroll: true });
 } catch (e) {

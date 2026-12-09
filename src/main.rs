@@ -13,6 +13,7 @@ erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|acc
 erp account-periods DB AS_OF CODE [0L|MG]        monthly opening, debit, credit and closing
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
+erp cash-forecast DB KEY_DATE UNTIL RESERVE_JPY [REQUESTS.json]       dated JPY cash forecast and source items (JSON)
 erp pool-plan PLANT_DB HEADER_DB AS_OF both|up|down TARGET_JPY MIN_JPY MAX_JPY
 erp cutover-export DB AS_OF                 export G/L balances and open-item evidence as JSON
 erp gl-items DB KEY_DATE ACCOUNT [ALL|OPEN|CLEARED [0L|MG [FROM|- [PO]]]]
@@ -171,13 +172,27 @@ fn run(args: &[&str]) -> Result<()> {
         }
         [
             action @ ("report" | "trace" | "account" | "account-periods" | "statement" | "gl-items"
-            | "compare-statements"),
+            | "compare-statements" | "cash-forecast"),
             path,
             args @ ..,
         ] => {
             let mut db = store::database(Path::new(path), false, true)?;
             let snapshot = db.transaction()?;
             let text = match (*action, args) {
+                ("cash-forecast", [day, until, reserve, files @ ..]) if files.len() <= 1 => {
+                    let requests: Vec<fi_ledger_lab::cash_flow::PaymentRequest> =
+                        match files.first() {
+                            Some(file) => serde_json::from_slice(&fs::read(file)?)?,
+                            None => Vec::new(),
+                        };
+                    serde_json::to_string_pretty(&fi_ledger_lab::cash_flow::analyze(
+                        &snapshot,
+                        day,
+                        until,
+                        reserve.parse()?,
+                        &requests,
+                    )?)?
+                }
                 ("gl-items", [day, code, options @ ..]) if options.len() <= 4 => report::gl_items(
                     &snapshot,
                     day,

@@ -1,13 +1,34 @@
 // Each preview reads one dated pair of ledgers. No payment or journal event is written.
 async function companyCashProposal(asOf, terms) {
-	const books = companyStore
-		? await accessCompanyBooks(["L001", "H001"])
-		: temporaryEvents;
+	const { books, requests } = await cashForecastSnapshot(["L001", "H001"]);
 	const plant = companyLedger("L001", books.L001 || []);
 	try {
 		const header = companyLedger("H001", books.H001 || []);
 		try {
-			return readCashProposal(plant, header, asOf, terms);
+			const proposal = readCashProposal(plant, header, asOf, terms);
+			const signed = BigInt(proposal.signed_jpy);
+			if (signed !== 0n) {
+				const sender = signed > 0n ? "L001" : "H001";
+				const scope = {
+					asOf,
+					until: forecastEnd(asOf),
+					reserve: signed > 0n ? terms.target : "0",
+					scope: sender,
+					view: "FORECAST",
+					from: asOf.slice(0, 7) + "-01",
+				};
+				const forecast = readCashForecast(
+					signed > 0n ? plant : header,
+					scope,
+					requests,
+				);
+				proposal.forecast = {
+					scope,
+					ceiling: forecast.ceiling,
+					amount: (signed > 0n ? signed : -signed).toString(),
+				};
+			}
+			return proposal;
 		} finally {
 			header.free();
 		}
@@ -155,6 +176,7 @@ function showCashProposal(target, asOf, read, agreement) {
 					: "基準日に有効な登録がありません。任意条件で試算できます。",
 			),
 		);
+
 		addButton(section, "契約台帳を開く", () => runCompany("F3266A " + asOf));
 		addButton(section, "基準日の登録条件を再読込", () =>
 			runCompany("F3265 " + asOf),
@@ -214,6 +236,30 @@ function showCashProposal(target, asOf, read, agreement) {
 								: "仮条件による試算",
 						),
 					);
+					if (p.forecast) {
+						const { scope, ceiling, amount } = p.forecast;
+						const excess = BigInt(amount) - BigInt(ceiling);
+						const note = element(
+							"p",
+							scope.scope +
+								" の " +
+								scope.until +
+								" までの送金上限は " +
+								displayYen(BigInt(ceiling)) +
+								"。" +
+								(excess > 0n
+									? "今回の案はこれを " + displayYen(excess) + " 上回ります。"
+									: "今回の案はこの範囲に収まります。") +
+								"留保額 " +
+								displayYen(BigInt(scope.reserve)) +
+								"、将来の入金を見込まない条件です。",
+						);
+						note.className = "cash-proposal-forecast";
+						output.append(note);
+						addButton(output, "送金上限の根拠を開く（F2332）", () =>
+							runCompany("F2332 " + cashArgs(scope)),
+						);
+					}
 					if (p.signed_jpy !== "0") {
 						addButton(output, "この案から手入力の支払依頼を作成（F0691）", () =>
 							runCompany("F0691", false, {

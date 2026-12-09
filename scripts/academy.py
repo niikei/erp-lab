@@ -179,6 +179,7 @@ def bundle(runtime, output):
         seminars=syllabus(),
         dictionary=lex,
         cases=cases,
+        cash_forecast=events(CASES / "treasury" / "cash-forecast.erp"),
         pool_interest={
             company: events(CASES / "treasury" / f"interest-{company}.erp")
             for company in ("plant", "hq")
@@ -227,6 +228,7 @@ def bundle(runtime, output):
         ("TRANSFERPAYMENTS", "transfer-payments.js"),
         ("GUIDEDWORK", "guided-work.js"),
         ("PROPOSAL", "cash-proposal.js"),
+        ("CASHFORECAST", "cash-forecast.js"),
         ("JOBMONITOR", "job-monitor.js"),
         ("JOBSCHEDULING", "job-scheduling.js"),
         ("TRANSPORTS", "transports.js"),

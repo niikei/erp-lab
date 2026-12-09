@@ -101,6 +101,11 @@ async function main() {
 		assert(
 			!/35000/.test(await receiver.locator("#company-output").innerText()),
 		);
+		await run(second, "F2332 2026-11-01 2026-11-30 0 H001 POSITION");
+		const amounts = second.locator(".cash-flow-company dd");
+		await amounts.nth(0).filter({ hasText: "30,000円" }).waitFor();
+		await amounts.nth(1).filter({ hasText: "-35,000円" }).waitFor();
+		await amounts.nth(2).filter({ hasText: "-5,000円" }).waitFor();
 		await run(sender, "FF_5");
 		await button(sender, "11月の同額振替二件を使う").press("Enter");
 		await sender.getByRole("button", { name: /内容を検査/ }).press("Enter");
@@ -150,6 +155,9 @@ async function main() {
 			),
 			true,
 		);
+		await amounts.nth(0).filter({ hasText: "-5,000円" }).waitFor();
+		assert.equal(await amounts.nth(1).innerText(), "0円");
+		assert.equal(await amounts.nth(2).innerText(), "-5,000円");
 		assert.deepEqual(errors, []);
 		console.log(
 			"F111 passed: dated release and payment, concurrent identical runs, two independent books, clearing filter, exact debit among two equal amounts, and reload.",

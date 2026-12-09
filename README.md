@@ -62,6 +62,8 @@
 
 製造業の29帳簿、各節の判断・計算、英和辞典、月次と年度の実技試験まで、教科書を開かずに進める。BASIS 当番では支払ジョブの失敗を追い、銀行への二重送信を防ぐ。復旧当番では SQLite のバックアップを実際に戻し、復元点で欠けた仕訳を回復する。SAP の画面・ログと移送は簡略化した演習で、対応する版や出典をゲーム内で引ける。
 
+[今日いくら送れるかを調べる](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=cash-forecast)。工場の預金から銀行引落待ちの振込と来月の仕入代金を差し引き、留保額を守って親会社へ送れる額を答える。[通常業務の F2332](https://niikei.github.io/erp-lab/play/academy.html?tcode=F2332)では自分の帳簿で基準日と予測末日を指定できる。F0735 で元の請求書・入金・支払依頼まで戻れる。Rust の同じ計算は `mise run erp cash-forecast DB 2026-07-31 2026-08-31 20000` で読める。ブラウザの支払依頼台帳は SQLite の外にあるため、CLI では任意の第5引数に依頼の JSON 配列（id、reference、due、released、payer、receiver、文字列の amount）を指定する。
+
 [資金集中の当番を開く](https://niikei.github.io/erp-lab/play/academy.html?station=pool)。工場が目標残高だけを残して親会社に余資を貸す。各社の銀行明細を照合し、連結担当に預金総額と会社間貸借を引き継ぐ。[翌日の返済当番](https://niikei.github.io/erp-lab/play/academy.html?station=pool-return)では、同額の借入二件から返済通知が指定する一件を探す。親会社と工場で伝票番号は異なる。`BANK HQ 2026-11-01` で親会社の銀行照合表を開く。差額がゼロになった後も、入出金の各行で照合伝票番号を確かめる。
 
 ダウンロードした `academy.html` は一ファイルで動く。手元のソースから再作成するには Poppler（`pdftotext`）を入れて `mise run academy` を実行する。

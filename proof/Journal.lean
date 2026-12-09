@@ -375,3 +375,33 @@ theorem zero_amount_does_not_determine_open_count :
     ([-9600, -6400, 6400, 3200, 6400] : List Int).length ≠ ([] : List Int).length := by decide
 
 end OpenItemClearing
+
+namespace LiquidityForecast
+
+-- A due-date bucket and unapplied credits belong to one company, account and party.
+def expectedReceipt (gross credit : Int) : Int := max 0 (gross - credit)
+
+theorem clearing_same_bucket_preserves_receipt (gross credit matched : Int) :
+    expectedReceipt (gross - matched) (credit - matched) = expectedReceipt gross credit := by
+  unfold expectedReceipt
+  congr 1
+  omega
+
+-- Bank is a signed asset balance. Pending is the outstanding outgoing amount.
+theorem bank_debit_preserves_projected_position (bank pending amount : Int) :
+    (bank - amount) - (pending - amount) = bank - pending := by omega
+
+def sendLimit (bank payments reserve : Int) : Int := max 0 (bank - payments - reserve)
+
+theorem within_limit_iff_reserve_remains (bank payments reserve transfer : Int)
+    (funded : payments + reserve ≤ bank) :
+    transfer ≤ sendLimit bank payments reserve ↔ reserve ≤ bank - payments - transfer := by
+  unfold sendLimit
+  omega
+
+theorem zero_limit_in_shortfall (bank payments reserve : Int)
+    (short : bank < payments + reserve) : sendLimit bank payments reserve = 0 := by
+  unfold sendLimit
+  omega
+
+end LiquidityForecast
