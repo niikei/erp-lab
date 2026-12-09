@@ -1013,6 +1013,18 @@
       "publisher": "SAP",
       "title": "What is ERP?",
       "url": "https://www.sap.com/resources/what-is-erp"
+    },
+    {
+      "id": "manage-bank-account-balances",
+      "publisher": "SAP",
+      "title": "Manage Bank Account Balances (SAP S/4HANA Cloud Public Edition 2608)",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/e5ec5859d8e54df98492d80564a734c0/c0efe436b251410e845329449db6e73e.html?locale=en-US&version=2608.500"
+    },
+    {
+      "id": "bank-value-adjustments",
+      "publisher": "SAP",
+      "title": "Balance Adjustment Details for Value Date Balances",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/e296651f454c4284ade361292c633d69/53af9b07d91d4107a579b512ae9e5700.html"
     }
   ],
   "terms": [
@@ -5355,6 +5367,76 @@
       "sources": [
         "sap-what-is-erp"
       ]
+    },
+    {
+      "key": "closing-ledger-balance",
+      "english": "Closing Ledger Balance",
+      "japanese": "銀行記帳残高",
+      "reading": "ぎんこうきちょうざんだか",
+      "domain": "銀行",
+      "areas": [
+        "Treasury",
+        "FI-BL"
+      ],
+      "aliases": [
+        "CLBD",
+        "bank booked balance"
+      ],
+      "definition": "The end-of-day balance reported by the bank after booking the day's entries.",
+      "definition_ja": "銀行がその日の入出金を記帳した後で明細に記載する残高。銀行側の残高であり、企業の総勘定元帳との差は銀行照合で調べる。",
+      "example_en": "The bank booked our 80,000 yen transfer on October 31. Its closing ledger balance is 20,000 yen.",
+      "example_ja": "銀行は10月31日に振込80,000円を記帳した。その日末の銀行記帳残高は20,000円である。",
+      "sources": [
+        "manage-bank-account-balances",
+        "bank-value-adjustments"
+      ]
+    },
+    {
+      "key": "closing-value-date-balance",
+      "english": "Closing Value Date Balance",
+      "japanese": "日末起算日残高",
+      "reading": "にちまつきさんびざんだか",
+      "domain": "銀行",
+      "areas": [
+        "Treasury",
+        "FI-BL"
+      ],
+      "aliases": [
+        "起算日残高",
+        "value date balance"
+      ],
+      "definition": "An interest-bearing closing balance, obtained by excluding booked entries whose value dates are later than the statement date.",
+      "definition_ja": "当日の利息計算の基準となる残高。銀行記帳残高から、当日までに記帳され、起算日が当日より後に来る入出金を符号付きで差し引く。",
+      "example_en": "The debit of 80,000 yen takes value on November 2. The closing value date balance on October 31 is 100,000 yen.",
+      "example_ja": "引落80,000円の起算日は11月2日なので、10月31日の起算日残高は100,000円である。",
+      "sources": [
+        "manage-bank-account-balances",
+        "bank-value-adjustments"
+      ]
+    },
+    {
+      "key": "closing-available-balance",
+      "english": "Closing Available Balance",
+      "japanese": "日末利用可能残高",
+      "reading": "にちまつりようかのうざんだか",
+      "domain": "銀行",
+      "areas": [
+        "Treasury",
+        "FI-BL"
+      ],
+      "aliases": [
+        "CLAV",
+        "available balance",
+        "利用可能残高"
+      ],
+      "definition": "The amount available for use at the close of the day. In SAP Cash Management it may come from the bank statement or be copied from the closing value date balance when the bank supplies no such figure.",
+      "definition_ja": "日末時点で口座から利用できる金額。SAP の日末残高照会では、銀行からの通知額と、通知がないときに起算日残高から転記した値の両方が現れる。",
+      "example_en": "The bank explicitly reported zero available on November 1. Did it report an amount on November 3?",
+      "example_ja": "11月1日に銀行が明示した利用可能残高は0円です。11月3日にも銀行から金額の通知がありましたか。",
+      "sources": [
+        "manage-bank-account-balances",
+        "bank-value-adjustments"
+      ]
     }
   ],
   "cases": [
@@ -5987,6 +6069,33 @@
       "sources": [
         "cash-flow-analyzer",
         "cash-flow-certainty"
+      ]
+    },
+    {
+      "key": "bank-balance-disagrees",
+      "english": "Why do the bank's closing balances differ?",
+      "symptom_ja": "通帳には20,000円しか残っていないのに起算日残高に100,000円と出る。",
+      "keywords": [
+        "F5175",
+        "CLBD",
+        "CLAV",
+        "起算日",
+        "通帳",
+        "利用可能残高"
+      ],
+      "evidence_ja": [
+        "日末明細の期末日と取込日を確かめ、過去の明細を含めてまだ起算日が来ていない入出金の符号を調べる。",
+        "利用可能残高が銀行明示か起算日残高からの転記かを区別する。"
+      ],
+      "decision_ja": "起算日が先の引落は、記帳残高から負の金額を差し引くと戻る。送金担当に伝える際は利用可能残高の出どころを添える。",
+      "term_keys": [
+        "closing-ledger-balance",
+        "closing-value-date-balance",
+        "closing-available-balance"
+      ],
+      "sources": [
+        "manage-bank-account-balances",
+        "bank-value-adjustments"
       ]
     }
   ],
@@ -7118,6 +7227,26 @@
       "sources": [
         "cash-flow-items",
         "cash-flow-items-id"
+      ]
+    },
+    {
+      "key": "f5175",
+      "english": "Manage Bank Account Balances",
+      "japanese": "銀行口座残高管理",
+      "area": "Treasury",
+      "evidence_ja": "銀行口座の日末残高と履歴を照会し、起算日残高の調整明細を開ける。実機には日中残高、手入力やファイルによる残高登録の機能もある。",
+      "lab_ja": "教材では camt.053 の日末残高を扱う。銀行明細の取込日と期末日で過去時点を選び、通知額、起算日の調整、利用可能残高の出どころを確かめる。",
+      "term_keys": [
+        "closing-ledger-balance",
+        "closing-value-date-balance",
+        "closing-available-balance"
+      ],
+      "case_keys": [
+        "bank-balance-disagrees"
+      ],
+      "sources": [
+        "manage-bank-account-balances",
+        "bank-value-adjustments"
       ]
     }
   ],
@@ -9726,6 +9855,59 @@
           "ja": "ありました。その注文で4月4日に24個、全部受け取っています。"
         }
       ]
+    },
+    {
+      "key": "can-we-use-the-bank-balance",
+      "english": "Can we use the bank balance?",
+      "japanese": "画面の残高は使えますか",
+      "keywords": [
+        "F5175",
+        "CLAV",
+        "コピー",
+        "銀行通知"
+      ],
+      "app_keys": [
+        "f5175"
+      ],
+      "case_keys": [
+        "bank-balance-disagrees"
+      ],
+      "term_keys": [
+        "closing-ledger-balance",
+        "closing-value-date-balance",
+        "closing-available-balance"
+      ],
+      "sources": [
+        "manage-bank-account-balances",
+        "bank-value-adjustments"
+      ],
+      "system_messages": [],
+      "turns": [
+        {
+          "role_en": "Treasurer",
+          "role_ja": "資金担当",
+          "en": "Can I use the 100,000 yen shown for November 1?",
+          "ja": "11月1日の画面にある100,000円を使えますか。"
+        },
+        {
+          "role_en": "Bank accountant",
+          "role_ja": "銀行担当",
+          "en": "That's the value date balance. The bank reported zero available on that statement.",
+          "ja": "それは起算日残高です。その日の明細で銀行が利用できると知らせた金額は0円です。"
+        },
+        {
+          "role_en": "Treasurer",
+          "role_ja": "資金担当",
+          "en": "And the 35,000 yen available on November 3? Was that confirmed by the bank?",
+          "ja": "11月3日の利用可能残高35,000円は、銀行が確認した金額ですか。"
+        },
+        {
+          "role_en": "Bank accountant",
+          "role_ja": "銀行担当",
+          "en": "There was no closing available amount on that statement. The system copied the value date balance.",
+          "ja": "その明細に利用可能残高の記載はありません。システムが起算日残高を転記した値です。"
+        }
+      ]
     }
   ],
   "practice": [
@@ -10025,6 +10207,18 @@
       "articles": [
         "glossary-enterprise-resource-planning",
         "dialogue-where-are-the-wheels"
+      ]
+    },
+    {
+      "station": "bank-balances",
+      "title": "同じ口座の三つの日末残高を照合する",
+      "articles": [
+        "glossary-closing-ledger-balance",
+        "glossary-closing-value-date-balance",
+        "glossary-closing-available-balance",
+        "case-bank-balance-disagrees",
+        "app-f5175",
+        "dialogue-can-we-use-the-bank-balance"
       ]
     }
   ]

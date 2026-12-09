@@ -3,6 +3,7 @@ mod api;
 mod assets;
 pub mod authorization;
 mod bank;
+pub mod bank_balances;
 pub mod bank_file;
 #[cfg(target_arch = "wasm32")]
 mod browser;

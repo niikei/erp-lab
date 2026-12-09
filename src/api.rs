@@ -69,6 +69,7 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
             }
             Ok(grid(&report::run_in(db, day, name, ledger)?))
         }
+        "/api/bank-balances" => crate::bank_balances::at(db, day, field("through")?),
         "/api/cash-forecast" => {
             ensure!(
                 ledger == crate::ledger::Ledger::Base,
@@ -211,7 +212,8 @@ pub fn write(db: &mut Connection, route: &str, data: &[u8]) -> Result<Value> {
         let input: BankFileRequest = serde_json::from_slice(data)?;
         let result = crate::bank_file::import(db, &input.day, &input.xml, input.commit)?;
         return Ok(
-            json!({"status":result.status,"document":result.document,"event":result.event,"entries":grid(&result.detail)}),
+            json!({"status":result.status,"document":result.document,"event":result.event,"entries":grid(&result.detail),
+                "reported_available":result.reported_available.map(|v|v.to_string())}),
         );
     }
     let tokens: Vec<String> = serde_json::from_slice(data)?;

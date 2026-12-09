@@ -405,3 +405,19 @@ theorem zero_limit_in_shortfall (bank payments reserve : Int)
   omega
 
 end LiquidityForecast
+
+namespace BankClosingBalance
+
+def valueDated (booked future : Int) : Int := booked - future
+
+theorem booking_before_value_date (booked future entry : Int) :
+    valueDated (booked + entry) (future + entry) = valueDated booked future := by
+  unfold valueDated
+  omega
+
+theorem reaching_value_date (booked future entry : Int) :
+    valueDated booked (future - entry) = valueDated booked future + entry := by
+  unfold valueDated
+  omega
+
+end BankClosingBalance

@@ -55,6 +55,11 @@ def exercise(executable, path):
             "rows"
         ]
         assert books["income"]["rows"][-1][-1] == "50000"
+        assert read("/api/bank-balances", day=apr, through=apr)["balance"] is None
+        assert (
+            read("/api/cash-forecast", day=apr, until=apr, reserve="0")["actual"]
+            == "310000"
+        )
         account = read("/api/account", day=apr, code="1210")
         assert [r[1] for r in account["rows"]] == ["MAT", "WAGE", "FG"]
         assert sum(int(r[-1]) for r in account["rows"]) == 40000

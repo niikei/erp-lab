@@ -16,7 +16,7 @@ const guideRoutes = [
 	],
 	[
 		"銀行・資金集中",
-		"bank bank-items bank-file-books cash-forecast pool treasury-payment transfer-evidence pool-return pool-interest-desk pool-interest",
+		"bank bank-items bank-file-books bank-balances cash-forecast pool treasury-payment transfer-evidence pool-return pool-interest-desk pool-interest",
 	],
 	[
 		"BASIS・開発",
@@ -24,6 +24,7 @@ const guideRoutes = [
 	],
 ];
 const guideCodes = {
+	"bank-balances": "F5175 F1564 F1520",
 	"cash-forecast": "F2332 F0735 F3265",
 	fb01: "FB01 FB03",
 	transactions: "ME21N MIGO MIRO FB60 FB70 F-28 F-32 F-53 FB08 FBRA",
@@ -82,6 +83,11 @@ const guideFoundations = [
 	],
 ];
 const guideSubjects = {
+	"bank-balances": [
+		"銀行が知らせる残高",
+		"通帳に載った日と、銀行が利息の計算に使う日はずれることがあります。今すぐ使える金額を銀行が別に知らせることもあります。",
+		"工場の通帳から80,000円が引かれました。担当者に返事をする前に、銀行の記帳日と起算日を見てみましょう。",
+	],
 	"cash-forecast": [
 		"Liquidity Forecast（資金繰り予測）",
 		"取引先からいつお金が入り、いつ支払うかを見積もって、将来の口座残高を調べる仕事です。",

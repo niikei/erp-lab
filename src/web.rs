@@ -78,6 +78,8 @@ fn dispatch(req: &mut Request, path: &Path, address: &str) -> Result<Reply> {
                 | "/api/statement-comparison"
                 | "/api/posting-period"
                 | "/api/pool-interest"
+                | "/api/bank-balances"
+                | "/api/cash-forecast"
                 | "/api/journal-entry"
                 | "/api/trace"
                 | "/api/documents"

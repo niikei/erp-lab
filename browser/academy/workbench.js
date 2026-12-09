@@ -237,9 +237,16 @@ function openWorkbench(mode, initialCode) {
 		$("company-day").value = practiceState.workDay || day;
 		const code = initialCode || practiceState.transaction || "MENU";
 		if (
-			["BANK", "POOL", "F3265", "F3266A", "F1564", "F1520", "F6388"].includes(
-				code,
-			)
+			[
+				"BANK",
+				"POOL",
+				"F3265",
+				"F3266A",
+				"F1564",
+				"F1520",
+				"F6388",
+				"F5175",
+			].includes(code)
 		)
 			runCompany(
 				[
@@ -247,9 +254,13 @@ function openWorkbench(mode, initialCode) {
 					practiceState.reportDate || $("company-day").value,
 					code === "F1520"
 						? practiceState.bankItem
-						: code === "F6388"
-							? practiceState.monitorDay
-							: "",
+						: code === "F1564"
+							? practiceState.bankStatementDoc
+							: code === "F5175"
+								? practiceState.balanceDay
+								: code === "F6388"
+									? practiceState.monitorDay
+									: "",
 				]
 					.filter(Boolean)
 					.join(" "),

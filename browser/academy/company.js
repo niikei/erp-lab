@@ -265,7 +265,8 @@ const companyFunctions = {
 		"Bank Statement Monitor",
 		"照会基準日 [明細表の期末日]（YYYY-MM-DD）",
 	],
-	F1564: ["Manage Bank Statements", "基準日（省略時は業務日）"],
+	F1564: ["Manage Bank Statements", "照会基準日 [取込伝票ID]"],
+	F5175: ["Manage Bank Account Balances", "取込の照会日 [明細の期末日]"],
 	BANK: ["会社の銀行照合表", "基準日（省略時は業務日）"],
 	COMPANY: [
 		"会社帳簿を切り替える",
@@ -363,7 +364,11 @@ function workDate() {
 	must(calendarDate(date), "業務日を YYYY-MM-DD で入力してください。");
 	return date;
 }
-function activateTransaction(code, args = "") {
+function activateTransaction(
+	code,
+	args = "",
+	previousInput = $("company-code").value,
+) {
 	rememberCommand(code);
 	const area = $("workbench").querySelector(".workspace-grid"),
 		tool = $("company-tool");
@@ -371,7 +376,7 @@ function activateTransaction(code, args = "") {
 	savePractice();
 	tool.replaceChildren();
 	companyMessage("");
-	$("company-code").value = "";
+	if ($("company-code").value === previousInput) $("company-code").value = "";
 	const voucher = code === "FB01";
 	area.hidden = !voucher;
 	$("workbench").querySelector(".bar").hidden = !voucher;
@@ -436,6 +441,7 @@ function activateTransaction(code, args = "") {
 			"F1240",
 			...transportCodes,
 			...cashFlowCodes,
+			"F5175",
 		].includes(code)
 	) {
 		const output = element("div", "");
@@ -729,6 +735,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 	}
 	const request = ++companyCommand;
 	const state = practiceState;
+	const previousInput = $("company-code").value;
 	$("company-shell").setAttribute("aria-busy", "true");
 	try {
 		must(
@@ -793,7 +800,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			? partnerSelection(args, workDate())
 			: null;
 		if (!entered || practiceState.transaction !== code)
-			activateTransaction(code, args.join(" "));
+			activateTransaction(code, args.join(" "), previousInput);
 		if (code === "FF_5" || code === "F1680") {
 			must(!args.length, "画面で教材例または XML ファイルを選択してください。");
 			return;
@@ -849,6 +856,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"F3265",
 			"F1520",
 			"F1564",
+			"F5175",
 			"F6388",
 			"BANK",
 			"POOL",
@@ -1021,19 +1029,38 @@ async function runCompany(raw, entered = false, proposal = null) {
 			remember(closingDay);
 			return;
 		}
-		if (code === "F1564") {
-			const asOf = input || date;
+		if (code === "F5175") {
+			const [asOf = date, through = asOf] = args;
 			must(
-				args.length <= 1 && calendarDate(asOf),
-				"F1564 [YYYY-MM-DD] と入力してください。",
+				args.length <= 2 &&
+					calendarDate(asOf) &&
+					calendarDate(through) &&
+					through <= asOf,
+				"F5175 取込の照会日 [明細の期末日]。期末日には照会日以前の日付を指定してください。",
 			);
 			practiceState.reportDate = asOf;
+			practiceState.balanceDay = through;
+			savePractice();
+			bankBalanceDesk($("company-output"), () => practiceLedger, asOf, through);
+			return;
+		}
+		if (code === "F1564") {
+			const [asOf = date, statement = ""] = args;
+			must(
+				args.length <= 2 &&
+					calendarDate(asOf) &&
+					(!statement || /^BS-\d{4}-\d{2}-\d{2}-\d+$/.test(statement)),
+				"F1564 [照会日 YYYY-MM-DD] [取込伝票ID] と入力してください。",
+			);
+			practiceState.reportDate = asOf;
+			practiceState.bankStatementDoc = statement;
 			savePractice();
 			showBankStatements(
 				$("company-output"),
 				practiceLedger,
 				companyCode,
 				asOf,
+				statement,
 			);
 			companyMessage(companyCode + "　" + asOf + " までの取込済み明細表");
 			return;
@@ -1511,6 +1538,7 @@ async function receiveCompanyChange(code) {
 			practiceLedger,
 			companyCode,
 			output.dataset.asOf,
+			practiceState.bankStatementDoc,
 		);
 	if (practiceState.transaction === "F3265") output.invalidateProposal?.();
 	if (practiceState.transaction === "POOL")

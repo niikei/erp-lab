@@ -266,6 +266,13 @@ track(
 	{ starter: book.pool_interest.hq, asOf: "2026-09-02" },
 );
 track(
+	"bank-balances",
+	"銀行の三つの残高 ─ F5175",
+	assignments,
+	"銀行から届く三日分の明細表を開き、工場の資金担当からの照会に答える。",
+	bankBalanceSteps(),
+);
+track(
 	"cash-forecast",
 	"送ってよい余資はいくらか ─ F2332・F0735",
 	assignments,
@@ -716,6 +723,9 @@ function rehydrate() {
 			? [...baseSeed, actual]
 			: active.starter,
 	);
+	if (active.id === "bank-balances" && !record.restored)
+		for (const file of book.bank_balances)
+			db.change("/api/bank-file", JSON.stringify({ ...file, commit: true }));
 	if (record.restored && record.backup) {
 		db.free();
 		db = Ledger.from_file(decodedBytes(record.backup.data));
@@ -951,6 +961,13 @@ function render() {
 	}
 	if (current.cashForecastStage !== undefined)
 		cashForecastLessonDesk($("screen"), db, current.cashForecastStage);
+	if (current.bankBalanceDay)
+		bankBalanceDesk(
+			$("screen"),
+			() => db,
+			"2026-11-04",
+			current.bankBalanceDay,
+		);
 	if (current.applicationJobs) applicationJobsDesk($("screen"));
 	if (current.processView)
 		processDesk($("screen"), current.processView, current.instance);
@@ -1635,7 +1652,9 @@ try {
 		const code = canon(params.get("tcode") || "");
 		openWorkbench(
 			"free",
-			[...transportCodes, ...cashFlowCodes].includes(code) ? code : undefined,
+			[...transportCodes, ...cashFlowCodes, "F5175"].includes(code)
+				? code
+				: undefined,
 		);
 	}
 	soundControl?.focus({ preventScroll: true });

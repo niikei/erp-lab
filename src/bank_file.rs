@@ -122,10 +122,11 @@ struct Statement {
     opening: i64,
     closing_day: String,
     closing: i64,
+    closing_available: Option<i64>,
     entries: Vec<Entry>,
 }
 
-fn balance<'a, 'b>(node: Node<'a, 'b>, code: &str) -> Result<(String, i64)> {
+fn balance(node: Node<'_, '_>, code: &str) -> Result<Option<(String, i64)>> {
     let mut matched = None;
     for n in node.children().filter(|n| n.has_tag_name((XMLNS, "Bal"))) {
         if value(n, &["Tp", "CdOrPrtry", "Cd"]).ok() == Some(code) {
@@ -133,7 +134,7 @@ fn balance<'a, 'b>(node: Node<'a, 'b>, code: &str) -> Result<(String, i64)> {
             matched = Some((value(n, &["Dt", "Dt"])?.to_owned(), signed(n)?));
         }
     }
-    matched.with_context(|| format!("missing {code} balance"))
+    Ok(matched)
 }
 
 impl Statement {
@@ -157,8 +158,17 @@ impl Statement {
                 && value(s, &["Acct", "Ccy"])? == "JPY",
             "wrong bank account or currency"
         );
-        let (opening_day, opening) = balance(s, "OPBD")?;
-        let (closing_day, closing) = balance(s, "CLBD")?;
+        let (opening_day, opening) = balance(s, "OPBD")?.context("missing OPBD balance")?;
+        let (closing_day, closing) = balance(s, "CLBD")?.context("missing CLBD balance")?;
+        let closing_available = if let Some((day, amount)) = balance(s, "CLAV")? {
+            ensure!(
+                day == closing_day,
+                "closing available balance date differs from closing ledger date"
+            );
+            Some(amount)
+        } else {
+            None
+        };
         let mut entries = Vec::new();
         for n in s.children().filter(|n| n.has_tag_name((XMLNS, "Ntry"))) {
             ensure!(
@@ -190,6 +200,7 @@ impl Statement {
             opening,
             closing_day,
             closing,
+            closing_available,
             entries,
         })
     }
@@ -260,6 +271,9 @@ impl Statement {
                 e.amount.to_string(),
             ]);
         }
+        if let Some(amount) = self.closing_available {
+            args.extend(["CLAV".into(), "V1".into(), amount.to_string()]);
+        }
         if self.entries.iter().any(|e| !e.transaction_refs.is_empty()) {
             // Versioned optional suffix. The historical four-token row remains
             // byte-for-byte identical for statements without transaction details.
@@ -298,8 +312,12 @@ impl Statement {
         // The second token of a legacy row is a booking date, never "V1".
         let separator = rows
             .chunks(4)
-            .position(|r| r.starts_with(&["TXREFS", "V1"]));
-        let (rows, suffix) = rows.split_at(separator.map_or(rows.len(), |i| 4 * i));
+            .position(|r| r.starts_with(&["TXREFS", "V1"]) || r.starts_with(&["CLAV", "V1"]));
+        let (rows, extra) = rows.split_at(separator.map_or(rows.len(), |i| 4 * i));
+        let (closing_available, suffix) = match extra {
+            ["CLAV", "V1", amount, rest @ ..] => (Some(amount.parse()?), rest),
+            _ => (None, extra),
+        };
         ensure!(
             *account == expected_account && rows.len().is_multiple_of(4),
             "invalid statement account or rows"
@@ -316,6 +334,10 @@ impl Statement {
             });
         }
         if !suffix.is_empty() {
+            ensure!(
+                suffix.starts_with(&["TXREFS", "V1"]),
+                "invalid bank statement extension"
+            );
             let mut bytes = Vec::new();
             for token in &suffix[2..] {
                 ensure!(
@@ -343,6 +365,7 @@ impl Statement {
             opening: opening.parse()?,
             closing_day: (*closing_day).into(),
             closing: closing.parse()?,
+            closing_available,
             entries,
         })
     }
@@ -370,7 +393,7 @@ pub fn post_statement(tx: &Transaction<'_>, p: &Posting<'_>, args: &[&str]) -> R
         );
     }
     tx.execute(
-        "INSERT INTO bank_statements VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+        "INSERT INTO bank_statements(doc,account_id,statement_id,sequence,opening_day,opening,closing_day,closing) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
         params![
             p.id,
             account,
@@ -382,6 +405,12 @@ pub fn post_statement(tx: &Transaction<'_>, p: &Posting<'_>, args: &[&str]) -> R
             s.closing
         ],
     )?;
+    if let Some(amount) = s.closing_available {
+        tx.execute(
+            "INSERT INTO bank_available_balances(statement, amount) VALUES (?1,?2)",
+            params![p.id, amount],
+        )?;
+    }
     for (i, entry) in s.entries.iter().enumerate() {
         let child = format!("{}.{}", p.id, i + 1);
         let direction = if entry.amount > 0 { "IN" } else { "OUT" };
@@ -422,6 +451,7 @@ pub fn post_statement(tx: &Transaction<'_>, p: &Posting<'_>, args: &[&str]) -> R
 }
 
 pub struct ImportResult {
+    pub reported_available: Option<i64>,
     pub event: String,
     pub status: &'static str,
     pub document: String,
@@ -468,6 +498,7 @@ pub fn import(db: &mut Connection, day: &str, xml: &str, commit: bool) -> Result
         tx.rollback()?;
     }
     Ok(ImportResult {
+        reported_available: s.closing_available,
         event,
         status: state,
         document: key,

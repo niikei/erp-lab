@@ -180,6 +180,19 @@ def bundle(runtime, output):
         dictionary=lex,
         cases=cases,
         cash_forecast=events(CASES / "treasury" / "cash-forecast.erp"),
+        bank_balances=[
+            {
+                "day": day,
+                "xml": (
+                    CASES / "treasury" / "bank-balances" / f"{seq}.xml"
+                ).read_text(),
+            }
+            for seq, day in [
+                (103, "2026-11-01"),
+                (104, "2026-11-02"),
+                (105, "2026-11-04"),
+            ]
+        ],
         pool_interest={
             company: events(CASES / "treasury" / f"interest-{company}.erp")
             for company in ("plant", "hq")
@@ -236,6 +249,7 @@ def bundle(runtime, output):
         ("AUTHORIZATION", "authorization.js"),
         ("COMMANDPICKER", "command-picker.js"),
         ("BANKFILES", "bank-files.js"),
+        ("BANKBALANCES", "bank-balances.js"),
         ("BANKITEMS", "bank-items.js"),
         ("PARTNERITEMS", "partner-items.js"),
         ("PAYMENTPROPOSALS", "payment-proposal.js"),

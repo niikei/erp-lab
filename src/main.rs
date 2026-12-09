@@ -13,6 +13,7 @@ erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|acc
 erp account-periods DB AS_OF CODE [0L|MG]        monthly opening, debit, credit and closing
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
+erp bank-balances DB INQUIRY_DATE STATEMENT_DATE   inspect bank-reported and value-date balances
 erp cash-forecast DB KEY_DATE UNTIL RESERVE_JPY [REQUESTS.json]       dated JPY cash forecast and source items (JSON)
 erp pool-plan PLANT_DB HEADER_DB AS_OF both|up|down TARGET_JPY MIN_JPY MAX_JPY
 erp cutover-export DB AS_OF                 export G/L balances and open-item evidence as JSON
@@ -98,6 +99,16 @@ fn run(args: &[&str]) -> Result<()> {
             let result = bank_file::import(&mut db, day, &xml, *mode == "post")?;
             println!("{}", result.summary);
             print!("{}", result.detail);
+        }
+        ["bank-balances", path, day, through] => {
+            let mut db = store::database(Path::new(path), false, true)?;
+            let snapshot = db.transaction()?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&fi_ledger_lab::bank_balances::at(
+                    &snapshot, day, through
+                )?)?
+            );
         }
         [
             "pool-plan",

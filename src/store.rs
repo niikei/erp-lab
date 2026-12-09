@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 27;
+pub(crate) const SCHEMA_VERSION: i64 = 28;
 
 pub(crate) const UPGRADES: [&str; (SCHEMA_VERSION - 1) as usize] = [
     include_str!("terms.sql"),
@@ -36,6 +36,7 @@ pub(crate) const UPGRADES: [&str; (SCHEMA_VERSION - 1) as usize] = [
     include_str!("grir.sql"),
     include_str!("gl_clearing.sql"),
     include_str!("transfer_payments.sql"),
+    include_str!("closing_available.sql"),
 ];
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {

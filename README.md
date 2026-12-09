@@ -230,6 +230,15 @@ mise run erp bank-file feed.db 2026-06-04 cases/bank-day.xml post
 mise run erp report feed.db 2026-06-04 bank-files
 ```
 
+同じ口座でも、通帳に載る日と利息の計算に使う日が異なる。F5175 では、日末の銀行記帳残高、起算日残高、利用可能残高を照会できる。利用可能額は銀行が明記した額か、記載がなく起算日残高から転記した額かを確かめる。[銀行の三つの残高を体験する](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=bank-balances) · [自分の口座で F5175 を開く](https://niikei.github.io/erp-lab/play/academy.html?tcode=F5175)
+
+```sh
+mise run erp init balances.db L001
+mise run erp bank-file balances.db 2026-11-01 cases/treasury/bank-balances/103.xml post
+mise run erp bank-file balances.db 2026-11-02 cases/treasury/bank-balances/104.xml post
+mise run erp bank-balances balances.db 2026-11-02 2026-11-01
+```
+
 ## 移行を受け入れる前に
 
 [3月末の旧帳簿](migration/legacy.json)と Rust の基準日抽出を DuckDB で照合する。六つの open items のうち、同じ得意先の同額請求二件を入れ替えた。G/L と取引先別件数・金額の一致を確かめた後で、どの請求の期日と証憑が違うかを調べる。第一の対応表は差異を報告して終了値1、原票に基づく第二の対応表は終了値0を返す。

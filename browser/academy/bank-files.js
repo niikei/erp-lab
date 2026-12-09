@@ -83,7 +83,7 @@ function drawBankStatement(target, statement, expanded, openItem) {
 		details.append(element("p", "この明細表の入出金は0件です。"));
 	target.append(details);
 }
-function showBankStatements(target, ledger, company, asOf) {
+function showBankStatements(target, ledger, company, asOf, selected = "") {
 	target.dataset.asOf = asOf;
 	const statements = groupBankStatements(report(ledger, asOf, "bank-files"));
 	target.replaceChildren(element("h3", company + "-JPY の銀行明細表"));
@@ -91,15 +91,28 @@ function showBankStatements(target, ledger, company, asOf) {
 		target.append(
 			element("p", "この基準日までに取り込んだ明細表はありません。"),
 		);
-	for (const [i, statement] of statements.reverse().entries())
+	if (selected && !statements.some((s) => s.statement === selected))
+		target.append(
+			element("p", "指定した明細は、この照会日までの取込記録にありません。"),
+		);
+	for (const [i, statement] of statements.reverse().entries()) {
 		drawBankStatement(
 			target,
 			statement,
-			i === 0,
+			selected ? statement.statement === selected : i === 0,
 			target.id === "company-output"
 				? (id) => runCompany("F1520 " + asOf + " " + id)
 				: null,
 		);
+		if (target.id === "company-output") {
+			const details = target.lastElementChild;
+			addButton(details, "この期末日の三つの残高を見る", () =>
+				runCompany("F5175 " + asOf + " " + statement.closing_day),
+			);
+			if (selected === statement.statement)
+				details.querySelector("summary").focus();
+		}
+	}
 	addButton(target, "銀行照合表を開く", () =>
 		target.id === "screen"
 			? renderBankEvidence(target, ledger, company, asOf)
@@ -268,6 +281,15 @@ function bankImportForm(tool) {
 			);
 			const [statement] = groupBankStatements(result.entries);
 			drawBankStatement(output, statement, true);
+			output.append(
+				element(
+					"p",
+					result.reported_available === null
+						? "銀行通知に日末利用可能残高（CLAV）の記載はありません。"
+						: "銀行が通知した日末利用可能残高（CLAV）　" +
+								displayYen(result.reported_available),
+				),
+			);
 			if (result.status === "already imported") {
 				companyMessage(
 					"同じ銀行明細は登録済みです。取込日 " + statement.imported,
