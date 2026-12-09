@@ -10,7 +10,7 @@
 
 **[工場 L001 の業務端末](https://niikei.github.io/erp-lab/play/academy.html)** · [親会社 H001](https://niikei.github.io/erp-lab/play/academy.html?company=H001) · [オフライン版](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
 
-初めてなら「この工場で何をするの？」から、注文した車輪が倉庫に届くまでを見学できる。「SM37 って何？」では、倉庫からの問い合わせメモを読み、実行一覧を開き、ログに残った出力時刻と参照番号で返事をする。[初めての方へ](https://niikei.github.io/erp-lab/play/academy.html?mode=guide)
+初めてなら「この工場で何をするの？」から、注文した車輪が倉庫に届くまでを見学できる。「SM37 って何？」では、倉庫からの問い合わせメモを読み、実行一覧を開き、ログに残った出力時刻と参照番号で返事をする。同じ実行を通常業務の別タブでも照会できる。[SM37 を開く](https://niikei.github.io/erp-lab/play/academy.html?tcode=SM37) · [初めての方へ](https://niikei.github.io/erp-lab/play/academy.html?mode=guide)
 
 練習には架空の伝票と銀行明細を使う。公開版の業務端末は、転記と照会を利用者のブラウザ内で処理する。同じブラウザープロファイルを共用すると、次に使う人もその帳簿を開ける。保存領域は `niikei.github.io` 単位で共有される。書き出した SQLite 帳簿や手帳を渡すと、受け取った人もその中身を読める。
 

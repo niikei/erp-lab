@@ -439,6 +439,16 @@ function firstFactoryOrder() {
 	);
 	return scene;
 }
+function companyScreenLink(label, code) {
+	const link = element("a", label);
+	const url = new URL(location.href);
+	url.search = new URLSearchParams({ tcode: code }).toString();
+	url.hash = "";
+	link.href = url.href;
+	link.target = "_blank";
+	link.rel = "noopener";
+	return link;
+}
 // Let a first-time operator follow a help-desk note into the same SM37 monitor as the workbench.
 function firstJobInquiry() {
 	const scene = element("details", "");
@@ -508,13 +518,18 @@ function firstJobInquiry() {
 			else if (canon(ref.value) !== run.reference)
 				reply.textContent =
 					"最後の行で「入庫一覧の出力終了」のすぐ前を見てください。そこに倉庫が知りたい参照番号があります。";
-			else
+			else {
 				reply.textContent =
 					"倉庫への返事　「" +
 					run.reference +
 					" の入庫一覧は " +
 					run.log.at(-1)[0] +
 					" に出力を終えました」。SM37 で一覧を開き、仕事の名前と実行番号で一回分を選び、そのログから回答できました。";
+				reply.append(
+					" ",
+					companyScreenLink("通常業務の SM37 で自分でも探す（別タブ）", "SM37"),
+				);
+			}
 		};
 		monitor.querySelector('input[type="search"]').focus();
 	};
@@ -814,19 +829,14 @@ function renderStepCoach(task) {
 	root.append(element("h3", "操作ガイド"));
 	if (["stms", "transport-organizer", "cash-forecast"].includes(active.id)) {
 		const forecast = active.id === "cash-forecast";
-		const link = element(
-			"a",
-			forecast
-				? "自分の会社の資金繰りを調べる（別タブ）"
-				: "通常業務で移送依頼を作る（別タブ）",
+		root.append(
+			companyScreenLink(
+				forecast
+					? "自分の会社の資金繰りを調べる（別タブ）"
+					: "通常業務で移送依頼を作る（別タブ）",
+				forecast ? "F2332" : "SE09",
+			),
 		);
-		const url = new URL(location.href);
-		url.search = "";
-		url.searchParams.set("tcode", forecast ? "F2332" : "SE09");
-		link.href = url.href;
-		link.target = "_blank";
-		link.rel = "noopener";
-		root.append(link);
 	}
 	if (!task.guideEvent) {
 		const note = element("p", task.notes);

@@ -143,6 +143,35 @@ async function main() {
 		);
 		await p.locator("#company-day").focus();
 		assert.equal(await field.getAttribute("aria-expanded"), "false");
+		for (const code of [
+			"SM50",
+			"F1240",
+			"SE16H",
+			"F-28",
+			"MIRO",
+			"F.01",
+			"ST22",
+			"F5399",
+		]) {
+			await p.goto(
+				url +
+					"?company=H001&tcode=" +
+					encodeURIComponent("/n" + code.toLowerCase()),
+			);
+			await panel
+				.locator("h2")
+				.filter({ hasText: code + "　" })
+				.waitFor();
+			assert.equal(await p.locator("#company-select").inputValue(), "H001");
+		}
+		await p.goto(url + "?tcode=FB01");
+		await p.locator("#workbench .workspace-grid").waitFor();
+		assert.equal(await p.locator("#wb-title").innerText(), "一般仕訳　FB01");
+		const downloads = [];
+		p.on("download", (d) => downloads.push(d));
+		await p.goto(url + "?tcode=EXPORT");
+		await p.locator("#workbench .workspace-grid").waitFor();
+		assert.equal(downloads.length, 0);
 		assert.deepEqual(errors, []);
 		console.log(
 			"Executable catalog, bilingual and full-width searches, recent codes without arguments, direct FI and BASIS commands, F1 and IME composition, touch and keyboard at 320px passed.",

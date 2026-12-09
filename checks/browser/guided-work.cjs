@@ -83,6 +83,17 @@ async function main() {
 			await intro.innerText(),
 			/GR-63 の入庫一覧は 22:41:16 に出力を終えました/,
 		);
+		const ordinaryLink = intro.getByRole("link", {
+			name: "通常業務の SM37 で自分でも探す（別タブ）",
+		});
+		const opened = page.context().waitForEvent("page");
+		await ordinaryLink.press("Enter");
+		const ordinary = await opened;
+		const ordinaryJobs = ordinary.locator("#company-output .job-monitor");
+		await ordinaryJobs.getByRole("searchbox").fill("00224101");
+		await ordinaryJobs.locator("summary").press("Enter");
+		assert.match(await ordinaryJobs.innerText(), /GR-63　入庫一覧の出力終了/);
+		await ordinary.close();
 		await intro.locator("summary").first().press("Enter");
 		const shift = directory.getByText("運用の席で、朝の帳票を探す", {
 			exact: true,

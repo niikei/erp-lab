@@ -236,7 +236,10 @@ function openWorkbench(mode, initialCode) {
 		showCompanyLegacy();
 		$("company-day").value = practiceState.workDay || day;
 		const code = initialCode || practiceState.transaction || "MENU";
-		if (
+		if (initialCode) {
+			if (code === "FB01") activateTransaction(code);
+			else runCompany(code);
+		} else if (
 			[
 				"BANK",
 				"POOL",
@@ -302,15 +305,13 @@ function openWorkbench(mode, initialCode) {
 			);
 		} else if (cashFlowCodes.includes(code)) {
 			runCompany(
-				!initialCode && practiceState.cashScope
+				practiceState.cashScope
 					? code + " " + cashArgs(practiceState.cashScope)
 					: code,
 			);
 		} else if (transportCodes.includes(code))
 			runCompany(
-				[code, initialCode ? "" : practiceState.transportSelection]
-					.filter(Boolean)
-					.join(" "),
+				[code, practiceState.transportSelection].filter(Boolean).join(" "),
 			);
 		else if (code === "F2293") {
 			const scope = practiceState.periodInquiry;

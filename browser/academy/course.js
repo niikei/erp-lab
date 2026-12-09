@@ -1684,15 +1684,13 @@ try {
 	else if (params.get("mode") === "course") home();
 	else if (params.get("mode") === "guide") openWorkbench("guide");
 	else {
-		const code = canon(params.get("tcode") || "");
-		openWorkbench(
-			"free",
-			[...transportCodes, ...cashFlowCodes, "F5175", "F5380", "F5399"].includes(
-				code,
-			)
-				? code
-				: undefined,
-		);
+		const code = canon(params.get("tcode") || "").replace(/^\/N/, "");
+		// A shared link opens a registered screen. Commands that need an action
+		// or a payload must still be entered by the operator in the workbench.
+		const screen =
+			Object.hasOwn(companyFunctions, code) &&
+			!["POST", "EXPORT", "SELECT", "REPORT", "COMPANY"].includes(code);
+		openWorkbench("free", screen ? code : undefined);
 	}
 	soundControl?.focus({ preventScroll: true });
 } catch (e) {
