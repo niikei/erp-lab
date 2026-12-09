@@ -199,6 +199,14 @@ track(
 	["2026-07-30 CAP capital 10000"],
 );
 track(
+	"transport-organizer",
+	"開発から届いた帳票 ─ SE09・SE10",
+	assignments,
+	"二人分の変更を一つの依頼にまとめ、検証機で工場の出資伝票を照合する。",
+	transportOrganizerSteps(),
+	[practiceStart],
+);
+track(
 	"stms",
 	"品質保証機の移送 ─ STMS",
 	assignments,
@@ -1612,7 +1620,11 @@ try {
 	if (t && params.get("mode") === "guide") startGuidedWork(t);
 	else if (t) openTrack(t);
 	else if (params.get("mode") === "course") home();
-	else openWorkbench(params.get("mode") === "guide" ? "guide" : "free");
+	else if (params.get("mode") === "guide") openWorkbench("guide");
+	else {
+		const code = canon(params.get("tcode") || "");
+		openWorkbench("free", transportCodes.includes(code) ? code : undefined);
+	}
 	soundControl?.focus({ preventScroll: true });
 } catch (e) {
 	$("overall").textContent = "起動エラー　" + String(e);

@@ -111,6 +111,7 @@ run = [
   "node checks/browser/command-picker.cjs",
   "node checks/browser/job-monitor.cjs",
   "node checks/browser/job-scheduling.cjs",
+  "node checks/browser/transports.cjs",
   "node checks/browser/authorization.cjs",
   "node checks/browser/grir.cjs",
   "node checks/browser/gl-items.cjs",

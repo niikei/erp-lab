@@ -227,7 +227,11 @@ function markNavigation(name) {
 const postingCodes = alias;
 const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const menuCodes = ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"];
+const transportCodes = ["SE09", "SE10", "STMS"];
 const companyFunctions = {
+	SE09: ["移送オーガナイザ", "[依頼番号]"],
+	SE10: ["移送オーガナイザ", "[依頼番号]"],
+	STMS: ["移送管理システム", "[QAS] [依頼番号]"],
 	F1240: ["Application Jobs", "業務ジョブの実行履歴・ログ・結果"],
 	SP01: ["スプール依頼の照会", "帳票番号（省略時は一覧）"],
 	SM36: ["バックグラウンドジョブの定義", "開始条件、プログラム、バリアント"],
@@ -403,7 +407,7 @@ function activateTransaction(code, args = "") {
 		tool.append(output);
 		return;
 	}
-	if (["SM36", "SM37", "SP01", "F1240"].includes(code)) {
+	if (["SM36", "SM37", "SP01", "F1240", ...transportCodes].includes(code)) {
 		const output = element("div", "");
 		output.id = "company-output";
 		tool.append(output);
@@ -764,6 +768,17 @@ async function runCompany(raw, entered = false, proposal = null) {
 			return;
 		}
 		if (code === "MENU" || code === "FB01") return;
+		if (transportCodes.includes(code)) {
+			const ids = code === "STMS" && args[0] === "QAS" ? args.slice(1) : args;
+			must(
+				ids.length === 0 || (ids.length === 1 && /^DEVK\d{6}$/.test(ids[0])),
+				code === "STMS"
+					? "STMS QAS と任意の依頼番号で検証機のキューを開きます。"
+					: code + " に続けて任意の依頼番号を入力してください。",
+			);
+			await transportDesk($("company-output"), code, ids[0] || "");
+			return;
+		}
 		if (code === "SP01") {
 			must(
 				!args.length || (args.length === 1 && /^\d{10}$/.test(args[0])),
@@ -1391,6 +1406,11 @@ async function runCompany(raw, entered = false, proposal = null) {
 	}
 }
 async function receiveCompanyChange(code) {
+	if (code === transportKey) {
+		if (practiceMode === "free")
+			await $("company-output")?.refreshTransports?.();
+		return;
+	}
 	if (code === schedulerKey) {
 		if (practiceMode === "free")
 			await $("company-output")?.refreshScheduledJobs?.();
@@ -1537,6 +1557,7 @@ function initCompany() {
 	window.addEventListener("storage", (event) => {
 		if (
 			[
+				transportKey,
 				schedulerKey,
 				poolRegisterKey,
 				transferRegisterKey,

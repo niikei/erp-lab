@@ -261,6 +261,17 @@ async function main() {
 		await home();
 		const dd = "DEVK9" + (10000 + (seed % 80000)),
 			rp = "DEVK9" + (10001 + (seed % 80000));
+		await open("transport-organizer");
+		for (const action of [
+			"SE10 DEVK910000",
+			"RELEASE TASK DEVK910002",
+			"RELEASE REQUEST DEVK910000",
+			"IMPORT QAS DEVK910000",
+			"ZFI_SOURCE_LIST 0004",
+			"2 100000",
+		])
+			await pass(action);
+		await home();
 		await open("stms");
 		await pass("STMS QAS");
 		await enter("IMPORT QAS " + rp);

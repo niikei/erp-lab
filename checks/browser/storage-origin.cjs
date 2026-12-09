@@ -112,6 +112,16 @@ async function main() {
 			.filter({ hasText: /登録しました/ })
 			.waitFor();
 		assert.match(await page.locator("#company-store").innerText(), /メモリ/);
+		await cmd.fill("SE09");
+		await cmd.press("Enter");
+		await page.getByLabel("依頼の説明").fill("SHARED-TEMP");
+		await page
+			.getByRole("button", { name: "依頼を作成", exact: true })
+			.press("Enter");
+		await page
+			.locator(".transport-desk [role=status]")
+			.filter({ hasText: "DEVK910000" })
+			.waitFor();
 		await page.locator("#nav-guide").click();
 		await page.locator("#wb-form-docDate").fill("2026-07-31");
 		await page.locator("#wb-form-postingDate").fill("2026-07-31");

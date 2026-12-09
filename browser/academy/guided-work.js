@@ -20,7 +20,7 @@ const guideRoutes = [
 	],
 	[
 		"BASIS・開発",
-		"job-scheduling process-monitor application-jobs triage authorization-desk basis restore stms se16h abap program",
+		"job-scheduling process-monitor application-jobs triage authorization-desk basis restore transport-organizer stms se16h abap program",
 	],
 ];
 const guideCodes = {
@@ -47,7 +47,8 @@ const guideCodes = {
 	triage: "SM37 ST22 SM13 SM21 SM12",
 	basis: "SM37 SM13 ST22",
 	"authorization-desk": "SU53 SU56 ZFI_AUTH",
-	stms: "STMS",
+	"transport-organizer": "SE09 SE10 STMS",
+	stms: "SE09 SE10 STMS",
 	se16h: "SE16H SELECT BKPF ACDOCA",
 };
 const firstGuideJobs = ["month-one", "triage", "pool"];
@@ -109,6 +110,11 @@ const guideSubjects = {
 		"Table（テーブル）",
 		"同じ種類の記録を、行と列に並べたものです。FI では一枚の伝票の共通情報と、勘定別の明細を別々に調べられます。",
 		"SE16H は記録を条件で絞って読むための入口です。列名と伝票番号を確かめ、対象の行を探しましょう。",
+	],
+	"transport-organizer": [
+		"Transport Task（移送タスク）",
+		"開発担当者が、何を変更したかを残す記録です。二人で一つの帳票を作るときは、各人のタスクを親の移送依頼にまとめます。",
+		"工場の経理は証憑別の帳票を待っています。まず依頼番号を開き、誰のタスクに続きの作業があるかを調べましょう。",
 	],
 	stms: [
 		"Transport Request（移送依頼）",
@@ -641,6 +647,16 @@ function renderStepCoach(task) {
 	guidePrimer(root, active, record.i === 0);
 	if (record.i === 0) root.querySelector("summary").focus();
 	root.append(element("h3", "操作ガイド"));
+	if (active.id === "stms" || active.id === "transport-organizer") {
+		const link = element("a", "通常業務で移送依頼を作る（別タブ）");
+		const url = new URL(location.href);
+		url.search = "";
+		url.searchParams.set("tcode", "SE09");
+		link.href = url.href;
+		link.target = "_blank";
+		link.rel = "noopener";
+		root.append(link);
+	}
 	if (!task.guideEvent) {
 		const note = element("p", task.notes);
 		linkTerms(note);

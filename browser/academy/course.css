@@ -1757,3 +1757,27 @@ pre {
 .scheduler-desk .grid-scroll {
 	max-width: 100%;
 }
+.transport-desk {
+	max-width: 56rem;
+}
+.transport-section {
+	margin-block: 1rem;
+	padding-block: 0.5rem;
+	border-top: 1px solid var(--line);
+}
+.transport-section :is(input, select) {
+	max-width: 100%;
+	min-width: 0;
+}
+.transport-section label {
+	display: grid;
+	gap: 0.3rem;
+	margin-block: 0.45rem;
+}
+.transport-section button {
+	margin: 0.25rem 0.25rem 0.25rem 0;
+}
+.transport-log {
+	padding-inline-start: 0.8rem;
+	border-inline-start: 2px solid currentColor;
+}

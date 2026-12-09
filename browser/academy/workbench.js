@@ -162,7 +162,7 @@ function practiceAction(fn) {
 		}
 	};
 }
-function openWorkbench(mode) {
+function openWorkbench(mode, initialCode) {
 	if (busy || companyPosting) return;
 	if (active) home(false);
 	guidedShift = false;
@@ -170,6 +170,7 @@ function openWorkbench(mode) {
 
 	const url = new URL(location.href);
 	url.searchParams.delete("station");
+	url.searchParams.delete("tcode");
 	if (companyCode === "L001") url.searchParams.delete("company");
 	else url.searchParams.set("company", companyCode);
 	if (mode === "free") url.searchParams.delete("mode");
@@ -234,7 +235,7 @@ function openWorkbench(mode) {
 	} else {
 		showCompanyLegacy();
 		$("company-day").value = practiceState.workDay || day;
-		const code = practiceState.transaction || "MENU";
+		const code = initialCode || practiceState.transaction || "MENU";
 		if (
 			["BANK", "POOL", "F3265", "F3266A", "F1564", "F1520", "F6388"].includes(
 				code,
@@ -284,7 +285,13 @@ function openWorkbench(mode) {
 					...(scope ? [scope.proposal, scope.asOf] : []),
 				].join(" "),
 			);
-		} else if (code === "F2293") {
+		} else if (transportCodes.includes(code))
+			runCompany(
+				[code, initialCode ? "" : practiceState.transportSelection]
+					.filter(Boolean)
+					.join(" "),
+			);
+		else if (code === "F2293") {
 			const scope = practiceState.periodInquiry;
 			runCompany(scope ? [code, scope.posting, scope.asOf].join(" ") : code);
 		} else if (["F2547A", "F2728", "F2729"].includes(code)) runCompany(code);

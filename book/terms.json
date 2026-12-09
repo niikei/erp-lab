@@ -947,6 +947,36 @@
       "publisher": "SAP",
       "title": "Selecting and Displaying Spool and Output Requests",
       "url": "https://help.sap.com/docs/SAP_NETWEAVER_AS_ABAP_752/290ce8983cbc4848a9d7b6f5e77491b9/4ea6842c50ba25d1e10000000a421937.html"
+    },
+    {
+      "id": "cts-organizer",
+      "publisher": "SAP",
+      "title": "Functions in the Transport Organizer",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/5738e1754eb711d182bf0000e829fbfe.html"
+    },
+    {
+      "id": "cts-release",
+      "publisher": "SAP",
+      "title": "Releasing in the Transport Organizer",
+      "url": "https://help.sap.com/docs/abap-cloud/abap-development-tools-user-guide/releasing-in-transport-organizer"
+    },
+    {
+      "id": "cts-export",
+      "publisher": "SAP",
+      "title": "Performing Transports",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/44b4a3507acc11d1899e0000e829fbbd.html"
+    },
+    {
+      "id": "cts-history",
+      "publisher": "SAP",
+      "title": "Using the Import History",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/85b8e942db8911d2b449006094b9ea64.html"
+    },
+    {
+      "id": "cts-rc",
+      "publisher": "SAP",
+      "title": "Return Codes in the Transport Log",
+      "url": "https://help.sap.com/docs/SAP_NETWEAVER_AS_ABAP_FOR_SOH_740/4a368c163b08418890a406d413933ba7/5738e26c4eb711d182bf0000e829fbfe.html"
     }
   ],
   "terms": [
@@ -5098,6 +5128,82 @@
       "sources": [
         "abap-spool"
       ]
+    },
+    {
+      "key": "transport-request",
+      "english": "transport request",
+      "japanese": "移送依頼",
+      "reading": "いそういらい",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "definition": "A unit in Change and Transport System used to collect changes for release and transport.",
+      "definition_ja": "変更をまとめ、リリースと移送の単位とする記録。",
+      "example_en": "Which transport request contains the new report?",
+      "example_ja": "新しい帳票はどの移送依頼に入っていますか。",
+      "aliases": [],
+      "sources": [
+        "cts-organizer",
+        "cts-export"
+      ]
+    },
+    {
+      "key": "transport-task",
+      "english": "transport task",
+      "japanese": "移送タスク",
+      "reading": "いそうたすく",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "definition": "A subordinate unit of a transport request used to record work assigned to a user.",
+      "definition_ja": "移送依頼に属し、担当者が行った変更を記録する単位。",
+      "example_en": "My task is released. The other developer still has an open task under the same request.",
+      "example_ja": "私のタスクはリリース済みです。同じ依頼で、もう一人の開発者のタスクがまだ開いています。",
+      "aliases": [],
+      "sources": [
+        "cts-organizer",
+        "cts-release"
+      ]
+    },
+    {
+      "key": "import-queue",
+      "english": "import queue",
+      "japanese": "移送キュー",
+      "reading": "いそうきゅー",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "definition": "A target system's list of transport requests marked for import.",
+      "definition_ja": "対象システムへの取込対象として登録された移送依頼の一覧。",
+      "example_en": "The request is in the QAS import queue. Can you check whether it has been imported?",
+      "example_ja": "依頼が QAS の移送キューにあります。取り込みまで済んでいるか確認できますか。",
+      "aliases": [],
+      "sources": [
+        "cts-export",
+        "cts-history"
+      ]
+    },
+    {
+      "key": "transport-return-code",
+      "english": "transport return code",
+      "japanese": "移送リターンコード",
+      "reading": "いそうりたーんこーど",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "definition": "A numeric result from a transport program indicating the outcome of a processing step.",
+      "definition_ja": "移送処理の結果を表す数値。実行全体の最大値と、各ステップの値をログで照合できる。",
+      "example_en": "The import ended with return code four. Please read the warning for the report.",
+      "example_ja": "取り込みがリターンコード4で終わりました。帳票についての警告を読んでください。",
+      "aliases": [],
+      "sources": [
+        "cts-rc",
+        "cts-history"
+      ]
     }
   ],
   "cases": [
@@ -5679,6 +5785,31 @@
       "sources": [
         "abap-auth-analysis",
         "abap-auth-check"
+      ]
+    },
+    {
+      "key": "transport-missing-field",
+      "english": "Report import failed in quality assurance",
+      "symptom_ja": "帳票を検証機に取り込んだが、参照する項目がない",
+      "keywords": [
+        "STMS",
+        "RC 0008",
+        "依存順",
+        "検証機"
+      ],
+      "term_keys": [
+        "transport-request",
+        "import-queue",
+        "transport-return-code"
+      ],
+      "evidence_ja": [
+        "検証機のインポート履歴で対象依頼の実行回を選び、失敗したオブジェクトと依存する項目名を読む。",
+        "項目定義の別依頼が対象システムに取り込まれたかを、その依頼のログで確かめる。"
+      ],
+      "decision_ja": "項目定義の依頼を取り込んでから帳票の依頼を再実行する。初回の失敗と再実行時の警告を分け、既知の伝票で結果を照合する。",
+      "sources": [
+        "cts-history",
+        "cts-rc"
       ]
     }
   ],
@@ -6714,6 +6845,64 @@
       "sources": [
         "sp01-display",
         "abap-spool"
+      ]
+    },
+    {
+      "key": "se09",
+      "english": "Transport Organizer",
+      "japanese": "移送オーガナイザ",
+      "area": "BASIS",
+      "evidence_ja": "SE09 と SE10 から Transport Organizer の初期画面を開ける。",
+      "lab_ja": "依頼と担当タスクを作成し、変更を記録する。子タスクをすべてリリースしてから親の依頼をリリースする。",
+      "term_keys": [
+        "transport-request",
+        "transport-task"
+      ],
+      "case_keys": [
+        "transport-missing-field"
+      ],
+      "sources": [
+        "cts-organizer",
+        "cts-release"
+      ]
+    },
+    {
+      "key": "se10",
+      "english": "Transport Organizer",
+      "japanese": "移送オーガナイザ（SE10）",
+      "area": "BASIS",
+      "evidence_ja": "SE09 と同じ Transport Organizer の入口。依頼とタスクを担当者や状態から調べる。",
+      "lab_ja": "SE09 で作った依頼を同じ番号で開き、子タスク、担当者、記録済みの変更を照合できる。",
+      "term_keys": [
+        "transport-request",
+        "transport-task"
+      ],
+      "case_keys": [
+        "transport-missing-field"
+      ],
+      "sources": [
+        "cts-organizer",
+        "cts-release"
+      ]
+    },
+    {
+      "key": "stms",
+      "english": "Transport Management System",
+      "japanese": "移送管理システム",
+      "area": "BASIS",
+      "evidence_ja": "対象システムの移送キュー、取り込みとその履歴、ステップごとのリターンコードを扱う。",
+      "lab_ja": "DEV から QAS に取り込む。実行ごとの失敗と警告を読み、項目定義と帳票を有効化した後、会社の実際の教材伝票で帳票を試す。",
+      "term_keys": [
+        "import-queue",
+        "transport-return-code"
+      ],
+      "case_keys": [
+        "transport-missing-field"
+      ],
+      "sources": [
+        "cts-export",
+        "cts-history",
+        "cts-rc"
       ]
     }
   ],
@@ -9163,6 +9352,61 @@
         "abap-spool",
         "job-variant"
       ]
+    },
+    {
+      "key": "transport-warning-handover",
+      "english": "Can Accounting test the new report?",
+      "japanese": "経理は新しい帳票を検証できますか",
+      "keywords": [
+        "STMS",
+        "RC 0004",
+        "RC 0008",
+        "受入テスト"
+      ],
+      "app_keys": [
+        "se09",
+        "stms"
+      ],
+      "case_keys": [
+        "transport-missing-field"
+      ],
+      "term_keys": [
+        "transport-request",
+        "transport-return-code",
+        "transport-task",
+        "import-queue"
+      ],
+      "sources": [
+        "cts-rc",
+        "cts-history"
+      ],
+      "system_messages": [],
+      "turns": [
+        {
+          "role_en": "Developer",
+          "role_ja": "開発",
+          "en": "Both tasks are released. The request for the report is in the QAS import queue.",
+          "ja": "二人分のタスクをリリースしました。帳票の依頼が QAS の移送キューに入りました。"
+        },
+        {
+          "role_en": "Accountant",
+          "role_ja": "工場経理",
+          "en": "Is the new report ready to test in QAS?",
+          "ja": "新しい帳票を QAS で試せますか。"
+        },
+        {
+          "role_en": "System operator",
+          "role_ja": "運用",
+          "en": "The first import failed because the field was missing. I imported the field and then repeated the report import. The second log warns about a missing German heading.",
+          "ja": "初回は項目がなくて失敗しました。項目を取り込んでから帳票を再取り込みしました。2回目のログにはドイツ語の見出しについて警告があります。"
+        },
+        {
+          "role_en": "Accountant",
+          "role_ja": "工場経理",
+          "en": "I'll check the Japanese heading and compare the two lines with our original journal entry.",
+          "ja": "日本語の見出しを確認し、二つの明細を元の仕訳と突き合わせます。"
+        }
+      ]
     }
   ],
   "practice": [
@@ -9418,6 +9662,27 @@
         "glossary-selection-variant",
         "glossary-spool-request",
         "dialogue-morning-trial-balance"
+      ]
+    },
+    {
+      "station": "stms",
+      "title": "移送の依存順と各実行のログを照合する",
+      "articles": [
+        "glossary-import-queue",
+        "glossary-transport-return-code",
+        "case-transport-missing-field",
+        "app-stms",
+        "dialogue-transport-warning-handover"
+      ]
+    },
+    {
+      "station": "transport-organizer",
+      "title": "二人分のタスクをリリースして検証機で帳票を受け入れる",
+      "articles": [
+        "app-se09",
+        "app-se10",
+        "glossary-transport-task",
+        "glossary-transport-request"
       ]
     }
   ]
