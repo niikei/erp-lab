@@ -345,6 +345,15 @@ async function main() {
 			]);
 		}
 		await home();
+		await open("application-jobs");
+		await pass("AJ-0742");
+		await pass("AJ-0744 99400");
+		await home();
+		await open("process-monitor");
+		await pass("2");
+		await pass("qas-b_QAS_01 1 BATCH_FI");
+		await pass("Waiting SM37");
+		await home();
 		await open("transfer-evidence");
 		await pass("HQ IMPORT transfer-H001.xml");
 		await pass("HDB-01 PENDING");

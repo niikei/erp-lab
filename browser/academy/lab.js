@@ -45,26 +45,40 @@ function splitEvent(line) {
 function tokens(text) {
 	return text.trim().split(/\s+/);
 }
-function step(title, brief, prompt, notes, check) {
-	return { title, brief, prompt, notes, check };
+function step(title, brief, prompt, notes, check, example) {
+	return { title, brief, prompt, notes, check, example };
 }
 function exact(title, brief, prompt, answer, notes, success) {
-	return step(title, brief, prompt, notes, (raw) => {
-		must(
-			canon(raw) === canon(answer),
-			"証憑・日付・入力形式を確認してください。",
-		);
-		return { message: success || notes };
-	});
+	return step(
+		title,
+		brief,
+		prompt,
+		notes,
+		(raw) => {
+			must(
+				canon(raw) === canon(answer),
+				"証憑・日付・入力形式を確認してください。",
+			);
+			return { message: success || notes };
+		},
+		answer,
+	);
 }
 function named(title, brief, code, notes, data) {
-	return step(title, brief, "T-code と照会キー", notes, (raw) => {
-		must(
-			canon(raw).replace(/^\/N/, "") === code,
-			"対象者・対象時刻・照会先を照合してください。",
-		);
-		return { message: data };
-	});
+	return step(
+		title,
+		brief,
+		"T-code と照会キー",
+		notes,
+		(raw) => {
+			must(
+				canon(raw).replace(/^\/N/, "") === code,
+				"対象者・対象時刻・照会先を照合してください。",
+			);
+			return { message: data };
+		},
+		code,
+	);
 }
 const baseSeed = [
 	"2026-07-01 CAP capital 300000",
@@ -852,6 +866,8 @@ function bankSteps() {
 		);
 }
 const alias = {
+	FB60: "ap-invoice",
+	FB70: "ar-invoice",
 	ME21N: "po",
 	MIGO: "receive",
 	MIRO: "bill",
@@ -866,28 +882,28 @@ function action(text) {
 	const v = first.toUpperCase().replace(/^\/N/, "");
 	return [alias[v] || first.toLowerCase(), ...rest];
 }
-function verbSlip(ev) {
-	const [label, signature] = operations[ev.verb];
-	const fields = signature.replace(/[\[\]…]/g, "").split(" ");
+function evidenceFields(ev) {
+	const signature = operations[ev.verb][1];
+	const names = signature.replace(/[\[\]…]/g, "").split(" ");
 	const repeat = {
 		journal: ["勘定", "借貸", "金額"],
 		adjust: ["勘定", "借貸", "金額"],
 		distribute: ["受け手", "重み"],
 		terms: ["日数", "割引率bp"],
 	}[ev.verb];
-	if (ev.verb === "credit-note" && ev.args.length === 3) fields.splice(2, 1);
-	return (
-		label +
-		"。\n" +
-		ev.args
-			.map((a, i) => {
-				const tail = repeat
-					? repeat[(i - fields.length) % repeat.length]
-					: fields.at(-1);
-				return (fields[i] || tail) + "　" + a;
-			})
-			.join("\n")
-	);
+	if (ev.verb === "credit-note" && ev.args.length === 3) names.splice(2, 1);
+	return ev.args.map((value, i) => ({
+		label:
+			names[i] ||
+			(repeat ? repeat[(i - names.length) % repeat.length] : names.at(-1)),
+		value,
+	}));
+}
+function verbSlip(ev) {
+	return [
+		operations[ev.verb][0] + "。",
+		...evidenceFields(ev).map((f) => f.label + "　" + f.value),
+	].join("\n");
 }
 function scenarioSteps(key, c) {
 	if (key === "journal-review") return journalReviewSteps(c);
@@ -895,7 +911,7 @@ function scenarioSteps(key, c) {
 		const e = splitEvent(line);
 		const [label, signature] = operations[e.verb];
 		const aliasName = Object.keys(alias).find((k) => alias[k] === e.verb);
-		return step(
+		const task = step(
 			label,
 			"証憑 " + e.id + "　／　転記日 " + e.date + "\n" + verbSlip(e),
 			"業務コマンドと証憑の値",
@@ -917,6 +933,9 @@ function scenarioSteps(key, c) {
 				};
 			},
 		);
+		task.guideEvent = e;
+		task.example = [aliasName || e.verb, ...e.args].join(" ");
+		return task;
 	});
 	const d = c.dispatch;
 	steps.push(
@@ -932,6 +951,7 @@ function scenarioSteps(key, c) {
 				);
 				return { grid: report(env.db, d.date, d.report) };
 			},
+			"REPORT " + d.date + " " + d.report,
 		),
 	);
 	steps.push(
@@ -1239,11 +1259,18 @@ function basisTriage(seed) {
 				job +
 				" が停止。候補行の時刻・利用者・参照を記録し、無関係な事象を区別する。",
 			"照会 T-code",
-			basisNotes,
+			{
+				SM37: "ジョブは自動で実行する仕事です。SM37 で同じ名前の実行を見分け、停止した回の時刻とログを調べます。",
+				ST22: "ダンプは、プログラムが異常終了したときの記録です。ST22 の行で発生時刻と利用者をジョブの実行と照らし合わせます。",
+				SM13: "更新要求は、帳簿などに変更を保存する依頼です。SM13 で依頼の状態を読み、対象の伝票が保存されたかを調べます。",
+				SM21: "システムログは SAP システムが記録した出来事の一覧です。SM21 で同じ時刻の事象を探します。時刻だけで原因を決めず、参照先も照合しましょう。",
+				SM12: "ロックは同じ記録を同時に書き換えないための仕組みです。SM12 で対象と所有者を読み、今回の仕事に関係するロックかを確かめます。",
+			}[code],
 			(raw) => {
 				must(canon(raw) === code, "この証跡の照会先を選んでください。");
 				return { grid: { columns: l.cols, rows: l.rows } };
 			},
+			code,
 		),
 	);
 	return [

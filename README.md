@@ -36,6 +36,8 @@
 
 [初心者ガイド](https://niikei.github.io/erp-lab/play/academy.html?mode=guide)は600円の銀行通知を使い、[当直演習](https://niikei.github.io/erp-lab/play/academy.html?mode=course)は配属された課題に取り組む。どちらも通常業務から独立した帳簿を使う。
 
+初めての方は「銀行が600円引き落としたら、工場の預金はどうなるか」から始められる。ERP・FI・BASIS の説明はその場で開ける。「分野」で全業務を選ぶと、[工場の製造と購買](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=month-one)、[BASIS の稼働監視](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=process-monitor)、[F1240 のジョブ照会](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=application-jobs)などを選べる。証憑がある手順では値を一欄ずつ入力し、仕訳・入出庫を試算してから実行する。検索結果の「資料」は英日辞典の対応記事を開く。
+
 会社コード欄または `COMPANY H001` で親会社、`COMPANY L001` で工場の帳簿を開く。工場で `POST 2026-10-31 S pool-lend H001 SW-31 80000`、親会社で `POST 2026-10-31 H pool-borrow L001 SW-31 80000` と記帳する。`POOL 2026-10-31` では、各社の貸借伝票と残元本を原振替参照ごとに突き合わせ、元伝票や会社別の銀行照合表を開ける。照会先で「会社間照合に戻る」を選ぶと、同じ基準日の同じ参照に戻る。`BANK 2026-10-31` は選択中の会社の銀行照合表を開く。これらは教材のコマンドである。
 
 `F3265 2026-10-31` で親子の帳簿から資金集中の振替案を作る。子口座の目標残高、振替方向、一回の下限・上限を指定し、振替後の予測残高と不足額を確認する。試算を繰り返しても伝票は増えない。

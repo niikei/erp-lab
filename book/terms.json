@@ -881,6 +881,30 @@
       "publisher": "SAP",
       "title": "Pay Payment Request · Advanced Cash Operations (J78_CN), 2608",
       "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-cn/pay-payment-request?locale=en-US&state=PRODUCTION&version=2608"
+    },
+    {
+      "id": "abap-sm51",
+      "publisher": "SAP",
+      "title": "Overview of Application Server Instances in the ABAP System",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/e067931e0b0a4b2089f4db327879cd55/47a032c0305e0b3ae10000000a42189d.html"
+    },
+    {
+      "id": "abap-sm50",
+      "publisher": "SAP",
+      "title": "SM50 — Process Overview",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611544.html"
+    },
+    {
+      "id": "abap-sm66",
+      "publisher": "SAP",
+      "title": "Displaying Work Processes for the Entire System",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM/3364beced9d145a5ad185c89a1e04658/c43a6a5d505211d189550000e829fbbd.html"
+    },
+    {
+      "id": "f1240-cloud",
+      "publisher": "SAP",
+      "title": "Application Jobs · Manage Your SAP S/4HANA Cloud Public Edition",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/a630d57fc5004c6383e7a81efee7a8bb/37e7a011a524405882af49cce79f0fb4.html"
     }
   ],
   "terms": [
@@ -4882,6 +4906,60 @@
         "gl-grir-group",
         "auto-clear-cloud"
       ]
+    },
+    {
+      "key": "work-process",
+      "english": "work process",
+      "japanese": "ワークプロセス",
+      "reading": "わーくぷろせす",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [],
+      "definition": "An execution unit of an ABAP application server that handles a request.",
+      "definition_ja": "ABAP アプリケーションサーバで一件の処理要求を実行する単位。",
+      "example_en": "Which program was work process 1 running on the second instance?",
+      "example_ja": "二番目のインスタンスのワークプロセス1では、どのプログラムが動いていましたか。",
+      "sources": [
+        "abap-sm50"
+      ]
+    },
+    {
+      "key": "application-server-instance",
+      "english": "application server instance",
+      "japanese": "アプリケーションサーバインスタンス",
+      "reading": "あぷりけーしょんさーばいんすたんす",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [],
+      "definition": "An administrative unit of an SAP system that provides application services and contains processes managed together.",
+      "definition_ja": "SAP システムを構成し、複数のプロセスをまとめて管理してアプリケーションの処理を提供する単位。",
+      "example_en": "Both application server instances were active at 08:40.",
+      "example_ja": "8時40分には二つのアプリケーションサーバインスタンスが稼働していました。",
+      "sources": [
+        "abap-sm51"
+      ]
+    },
+    {
+      "key": "application-job",
+      "english": "application job",
+      "japanese": "アプリケーションジョブ",
+      "reading": "あぷりけーしょんじょぶ",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [],
+      "definition": "A background task scheduled from a job template to carry out an application operation.",
+      "definition_ja": "ジョブテンプレートから実行を計画し、業務処理をバックグラウンドで行う仕事。",
+      "example_en": "Check the application job log before you send the report to accounting.",
+      "example_ja": "経理に帳票を送る前にアプリケーションジョブのログを確認してください。",
+      "sources": [
+        "f1240-cloud"
+      ]
     }
   ],
   "cases": [
@@ -6360,6 +6438,68 @@
       "sources": [
         "gl-classic-line-display",
         "gl-lines-f2217"
+      ]
+    },
+    {
+      "key": "sm51",
+      "english": "Application Server Instances",
+      "japanese": "稼働インスタンス一覧",
+      "area": "BASIS",
+      "evidence_ja": "ABAP システムに登録された稼働インスタンスを確認する。",
+      "lab_ja": "QAS の二台から対象を選び、そのインスタンスの SM50 照会に進む。",
+      "term_keys": [
+        "application-server-instance"
+      ],
+      "case_keys": [],
+      "sources": [
+        "abap-sm51"
+      ]
+    },
+    {
+      "key": "sm50",
+      "english": "Process Overview",
+      "japanese": "インスタンス内のワークプロセス照会",
+      "area": "BASIS",
+      "evidence_ja": "インスタンス単位でワークプロセスの種類・状態・実行内容を読む。",
+      "lab_ja": "08:40 と 08:42 UTC のスナップショットで、同じ番号の処理状態を比較する。",
+      "term_keys": [
+        "work-process",
+        "application-server-instance"
+      ],
+      "case_keys": [],
+      "sources": [
+        "abap-sm50"
+      ]
+    },
+    {
+      "key": "sm66",
+      "english": "System-Wide Work Process Overview",
+      "japanese": "システム全体のワークプロセス照会",
+      "area": "BASIS",
+      "evidence_ja": "システム内のインスタンスをまたいでワークプロセスを調べる。",
+      "lab_ja": "BTC に絞り、インスタンス名とプロセス番号の組で実行中プログラムを特定する。",
+      "term_keys": [
+        "work-process"
+      ],
+      "case_keys": [],
+      "sources": [
+        "abap-sm66"
+      ]
+    },
+    {
+      "key": "f1240",
+      "english": "Application Jobs",
+      "japanese": "業務ジョブの実行状況",
+      "area": "BASIS",
+      "evidence_ja": "SAP S/4HANA Cloud Public Edition のアプリ。テンプレートから業務ジョブを計画し、実行ごとのログや結果を表示する。",
+      "lab_ja": "架空の工場の実行履歴四件を収録。実行状態で絞り、個別のログと出力済み帳票を読める。スケジュール登録は収録範囲外。",
+      "term_keys": [
+        "application-job",
+        "job-log"
+      ],
+      "case_keys": [],
+      "sources": [
+        "f1240-cloud"
       ]
     }
   ],
@@ -8659,6 +8799,55 @@
         "auto-clear-cloud",
         "gl-classic-line-display"
       ]
+    },
+    {
+      "key": "process-or-job",
+      "english": "Has the month-end job finished?",
+      "japanese": "月末ジョブは終わりましたか",
+      "keywords": [
+        "SM50",
+        "SM37",
+        "F1240",
+        "Waiting"
+      ],
+      "turns": [
+        {
+          "role_en": "Accountant",
+          "role_ja": "経理",
+          "en": "The work process is waiting. Can I send the report?",
+          "ja": "ワークプロセスが待機中です。もう帳票を送れますか。"
+        },
+        {
+          "role_en": "System operator",
+          "role_ja": "運用",
+          "en": "That tells us what the process is doing now. Which company and job run produced your report?",
+          "ja": "それで分かるのは今のプロセスの状態です。どの会社の、どの回の帳票ですか。"
+        },
+        {
+          "role_en": "Accountant",
+          "role_ja": "経理",
+          "en": "Run AJ-0744 for L001 finished. I opened its result and checked the reporting date.",
+          "ja": "L001 の AJ-0744 が完了しています。結果を開いて基準日を確認しました。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "work-process",
+        "application-server-instance",
+        "application-job",
+        "job-log"
+      ],
+      "case_keys": [],
+      "app_keys": [
+        "sm51",
+        "sm50",
+        "sm66",
+        "f1240"
+      ],
+      "sources": [
+        "abap-sm50",
+        "f1240-cloud"
+      ]
     }
   ],
   "practice": [
@@ -8868,6 +9057,27 @@
         "dialogue-zero-but-open",
         "case-grir-balance",
         "app-fbl3n"
+      ]
+    },
+    {
+      "station": "process-monitor",
+      "title": "月末処理の所在を二時点で調べる",
+      "articles": [
+        "app-sm51",
+        "app-sm50",
+        "app-sm66",
+        "glossary-work-process",
+        "glossary-application-server-instance",
+        "dialogue-process-or-job"
+      ]
+    },
+    {
+      "station": "application-jobs",
+      "title": "経理の再実行結果をF1240で読む",
+      "articles": [
+        "app-f1240",
+        "glossary-application-job",
+        "dialogue-process-or-job"
       ]
     }
   ]

@@ -224,10 +224,14 @@ function markNavigation(name) {
 		else button.removeAttribute("aria-current");
 	}
 }
-const postingCodes = { ...alias, FB60: "ap-invoice", FB70: "ar-invoice" };
+const postingCodes = alias;
 const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const menuCodes = ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"];
 const companyFunctions = {
+	F1240: ["Application Jobs", "業務ジョブの実行履歴・ログ・結果"],
+	SM51: ["ABAP インスタンス一覧", "QAS の稼働サーバとサービス"],
+	SM50: ["ワークプロセスの照会", "[インスタンス]"],
+	SM66: ["全インスタンスのワークプロセス", ""],
 	F1520: [
 		"Reprocess Bank Statement Items",
 		"照合日（YYYY-MM-DD）と銀行明細ID。省略時は業務日",
@@ -780,6 +784,8 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"F6782",
 			"F150",
 			...qasViews,
+			"F1240",
+			...instanceCodes,
 			...logCodes,
 			...statementCodes,
 			...glListCodes,
@@ -1168,6 +1174,20 @@ async function runCompany(raw, entered = false, proposal = null) {
 				(options) => runCompany([code, ...options].join(" "), true),
 			);
 			form.querySelector(entered ? "button" : "input").focus();
+			return;
+		}
+		if (code === "F1240") {
+			must(!args.length, "F1240 で開き、実行状態を選んでください。");
+			applicationJobsDesk($("company-output"));
+			return;
+		}
+		if (instanceCodes.includes(code)) {
+			const instance = qasInstances.find((s) => canon(s) === canon(input));
+			must(
+				!args.length || (code === "SM50" && args.length === 1 && instance),
+				"SM51 または SM66、SM50 [インスタンス名] の形式で入力してください。",
+			);
+			processDesk($("company-output"), code, instance);
 			return;
 		}
 		if (logCodes.includes(code)) {

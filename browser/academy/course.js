@@ -59,6 +59,20 @@ track(
 	qasSteps(),
 );
 track(
+	"application-jobs",
+	"業務ジョブの結果照会 ─ F1240",
+	assignments,
+	"中断した工場集計と再実行の結果を調べる。",
+	applicationJobSteps(),
+);
+track(
+	"process-monitor",
+	"BASIS 稼働監視 ─ SM51・SM50・SM66",
+	assignments,
+	"QAS の二台を巡回し、工場の月末処理がどこで動いていたかを調べます。",
+	processGuideSteps(),
+);
+track(
 	"triage",
 	"障害の一次切り分け",
 	assignments,
@@ -577,6 +591,7 @@ function resume() {
 }
 function home(focus = true) {
 	if (busy || !refreshBook()) return;
+	guidedShift = false;
 	markNavigation("course");
 	const last = active?.id || saved.last;
 	active = null;
@@ -688,7 +703,8 @@ function openTrack(t) {
 	if (!busy && refreshBook()) beginTrack(t);
 }
 function beginTrack(t) {
-	markNavigation("course");
+	markNavigation(guidedShift ? "guide" : "course");
+	$("home").textContent = guidedShift ? "← 業務別ガイド　Esc" : "← 配属先　Esc";
 	document.body.classList.add("on-duty");
 	active = t;
 	record = saved.records[t.id] ??= { i: 0, events: [] };
@@ -805,6 +821,9 @@ function render() {
 	$("voucher-editor").hidden = true;
 	$("receipt-seal").hidden = true;
 	const current = currentStep();
+	const coach = $("step-coach");
+	coach.replaceChildren();
+	coach.hidden = !guidedShift || !current;
 	$("buttons").replaceChildren();
 	$("feedback").textContent = "";
 	$("notebook").open = false;
@@ -828,12 +847,16 @@ function render() {
 				? "全課程修了。工場経理と運用の引継ぎが完了しました。"
 				: "この当番は修了です。別の配属先でも経験を積めます。",
 		);
-		const next = nextTrack();
+		const next = guidedShift ? nextGuidedWork(active.id) : nextTrack();
 		if (next)
 			addButton($("buttons"), "次の当番へ　" + next.title + "　↵", () =>
-				openTrack(next),
+				guidedShift ? startGuidedWork(next) : openTrack(next),
 			).focus();
-		const homeButton = addButton($("buttons"), "配属先へ", () => home());
+		const homeButton = addButton(
+			$("buttons"),
+			guidedShift ? "業務別ガイドへ" : "配属先へ",
+			leaveStation,
+		);
 		if (!next) homeButton.focus();
 		addButton($("buttons"), "この当番をもう一度練習", () =>
 			withBook(() => {
@@ -883,6 +906,9 @@ function render() {
 		courseVoucherEditor(record.i);
 	if (current.interestDesk) interestCourseDesk(current.interestDesk);
 	if (current.qas) qasLessonView(current.qas);
+	if (current.applicationJobs) applicationJobsDesk($("screen"));
+	if (current.processView)
+		processDesk($("screen"), current.processView, current.instance);
 	if (current.glTask)
 		glLessonView(current.glTask, current.glTask.posting ? "F.13" : "F2217", []);
 	if (current.grir) grirLessonView(current.grir);
@@ -964,6 +990,7 @@ function render() {
 			showJobMonitor($("screen"), basisLogbook(saved.seed).runs);
 		$("cmd").focus();
 	}
+	if (guidedShift) renderStepCoach(current);
 	meter();
 }
 function courseBankWorklist(item) {
@@ -1156,6 +1183,17 @@ async function runCommand(raw) {
 		cmd = canon(raw);
 	$("feedback").textContent = "";
 	try {
+		if (cur.processView && instanceCodes.includes(cmd.split(" ")[0])) {
+			const [code, requested, ...rest] = cmd.split(" ");
+			const instance = qasInstances.find((i) => canon(i) === requested);
+			must(
+				!rest.length && (!requested || (code === "SM50" && instance)),
+				"SM50 の後に一覧のインスタンス名を入力してください。",
+			);
+			processDesk($("screen"), code, instance);
+			$("cmd").value = "";
+			return;
+		}
 		if (cur.glTask) {
 			const [first, ...arg] = tokens(raw.normalize("NFKC"));
 			const name = first.toUpperCase().replace(/^\/N/, "");
@@ -1469,6 +1507,7 @@ async function runCommand(raw) {
 								? "complete"
 								: "confirmed";
 			receiptEffect(kind);
+			$("step-coach").hidden = true;
 			$("voucher-editor").hidden = true;
 			$("line").hidden = true;
 			$("buttons").replaceChildren();
@@ -1514,13 +1553,17 @@ $("line").onsubmit = (e) => {
 	e.preventDefault();
 	submit($("cmd").value);
 };
-$("home").onclick = () => home();
+function leaveStation() {
+	if (guidedShift) showGuidedDirectory();
+	else home();
+}
+$("home").onclick = leaveStation;
 $("resume").onclick = resume;
 document.addEventListener("keydown", (e) => {
 	if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
 	if (e.key === "Escape" && active && !$("term-dialog").open) {
 		e.preventDefault();
-		home();
+		leaveStation();
 	}
 });
 try {
@@ -1537,7 +1580,8 @@ try {
 	home(false);
 	const params = new URLSearchParams(location.search);
 	const t = trackMap.get(params.get("station"));
-	if (t) openTrack(t);
+	if (t && params.get("mode") === "guide") startGuidedWork(t);
+	else if (t) openTrack(t);
 	else if (params.get("mode") === "course") home();
 	else openWorkbench(params.get("mode") === "guide" ? "guide" : "free");
 	soundControl?.focus({ preventScroll: true });

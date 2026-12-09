@@ -165,6 +165,7 @@ function practiceAction(fn) {
 function openWorkbench(mode) {
 	if (busy || companyPosting) return;
 	if (active) home(false);
+	guidedShift = false;
 	practiceMode = mode;
 
 	const url = new URL(location.href);
@@ -223,10 +224,13 @@ function openWorkbench(mode) {
 		(last, line) => (line.slice(0, 10) > last ? line.slice(0, 10) : last),
 		practiceStart.slice(0, 10),
 	);
+	$("guide-directory").hidden = mode !== "guide";
 	if (mode === "guide") {
+		drawGuidedDirectory();
 		$("workbench").querySelector(".workspace-grid").hidden = false;
 		$("workbench").querySelector(".bar").hidden = false;
 		renderPractice();
+		$("guide-welcome").focus();
 	} else {
 		showCompanyLegacy();
 		$("company-day").value = practiceState.workDay || day;
@@ -290,7 +294,8 @@ function openWorkbench(mode) {
 			runCompany(
 				code + (practiceState.transferId ? " " + practiceState.transferId : ""),
 			);
-		else if (qasViews.includes(code)) runCompany(code);
+		else if (qasViews.includes(code) || instanceCodes.includes(code))
+			runCompany(code);
 		else activateTransaction(code);
 	}
 	showPracticeReport(
@@ -434,6 +439,7 @@ function initWorkbench() {
 		if (
 			!$("term-dialog").open &&
 			practiceMode &&
+			!e.defaultPrevented &&
 			e.key === "Escape" &&
 			!e.isComposing &&
 			!(e.target instanceof HTMLSelectElement)
@@ -499,12 +505,12 @@ function renderPractice() {
 	if (guided) {
 		const hints = [
 			[
-				"証憑をヘッダに写す",
-				"会社 L001・タイプ SA・通貨 JPY。Document Date と Posting Date に 2026-07-31、Reference に BK-731 を入力します。",
+				"通知から伝票の基本情報を写す",
+				"銀行通知は、何が起きたかを確かめる資料です。これを証憑と呼びます。ヘッダは伝票全体に共通する欄です。会社 L001 はこの工場、タイプ SA は一般仕訳、通貨 JPY は円を表します。Document Date と Posting Date に 2026-07-31、Reference に BK-731 を入力します。",
 			],
 			[
 				"借方と貸方を記入する",
-				"費用が増えたので 40・5100・600。預金が減ったので 50・1000・600。各行を追加し、差額が0円になったら試算します。",
+				"仕訳には借方（左）と貸方（右）があります。この工場では 5100 が手数料の費用、1000 が預金です。費用が増えたので 40・5100・600。預金が減ったので 50・1000・600。各行を追加し、差額が0円になったら試算します。",
 			],
 			[
 				"試算した明細を転記する",
@@ -534,6 +540,10 @@ function renderPractice() {
 					"p",
 					"照合済　銀行通知 BK-731 の引落額と預金・費用の動きが一致しました。",
 				),
+			);
+		if (guided)
+			action("次の業務へ　工場の製造と決算", () =>
+				startGuidedWork(trackMap.get("month-one")),
 			);
 		const btn = action(guided ? "業務端末へ進む" : "次の伝票を入力", () => {
 			if (guided) {

@@ -1630,3 +1630,108 @@ pre {
 	font-size: 0.9em;
 	font-weight: 400;
 }
+#guide-directory {
+	padding: 1rem;
+	margin-bottom: 1rem;
+	border: 1px solid var(--line);
+	border-radius: 0.55rem;
+}
+#guide-directory h2,
+#step-coach h3 {
+	margin: 0 0 0.5rem;
+}
+.guide-filters,
+.guide-entry {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+	gap: 0.6rem;
+}
+.guide-filters label,
+.guide-entry label {
+	display: grid;
+	gap: 0.2rem;
+}
+.guide-filters :is(input, select),
+.guide-entry input {
+	min-width: 0;
+	width: 100%;
+}
+.guide-choices {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: 0.4rem;
+}
+.guide-choices button {
+	text-align: start;
+}
+.guide-choices small {
+	display: block;
+	padding-top: 0.25rem;
+}
+#step-coach {
+	padding: 0.8rem 0;
+	margin-top: 0.8rem;
+	border-top: 1px solid var(--line);
+}
+#step-coach code {
+	display: block;
+	overflow-wrap: anywhere;
+	padding-block: 0.5rem;
+}
+.guide-entry :is(details, .guide-actions, .guide-preview) {
+	grid-column: 1 / -1;
+}
+.guide-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+.guide-preview {
+	overflow-x: auto;
+	min-width: 0;
+}
+.process-desk {
+	white-space: normal;
+	min-width: 0;
+}
+.process-row,
+.instance-row {
+	padding: 0.5rem;
+	border-bottom: 1px solid var(--line);
+}
+.instance-row {
+	display: grid;
+	gap: 0.2rem;
+}
+.process-row summary,
+.instance-row {
+	overflow-wrap: anywhere;
+}
+#guide-welcome {
+	margin-top: 0;
+}
+#guide-directory > details {
+	margin: 1rem 0 1.5rem;
+}
+#guide-directory dt {
+	font-weight: bold;
+	margin-top: 0.6rem;
+}
+#guide-directory dd {
+	margin-inline-start: 1rem;
+}
+.guide-primer {
+	margin-bottom: 1rem;
+}
+.guide-primer summary {
+	font-weight: bold;
+	cursor: pointer;
+}
+
+.application-run {
+	padding: 0.5rem 0;
+	border-bottom: 1px solid currentColor;
+}
+.application-run button {
+	margin-right: 0.5rem;
+}
