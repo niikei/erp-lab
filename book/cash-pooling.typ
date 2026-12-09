@@ -275,3 +275,28 @@ $ V_d = L_d - sum_(i in U_d) a_i $
 *照会時点.*　11月1日分の明細は11月2日に届いた。11月1日までに知りえた残高を再現する際には、その明細を使えない。教材は日末明細に対象を限る。最初の期首より前に未決の起算日差がないことを仮定し、起算日の記載を欠く入出金は記帳日を起算日とみなして件数を付記する。
 
 #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/e5ec5859d8e54df98492d80564a734c0/c0efe436b251410e845329449db6e73e.html")[SAP・Manage Bank Account Balances]　#link("https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/e296651f454c4284ade361292c633d69/53af9b07d91d4107a579b512ae9e5700.html")[起算日の調整明細]
+
+#pagebreak(weak: true)
+== 通帳に載った振込を予測から除く <case-transfer-counted-in-bank-and-forecast>
+
+11月1日、親会社は支払 PAY を実行した。振込額は35,000円、支払指図の参照は TOP-1101 である。翌日届いた銀行明細には、35,000円の引落が二件ある。銀行の期首残高は110,000円、期末残高は40,000円である。資金担当が調べるべきことは二件の引落のうちどれが PAY に対応するかである。
+
+#matrix(
+  ([支払口座], [銀行の参照], [銀行記帳日], [取引ごとの参照], [引落額（円）]),
+  (
+    ([H001-JPY], [HDB-01], [2026-11-01], [TOP-1101], [35,000]),
+    ([H001-JPY], [HDB-02], [2026-11-01], [TOP-1102], [35,000]),
+  ),
+)
+
+*定義.*　この口座の最新の日末記帳残高を $B$、支払実行済みで引落未記帳の振込の集合を $P$ とする。各 $i in P$ の金額 $a_i$ は出金を負とする。#term("cash-flow-reconciliation") により、$B$ に含まれる銀行明細と一対一に対応づけた振込の集合を $C subset.eq P$ と書く。日末照合を考慮する #term("cash-position-profile") での、この範囲の短期資金ポジションは
+$ Q(B,P,C) = B + sum_(i in P) a_i - sum_(i in C) a_i $
+である。照合結果を使わず全件を含める場合は $C = emptyset$ と置く。明細が未着で $B$ の根拠がなければポジションは未確定である。
+
+*例.*　11月2日には $B = 40000$、$P = {"PAY"}$ である。11月3日、担当者は口座、支払以後の記帳日、金額、単一取引の #term("end-to-end-identification") を照合し、PAY を HDB-01 に対応づけた。日末照合を考慮する値は40,000円、全件を含める値は5,000円となる。HDB-02 はすでに銀行残高に含まれるが、その支払元を上表の金額だけから決めることはできない。
+
+*命題.*　確認済みの $i in C$ に対して会社の引落仕訳を起こすと、$i$ は $P$ と $C$ の双方から消える。銀行明細が同じなら、$Q$ は変わらない。実際、右辺の二つの和はともに $a_i$ だけ減る。資金明細の照合、会社の預金への記帳、その仕訳と銀行明細の照合は、別々に日付と証拠を持つ作業である。
+
+*実機との対応.*　SAP S/4HANA Cloud の F5399 では日末と日中の照合結果を考慮するか等を定義し、F5380 でその条件を使う。教材は円建ての一口座と会社間振込を扱い、照合確認と解除を受付IDで保存する。プロファイルは照会時に選んだ版であり、銀行明細と照合履歴には照会の日付を適用する。
+
+#link("https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-gb/cash-flows-reconciliation")[SAP・Cash Flows Reconciliation]　#link("https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-il/define-cash-position-profile")[プロファイルの設定]

@@ -1025,6 +1025,24 @@
       "publisher": "SAP",
       "title": "Balance Adjustment Details for Value Date Balances",
       "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/e296651f454c4284ade361292c633d69/53af9b07d91d4107a579b512ae9e5700.html"
+    },
+    {
+      "id": "short-term-cash-position",
+      "publisher": "SAP",
+      "title": "Short Term Cash Positioning",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-th/short-term-cash-positioning-8ef73a57c25a4016b56f45b0b144cabd?locale=en-US&version=2608"
+    },
+    {
+      "id": "cash-position-profiles",
+      "publisher": "SAP",
+      "title": "Define Cash Position Profile",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-il/define-cash-position-profile"
+    },
+    {
+      "id": "cash-flow-reconciliation",
+      "publisher": "SAP",
+      "title": "Cash Flows Reconciliation",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-gb/cash-flows-reconciliation"
     }
   ],
   "terms": [
@@ -5437,6 +5455,50 @@
         "manage-bank-account-balances",
         "bank-value-adjustments"
       ]
+    },
+    {
+      "key": "cash-position-profile",
+      "english": "cash position profile",
+      "japanese": "資金ポジションプロファイル",
+      "reading": "しきんぽじしょんぷろふぁいる",
+      "domain": "資金管理",
+      "areas": [
+        "Treasury"
+      ],
+      "aliases": [
+        "短期資金の表示条件",
+        "F5399"
+      ],
+      "definition": "A named set of choices for deriving and presenting a short-term cash position, including the treatment of reconciled cash flows.",
+      "definition_ja": "短期資金ポジションを計算・表示する条件に名前を付けたもの。実機では銀行残高の出所、対象範囲、日末や日中の照合結果を考慮するかなどを選べる。",
+      "example_en": "Use the profile that considers end-of-day reconciliation. Which outgoing payments are still in the position?",
+      "example_ja": "日末の資金照合を考慮するプロファイルを選んでください。どの支払予定がポジションに残っていますか。",
+      "sources": [
+        "cash-position-profiles",
+        "cash-flow-reconciliation"
+      ]
+    },
+    {
+      "key": "cash-flow-reconciliation",
+      "english": "cash flow reconciliation",
+      "japanese": "資金明細の照合",
+      "reading": "しきんめいさいのしょうごう",
+      "domain": "資金管理",
+      "areas": [
+        "Treasury"
+      ],
+      "aliases": [
+        "資金照合",
+        "forecast reconciliation"
+      ],
+      "definition": "Identification and recording of the relationship between forecast cash flows and bank statement flows representing the same movement.",
+      "definition_ja": "予測していた資金移動と、銀行から届いた入出金との対応を特定して記録すること。照合結果を考慮する予測では、銀行残高に含まれた動きを今後の予定から除く。",
+      "example_en": "Reconcile the forecast for TOP-1101 with bank entry HDB-01. HDB-02 has the same amount but a different transaction ID.",
+      "example_ja": "TOP-1101 の予測を銀行明細 HDB-01 と照合してください。HDB-02 は同額ですが振込番号が違います。",
+      "sources": [
+        "cash-position-profiles",
+        "cash-flow-reconciliation"
+      ]
     }
   ],
   "cases": [
@@ -6096,6 +6158,32 @@
       "sources": [
         "manage-bank-account-balances",
         "bank-value-adjustments"
+      ]
+    },
+    {
+      "key": "transfer-counted-in-bank-and-forecast",
+      "english": "The same transfer appears in the bank balance and the forecast",
+      "symptom_ja": "銀行残高は40,000円なのに短期資金ポジションが5,000円に見える。",
+      "keywords": [
+        "F5380",
+        "F5399",
+        "二重計上",
+        "35,000",
+        "TOP-1101"
+      ],
+      "evidence_ja": [
+        "期末残高がどの明細までを含むかを調べ、残っている支払予定の口座、符号、金額、銀行の記帳日と取引単位の参照を照合する。",
+        "予測と銀行明細の照合日と、照会で使用したプロファイルの設定を確かめる。"
+      ],
+      "decision_ja": "一致を確認し、日末の照合結果を考慮する条件で再照会する。会社の預金勘定への引落記帳と、その仕訳の銀行照合は別に処理する。",
+      "term_keys": [
+        "cash-position-profile",
+        "cash-flow-reconciliation",
+        "cash-in-transit"
+      ],
+      "sources": [
+        "short-term-cash-position",
+        "cash-flow-reconciliation"
       ]
     }
   ],
@@ -7247,6 +7335,44 @@
       "sources": [
         "manage-bank-account-balances",
         "bank-value-adjustments"
+      ]
+    },
+    {
+      "key": "f5380",
+      "english": "Short-Term Cash Positioning",
+      "japanese": "短期資金ポジション",
+      "area": "Treasury",
+      "evidence_ja": "実機では選択した資金ポジションプロファイルに従って口座や資金プールの短期資金を照会する。",
+      "lab_ja": "教材は会社の円建て銀行記帳残高を起点に実行済みの未記帳振込（SI_CIT）を集計し、照合結果を考慮する場合としない場合を比較する。",
+      "term_keys": [
+        "cash-position-profile",
+        "cash-flow-reconciliation"
+      ],
+      "case_keys": [
+        "transfer-counted-in-bank-and-forecast"
+      ],
+      "sources": [
+        "short-term-cash-position",
+        "cash-flow-reconciliation"
+      ]
+    },
+    {
+      "key": "f5399",
+      "english": "Define Cash Position Profiles",
+      "japanese": "資金ポジションプロファイル定義",
+      "area": "Treasury",
+      "evidence_ja": "実機では報告階層、対象期間、残高の出所、資金照合の扱いなどを設定できる。",
+      "lab_ja": "教材は日末の資金照合を考慮する条件に絞り、自分で名前を付けた定義を登録・改定して両社の F5380 で使う。",
+      "term_keys": [
+        "cash-position-profile",
+        "cash-flow-reconciliation"
+      ],
+      "case_keys": [
+        "transfer-counted-in-bank-and-forecast"
+      ],
+      "sources": [
+        "cash-position-profiles",
+        "cash-flow-reconciliation"
       ]
     }
   ],
@@ -9908,6 +10034,59 @@
           "ja": "その明細に利用可能残高の記載はありません。システムが起算日残高を転記した値です。"
         }
       ]
+    },
+    {
+      "key": "which-of-the-two-debits",
+      "english": "Which of the two debits is ours?",
+      "japanese": "同額の二件のうち、どれがこの振込ですか",
+      "keywords": [
+        "TOP-1101",
+        "HDB-01",
+        "F5380",
+        "引落"
+      ],
+      "app_keys": [
+        "f5380",
+        "f5399"
+      ],
+      "case_keys": [
+        "transfer-counted-in-bank-and-forecast"
+      ],
+      "term_keys": [
+        "cash-position-profile",
+        "cash-flow-reconciliation",
+        "end-to-end-identification"
+      ],
+      "sources": [
+        "cash-flow-reconciliation"
+      ],
+      "system_messages": [],
+      "turns": [
+        {
+          "role_en": "Treasurer",
+          "role_ja": "資金担当",
+          "en": "The bank has debited 35,000 yen twice. Which entry belongs to payment PAY?",
+          "ja": "銀行に35,000円の引落が二件あります。支払 PAY に対応するのはどちらですか。"
+        },
+        {
+          "role_en": "Accountant",
+          "role_ja": "経理担当",
+          "en": "HDB-01 carries TOP-1101. The second debit carries TOP-1102. I confirmed the first against our forecast.",
+          "ja": "HDB-01 の振込番号は TOP-1101 です。もう一件は TOP-1102 です。最初の一件を予測と照合しました。"
+        },
+        {
+          "role_en": "Treasurer",
+          "role_ja": "資金担当",
+          "en": "I see 40,000 yen with reconciliation on. Has the debit been posted to the bank account in our ledger yet?",
+          "ja": "照合結果を考慮すると40,000円ですね。会社の帳簿でも預金の引落は記帳しましたか。"
+        },
+        {
+          "role_en": "Accountant",
+          "role_ja": "経理担当",
+          "en": "That posting is still pending. The treasury confirmation did not clear our outgoing bank transfer account.",
+          "ja": "引落は未記帳です。資金照合の確認後も出金仮勘定に残っています。"
+        }
+      ]
     }
   ],
   "practice": [
@@ -10219,6 +10398,18 @@
         "case-bank-balance-disagrees",
         "app-f5175",
         "dialogue-can-we-use-the-bank-balance"
+      ]
+    },
+    {
+      "station": "cash-position",
+      "title": "銀行の日末残高と支払予定の重複を調べる",
+      "articles": [
+        "glossary-cash-position-profile",
+        "glossary-cash-flow-reconciliation",
+        "case-transfer-counted-in-bank-and-forecast",
+        "dialogue-which-of-the-two-debits",
+        "app-f5380",
+        "app-f5399"
       ]
     }
   ]

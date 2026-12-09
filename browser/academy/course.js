@@ -266,6 +266,21 @@ track(
 	{ starter: book.pool_interest.hq, asOf: "2026-09-02" },
 );
 track(
+	"cash-position",
+	"同じ35,000円はどの振込か ─ F5380",
+	assignments,
+	"銀行に届いた二件の引落と親会社の支払実行を照合し、明日の資金担当へ残高を引き継ぐ。",
+	cashPositionSteps(),
+	[],
+	{
+		starter: [
+			"2026-10-30 CAPITAL capital 110000",
+			"2026-11-01 PAY pool-lend L001 TOP-1101 35000 F111 PR-000001 2026-10-30 2026-11-01 RUN01 L001",
+		],
+		asOf: "2026-11-06",
+	},
+);
+track(
 	"bank-balances",
 	"銀行の三つの残高 ─ F5175",
 	assignments,
@@ -726,6 +741,15 @@ function rehydrate() {
 	if (active.id === "bank-balances" && !record.restored)
 		for (const file of book.bank_balances)
 			db.change("/api/bank-file", JSON.stringify({ ...file, commit: true }));
+	if (active.id === "cash-position")
+		peer.change(
+			"/api/bank-file",
+			JSON.stringify({
+				day: "2026-11-02",
+				xml: book.transfer_statements.H001,
+				commit: true,
+			}),
+		);
 	if (record.restored && record.backup) {
 		db.free();
 		db = Ledger.from_file(decodedBytes(record.backup.data));
@@ -961,6 +985,16 @@ function render() {
 	}
 	if (current.cashForecastStage !== undefined)
 		cashForecastLessonDesk($("screen"), db, current.cashForecastStage);
+	if (current.positionDay)
+		cashPositionDesk(
+			$("screen"),
+			() => peer,
+			current.positionDay,
+			record.positionProfile?.id || "EOD",
+			current.positionAction,
+			cashProfiles(record.positionProfile ? [record.positionProfile] : []),
+		);
+	if (current.positionProfileEditor) profileEditor($("screen"));
 	if (current.bankBalanceDay)
 		bankBalanceDesk(
 			$("screen"),
@@ -1509,6 +1543,7 @@ async function runCommand(raw) {
 			rehydrate();
 		}
 		if (r.draft) record.draft = r.draft;
+		if (r.positionProfile) record.positionProfile = r.positionProfile;
 		if (r.resetExam) {
 			record.events = [];
 			rehydrate();
@@ -1652,7 +1687,9 @@ try {
 		const code = canon(params.get("tcode") || "");
 		openWorkbench(
 			"free",
-			[...transportCodes, ...cashFlowCodes, "F5175"].includes(code)
+			[...transportCodes, ...cashFlowCodes, "F5175", "F5380", "F5399"].includes(
+				code,
+			)
 				? code
 				: undefined,
 		);

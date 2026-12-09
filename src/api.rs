@@ -70,6 +70,7 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
             Ok(grid(&report::run_in(db, day, name, ledger)?))
         }
         "/api/bank-balances" => crate::bank_balances::at(db, day, field("through")?),
+        "/api/cash-position" => crate::cash_position::at(db, day),
         "/api/cash-forecast" => {
             ensure!(
                 ledger == crate::ledger::Ledger::Base,

@@ -421,3 +421,14 @@ theorem reaching_value_date (booked future entry : Int) :
   omega
 
 end BankClosingBalance
+
+namespace BankCashPosition
+
+def position (bank pending confirmed : Int) : Int := bank + pending - confirmed
+
+theorem posting_confirmed_transfer_preserves_position (bank pending confirmed entry : Int) :
+    position bank (pending - entry) (confirmed - entry) = position bank pending confirmed := by
+  unfold position
+  omega
+
+end BankCashPosition

@@ -250,6 +250,7 @@ def bundle(runtime, output):
         ("COMMANDPICKER", "command-picker.js"),
         ("BANKFILES", "bank-files.js"),
         ("BANKBALANCES", "bank-balances.js"),
+        ("CASHPOSITION", "cash-position.js"),
         ("BANKITEMS", "bank-items.js"),
         ("PARTNERITEMS", "partner-items.js"),
         ("PAYMENTPROPOSALS", "payment-proposal.js"),

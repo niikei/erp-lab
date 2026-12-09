@@ -58,6 +58,19 @@ function portableHandbook() {
 								(e.day === undefined || calendarDate(e.day)))),
 				),
 			);
+			if (r.positionProfile !== undefined) {
+				const p = r.positionProfile;
+				valid(
+					id === "cash-position" &&
+						plain(p) &&
+						p.id === "SHIFT" &&
+						p.consider === true &&
+						p.rev === 1 &&
+						typeof p.name === "string" &&
+						p.name.trim().length > 0 &&
+						p.name.length <= 60,
+				);
+			}
 			const review = r.review ?? [];
 			valid(
 				Array.isArray(review) &&

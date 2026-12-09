@@ -109,6 +109,15 @@ pub fn record_bank_debit(p: &Posting<'_>, args: &[&str]) -> Result<()> {
     let [payment, item] = args else {
         bail!("expected payment document and imported bank statement item");
     };
+    ensure!(
+        crate::cash_position::confirmed_item(p.db, p.day, payment)?
+            .as_deref()
+            .is_none_or(|s| s == *item)
+            && crate::cash_position::confirmed_payment(p.db, p.day, item)?
+                .as_deref()
+                .is_none_or(|s| s == *payment),
+        "資金照合で確認した支払と銀行明細を使用してください。"
+    );
     let amount: Option<i64> = p.db.query_row(
         "SELECT -l.amount FROM transfer_payments t JOIN vouchers v ON v.doc=t.doc
         JOIN lines l ON l.doc=t.doc AND l.account='2185'

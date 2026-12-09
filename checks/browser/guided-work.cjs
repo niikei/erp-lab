@@ -55,6 +55,35 @@ async function main() {
 		await press("この工場でひと月働いてみる", visit);
 		assert.equal(new URL(page.url()).searchParams.get("station"), "month-one");
 		await byId("nav-guide").press("Enter");
+		const intro = directory.locator("details").filter({
+			has: page.getByText("SM37 って何？　倉庫からの問い合わせ", {
+				exact: true,
+			}),
+		});
+		await intro.locator("summary").press("Enter");
+		const screenCode = intro.getByLabel("メモの画面コード");
+		await screenCode.fill("00224101");
+		await screenCode.press("Enter");
+		assert.match(await intro.innerText(), /一覧の中で仕事を探す/);
+		await screenCode.fill("/nsm37");
+		await screenCode.press("Enter");
+		const filter = intro.getByRole("searchbox");
+		await filter.fill("00224101");
+		const hit = intro.locator(".job-monitor details");
+		assert.equal(await hit.count(), 1);
+		await hit.locator("summary").press("Enter");
+		assert.match(await hit.innerText(), /22:41:16/);
+		const receipt = intro.getByLabel("出力した入庫一覧の参照番号");
+		await receipt.fill("00224101");
+		await receipt.press("Enter");
+		assert.match(await intro.innerText(), /すぐ前を見て/);
+		await receipt.fill("GR-63");
+		await receipt.press("Enter");
+		assert.match(
+			await intro.innerText(),
+			/GR-63 の入庫一覧は 22:41:16 に出力を終えました/,
+		);
+		await intro.locator("summary").first().press("Enter");
 		const shift = directory.getByText("運用の席で、朝の帳票を探す", {
 			exact: true,
 		});

@@ -10,6 +10,8 @@
 
 **[工場 L001 の業務端末](https://niikei.github.io/erp-lab/play/academy.html)** · [親会社 H001](https://niikei.github.io/erp-lab/play/academy.html?company=H001) · [オフライン版](https://github.com/niikei/erp-lab/releases/latest/download/academy.html)
 
+初めてなら「この工場で何をするの？」から、注文した車輪が倉庫に届くまでを見学できる。「SM37 って何？」では、倉庫からの問い合わせメモを読み、実行一覧を開き、ログに残った出力時刻と参照番号で返事をする。[初めての方へ](https://niikei.github.io/erp-lab/play/academy.html?mode=guide)
+
 練習には架空の伝票と銀行明細を使う。公開版の業務端末は、転記と照会を利用者のブラウザ内で処理する。同じブラウザープロファイルを共用すると、次に使う人もその帳簿を開ける。保存領域は `niikei.github.io` 単位で共有される。書き出した SQLite 帳簿や手帳を渡すと、受け取った人もその中身を読める。
 
 銀行振替は `F0691` で支払依頼を登録し、支払会社で「支払依頼をリリース」を選ぶ。受取会社でも同じ依頼番号で処理履歴を読める。Released は支払に回せる状態を表す。着金額は受取口座の銀行明細で指図参照と突き合わせる。[親会社の業務端末](https://niikei.github.io/erp-lab/play/academy.html?company=H001)
@@ -238,6 +240,8 @@ mise run erp bank-file balances.db 2026-11-01 cases/treasury/bank-balances/103.x
 mise run erp bank-file balances.db 2026-11-02 cases/treasury/bank-balances/104.xml post
 mise run erp bank-balances balances.db 2026-11-02 2026-11-01
 ```
+
+親会社の振込が既に銀行残高に含まれているかは、振込の参照と日付を使って確かめる。F5380 で資金照合を確認・解除し、F5399 で照合結果を考慮するプロファイルを保存できる。照合だけでは会社の預金勘定は動かない。F111 で引落を記帳した後にも同じ銀行残高を読み直せる。CLI の照会は `mise run erp cash-position DB YYYY-MM-DD`。[同額の二件を調べる演習](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=cash-position) · [F5380 を開く](https://niikei.github.io/erp-lab/play/academy.html?tcode=F5380) · [F5399 を開く](https://niikei.github.io/erp-lab/play/academy.html?tcode=F5399)
 
 ## 移行を受け入れる前に
 

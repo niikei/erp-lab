@@ -56,6 +56,7 @@ def exercise(executable, path):
         ]
         assert books["income"]["rows"][-1][-1] == "50000"
         assert read("/api/bank-balances", day=apr, through=apr)["balance"] is None
+        assert read("/api/cash-position", day=apr)["raw"] is None
         assert (
             read("/api/cash-forecast", day=apr, until=apr, reserve="0")["actual"]
             == "310000"

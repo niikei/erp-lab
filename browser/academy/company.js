@@ -267,6 +267,8 @@ const companyFunctions = {
 	],
 	F1564: ["Manage Bank Statements", "照会基準日 [取込伝票ID]"],
 	F5175: ["Manage Bank Account Balances", "取込の照会日 [明細の期末日]"],
+	F5380: ["Short-Term Cash Positioning", "照会日 [プロファイルID]"],
+	F5399: ["Define Cash Position Profiles", "[プロファイルID]"],
 	BANK: ["会社の銀行照合表", "基準日（省略時は業務日）"],
 	COMPANY: [
 		"会社帳簿を切り替える",
@@ -442,6 +444,8 @@ function activateTransaction(
 			...transportCodes,
 			...cashFlowCodes,
 			"F5175",
+			"F5380",
+			"F5399",
 		].includes(code)
 	) {
 		const output = element("div", "");
@@ -857,6 +861,8 @@ async function runCompany(raw, entered = false, proposal = null) {
 			"F1520",
 			"F1564",
 			"F5175",
+			"F5380",
+			"F5399",
 			"F6388",
 			"BANK",
 			"POOL",
@@ -1027,6 +1033,37 @@ async function runCompany(raw, entered = false, proposal = null) {
 				remember,
 			);
 			remember(closingDay);
+			return;
+		}
+		if (code === "F5399") {
+			must(
+				args.length <= 1 &&
+					(!args.length || /^[A-Z][A-Z0-9]{0,15}$/i.test(args[0])),
+				"F5399 [プロファイルID] と入力してください。",
+			);
+			await profileEditor($("company-output"), canon(args[0] || ""));
+			return;
+		}
+		if (code === "F5380") {
+			const [asOf = date, profile = "EOD"] = args;
+			const target = $("company-output");
+			const profiles = cashProfiles(await deskRegister(cashProfileKey));
+			if (!target?.isConnected || request !== companyCommand) return;
+			must(
+				args.length <= 2 && calendarDate(asOf) && profiles.has(canon(profile)),
+				"F5380 照会日 [登録済みプロファイルID] の順で入力してください。",
+			);
+			practiceState.reportDate = asOf;
+			practiceState.cashPositionProfile = canon(profile);
+			savePractice();
+			cashPositionDesk(
+				target,
+				() => practiceLedger,
+				asOf,
+				canon(profile),
+				null,
+				profiles,
+			);
 			return;
 		}
 		if (code === "F5175") {
@@ -1498,6 +1535,10 @@ async function receiveCompanyChange(code) {
 			await $("company-output")?.refreshTransferRequests?.();
 		return;
 	}
+	if (code === cashProfileKey && practiceMode === "free") {
+		await $("company-output")?.refreshCashProfiles?.();
+		return;
+	}
 	if (code === poolRegisterKey && practiceMode === "free") {
 		$("company-output")?.notifyContractChange?.();
 		return;
@@ -1512,6 +1553,7 @@ async function receiveCompanyChange(code) {
 		output?.refreshPartnerItems?.();
 		output?.refreshPaymentEvidence?.();
 		output?.refreshBalances?.();
+		output?.refreshCashPosition?.();
 		output?.refreshPurchase?.();
 		output?.refreshStatement?.();
 		output?.refreshGl?.();
@@ -1636,6 +1678,7 @@ function initCompany() {
 				transportKey,
 				schedulerKey,
 				poolRegisterKey,
+				cashProfileKey,
 				transferRegisterKey,
 				transferReleaseKey,
 			].includes(event.key)

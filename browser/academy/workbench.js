@@ -246,26 +246,30 @@ function openWorkbench(mode, initialCode) {
 				"F1520",
 				"F6388",
 				"F5175",
+				"F5380",
 			].includes(code)
 		)
 			runCompany(
 				[
 					code,
 					practiceState.reportDate || $("company-day").value,
-					code === "F1520"
-						? practiceState.bankItem
-						: code === "F1564"
-							? practiceState.bankStatementDoc
-							: code === "F5175"
-								? practiceState.balanceDay
-								: code === "F6388"
-									? practiceState.monitorDay
-									: "",
+					code === "F5380"
+						? practiceState.cashPositionProfile
+						: code === "F1520"
+							? practiceState.bankItem
+							: code === "F1564"
+								? practiceState.bankStatementDoc
+								: code === "F5175"
+									? practiceState.balanceDay
+									: code === "F6388"
+										? practiceState.monitorDay
+										: "",
 				]
 					.filter(Boolean)
 					.join(" "),
 			);
-		else if (["ZPOOL_INT", "MR11", "MR11SHOW"].includes(code)) runCompany(code);
+		else if (["ZPOOL_INT", "MR11", "MR11SHOW", "F5399"].includes(code))
+			runCompany(code);
 		else if (glListCodes.includes(code))
 			runCompany(
 				[

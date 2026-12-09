@@ -336,26 +336,47 @@ function showTransferPayments(target, requested) {
 		const item = element("select", "");
 		item.required = true;
 		item.setAttribute("aria-label", "支払口座の出金明細");
-		item.add(new Option("明細を選択", ""));
-		for (const statement of groupBankStatements(
-			report(practiceLedger, "9999-12-31", "bank-files"),
-		)) {
-			for (const entry of statement.items.filter(
-				(i) => BigInt(i.signed_JPY) < 0n,
+		const evidence = element("p", "");
+		function listItems() {
+			const previous = item.value,
+				asOf = day.value.trim();
+			item.replaceChildren(new Option("明細を選択", ""));
+			evidence.textContent = "";
+			if (!calendarDate(asOf) || asOf < payment.day) return;
+			for (const statement of groupBankStatements(
+				report(practiceLedger, asOf, "bank-files"),
 			)) {
-				item.add(
-					new Option(
-						[
-							entry.booking_day,
-							entry.bank_ref,
-							...entry.transactionIds,
-							displayYen(entry.signed_JPY),
-						].join("　"),
-						entry.item,
-					),
-				);
+				for (const entry of statement.items.filter(
+					(i) => BigInt(i.signed_JPY) < 0n && i.booking_day >= payment.day,
+				)) {
+					item.add(
+						new Option(
+							[
+								entry.booking_day,
+								entry.bank_ref,
+								...entry.transactionIds,
+								displayYen(entry.signed_JPY),
+							].join("　"),
+							entry.item,
+						),
+					);
+				}
 			}
+			const checked = readCashPosition(practiceLedger, asOf).payments.find(
+				(p) => p.payment === payment.doc,
+			);
+			if (checked?.confirmation) {
+				item.value = checked.statement_item;
+				evidence.textContent =
+					"資金照合 " +
+					checked.confirmation +
+					" で確認した明細を選択しました。引落を記帳する前に参照を確かめてください。";
+			} else if ([...item.options].some((o) => o.value === previous))
+				item.value = previous;
 		}
+		listItems();
+		day.addEventListener("input", listItems);
+		form.append(evidence);
 		body.append(
 			element(
 				"p",

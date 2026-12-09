@@ -49,6 +49,11 @@ fn reconcile(p: &Posting<'_>, statement: &str, entries: &[&str]) -> Result<()> {
             entries == [doc.as_str()],
             "照合にはこの銀行明細から記帳した振替伝票を選んでください。"
         );
+    } else {
+        ensure!(
+            crate::cash_position::confirmed_payment(p.db, p.day, statement)?.is_none(),
+            "資金照合済みの明細です。確認した支払の銀行引落を記帳してから銀行照合してください。"
+        );
     }
     let bank: Option<i64> =
         p.db.query_row(

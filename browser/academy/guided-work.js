@@ -16,7 +16,7 @@ const guideRoutes = [
 	],
 	[
 		"銀行・資金集中",
-		"bank bank-items bank-file-books bank-balances cash-forecast pool treasury-payment transfer-evidence pool-return pool-interest-desk pool-interest",
+		"bank bank-items bank-file-books bank-balances cash-position cash-forecast pool treasury-payment transfer-evidence pool-return pool-interest-desk pool-interest",
 	],
 	[
 		"BASIS・開発",
@@ -24,6 +24,7 @@ const guideRoutes = [
 	],
 ];
 const guideCodes = {
+	"cash-position": "F5380 F5399 F5175 F111",
 	"bank-balances": "F5175 F1564 F1520",
 	"cash-forecast": "F2332 F0735 F3265",
 	fb01: "FB01 FB03",
@@ -83,6 +84,11 @@ const guideFoundations = [
 	],
 ];
 const guideSubjects = {
+	"cash-position": [
+		"Short-Term Cash Positioning（短期資金ポジション）",
+		"銀行から届いた残高に、これから動くお金を加えて、使う予定の口座にいくら残るかを調べます。",
+		"銀行がすでに引いた振込を、これから引く予定にも残してよいでしょうか。通帳の二行を支払指図と見比べてみましょう。",
+	],
 	"bank-balances": [
 		"銀行が知らせる残高",
 		"通帳に載った日と、銀行が利息の計算に使う日はずれることがあります。今すぐ使える金額を銀行が別に知らせることもあります。",
@@ -433,6 +439,87 @@ function firstFactoryOrder() {
 	);
 	return scene;
 }
+// Let a first-time operator follow a help-desk note into the same SM37 monitor as the workbench.
+function firstJobInquiry() {
+	const scene = element("details", "");
+	const run = basisLogbook(saved.seed).runs.find((r) => r.name === "MM_PRINT");
+	scene.append(
+		element("summary", "SM37 って何？　倉庫からの問い合わせ"),
+		element(
+			"p",
+			"倉庫から「昨夜の入庫一覧は出力されましたか」と電話が来ました。運用担当の手元には、どの画面で、どの処理を探すかを書いたメモがあります。",
+		),
+		element(
+			"blockquote",
+			"画面　SM37（ジョブ実行一覧）　／　仕事の名前　" +
+				run.name +
+				"　／　今回の実行番号　" +
+				run.count,
+		),
+	);
+	const form = element("form", "");
+	form.className = "guide-actions";
+	const input = element("input", "");
+	input.autocomplete = "off";
+	input.spellcheck = false;
+	const open = element("button", "画面を開く");
+	open.type = "submit";
+	form.append(glossaryField("メモの画面コード", input), open);
+	const lookup = element("div", "");
+	const feedback = element("p", "");
+	feedback.setAttribute("role", "status");
+	scene.append(form, feedback, lookup);
+	form.onsubmit = (e) => {
+		e.preventDefault();
+		const code = canon(input.value).replace(/^\/N/, "");
+		lookup.replaceChildren();
+		if (code !== "SM37") {
+			feedback.textContent =
+				code === run.count || code === run.name
+					? "それは一覧の中で仕事を探すときに使います。まずメモの「画面」の欄を入力しましょう。"
+					: "メモの「画面」にある SM37 を入力すると、システムが実行した仕事の一覧を開けます。";
+			input.select();
+			return;
+		}
+		feedback.textContent =
+			"一覧が開きました。メモの実行番号を検索し、該当する行を Enter で開いてください。ジョブログの最後に、何の入庫一覧を出したかが書いてあります。";
+		const monitor = element("div", "");
+		lookup.append(monitor);
+		showJobMonitor(monitor, basisLogbook(saved.seed).runs);
+		const answer = element("form", "");
+		answer.className = "guide-actions";
+		const ref = element("input", "");
+		ref.autocomplete = "off";
+		const send = element("button", "倉庫に返事をする");
+		send.type = "submit";
+		answer.append(glossaryField("出力した入庫一覧の参照番号", ref), send);
+		const reply = element("p", "");
+		reply.setAttribute("role", "status");
+		lookup.append(answer, reply);
+		answer.onsubmit = (event) => {
+			event.preventDefault();
+			if (
+				!monitor.querySelector(
+					'details[data-job-count="' + run.count + '"][open]',
+				)
+			)
+				reply.textContent =
+					"メモと同じ実行番号の行を開きましょう。「ジョブログ」で、その一回に起きたことを順に読めます。";
+			else if (canon(ref.value) !== run.reference)
+				reply.textContent =
+					"最後の行で「入庫一覧の出力終了」のすぐ前を見てください。そこに倉庫が知りたい参照番号があります。";
+			else
+				reply.textContent =
+					"倉庫への返事　「" +
+					run.reference +
+					" の入庫一覧は " +
+					run.log.at(-1)[0] +
+					" に出力を終えました」。SM37 で一覧を開き、仕事の名前と実行番号で一回分を選び、そのログから回答できました。";
+		};
+		monitor.querySelector('input[type="search"]').focus();
+	};
+	return scene;
+}
 function guideWelcome(root) {
 	const heading = element("h2", "初めての方へ");
 	heading.tabIndex = -1;
@@ -502,7 +589,7 @@ function guideWelcome(root) {
 	addButton(shift, "前の晩から当直を体験する", () =>
 		startGuidedWork(trackMap.get("job-scheduling")),
 	);
-	root.append(shift);
+	root.append(shift, firstJobInquiry());
 	const terms = element("details", "");
 	terms.append(element("summary", "ERP・SAP・FI・BASIS って何？"));
 	const list = element("dl", "");
