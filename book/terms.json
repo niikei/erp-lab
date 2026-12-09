@@ -1007,6 +1007,12 @@
       "publisher": "SAP",
       "title": "Check Cash Flow Items (Before Approval)",
       "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-ae/check-cash-flow-items-before-approval"
+    },
+    {
+      "id": "sap-what-is-erp",
+      "publisher": "SAP",
+      "title": "What is ERP?",
+      "url": "https://www.sap.com/resources/what-is-erp"
     }
   ],
   "terms": [
@@ -5325,6 +5331,29 @@
       "sources": [
         "one-exposure",
         "cash-flow-analyzer"
+      ]
+    },
+    {
+      "key": "enterprise-resource-planning",
+      "english": "Enterprise Resource Planning",
+      "japanese": "統合基幹業務システム",
+      "reading": "とうごうきかんぎょうむしすてむ",
+      "domain": "会計情報システム",
+      "areas": [
+        "Manufacturing",
+        "FI"
+      ],
+      "aliases": [
+        "ERP",
+        "基幹システム",
+        "イーアールピー"
+      ],
+      "definition": "A system that integrates core business processes such as purchasing, production, sales and accounting through shared records.",
+      "definition_ja": "購買、製造、販売、会計などの基幹業務を共通の記録で結ぶ仕組み。一件の発注を例に取ると、購買担当が注文した数量を、倉庫担当が受け取った数量を、経理担当が請求された数量を、同じ注文番号から確かめられる。",
+      "example_en": "Look up order PW in the ERP system. We ordered 24 wheels on April 2. How many had the warehouse received by April 4?",
+      "example_ja": "基幹システムで注文番号 PW を開いてください。4月2日に車輪を24個頼みました。4月4日までに倉庫で何個受け取りましたか。",
+      "sources": [
+        "sap-what-is-erp"
       ]
     }
   ],
@@ -9652,6 +9681,51 @@
           "ja": "受取済みの額は預金残高に入っています。その後の入金を見込まない条件なら、今日送れる上限は58,000円です。"
         }
       ]
+    },
+    {
+      "key": "where-are-the-wheels",
+      "english": "Have our wheels arrived?",
+      "japanese": "注文した車輪はもう届きましたか",
+      "keywords": [
+        "ERP",
+        "PW",
+        "注文番号",
+        "倉庫",
+        "納品"
+      ],
+      "term_keys": [
+        "enterprise-resource-planning",
+        "purchase-order",
+        "goods-receipt"
+      ],
+      "case_keys": [],
+      "app_keys": [
+        "me23n"
+      ],
+      "sources": [
+        "sap-what-is-erp"
+      ],
+      "system_messages": [],
+      "turns": [
+        {
+          "role_en": "Assembler",
+          "role_ja": "組立担当",
+          "en": "We need those wheels. Have they arrived?",
+          "ja": "組立に使う車輪はもう届きましたか。"
+        },
+        {
+          "role_en": "Buyer",
+          "role_ja": "購買担当",
+          "en": "I ordered 24 on April 2. The order number is PW. Could you check the receipt?",
+          "ja": "4月2日に24個頼みました。注文番号は PW です。荷受けの記録を見てもらえますか。"
+        },
+        {
+          "role_en": "Warehouse clerk",
+          "role_ja": "倉庫担当",
+          "en": "Yes. We received all 24 on April 4 against that order.",
+          "ja": "ありました。その注文で4月4日に24個、全部受け取っています。"
+        }
+      ]
     }
   ],
   "practice": [
@@ -9943,6 +10017,14 @@
         "app-f2332",
         "app-f0735",
         "dialogue-how-much-can-the-plant-send"
+      ]
+    },
+    {
+      "station": "month-one",
+      "title": "車輪を頼み、受け取る",
+      "articles": [
+        "glossary-enterprise-resource-planning",
+        "dialogue-where-are-the-wheels"
       ]
     }
   ]

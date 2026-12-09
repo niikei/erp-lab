@@ -366,6 +366,67 @@ function guidePrimer(root, t, expanded) {
 	}
 	root.append(panel);
 }
+function firstFactoryOrder() {
+	const scene = element("details", "");
+	scene.append(
+		element("summary", "そもそも ERP って何？　車輪が届くまで"),
+		element(
+			"p",
+			"「車輪はもう届いた？」と組立担当から聞かれました。購買の人は頼んだ数を、倉庫の人は受け取った数を記録します。二人の記録を同じ注文番号でたどってみましょう。",
+		),
+	);
+	const choices = element("div", "");
+	choices.className = "guide-actions";
+	const reply = element("section", "");
+	reply.setAttribute("aria-live", "polite");
+	const events = book.cases["month-one"].events;
+	for (const [day, label] of [
+		["2026-04-02", "4月2日　注文した日を見る"],
+		["2026-04-04", "4月4日　荷受けした日を見る"],
+	]) {
+		addButton(choices, label, () => {
+			const db = openLedger(events);
+			try {
+				const row = reportRows(db, day, "purchases").find(
+					(order) => order.po === "PW",
+				);
+				reply.replaceChildren(
+					element("h3", day + "　注文番号 " + row.po),
+					element(
+						"p",
+						"頼んだ車輪　" +
+							row.ordered +
+							" 個　／　受け取った車輪　" +
+							row.received +
+							" 個",
+					),
+					element(
+						"p",
+						Number(row.received) === 0
+							? "購買からの返事は「注文しました」。この日までに倉庫で受け取った記録はありません。次は、荷受けした日を見てください。"
+							: "倉庫からの返事は「受け取りました」。経理でも同じ注文を開けば、届いた数と請求書に載った数（" +
+									row.invoiced +
+									" 個）を照らし合わせられます。こうして部署をまたいで仕事の記録をつなぐ仕組みを ERP と呼びます。",
+					),
+				);
+				if (Number(row.received) > 0)
+					reply.append(
+						termLink(
+							"ERP の英語名と用例を読む",
+							"enterprise-resource-planning",
+						),
+					);
+			} finally {
+				db.free();
+			}
+		});
+	}
+	scene.append(choices, reply);
+	addButton(scene, "この工場でひと月働いてみる", () =>
+		startGuidedWork(trackMap.get("month-one")),
+	);
+	return scene;
+}
 function guideWelcome(root) {
 	const heading = element("h2", "初めての方へ");
 	heading.tabIndex = -1;
@@ -374,8 +435,9 @@ function guideWelcome(root) {
 		heading,
 		element(
 			"p",
-			"ここは架空の工場です。経理の人は、お金がいつ、いくら動いたかを帳簿に残します。運用の人は、その帳簿を使う仕組みの面倒を見ます。どちらの席からでも始められます。",
+			"ここは自転車を組み立てる架空の工場です。経理の人は、お金がいつ、いくら動いたかを帳簿に残します。運用の人は、その帳簿を使う仕組みの面倒を見ます。まずは工場を見学するか、気になる席に座ってみてください。",
 		),
+		firstFactoryOrder(),
 		element("h3", "経理の席で、銀行からの通知を読む"),
 		element(
 			"p",
@@ -459,8 +521,12 @@ function guideWelcome(root) {
 			"Transaction Code（取引コード）と SAP Fiori",
 			"SAP GUI では FB01 のような短いコードで業務画面を開けます。SAP Fiori では担当業務のアプリを選んで開きます。この教材の検索欄ではコードもアプリ名も使えます。",
 		],
-	])
-		list.append(element("dt", term), element("dd", meaning));
+	]) {
+		const title = element("dt", term);
+		if (term === "ERP")
+			title.replaceChildren(termLink(term, "enterprise-resource-planning"));
+		list.append(title, element("dd", meaning));
+	}
 	terms.append(list);
 	root.append(terms);
 }

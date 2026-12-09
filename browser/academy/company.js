@@ -380,6 +380,15 @@ function activateTransaction(code, args = "") {
 		return;
 	}
 	if (code === "MENU") {
+		const introduction = element(
+			"p",
+			"ここは自転車を組み立てる工場の練習用システムです。",
+		);
+		introduction.append(" ");
+		addButton(introduction, "この工場で何をするの？", () =>
+			openWorkbench("guide"),
+		);
+		tool.append(introduction);
 		tool.append(element("h2", "取引を開く"));
 		const choices = element("div", "");
 		choices.className = "action-row";
@@ -388,11 +397,6 @@ function activateTransaction(code, args = "") {
 				runCompany(c),
 			);
 		tool.append(choices);
-		const introduction = element("p", "");
-		addButton(introduction, "この工場で何をするの？", () =>
-			openWorkbench("guide"),
-		);
-		tool.append(introduction);
 		$("company-code").focus();
 		return;
 	}

@@ -23,6 +23,38 @@ async function main() {
 			root.getByRole("button", { name, exact: true }).press("Enter");
 		const directory = byId("guide-directory");
 		await press("この工場で何をするの？");
+		const visit = directory.locator("details").filter({
+			has: page.getByText("そもそも ERP って何？　車輪が届くまで", {
+				exact: true,
+			}),
+		});
+		await visit.locator("summary").press("Enter");
+		const result = visit.locator("[aria-live]");
+		await press("4月2日　注文した日を見る", visit);
+		assert.match(
+			await result.innerText(),
+			/頼んだ車輪　24 個　／　受け取った車輪　0 個/,
+		);
+		await press("4月4日　荷受けした日を見る", visit);
+		assert.match(await result.innerText(), /受け取った車輪　24 個/);
+		assert.match(await result.innerText(), /請求書に載った数（0 個）/);
+		const definition = visit.getByRole("link", {
+			name: "ERP の英語名と用例を読む",
+		});
+		await definition.press("Enter");
+		assert.match(
+			await page.getByRole("dialog").innerText(),
+			/Enterprise Resource Planning/,
+		);
+		await page.keyboard.press("Escape");
+		assert(
+			await definition.evaluate((link) => link === document.activeElement),
+		);
+		await press("4月2日　注文した日を見る", visit);
+		assert.match(await result.innerText(), /受け取った車輪　0 個/);
+		await press("この工場でひと月働いてみる", visit);
+		assert.equal(new URL(page.url()).searchParams.get("station"), "month-one");
+		await byId("nav-guide").press("Enter");
 		const shift = directory.getByText("運用の席で、朝の帳票を探す", {
 			exact: true,
 		});
