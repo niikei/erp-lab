@@ -38,6 +38,7 @@ const sections = {
 		[
 			"trial",
 			"posting-figures",
+			"gl-items",
 			"balance",
 			"income",
 			"cash-bridge",
@@ -81,6 +82,7 @@ const sections = {
 			"purchase-history",
 			"invoice-check",
 			"grir",
+			"gl-clear-proposal",
 			"grir-position",
 			"grir-maintenance",
 		],
@@ -125,6 +127,8 @@ const reports = {
 	balance: "Balance sheet · 貸借対照表",
 	income: "Income statement · 損益計算書",
 	"cash-bridge": "利益から預金へ",
+	"gl-items": "総勘定元帳の明細と消込履歴",
+	"gl-clear-proposal": "GR/IR 自動消込の候補",
 	"grir-position": "入庫別の GR/IR 数量と金額",
 	"grir-maintenance": "GR/IR 整備伝票と取消",
 	"pool-rates": "会社間貸借の契約利率",
@@ -301,6 +305,7 @@ const docColumns = new Set([
 	"maintenance",
 	"cancellation",
 	"last_reset",
+	"reset",
 	"reset_target",
 	"match_id",
 	"advance",
@@ -339,6 +344,7 @@ let query = "",
 	page = 0,
 	history = [];
 let financialLedger = "0L";
+let glFilter = { code: "2100", status: "ALL", from: "", po: "" };
 let statementComparison = "",
 	comparisonLedger = "0L";
 const selectedLedger = () =>
@@ -880,9 +886,12 @@ const forms = {
 		],
 	],
 	"reverse-adjust": ["拡張元帳の反対仕訳", ["調整伝票"]],
+	"gl-clear": ["発注明細単位で GR/IR を消込", ["発注番号"]],
+	"gl-reset": ["G/L 消込を取消", ["消込伝票", "取消根拠"]],
 	close: ["月次締め", []],
 };
 const groups = [
+	["GR/IR 消込", ["gl-clear", "gl-reset"]],
 	["会社間資金", ["pool-lend", "pool-borrow", "pool-repay", "pool-collect"]],
 	[
 		"総勘定元帳",
@@ -1411,6 +1420,70 @@ function bankFileForm() {
 	};
 	return block("電子銀行明細の取込", form);
 }
+async function glReport(bar) {
+	const fiscal = await readReport("fiscal");
+	const code = el("select");
+	for (const row of fiscal.rows) {
+		const key = row[fiscal.columns.indexOf("code")];
+		if (/^\d{4}$/.test(key))
+			code.add(
+				new Option(key + "　" + row[fiscal.columns.indexOf("account")], key),
+			);
+	}
+	if (!Array.from(code.options).some((o) => o.value === glFilter.code))
+		code.add(new Option(glFilter.code + "　未登録", glFilter.code));
+	code.value = glFilter.code;
+	const state = el("select");
+	for (const [key, name] of [
+		["ALL", "全明細"],
+		["OPEN", "未消込"],
+		["CLEARED", "消込済"],
+	])
+		state.add(new Option(name, key));
+	const start = input("date", glFilter.from),
+		po = input("text", glFilter.po);
+	start.max = day();
+	function controls() {
+		state.disabled = po.disabled = code.value !== "2100";
+		if (state.disabled) {
+			state.value = "ALL";
+			po.value = "";
+		}
+	}
+	state.value = glFilter.status;
+	controls();
+	code.onchange = controls;
+	const fields = el("form", undefined, "filters");
+	const apply = el("button", "照会");
+	apply.type = "submit";
+	fields.append(
+		label("G/L 勘定", code),
+		label("状態", state),
+		label("転記日（開始）", start),
+		label("発注番号", po),
+		apply,
+	);
+	fields.onsubmit = (e) => {
+		e.preventDefault();
+		glFilter = {
+			code: code.value,
+			status: state.value,
+			from: start.value,
+			po: po.value.trim(),
+		};
+		render();
+	};
+	bar.append(fields);
+	const query = {
+		day: day(),
+		ledger: selectedLedger(),
+		code: glFilter.code,
+		status: glFilter.status,
+	};
+	if (glFilter.po) query.po = glFilter.po;
+	if (glFilter.from) query.from = glFilter.from;
+	return api("/api/gl-items", query);
+}
 async function render() {
 	const run = ++revision,
 		pane = $("content");
@@ -1466,6 +1539,7 @@ async function render() {
 					label("比較元帳", compareBook),
 				);
 			}
+			if (reportName === "gl-items") pane.append(bar);
 			const compare = reportName === "fsv" && statementComparison;
 			const result = compare
 				? await api("/api/statement-comparison", {
@@ -1474,7 +1548,9 @@ async function render() {
 						comparison_day: statementComparison,
 						comparison_ledger: comparisonLedger,
 					})
-				: await readReport(reportName);
+				: reportName === "gl-items"
+					? await glReport(bar)
+					: await readReport(reportName);
 			nodes = [
 				bar,
 				block(
@@ -1522,6 +1598,19 @@ try {
 		sections[key][2]?.includes(report),
 	);
 	if (section) {
+		if (report === "gl-items") {
+			const code = params.get("account") || "2100",
+				status = params.get("status");
+			glFilter = {
+				code: /^\d{4}$/.test(code) ? code : "2100",
+				status:
+					code === "2100" && ["OPEN", "CLEARED"].includes(status)
+						? status
+						: "ALL",
+				from: input("date", params.get("from") || "").value,
+				po: code === "2100" ? params.get("po") || "" : "",
+			};
+		}
 		if (report === "fsv") {
 			statementComparison = input("date", params.get("compare") || "").value;
 			comparisonLedger =
