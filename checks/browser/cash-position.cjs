@@ -48,6 +48,9 @@ async function main() {
 		await btn(request, "支払依頼を登録").press("Enter");
 		await request.getByLabel("リリース日").fill("2026-10-30");
 		await btn(request, "支払依頼をリリース").press("Enter");
+		await request
+			.getByText("Released　リリース済み", { exact: true })
+			.waitFor();
 		await btn(request, "F111 で支払実行・銀行引落を照会").press("Enter");
 		const payment = b.locator(".transfer-payments");
 		await payment.getByLabel("支払日").fill("2026-11-01");
