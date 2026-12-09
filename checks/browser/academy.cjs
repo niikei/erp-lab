@@ -325,6 +325,8 @@ async function main() {
 		assert.match(await read("screen"), /PR-000001/);
 		await next();
 		await pass("PR-000001 0");
+		await pass("RELEASE PR-000001 H001 2026-11-01");
+		await pass("RELEASED L001-JPY TOP-1101");
 		for (const [label, code, value] of [
 			["工場", "1160", sweep],
 			["親会社", "2160", -sweep],

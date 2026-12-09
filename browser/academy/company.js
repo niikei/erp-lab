@@ -1337,7 +1337,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 	}
 }
 async function receiveCompanyChange(code) {
-	if (code === transferRegisterKey) {
+	if (code === transferRegisterKey || code === transferReleaseKey) {
 		if (practiceMode === "free" && practiceState.transaction === "F0691")
 			await $("company-output")?.refreshTransferRequests?.();
 		return;
@@ -1471,7 +1471,11 @@ function initCompany() {
 			companyMessage(e.message || String(e)),
 		);
 	window.addEventListener("storage", (event) => {
-		if ([poolRegisterKey, transferRegisterKey].includes(event.key))
+		if (
+			[poolRegisterKey, transferRegisterKey, transferReleaseKey].includes(
+				event.key,
+			)
+		)
 			refresh(event.key);
 		const code = Object.keys(companies).find(
 			(id) => companyKey(id) === event.key,

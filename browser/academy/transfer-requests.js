@@ -1,10 +1,11 @@
 // A manual payment instruction has its own identity. Recording it writes neither ledger.
 const transferRegisterKey = "payment-requests/L001-H001/JPY";
+const transferReleaseKey = "payment-request-releases/L001-H001/JPY";
 function receivingCompany(payer) {
 	must(Object.hasOwn(companies, payer), "支払会社を選んでください。");
 	return payer === "H001" ? "L001" : "H001";
 }
-function nextTransferRequest(rows, fields, basis) {
+function nextTransferRequest(rows, fields, basis, createdOn) {
 	const ref = canon(fields.ref);
 	must(
 		/^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(ref),
@@ -43,7 +44,142 @@ function nextTransferRequest(rows, fields, basis) {
 		receiver,
 		amount,
 		basis,
+		createdOn,
 	};
+}
+// The request is immutable. A release is a dated treasury record and has no
+// journal lines. Older requests have no registration day to reconstruct.
+function nextTransferRelease(history, row, company, day) {
+	must(
+		company === row.payer,
+		"支払会社 " + row.payer + " の端末でリリースしてください。",
+	);
+	must(calendarDate(day), "リリース日は YYYY-MM-DD で入力してください。");
+	must(
+		!row.createdOn || day >= row.createdOn,
+		"リリース日は依頼登録日以降を指定してください。",
+	);
+	const existing = history.find((entry) => entry.request === row.id);
+	if (existing) {
+		must(
+			existing.day === day,
+			"この依頼は " + existing.day + " にリリース済みです。",
+		);
+		return null;
+	}
+	return { request: row.id, company, day };
+}
+function transferReleasePanel(root, row, target) {
+	const panel = element("section", "");
+	panel.className = "transfer-release";
+	const state = element("p", ""),
+		history = element("ol", "");
+	history.className = "request-history";
+	const form = element("form", "");
+	const day = element("input", "");
+	day.value = workDate();
+	const submit = element("button", "支払依頼をリリース");
+	submit.type = "submit";
+	form.append(
+		glossaryField("リリース日", day, "payment-request-release"),
+		submit,
+	);
+	const notice = element("p", "");
+	notice.setAttribute("role", "status");
+	panel.append(
+		element("h4", "支払依頼の処理履歴"),
+		state,
+		history,
+		form,
+		notice,
+	);
+	root.append(panel);
+	let released,
+		revision = 0;
+	const canRelease = companyCode === row.payer;
+	function paint(entries) {
+		released = entries.find((entry) => entry.request === row.id);
+		state.textContent = released
+			? "Released　リリース済み"
+			: "Created　依頼登録済み";
+		history.replaceChildren();
+		function entry(date, action) {
+			const line = element("li", "");
+			line.append(element("span", date), element("span", action));
+			history.append(line);
+		}
+		entry(row.createdOn || "日付未記録（旧版）", "依頼登録");
+		if (released) entry(released.day, released.company + " がリリース");
+		asOf.disabled = false;
+		form.hidden = !!released || !canRelease;
+		showAtDate();
+		notice.textContent = released
+			? "支払実行は未記録です。着金の確認には受取口座の銀行明細を使います。"
+			: canRelease
+				? ""
+				: "リリースは支払会社 " + row.payer + " の端末で行います。";
+	}
+	const asOf = element("input", ""),
+		asOfResult = element("p", "");
+	asOf.value = workDate();
+	asOf.disabled = true;
+	asOfResult.setAttribute("role", "status");
+	panel.append(
+		glossaryField("処理状況の照会基準日", asOf, "key-date"),
+		asOfResult,
+	);
+	function showAtDate() {
+		const day = asOf.value.trim();
+		let status;
+		if (!calendarDate(day)) status = "基準日は YYYY-MM-DD で入力してください。";
+		else if (released && day >= released.day) status = "Released　リリース済み";
+		else if (!row.createdOn)
+			status = "旧版の依頼の登録日が不明なため判定できません。";
+		else if (day < row.createdOn) status = "登録前";
+		else status = "Created　依頼登録済み";
+		asOfResult.textContent = calendarDate(day)
+			? day + " 時点　" + status
+			: status;
+	}
+	asOf.oninput = showAtDate;
+	form.hidden = true;
+	const refresh = async () => {
+		const token = ++revision;
+		try {
+			const entries = await treasuryRegister(transferReleaseKey);
+			if (token === revision && root.isConnected) paint(entries);
+		} catch (e) {
+			if (token === revision && root.isConnected)
+				notice.textContent = e.message || String(e);
+		}
+	};
+	target.refreshTransferRequests = refresh;
+	form.onsubmit = async (event) => {
+		event.preventDefault();
+		if (submit.disabled || released) return;
+		submit.disabled = true;
+		try {
+			const date = day.value.trim(),
+				payer = companyCode;
+			let added;
+			const entries = await treasuryRegister(transferReleaseKey, (records) => {
+				added = nextTransferRelease(records, row, payer, date);
+				return added;
+			});
+			if (added) notifyTreasuryChange(transferReleaseKey, entries.length);
+			if (!root.isConnected) return;
+			++revision;
+			paint(entries);
+			state.tabIndex = -1;
+			state.focus();
+			if (added) playDeskSound("confirmed");
+		} catch (e) {
+			if (root.isConnected) notice.textContent = e.message || String(e);
+		} finally {
+			submit.disabled = false;
+		}
+	};
+	refresh();
 }
 function transferRequestForm(root, initial, submit) {
 	const form = element("form", ""),
@@ -242,7 +378,7 @@ function showTransferDesk(target, rows, id, basis) {
 		heading.tabIndex = -1;
 		root.append(
 			heading,
-			element("p", "指図参照　" + row.ref + " ／ 依頼登録済み"),
+			element("p", "指図参照　" + row.ref),
 			element(
 				"p",
 				row.day +
@@ -255,12 +391,7 @@ function showTransferDesk(target, rows, id, basis) {
 			),
 		);
 		transferBasis(root, row.basis);
-		root.append(
-			element(
-				"p",
-				"この番号は支払依頼を識別します。出金・入金の確認には各口座の銀行明細を使います。",
-			),
-		);
+		transferReleasePanel(root, row, target);
 		const evidence = transferEvidencePanel(
 			root,
 			row,
@@ -343,9 +474,10 @@ function showTransferDesk(target, rows, id, basis) {
 			amount: basis ? String(signed < 0n ? -signed : signed) : "",
 		},
 		async (fields) => {
+			const createdOn = workDate();
 			let created;
 			const current = await treasuryRegister(transferRegisterKey, (items) => {
-				created = nextTransferRequest(items, fields, basis);
+				created = nextTransferRequest(items, fields, basis, createdOn);
 				return created;
 			});
 			if (created) notifyTreasuryChange(transferRegisterKey, current.length);
@@ -363,35 +495,64 @@ function showTransferDesk(target, rows, id, basis) {
 	if (basis) refInput.focus();
 	const heading = element("h4", ""),
 		list = element("div", "");
-	let displayed = 0;
-	function appendNew(items) {
-		if (items.length < displayed) return;
-		for (const row of items.slice(displayed)) {
-			const button = addButton(
-				list,
-				row.id +
-					"　" +
-					row.ref +
-					"　" +
-					row.day +
-					"　" +
-					displayYen(row.amount),
-				() => runCompany("F0691 " + row.id),
-			);
-			list.prepend(button);
+	const filter = element("select", "");
+	for (const [id, label] of [
+		["ALL", "すべて"],
+		["Created", "Created　依頼登録済み"],
+		["Released", "Released　リリース済み"],
+	])
+		filter.add(new Option(label, id));
+	const buttons = new Map();
+	let requests = rows,
+		released = new Set(),
+		sequence = 0;
+	function render() {
+		let visible = 0;
+		for (const row of requests) {
+			let button = buttons.get(row.id);
+			if (!button) {
+				button = addButton(list, "", () => runCompany("F0691 " + row.id));
+				buttons.set(row.id, button);
+				list.prepend(button);
+			}
+			const status = released.has(row.id) ? "Released" : "Created";
+			button.textContent = [
+				row.id,
+				row.ref,
+				row.day,
+				displayYen(row.amount),
+				status,
+			].join("　");
+			button.hidden = filter.value !== "ALL" && status !== filter.value;
+			if (!button.hidden) visible++;
 		}
-		displayed = items.length;
-		heading.textContent = "登録済みの依頼　" + displayed + "件";
+		heading.textContent =
+			filter.value === "ALL"
+				? "登録済みの依頼　" + requests.length + "件"
+				: filter.value + "　" + visible + "件";
 	}
+	filter.onchange = render;
 	const refresh = async () => {
+		const token = ++sequence;
 		try {
-			appendNew(await treasuryRegister(transferRegisterKey));
+			const [items, releases] = await Promise.all([
+				treasuryRegister(transferRegisterKey),
+				treasuryRegister(transferReleaseKey),
+			]);
+			if (!root.isConnected || sequence !== token) return;
+			requests = items;
+			released = new Set(releases.map((entry) => entry.request));
+			render();
 		} catch (e) {
 			if (root.isConnected) companyMessage(e.message || String(e));
 		}
 	};
 	target.refreshTransferRequests = refresh;
-	root.append(heading, list);
-	appendNew(rows);
+	root.append(
+		glossaryField("依頼の処理状況（最新）", filter, "payment-request"),
+		heading,
+		list,
+	);
 	addButton(root, "依頼一覧を再読込", refresh);
+	refresh();
 }

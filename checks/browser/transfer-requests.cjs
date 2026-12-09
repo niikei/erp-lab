@@ -116,6 +116,144 @@ async function main() {
 				.filter({ hasText: text })
 				.waitFor();
 		}
+		// The receiver can read the same request; only the paying desk can release.
+		await Promise.all([run(a, "F0691 PR-000002"), run(b, "F0691 PR-000002")]);
+		const release = (p) => pane(p).locator(".transfer-release");
+		await release(a)
+			.getByText(/リリースは支払会社 H001/)
+			.waitFor();
+		assert.equal(await release(a).getByRole("button").count(), 0);
+		const date = release(b).getByLabel("リリース日");
+		const postRelease = release(b).getByRole("button", {
+			name: "支払依頼をリリース",
+		});
+		await date.fill("1900-01-01");
+		await postRelease.press("Enter");
+		await release(b)
+			.getByText(/リリース日は依頼登録日以降/)
+			.waitFor();
+		const asOf = release(a).getByLabel("処理状況の照会基準日");
+		await asOf.fill("1900-01-01");
+		await release(a)
+			.getByText(/時点　登録前/)
+			.waitFor();
+		await asOf.fill("2026-11-01");
+		await release(a)
+			.getByText(/時点　Created/)
+			.waitFor();
+		await date.fill("2026-11-02");
+		await postRelease.press("Enter");
+		await release(a)
+			.getByText("Released　リリース済み", { exact: true })
+			.waitFor();
+		await release(a)
+			.getByText(/2026-11-01 時点　Created/)
+			.waitFor();
+		await asOf.fill("2026-11-02");
+		await release(a)
+			.getByText(/2026-11-02 時点　Released/)
+			.waitFor();
+		await b.reload();
+		await release(b)
+			.locator(".request-history li")
+			.filter({ hasText: "2026-11-02" })
+			.filter({ hasText: "H001 がリリース" })
+			.waitFor();
+		assert.equal(await release(b).getByRole("button").count(), 0);
+		await run(b, "F0691");
+		const filter = pane(b).getByLabel(/依頼の処理状況/);
+		await filter.selectOption("Created");
+		await pane(b).getByText("Created　1件", { exact: true }).waitFor();
+		assert.equal(
+			await pane(b)
+				.getByRole("button", { name: /PR-000002/ })
+				.count(),
+			0,
+		);
+		await filter.selectOption("Released");
+		await pane(b).getByText("Released　1件", { exact: true }).waitFor();
+		await pane(b)
+			.getByRole("button", { name: /PR-000002/ })
+			.waitFor();
+		// Recreate the pre-release storage format for the first request. The
+		// upgrade may record a new release but cannot date the old registration.
+		await a.evaluate(
+			() =>
+				new Promise((resolve, reject) => {
+					const request = indexedDB.open("erp-lab-company-books");
+					request.onsuccess = () => {
+						const db = request.result;
+						const tx = db.transaction("companies", "readwrite"),
+							store = tx.objectStore("companies");
+						const key = "payment-requests/L001-H001/JPY",
+							get = store.get(key);
+						get.onsuccess = () => {
+							const rows = get.result;
+							delete rows[0].createdOn;
+							store.put(rows, key);
+						};
+						tx.oncomplete = () => {
+							db.close();
+							resolve();
+						};
+						tx.onabort = () => reject(tx.error);
+					};
+					request.onerror = () => reject(request.error);
+				}),
+		);
+		const c = await ctx.newPage();
+		await c.goto(base);
+		await Promise.all([run(a, "F0691 PR-000001"), run(c, "F0691 PR-000001")]);
+		for (const p of [a, c]) {
+			await release(p)
+				.getByText(/登録日が不明なため判定/)
+				.waitFor();
+			await release(p).getByLabel("リリース日").fill("2026-11-03");
+		}
+		await Promise.all(
+			[a, c].map((p) =>
+				release(p)
+					.locator("form")
+					.evaluate((form) => form.requestSubmit()),
+			),
+		);
+		for (const p of [a, c])
+			await release(p)
+				.locator(".request-history li")
+				.filter({ hasText: "2026-11-03" })
+				.filter({ hasText: "L001 がリリース" })
+				.waitFor();
+		const events = await a.evaluate(
+			() =>
+				new Promise((resolve, reject) => {
+					const request = indexedDB.open("erp-lab-company-books");
+					request.onsuccess = () => {
+						const db = request.result;
+						const get = db
+							.transaction("companies")
+							.objectStore("companies")
+							.get("payment-request-releases/L001-H001/JPY");
+						get.onsuccess = () => {
+							db.close();
+							resolve(get.result);
+						};
+						get.onerror = () => reject(get.error);
+					};
+				}),
+		);
+		assert.deepEqual(events, [
+			{ request: "PR-000002", company: "H001", day: "2026-11-02" },
+			{ request: "PR-000001", company: "L001", day: "2026-11-03" },
+		]);
+		await release(a).getByLabel("処理状況の照会基準日").fill("2026-11-02");
+		await release(a)
+			.getByText(/登録日が不明なため判定/)
+			.waitFor();
+		await release(a).getByLabel("処理状況の照会基準日").fill("2026-11-03");
+		await release(a)
+			.getByText(/2026-11-03 時点　Released/)
+			.waitFor();
+		await c.close();
 		assert.deepEqual(await Promise.all([accounts(a), accounts(b)]), initial);
 		await run(a, "F3265 2026-11-01");
 		await a.getByLabel("子口座の目標残高").fill("100000");
@@ -127,7 +265,7 @@ async function main() {
 		);
 		assert.deepEqual(errors, []);
 		console.log(
-			"Manual transfer requests, edited proposal snapshots, two-company drilldown, retry and concurrency, invalid dates and amounts, storage and unchanged journal entries passed at 320px.",
+			"Payment requests, payer-only release, key-date and legacy status, simultaneous release, status filters, bank links and unchanged journals passed at 320px.",
 		);
 	} finally {
 		await browser.close();

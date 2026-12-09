@@ -875,6 +875,12 @@
       "publisher": "SAP Help Portal",
       "title": "Line item display issues · Financial Accounting Support Content",
       "url": "https://help.sap.com/docs/SUPPORT_CONTENT/fiaccounting/3361880329.html?locale=en-US"
+    },
+    {
+      "id": "pay-transfer-j78",
+      "publisher": "SAP",
+      "title": "Pay Payment Request · Advanced Cash Operations (J78_CN), 2608",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-cn/pay-payment-request?locale=en-US&state=PRODUCTION&version=2608"
     }
   ],
   "terms": [
@@ -4516,11 +4522,35 @@
       ],
       "definition": "A record requesting a payment, identifying the paying and receiving accounts, the amount and the intended payment date. The request can be tracked through subsequent processing.",
       "definition_ja": "支払口座、受取口座、金額および予定日を定めて支払を求める記録。依頼番号を使って後続処理を追跡できる。",
-      "example_en": "The payment request for JPY 35,000 has a number. Has the plant received the credit on its bank statement?",
-      "example_ja": "35,000円の支払依頼には番号が付いた。工場口座の銀行明細には入金が載っただろうか。",
+      "example_en": "Payment request PR-000001 is released. Has the plant received a bank statement showing the JPY 35,000 credit?",
+      "example_ja": "支払依頼 PR-000001 はリリース済みです。工場には35,000円の入金を示す銀行明細が届きましたか。",
       "sources": [
         "bank-transfer-j78",
         "concentration-payments-2602"
+      ]
+    },
+    {
+      "key": "payment-request-release",
+      "english": "payment request release",
+      "japanese": "支払依頼のリリース",
+      "reading": "しはらいいらいのりりーす",
+      "domain": "資金管理",
+      "areas": [
+        "Treasury",
+        "FI-BL"
+      ],
+      "aliases": [
+        "Released",
+        "release a payment request",
+        "リリース済み"
+      ],
+      "definition": "The processing step that makes a created payment request eligible for payment. In the separate-step bank transfer procedure, the payment run and its clearing document follow release.",
+      "definition_ja": "作成された支払依頼を支払実行の対象にする処理。銀行振替を段階的に処理する場合、支払実行とそれに伴う消込伝票の作成はリリースに続く。",
+      "example_en": "The request was released on November 2. On November 1 it was still in Created status.",
+      "example_ja": "この依頼は11月2日にリリースされた。11月1日時点の処理状況は Created だった。",
+      "sources": [
+        "bank-transfer-j78",
+        "pay-transfer-j78"
       ]
     },
     {
@@ -6087,9 +6117,10 @@
       "japanese": "銀行振替の支払を依頼する",
       "area": "Treasury",
       "evidence_ja": "支払・受取口座と金額、振替日、採番された支払依頼を照会する。Release and Pay の選択により後続処理を一括または段階的に実施できる。",
-      "lab_ja": "F0691 で親子の架空口座間の指図を登録し、依頼番号で再照会する。教材での登録は両社の預金を動かさない。",
+      "lab_ja": "F0691 で指図を登録し、支払会社でリリースする。依頼一覧は Created・Released で絞れる。入出金の確認には各社の銀行明細を照会する。",
       "term_keys": [
         "payment-request",
+        "payment-request-release",
         "physical-cash-pooling",
         "bank-statement-item"
       ],
@@ -6097,7 +6128,8 @@
         "pool-statement"
       ],
       "sources": [
-        "bank-transfer-j78"
+        "bank-transfer-j78",
+        "pay-transfer-j78"
       ]
     },
     {
@@ -8205,8 +8237,8 @@
         {
           "role_en": "Treasury analyst",
           "role_ja": "資金担当",
-          "en": "The reference is TOP-1101, due November 1. I will check the debit on the parent account separately.",
-          "ja": "参照は TOP-1101、予定日は11月1日です。親口座の出金はこちらで確認します。"
+          "en": "The reference is TOP-1101, due November 1. We released the request. I will check the debit on the parent account.",
+          "ja": "参照は TOP-1101、予定日は11月1日です。支払依頼はリリースしました。親口座の出金はこちらで確認します。"
         },
         {
           "role_en": "Plant accountant",
@@ -8220,7 +8252,8 @@
         "payment-request",
         "bank-statement-item",
         "bank-reconciliation",
-        "end-to-end-identification"
+        "end-to-end-identification",
+        "payment-request-release"
       ],
       "case_keys": [
         "pool-statement"
@@ -8660,7 +8693,11 @@
         "glossary-physical-cash-pooling",
         "glossary-target-balance",
         "case-pool-statement",
-        "dialogue-sweep-limit"
+        "dialogue-sweep-limit",
+        "app-f0691",
+        "glossary-payment-request",
+        "glossary-payment-request-release",
+        "dialogue-transfer-request-received"
       ]
     },
     {
