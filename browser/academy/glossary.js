@@ -61,6 +61,8 @@ const proseTerms = new Map([
 	["インスタンス", "application-server-instance"],
 	["出金仮勘定", "outgoing-bank-clearing-account"],
 	["スプール依頼", "spool-request"],
+	["出力依頼", "output-request"],
+	["ホストスプーラ", "host-spooler"],
 	["移送依頼", "transport-request"],
 	["移送タスク", "transport-task"],
 	["移送キュー", "import-queue"],

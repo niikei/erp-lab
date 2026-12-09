@@ -244,6 +244,7 @@ def bundle(runtime, output):
         ("CASHFORECAST", "cash-forecast.js"),
         ("JOBMONITOR", "job-monitor.js"),
         ("JOBSCHEDULING", "job-scheduling.js"),
+        ("SPOOLOUTPUT", "spool-output.js"),
         ("TRANSPORTS", "transports.js"),
         ("PROCESSMONITOR", "process-monitor.js"),
         ("AUTHORIZATION", "authorization.js"),

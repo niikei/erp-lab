@@ -20,10 +20,11 @@ const guideRoutes = [
 	],
 	[
 		"BASIS・開発",
-		"job-scheduling process-monitor application-jobs triage authorization-desk basis restore transport-organizer stms se16h abap program",
+		"job-scheduling spool-delivery process-monitor application-jobs triage authorization-desk basis restore transport-organizer stms se16h abap program",
 	],
 ];
 const guideCodes = {
+	"spool-delivery": "SP01 SM37",
 	"cash-position": "F5380 F5399 F5175 F111",
 	"bank-balances": "F5175 F1564 F1520",
 	"cash-forecast": "F2332 F0735 F3265",
@@ -84,6 +85,11 @@ const guideFoundations = [
 	],
 ];
 const guideSubjects = {
+	"spool-delivery": [
+		"Output Request（出力依頼）",
+		"保存した帳票を、決めた装置で何部出すかという指示です。経理が帳票を作ると、その数字は倉庫のプリンターにも送れます。",
+		"「棚に紙が見当たらない」と連絡が来ました。まず帳票に数字があるか、次にどの装置へ送ったかを見てみましょう。",
+	],
 	"cash-position": [
 		"Short-Term Cash Positioning（短期資金ポジション）",
 		"銀行から届いた残高に、これから動くお金を加えて、使う予定の口座にいくら残るかを調べます。",
@@ -838,6 +844,8 @@ function renderStepCoach(task) {
 			),
 		);
 	}
+	if (active.id === "spool-delivery")
+		root.append(companyScreenLink("通常業務の SP01 を開く（別タブ）", "SP01"));
 	if (!task.guideEvent) {
 		const note = element("p", task.notes);
 		linkTerms(note);

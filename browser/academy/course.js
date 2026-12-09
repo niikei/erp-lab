@@ -66,6 +66,14 @@ track(
 	applicationJobSteps(),
 );
 track(
+	"spool-delivery",
+	"倉庫に紙が届かない ─ SP01",
+	assignments,
+	"朝の試算表を倉庫と経理に送り、ホストの受付、装置の完了、現場での受領を見分ける。",
+	printShiftSteps(),
+	["2026-07-01 OPEN capital 100000", "2026-07-31 FEE expense 600"],
+);
+track(
 	"job-scheduling",
 	"夜間の試算表を予約する ─ SM36・SM37",
 	assignments,
@@ -929,6 +937,7 @@ function render() {
 			withBook(() => {
 				record.i = 0;
 				delete record.jobInputs;
+				delete record.positionProfile;
 				record.events = [];
 				record.review = [];
 				delete record.draft;
@@ -974,6 +983,7 @@ function render() {
 		courseVoucherEditor(record.i);
 	if (current.interestDesk) interestCourseDesk(current.interestDesk);
 	if (current.qas) qasLessonView(current.qas);
+	if (current.printShift) printShiftDesk(db, record.jobInputs || []);
 	if (current.scheduleLesson) {
 		const jobs = scheduledState(
 			lessonJobState(record.jobInputs || [], db),

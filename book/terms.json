@@ -1043,6 +1043,12 @@
       "publisher": "SAP",
       "title": "Cash Flows Reconciliation",
       "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-gb/cash-flows-reconciliation"
+    },
+    {
+      "id": "sp01-output-status",
+      "publisher": "SAP",
+      "title": "SAP Printing Guide · Displaying the Status of Spool and Output Requests",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/290ce8983cbc4848a9d7b6f5e77491b9/4ea6e7fe507e25cfe10000000a421937.html"
     }
   ],
   "terms": [
@@ -5499,6 +5505,49 @@
         "cash-position-profiles",
         "cash-flow-reconciliation"
       ]
+    },
+    {
+      "key": "output-request",
+      "english": "output request",
+      "japanese": "出力依頼",
+      "reading": "しゅつりょくいらい",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "印刷依頼",
+        "プリンタ"
+      ],
+      "definition": "An instruction to send the data of one spool request to a particular output device with settings such as the number of copies.",
+      "definition_ja": "一件のスプール依頼のデータを、部数などの条件を指定して特定の出力装置へ送る指示。",
+      "example_en": "Please check the output device and copies on the second output request before you reprint.",
+      "example_ja": "再印刷する前に、二件目の出力依頼の出力装置と部数を確認してください。",
+      "sources": [
+        "abap-spool",
+        "sp01-output-status"
+      ]
+    },
+    {
+      "key": "host-spooler",
+      "english": "host spooler",
+      "japanese": "ホストスプーラ",
+      "reading": "ほすとすぷーら",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "印刷キュー",
+        "OSスプーラ"
+      ],
+      "definition": "The operating-system service that queues output received from the SAP spool system for an output device.",
+      "definition_ja": "SAP スプールシステムから受け取った出力を、装置への送出に備えて待ち行列に保持する OS のサービス。",
+      "example_en": "The host spooler accepted the warehouse copy at 08:15. Has anyone collected it?",
+      "example_ja": "倉庫用の控えは08:15にホストスプーラが受け付けました。どなたか受け取りましたか。",
+      "sources": [
+        "sp01-output-status"
+      ]
     }
   ],
   "cases": [
@@ -6184,6 +6233,32 @@
       "sources": [
         "short-term-cash-position",
         "cash-flow-reconciliation"
+      ]
+    },
+    {
+      "key": "complete-but-paper-missing",
+      "english": "The output request is complete, but the paper is missing",
+      "symptom_ja": "SP01 の出力依頼は Complete。倉庫には頼んだ二部がそろっていない。",
+      "keywords": [
+        "SP01",
+        "紙",
+        "印刷",
+        "Complete",
+        "部数"
+      ],
+      "evidence_ja": [
+        "スプール依頼と各出力依頼をひも付け、宛先、依頼部数、最後に状態を返した場所を読む。",
+        "現場から受け取った受領票を参照番号で突き合わせ、確認済みの部数を数える。"
+      ],
+      "decision_ja": "ホスト受付までしか確認できない装置では、実際の印刷部数は未確定である。再出力する前に、装置の状態と現場で受け取った部数を確認する。",
+      "term_keys": [
+        "spool-request",
+        "output-request",
+        "host-spooler"
+      ],
+      "sources": [
+        "abap-spool",
+        "sp01-output-status"
       ]
     }
   ],
@@ -7210,15 +7285,20 @@
       "japanese": "スプール依頼の照会",
       "area": "BASIS",
       "evidence_ja": "スプール依頼のデータを表示する。実際の装置への送出は出力依頼で管理する。",
-      "lab_ja": "SM36 のジョブが作成した帳票を10桁の教材番号、ジョブ名、会社で検索する。帳票には実行時の内容が残る。",
+      "lab_ja": "自分のジョブで保存した帳票を読み、装置と部数を指定して出力依頼を登録する。二台の仮想装置による応答と、現場の受領票を別々に記録できる。",
       "term_keys": [
         "spool-request",
-        "background-job"
+        "background-job",
+        "output-request",
+        "host-spooler"
       ],
-      "case_keys": [],
+      "case_keys": [
+        "complete-but-paper-missing"
+      ],
       "sources": [
         "sp01-display",
-        "abap-spool"
+        "abap-spool",
+        "sp01-output-status"
       ]
     },
     {
@@ -10087,6 +10167,51 @@
           "ja": "引落は未記帳です。資金照合の確認後も出金仮勘定に残っています。"
         }
       ]
+    },
+    {
+      "key": "who-received-the-printout",
+      "english": "Who received the printout?",
+      "japanese": "印刷物を受け取ったのはどなたですか",
+      "keywords": [
+        "SP01",
+        "紙",
+        "再印刷",
+        "受領"
+      ],
+      "app_keys": [
+        "sp01"
+      ],
+      "case_keys": [
+        "complete-but-paper-missing"
+      ],
+      "term_keys": [
+        "output-request",
+        "host-spooler"
+      ],
+      "sources": [
+        "sp01-output-status"
+      ],
+      "system_messages": [],
+      "turns": [
+        {
+          "role_en": "Warehouse clerk",
+          "role_ja": "倉庫担当",
+          "en": "We asked for two copies. I found one in the tray. Can you print it again?",
+          "ja": "二部頼んだのですが、トレイに一部しかありません。もう一度印刷できますか。"
+        },
+        {
+          "role_en": "Basis operator",
+          "role_ja": "運用担当",
+          "en": "I see one request for two copies. Complete means the host accepted it on this connection. Is there a receipt for the copy you collected?",
+          "ja": "二部の出力依頼が一件あります。この接続の Complete はホストが受け付けた段階です。受け取った一部の受領票はありますか。"
+        },
+        {
+          "role_en": "Warehouse clerk",
+          "role_ja": "倉庫担当",
+          "en": "Yes, receipt WH-17 covers one copy. I’ll check the other tray and the printer before requesting another copy.",
+          "ja": "はい。受領票 WH-17 が一部です。追加を頼む前に、もう一つのトレイとプリンターを見てきます。"
+        }
+      ]
     }
   ],
   "practice": [
@@ -10410,6 +10535,18 @@
         "dialogue-which-of-the-two-debits",
         "app-f5380",
         "app-f5399"
+      ]
+    },
+    {
+      "station": "spool-delivery",
+      "title": "SP01 で装置の応答と倉庫の受領票を追う",
+      "articles": [
+        "app-sp01",
+        "glossary-spool-request",
+        "glossary-output-request",
+        "glossary-host-spooler",
+        "case-complete-but-paper-missing",
+        "dialogue-who-received-the-printout"
       ]
     }
   ]

@@ -197,6 +197,23 @@ async function main() {
 			),
 			true,
 		);
+		for (const [index, value] of [
+			"40000 5000",
+			"UNMATCH CM-03",
+			"MATCH PAY BS-2026-11-01-104.1",
+			"BOOK PAY BS-2026-11-01-104.1",
+			"40000 40000",
+		].entries()) {
+			await cmd.fill(value);
+			await cmd.press("Enter");
+			await btn(
+				a.locator("#buttons"),
+				index === 4 ? "当番の結果を見る　↵" : "次の作業へ　↵",
+			).press("Enter");
+		}
+		await btn(a.locator("#buttons"), "この当番をもう一度練習").press("Enter");
+		await learning.getByText("EOD 資金ポジション", { exact: true }).waitFor();
+		assert(!(await learning.innerText()).includes("私の資金当番"));
 		assert.deepEqual(errors, []);
 		console.log(
 			"320px bank-based positioning: dated confirmation and reset, same-amount rejection, company isolation, versioned cross-tab profiles, stale edit and guided keyboard actions passed.",

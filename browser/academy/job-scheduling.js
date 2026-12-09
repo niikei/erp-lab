@@ -709,10 +709,18 @@ async function spoolDesk(target, initial) {
 		list,
 		detail,
 	);
-	let selected = initial,
+	const drafts = new Map();
+	const receipt = element("p", "");
+	receipt.setAttribute("role", "status");
+	panel.append(receipt);
+	let register = [],
+		selected = initial,
 		outputs = [],
 		revision = 0;
 	function render() {
+		const focusKey = detail.contains(document.activeElement)
+			? document.activeElement.dataset.printFocus
+			: null;
 		list.replaceChildren();
 		detail.replaceChildren();
 		const word = canon(search.value);
@@ -727,6 +735,37 @@ async function spoolDesk(target, initial) {
 			].some((v) => canon(v).includes(word)),
 		);
 		count.textContent = visible.length + " 件";
+		if (!outputs.length) {
+			list.append(
+				element(
+					"p",
+					"スプールは印刷用に保存した帳票の控えです。この練習システムには、SM36 のジョブから保存した帳票がまだありません。",
+				),
+			);
+			const visit = element(
+				"a",
+				"保存済みの試算表で SP01 を体験する（別タブ）",
+			);
+			const url = new URL(location.href);
+			url.search = new URLSearchParams({
+				mode: "guide",
+				station: "spool-delivery",
+			}).toString();
+			url.hash = "";
+			visit.href = url.href;
+			visit.target = "_blank";
+			visit.rel = "noopener";
+			list.append(visit);
+			addButton(list, "SM36 で自分の帳票を予約する", () => runCompany("SM36"));
+		} else if (!visible.length) {
+			list.append(element("p", "この検索条件に一致する帳票がありません。"));
+			addButton(list, "検索条件を消す", () => {
+				search.value = "";
+				selected = "";
+				render();
+				search.focus();
+			});
+		}
 		for (const { job, spool } of visible) {
 			const b = addButton(
 				list,
@@ -755,6 +794,23 @@ async function spoolDesk(target, initial) {
 						job.keyDay,
 				),
 			);
+			if (!drafts.has(spool.id)) drafts.set(spool.id, {});
+			spoolDeliveryPanel(
+				detail,
+				spool.id,
+				printRequests(register, spool.id),
+				drafts.get(spool.id),
+				async (raw) => {
+					const { added } = await changeScheduledJobs((events) =>
+						spoolEvent(events, spool.id, raw),
+					);
+					await refresh();
+					if (panel.isConnected && selected === spool.id)
+						receipt.textContent = added
+							? "処理履歴に記録しました。"
+							: "同じ参照で登録済みです。";
+				},
+			);
 			appendJobOutput(detail, spool);
 			addButton(detail, "帳票一覧へ戻る", () => {
 				selected = "";
@@ -762,6 +818,12 @@ async function spoolDesk(target, initial) {
 				list.querySelector('[data-spool="' + spool.id + '"]')?.focus();
 			});
 		}
+		if (focusKey)
+			(
+				Array.from(detail.querySelectorAll("[data-print-focus]")).find(
+					(el) => el.dataset.printFocus === focusKey,
+				) || detail.querySelector("h4")
+			)?.focus();
 	}
 	search.oninput = () => {
 		selected = "";
@@ -771,6 +833,7 @@ async function spoolDesk(target, initial) {
 		const token = ++revision,
 			events = await deskRegister(schedulerKey);
 		if (!panel.isConnected || token !== revision) return;
+		register = events;
 		outputs = [...scheduledState(events).jobs.values()]
 			.filter((j) => j.origin === "SM36")
 			.reverse()

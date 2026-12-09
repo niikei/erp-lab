@@ -373,6 +373,20 @@ async function main() {
 		])
 			await pass(cmd);
 		await home();
+		await open("spool-delivery");
+		for (const cmd of [
+			"INSPECT 8000000101 99400 0",
+			"SEND WH01 2 SHIP01",
+			"SIGNAL SHIP01 WAITING",
+			"UNKNOWN",
+			"RECEIVE SHIP01 WH-17 1",
+			"SEND FI01 1 FILE01",
+			"SIGNAL FILE01 WAITING",
+			"SIGNAL FILE01 PRINTING",
+			"HANDOVER 2 3 1 99400",
+		])
+			await pass(cmd);
+		await home();
 		await open("process-monitor");
 		await pass("2");
 		await pass("qas-b_QAS_01 1 BATCH_FI");

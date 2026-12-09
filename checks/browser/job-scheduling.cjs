@@ -108,6 +108,66 @@ async function main() {
 		await b.reload();
 		await b.locator(".spool-desk table").waitFor();
 		assert.equal(await b.locator(".spool-desk table").innerText(), printed);
+		const spool = (p) => p.locator(".spool-desk"),
+			item = (p, ref) => spool(p).locator('[data-print-ref="' + ref + '"]');
+		await run(a, "SP01 8000000201");
+		await spool(a)
+			.getByText("出力依頼は0件です。帳票は保存されています。")
+			.waitFor();
+		async function printing(p, device, copies, reference) {
+			await spool(p)
+				.getByRole("combobox", { name: "出力装置", exact: true })
+				.selectOption(device);
+			await spool(p).getByLabel("依頼部数", { exact: true }).fill(copies);
+			await spool(p).getByLabel("依頼参照", { exact: true }).fill(reference);
+		}
+		for (const p of [a, b]) await printing(p, "WH01", "2", "WH-AM");
+		await Promise.all(
+			[a, b].map((p) => press(spool(p), "この帳票の出力を依頼")),
+		);
+		for (const p of [a, b])
+			await item(p, "WH-AM").getByText("Waiting", { exact: true }).waitFor();
+		assert.equal(await spool(a).locator("[data-print-ref]").count(), 1);
+		await spool(b).getByLabel("依頼部数", { exact: true }).fill("3");
+		await press(spool(b), "この帳票の出力を依頼");
+		await spool(b)
+			.getByText(/別の装置または部数/)
+			.waitFor();
+		await press(item(a, "WH-AM"), "仮想ホストに引き渡す");
+		await item(b, "WH-AM").getByText("Complete", { exact: true }).waitFor();
+		await item(b, "WH-AM").getByLabel("受領票番号").fill("TICKET-07");
+		await item(b, "WH-AM").getByLabel("今回受け取った部数").fill("3");
+		await press(item(b, "WH-AM"), "現場の受領票を記録");
+		await spool(b)
+			.getByText(/範囲内で新たに/)
+			.waitFor();
+		await item(b, "WH-AM").getByLabel("今回受け取った部数").fill("1");
+		await press(item(b, "WH-AM"), "現場の受領票を記録");
+		await item(a, "WH-AM")
+			.getByText("依頼 2 部 ／ 受領票で確認 1 部", { exact: true })
+			.waitFor();
+		await press(item(b, "WH-AM"), "現場の受領票を記録");
+		await spool(b)
+			.getByText("同じ参照で登録済みです。", { exact: true })
+			.waitFor();
+		assert.equal(await item(a, "WH-AM").locator("li").count(), 3);
+		await printing(a, "FI01", "1", "FIN-AM");
+		await press(spool(a), "この帳票の出力を依頼");
+		await press(item(a, "FIN-AM"), "仮想ホストに引き渡す");
+		await item(b, "FIN-AM").getByText("Printing", { exact: true }).waitFor();
+		await press(item(b, "FIN-AM"), "仮想装置から紙詰まりを報告");
+		await item(a, "FIN-AM").getByText("Error", { exact: true }).waitFor();
+		assert.equal(await spool(a).locator("table").innerText(), printed);
+		assert(
+			await a.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		);
+		await b.reload();
+		await item(b, "FIN-AM").getByText("Error", { exact: true }).waitFor();
+		await item(b, "WH-AM")
+			.getByText("依頼 2 部 ／ 受領票で確認 1 部", { exact: true })
+			.waitFor();
 		await run(hq, "F1240");
 		await controls(hq);
 		await hq.getByLabel("ジョブ名", { exact: true }).fill("HQ-TRIAL");

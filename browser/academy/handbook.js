@@ -27,6 +27,14 @@ function portableHandbook() {
 		let passed = 0;
 		for (const [id, r] of Object.entries(state.records)) {
 			const t = known.get(id);
+			if (id === "spool-delivery") {
+				const actions = r?.jobInputs ?? [];
+				valid(
+					Array.isArray(actions) &&
+						actions.length === r?.i &&
+						actions.every((c, i) => c === printShift[i]?.[2]),
+				);
+			}
 			if (id === "job-scheduling") {
 				const actions = r?.jobInputs ?? [];
 				valid(

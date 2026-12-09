@@ -42,6 +42,8 @@
 
 [開発から届いた帳票](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=transport-organizer)では、二人分の変更を一つの移送依頼にまとめる。[通常業務の SE09](https://niikei.github.io/erp-lab/play/academy.html?tcode=SE09)では自分で依頼を作れる。SE10 で担当者のタスクを調べ、STMS で検証機に取り込み、依存する項目が欠けていた場合は初回のログから復旧する。届いた帳票で、工場と親会社の出資伝票をそれぞれ照合できる。
 
+倉庫から「印刷をお願いしたのに紙が一部しかない」と連絡が来たら、出力依頼の宛先・依頼部数・ホストや装置からの応答を順に読む。現場から届いた受領票を記録し、同じ試算表の数字と届け先ごとの部数を引き継ぐ。[SP01 の初心者実習](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=spool-delivery) · [通常業務の SP01](https://niikei.github.io/erp-lab/play/academy.html?tcode=SP01)
+
 [BASIS の夜間当番](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=job-scheduling)では、SM36 で工場の試算表を予約し、SM37 のログと SP01 の保存帳票を引き継ぐ。通常業務では自分の帳簿を使ってジョブを登録できる。日時指定は日本標準時の教材時計を進めて実行する。F1240 では業務ジョブのテンプレートを選び、開始日時と帳票の基準日を指定する。
 
 [支払依頼から銀行引落への実習](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=treasury-payment)では、親会社から工場への35,000円を追う。通常業務でも F0691 で依頼を登録・リリースし、F111 で新規貸付または元本返済を選んで支払う。銀行明細を取り込んだ後、指図参照の合う引落を預金に記帳し、F1520 で照合できる。受取会社では自社の口座明細から着金を確認する。
