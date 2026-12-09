@@ -1,3 +1,4 @@
+pub use crate::gl_items::items as gl_items;
 pub use crate::year_end::account_periods;
 use crate::{finance::OPEN, ledger::Ledger};
 use anyhow::{Result, ensure};
@@ -305,6 +306,8 @@ pub fn run_in(db: &Connection, day: &str, name: &str, ledger: Ledger) -> Result<
         }
         "advances" => table(db,crate::advances::LOTS,[day]),
         "advance-requests" => table(db,crate::advances::REQUESTS,[day]),
+        "gl-items" => crate::gl_items::items(db,day,ledger,None,"ALL",None,None),
+        "gl-clear-proposal" => crate::gl_items::proposals(db,day),
         "posting-figures" => table(db, &format!("SELECT day,doc,kind,ordinal,account,
             debit_figure AS debit_JPY,credit_figure AS journal_credit_JPY,amount AS debit_minus_credit,
             ledger AS storage_ledger FROM {} WHERE day<=?1 ORDER BY seq,ordinal", ledger.figures()), [day]),
@@ -412,7 +415,7 @@ fn operating_report(db: &Connection, day: &str, name: &str) -> Result<String> {
     }
 }
 
-fn require_account(db: &Connection, code: &str) -> Result<()> {
+pub(crate) fn require_account(db: &Connection, code: &str) -> Result<()> {
     let exists: bool = db.query_row(
         "SELECT EXISTS(SELECT 1 FROM accounts WHERE code=?1)",
         [code],

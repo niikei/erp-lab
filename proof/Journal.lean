@@ -361,3 +361,17 @@ theorem restore_value (price received invoiced maintained extra : Int) :
   omega
 
 end GrirMaintenance
+
+namespace OpenItemClearing
+
+-- The selected journal lines form one purchase-order item; the rest stay open.
+theorem clear_group (selected remaining : List Int) (balanced : net selected = 0) :
+    net (selected ++ remaining) = net remaining ∧
+    (selected ++ remaining).length = selected.length + remaining.length := by
+  simp [net_append, balanced]
+
+theorem zero_amount_does_not_determine_open_count :
+    net [-9600, -6400, 6400, 3200, 6400] = net [] ∧
+    ([-9600, -6400, 6400, 3200, 6400] : List Int).length ≠ ([] : List Int).length := by decide
+
+end OpenItemClearing

@@ -77,6 +77,49 @@ async function post(page, id, value) {
 	);
 }
 
+async function glHistory(page, site) {
+	const url = new URL("lab/", site);
+	url.search = new URLSearchParams({
+		case: "gl-clearing",
+		report: "gl-items",
+		account: "2100",
+		status: "CLEARED",
+		day: "2026-08-01",
+		po: "PO-A",
+	});
+	await page.goto(url.href);
+	const content = page.locator("#content");
+	const rows = content.locator("tbody tr");
+	await rows.first().waitFor();
+	assert.equal(await rows.count(), 5);
+	await rows
+		.first()
+		.getByRole("button", { name: "CLR-A", exact: true })
+		.press("Enter");
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("button", { name: "BILL-A3", exact: true }).waitFor();
+	assert.doesNotMatch(await dialog.innerText(), /RESET-A|CLR-A2/);
+	await dialog.getByRole("button", { name: "閉じる" }).press("Enter");
+	await page.locator("#day").fill("2026-08-03");
+	await content.getByLabel("状態").selectOption("OPEN");
+	await content
+		.getByRole("button", { name: "照会", exact: true })
+		.press("Enter");
+	await rows
+		.first()
+		.getByRole("button", { name: "RESET-A", exact: true })
+		.waitFor();
+	assert.equal(await rows.count(), 5);
+	await content.getByLabel("転記日（開始）").fill("2026-07-21");
+	await content
+		.getByRole("button", { name: "照会", exact: true })
+		.press("Enter");
+	await content
+		.locator("tr")
+		.getByRole("button", { name: "BILL-A3", exact: true })
+		.waitFor();
+	assert.equal(await rows.count(), 1);
+}
 async function compareStatements(page, site) {
 	const address = new URL("lab/", site);
 	address.search = new URLSearchParams({
@@ -447,6 +490,7 @@ async function main() {
 			.waitFor();
 		await periodView.getByRole("button", { name: "閉じる" }).click();
 		await compareStatements(page, site);
+		await glHistory(page, site);
 		await openCase(page, site, "partial-invoices", "purchases", "2026-08-02");
 		await page.getByRole("button", { name: "PO-7", exact: true }).click();
 		const poDialog = page.getByRole("dialog");

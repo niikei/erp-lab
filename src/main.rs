@@ -9,12 +9,13 @@ erp init DB [COMPANY_CODE]
 erp run DB FILE                         replay whitespace-delimited events (# comments)
 erp simulate DB DATE ID ACTION [ARGS...]  preview a posting and its accounting effects
 erp post DB DATE ID ACTION [ARGS...]    post one event
-erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-interest|pool-rates|pool-loans|posting-figures|open|posting-periods|journal-verification|partner-items|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|payment-evidence|bank|bank-files|bank-monitor|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|purchase-history|invoice-check|grir|grir-position|grir-maintenance|tax|tax-summary|close-review|journal|audit] [0L|MG]
+erp report DB AS_OF [all|trial|fsv|fsv-map|ledger-bridge|fiscal|carryforward|accruals|balance|income|cash-bridge|pool-interest|pool-rates|pool-loans|posting-figures|open|posting-periods|journal-verification|partner-items|cash-matches|aging|dunning|dunning-history|terms|advances|advance-requests|paylist|payment-history|payment-evidence|bank|bank-files|bank-monitor|bank-evidence|fx|assets|stock|orders|costing|center-actuals|center-lines|distribution|purchases|purchase-history|invoice-check|gl-items|gl-clear-proposal|grir|grir-position|grir-maintenance|tax|tax-summary|close-review|journal|audit] [0L|MG]
 erp account-periods DB AS_OF CODE [0L|MG]        monthly opening, debit, credit and closing
 erp account DB AS_OF CODE [0L|MG]               drill from an account to its journal
 erp bank-file DB IMPORT_DATE FILE.xml preview|post   reconcile and import booked bank entries
 erp pool-plan PLANT_DB HEADER_DB AS_OF both|up|down TARGET_JPY MIN_JPY MAX_JPY
 erp cutover-export DB AS_OF                 export G/L balances and open-item evidence as JSON
+erp gl-items DB KEY_DATE ACCOUNT [ALL|OPEN|CLEARED [0L|MG [FROM|- [PO]]]]
 erp compare-statements DB REPORTING_DATE COMPARISON_DATE [LEDGER [COMPARISON_LEDGER]]
 erp statement DB AS_OF VERSION.json [summary|map] [0L|MG]   apply a financial statement version
 erp serve DB [PORT]                     open local browser workbench (default 8765)
@@ -25,6 +26,7 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   po VENDOR KIT|WHEEL QTY [UNIT_JPY [UPPER_TOL_BPS]]     receive PO QTY
   bill RECEIPT AMOUNT [DUE] [I75|I0 NET|GROSS]    pay BILL [CREDIT_NOTE...]
   grir-confirm PO SUPPLIER_REFERENCE      grir-maintain CONFIRMATION
+  gl-clear PO                            gl-reset CLEARING REASON
   grir-cancel MAINTENANCE REASON
   bill-part RECEIPT QTY AMOUNT [DUE] [I75|I0 NET|GROSS]
   order QTY                        issue ORDER QTY
@@ -165,7 +167,7 @@ fn run(args: &[&str]) -> Result<()> {
             );
         }
         [
-            action @ ("report" | "trace" | "account" | "account-periods" | "statement"
+            action @ ("report" | "trace" | "account" | "account-periods" | "statement" | "gl-items"
             | "compare-statements"),
             path,
             args @ ..,
@@ -173,6 +175,15 @@ fn run(args: &[&str]) -> Result<()> {
             let mut db = store::database(Path::new(path), false, true)?;
             let snapshot = db.transaction()?;
             let text = match (*action, args) {
+                ("gl-items", [day, code, options @ ..]) if options.len() <= 4 => report::gl_items(
+                    &snapshot,
+                    day,
+                    ledger::Ledger::parse(options.get(1).unwrap_or(&"0L"))?,
+                    Some(code),
+                    options.first().unwrap_or(&"ALL"),
+                    options.get(2).copied().filter(|v| *v != "-"),
+                    options.get(3).copied(),
+                )?,
                 ("compare-statements", [day, comparison, rest @ ..]) if rest.len() <= 2 => {
                     let ledger = ledger::Ledger::parse(rest.first().unwrap_or(&"0L"))?;
                     let other = rest

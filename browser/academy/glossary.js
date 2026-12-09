@@ -409,6 +409,7 @@ function initGlossary() {
 				.toLowerCase()
 				.replace(/^\/n/, "")
 				.split(/\s+/);
+			if (code === "f.13") key = "automatic-clearing";
 			if (code === "f.01") key = "financial-statement-version";
 			if (fieldDictionary.byAnchor.has("app-" + code)) key = "app-" + code;
 		}

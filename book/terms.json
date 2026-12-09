@@ -851,6 +851,30 @@
       "publisher": "SAP Help Portal",
       "title": "Financial Statement Download and Printing · Accounting and Financial Close (J58)",
       "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/accounting-and-financial-close-j58-th/financial-statement-download-and-printing"
+    },
+    {
+      "id": "gl-lines-f2217",
+      "publisher": "SAP Help Portal",
+      "title": "Display Line Items in General Ledger (F2217)",
+      "url": "https://help.sap.com/docs/r/0fa84c9d9c634132b7c4abb9ffdd8f06/latest/en-US/bd874158706b9144e10000000a4450e5.html"
+    },
+    {
+      "id": "gl-grir-group",
+      "publisher": "SAP Help Portal",
+      "title": "GR/IR Clearing Account · General Ledger Accounting",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/f47fd1538cdf4608e10000000a174cb4.html"
+    },
+    {
+      "id": "auto-clear-cloud",
+      "publisher": "SAP Help Portal",
+      "title": "Clear Open Items - Automatic Clearing",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/918bca53037f408f91a2295d04ac16bc/abefd353ca9f4408e10000000a174cb4.html"
+    },
+    {
+      "id": "gl-classic-line-display",
+      "publisher": "SAP Help Portal",
+      "title": "Line item display issues · Financial Accounting Support Content",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/fiaccounting/3361880329.html?locale=en-US"
     }
   ],
   "terms": [
@@ -4784,6 +4808,50 @@
         "fsv-compare",
         "fsv-multi"
       ]
+    },
+    {
+      "key": "open-item-management",
+      "english": "open item management",
+      "japanese": "未消込明細管理",
+      "reading": "みけしこみめいさいかんり",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "open-item management",
+        "未消込管理"
+      ],
+      "definition": "A method of tracking individual account items until they are assigned to a clearing transaction.",
+      "definition_ja": "勘定の各明細について、入金や請求との対応が確定し、消込に組み入れられたかを記録する管理方法。",
+      "example_en": "With open item management, we can still list the five unsettled lines even though the order balance is zero.",
+      "example_ja": "未消込明細管理では、発注残高が零でも、まだ消し込まれていない五行を取り出せます。",
+      "sources": [
+        "gl-lines-f2217",
+        "gl-grir-group"
+      ]
+    },
+    {
+      "key": "automatic-clearing",
+      "english": "automatic clearing",
+      "japanese": "自動消込",
+      "reading": "じどうけしこみ",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "F.13",
+        "automatic account clearing"
+      ],
+      "definition": "A process that groups open items by defined criteria and clears the groups that meet the clearing conditions.",
+      "definition_ja": "定めた条件によって未消込明細を分類し、消込条件を満たす組について消込を記録する処理。",
+      "example_en": "In the test run, automatic clearing found five matching GR/IR lines for the same purchase order item.",
+      "example_ja": "自動消込のテスト実行で、同じ発注明細に対応する GR/IR の五行が見つかりました。",
+      "sources": [
+        "gl-grir-group",
+        "auto-clear-cloud"
+      ]
     }
   ],
   "cases": [
@@ -6220,6 +6288,46 @@
       "sources": [
         "me23n-2608",
         "po-history-cds"
+      ]
+    },
+    {
+      "key": "f2217",
+      "english": "Display Line Items in General Ledger",
+      "japanese": "総勘定元帳の明細を照会する",
+      "area": "FI-GL",
+      "evidence_ja": "会社、元帳、勘定、基準日、選択した状態を控える。未消込管理の勘定では消込伝票と消込日を照合する。",
+      "lab_ja": "F2217 2100 OPEN 2026-07-31 0L PO-A で五行を表示し、8月1日の CLEARED と比較する。",
+      "term_keys": [
+        "general-ledger-account",
+        "open-item-management",
+        "automatic-clearing",
+        "clearing-date"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "sources": [
+        "gl-lines-f2217"
+      ]
+    },
+    {
+      "key": "fbl3n",
+      "english": "G/L Account Line Item Display",
+      "japanese": "総勘定元帳の勘定明細を表示する",
+      "area": "FI-GL",
+      "evidence_ja": "SAP GUI の取引コード。対象勘定、会社、転記日の選択、未消込管理の有無を確認する。消込日の前後で同一行の状態を比較する。",
+      "lab_ja": "教材では FBL3N と Fiori アプリ ID の F2217 が同じ照会を開く。FBL3N 1000 で預金の全明細、FBL3N 2100 CLEARED 2026-08-01 0L PO-A で消込済の入庫・請求を表示する。",
+      "term_keys": [
+        "general-ledger-account",
+        "open-item-management",
+        "clearing-date"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "sources": [
+        "gl-classic-line-display",
+        "gl-lines-f2217"
       ]
     }
   ],
@@ -8465,6 +8573,59 @@
         "grir-cloud-apps",
         "grir-cancel-step"
       ]
+    },
+    {
+      "key": "zero-but-open",
+      "english": "Why are five lines still open?",
+      "japanese": "残高は零なのに五行残るのはなぜですか",
+      "keywords": [
+        "F.13",
+        "F2217",
+        "FBL3N",
+        "zero balance",
+        "零残高"
+      ],
+      "turns": [
+        {
+          "role_en": "Buyer",
+          "role_ja": "購買担当",
+          "en": "Both deliveries and all three invoices are posted. Why are there five open items on July 31?",
+          "ja": "二件の入庫も三枚の請求書も転記されています。7月31日に未消込明細が五行あるのはなぜですか。"
+        },
+        {
+          "role_en": "G/L accountant",
+          "role_ja": "総勘定元帳担当",
+          "en": "The amounts agree, but the clearing run took place on August 1. Use that key date and select cleared items.",
+          "ja": "金額は合っています。消込を実行したのは8月1日です。その日を基準日にして消込済を選んでください。"
+        },
+        {
+          "role_en": "Buyer",
+          "role_ja": "購買担当",
+          "en": "I can see CLR-A on all five lines. The second order still has no invoice.",
+          "ja": "五行とも消込伝票は CLR-A ですね。もう一つの発注にはまだ請求書が届いていません。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "open-item-management",
+        "automatic-clearing",
+        "clearing-date",
+        "clearing-document",
+        "reset-clearing"
+      ],
+      "case_keys": [
+        "grir-balance"
+      ],
+      "app_keys": [
+        "f2217",
+        "fbl3n"
+      ],
+      "sources": [
+        "gl-lines-f2217",
+        "gl-grir-group",
+        "auto-clear-cloud",
+        "gl-classic-line-display"
+      ]
     }
   ],
   "practice": [
@@ -8657,6 +8818,19 @@
         "case-statement-assignment",
         "dialogue-overdraft",
         "dialogue-ledger-warranty"
+      ]
+    },
+    {
+      "station": "gl-items-desk",
+      "title": "元帳の零残高と五行の消込を照合する",
+      "articles": [
+        "app-f2217",
+        "glossary-open-item-management",
+        "glossary-automatic-clearing",
+        "glossary-clearing-date",
+        "dialogue-zero-but-open",
+        "case-grir-balance",
+        "app-fbl3n"
       ]
     }
   ]

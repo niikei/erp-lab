@@ -171,3 +171,35 @@ SAP の *My Dunning Proposals*（F2435）では担当者に割り当てられた
 #include "bank-statement.typ"
 
 #include "cash-pooling.typ"
+
+#pagebreak(weak: true)
+== 残高が零でも未消込の五行 <gl-zero-group>
+
+*定義.*　#term("open-item-management")を行う勘定では、仕訳の各行に消込の履歴が付く。基準日 $t$ までに転記された行のうち、その日に有効な消込関係を持たないものの集合を $U_t$ とする。転記日における状態と月末における状態は、同じ行についても異なりうる。
+
+発注明細 $p$ に属する $U_t$ の行を $U_(t) (p)$、各行 $i$ の借方正の金額を $x_i$ と書く。円建ての本例で #term("automatic-clearing") の候補になる条件は
+$ U_(t) (p) != emptyset quad "かつ" quad sum_(i in U_(t) (p)) x_i=0 $
+である。実行するとこの集合のすべての行に同じ消込伝票が付く。集合から取り除いた行の総和が零であるから、未消込額の合計は実行の前後で等しい。一方、未消込件数は $|U_(t) (p)|$ だけ減る。残高だけから消込の実行日を求めることはできない。この二つの主張を Lean の `OpenItemClearing.clear_group` と `zero_amount_does_not_determine_open_count` に収めた。
+
+*例.*　車輪一個の発注単価は 3,200 円である。PO-A で五個を三個と二個に分けて入庫する。勘定 2100 の貸方に 9,600 円と 6,400 円が立つ。請求書は二個、一個、二個に分かれ、7月31日までに借方へ合計 16,000 円が立つ。同じ仕入先への PO-B でも五個を受け入れたが、その請求書はまだ届いていない。
+#table(
+  columns: (1fr, auto, auto, auto),
+  table.header([*基準日*], [*PO-A 未消込件数*], [*PO-A 純額*], [*PO-B 純額*]),
+  [2026-07-31], [5], [0 円], [−16,000 円],
+  [2026-08-01（CLR-A）], [0], [0 円], [−16,000 円],
+  [2026-08-03（RESET-A）], [5], [0 円], [−16,000 円],
+  [2026-08-04（CLR-A2）], [0], [0 円], [−16,000 円],
+)
+
+*照会.*　`F2217 2100 OPEN 2026-07-31 0L PO-A` で五行を確かめよ。基準日を8月1日、状態を CLEARED に変え、消込伝票の参照元を調べよ。8月3日の取消で動くのは消込関係である。入庫や請求の元伝票、在庫数量および仕入先への債務は残る。すでに入庫と請求が対応しているこの発注明細に、差額を処理するための MR11 の仕訳を追加する理由はない。
+
+SAP S/4HANA Cloud Public Edition の F2217 は G/L view による照会であり、未消込管理対象の勘定について基準日の状態で明細を選べる。全明細の照会には転記日の範囲も指定できる。SAP S/4HANA の標準の GR/IR 消込では、F.13 が発注番号と発注明細番号によるグループの残高を調べる。教材では SAP GUI の取引コード FBL3N と Fiori のアプリ ID F2217 から同じ演習用明細を開く。一発注につき一明細、会社通貨 JPY とし、F.13 で選んだ一組の明細をテスト実行の後に消し込む。#link("https://help.sap.com/docs/r/0fa84c9d9c634132b7c4abb9ffdd8f06/latest/en-US/bd874158706b9144e10000000a4450e5.html")[SAP Help, Display Line Items in General Ledger] ／ #link("https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/f47fd1538cdf4608e10000000a174cb4.html")[GR/IR Clearing Account]
+
+
+```sh
+mise run erp init glitems.db
+mise run erp run glitems.db cases/gl-clearing.erp
+mise run erp gl-items glitems.db 2026-07-31 2100 OPEN 0L - PO-A
+mise run erp gl-items glitems.db 2026-08-01 2100 CLEARED 0L - PO-A
+mise run erp report glitems.db 2026-08-03 gl-clear-proposal
+```

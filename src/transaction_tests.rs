@@ -1967,3 +1967,127 @@ fn end_of_day_monitor_uses_known_statements_and_each_days_ledger() {
     );
     assert!(!monitor(&db, "2026-06-15").contains("2026-06-01"));
 }
+
+#[test]
+fn completed_receipts_remain_open_until_gl_clearing_and_resets_are_historical() {
+    use crate::{gl_items, ledger::Ledger::Base};
+    let mut db = fresh();
+    let (before, after) = include_str!("../cases/gl-clearing.erp")
+        .split_once("2026-08-01 CLR-A")
+        .unwrap();
+    replay(&mut db, before);
+    let selection = |db: &Connection, at: &str, status: &str, po: &str| {
+        gl_items::items(db, at, Base, Some("2100"), status, None, Some(po)).unwrap()
+    };
+    let july = selection(&db, "2026-07-31", "OPEN", "PO-A");
+    assert_eq!(july.lines().count() - 1, 5);
+    assert!(!july.contains("CLR-A"));
+    assert!(
+        gl_items::proposals(&db, "2026-07-31")
+            .unwrap()
+            .contains("PO-A\t5\t16000\t16000\t0\tReady")
+    );
+    assert!(post(&mut db, "2026-08-01 BAD gl-clear PO-B").is_err());
+    let preview = store::simulate(&mut db, &["2026-08-01", "CLR-A", "gl-clear", "PO-A"]).unwrap();
+    assert_eq!(preview.clearing.lines().count() - 1, 5);
+    assert!(
+        preview
+            .entries
+            .lines()
+            .skip(1)
+            .all(|row| row.split('\t').nth(3) == Some(""))
+    );
+    assert_eq!(selection(&db, "2026-08-01", "OPEN", "PO-A"), july);
+    let financial = report::run(&db, "2026-08-04", "trial").unwrap();
+    replay(&mut db, &format!("2026-08-01 CLR-A{after}"));
+    assert_eq!(selection(&db, "2026-07-31", "OPEN", "PO-A"), july);
+    assert_eq!(
+        selection(&db, "2026-08-01", "OPEN", "PO-A").lines().count(),
+        1
+    );
+    let cleared = selection(&db, "2026-08-01", "CLEARED", "PO-A");
+    assert_eq!(cleared.matches("CLR-A\t2026-08-01").count(), 5);
+    assert!(!cleared.contains("RESET-A"));
+    let reopened = selection(&db, "2026-08-03", "OPEN", "PO-A");
+    assert_eq!(reopened.matches("RESET-A\t2026-08-03").count(), 5);
+    assert_eq!(
+        selection(&db, "2026-08-04", "CLEARED", "PO-A")
+            .matches("CLR-A2\t2026-08-04")
+            .count(),
+        5
+    );
+    assert_eq!(financial, report::run(&db, "2026-08-04", "trial").unwrap());
+    assert_eq!(
+        selection(&db, "2026-08-04", "OPEN", "PO-B").lines().count(),
+        2
+    );
+    assert!(post(&mut db, "2026-08-04 AGAIN gl-clear PO-A").is_err());
+    assert!(post(&mut db, "2026-08-04 NO gl-reset CLR-A DUP").is_err());
+    assert!(!post(&mut db, "2026-08-04 CLR-A2 gl-clear PO-A").unwrap());
+    assert!(gl_items::items(&db, "2026-07-31", Base, Some("1000"), "OPEN", None, None).is_err());
+    let range = gl_items::items(
+        &db,
+        "2026-08-04",
+        Base,
+        Some("2100"),
+        "ALL",
+        Some("2026-07-21"),
+        None,
+    )
+    .unwrap();
+    assert_eq!(range.lines().count(), 2);
+    assert!(range.contains("BILL-A3"));
+    assert!(
+        gl_items::items(
+            &db,
+            "2026-07-31",
+            Base,
+            Some("2100"),
+            "ALL",
+            Some("2026-08-01"),
+            None
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn schema_25_grir_lines_gain_history_without_inventing_clearings() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("schema.sql")).unwrap();
+    for migration in store::UPGRADES.iter().take(24) {
+        db.execute_batch(migration).unwrap();
+    }
+    assert_eq!(
+        db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .unwrap(),
+        25
+    );
+    let mut old = db;
+    replay(
+        &mut old,
+        include_str!("../cases/grir-maintenance.erp")
+            .split("2026-09-01")
+            .next()
+            .unwrap(),
+    );
+    let before = report::run(&old, "2026-08-31", "trial").unwrap();
+    let mut db = store::configure(old, true).unwrap();
+    let proposals = crate::gl_items::proposals(&db, "2026-08-31").unwrap();
+    assert!(proposals.contains("PO-104\t5\t25600\t25600\t0\tReady"));
+    assert!(post(&mut db, "2026-08-31 G gl-clear PO-104").unwrap());
+    assert_eq!(before, report::run(&db, "2026-08-31", "trial").unwrap());
+    assert!(post(&mut db, "2026-09-01 Z grir-cancel MAINT-104 CORRECTION").unwrap());
+    let open = crate::gl_items::items(
+        &db,
+        "2026-09-01",
+        crate::ledger::Ledger::Base,
+        Some("2100"),
+        "OPEN",
+        None,
+        Some("PO-104"),
+    )
+    .unwrap();
+    assert_eq!(open.lines().count(), 2);
+    assert!(open.contains("\tZ\tgrir-cancel\t"));
+}

@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 25;
+pub(crate) const SCHEMA_VERSION: i64 = 26;
 
 pub(crate) const UPGRADES: [&str; (SCHEMA_VERSION - 1) as usize] = [
     include_str!("terms.sql"),
@@ -34,6 +34,7 @@ pub(crate) const UPGRADES: [&str; (SCHEMA_VERSION - 1) as usize] = [
     include_str!("journal_verification.sql"),
     include_str!("pool_interest.sql"),
     include_str!("grir.sql"),
+    include_str!("gl_clearing.sql"),
 ];
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
@@ -250,7 +251,9 @@ pub fn simulate(db: &mut Connection, tokens: &[&str]) -> Result<Simulation> {
     let clearing = crate::report::table(
         &tx,
         "SELECT item FROM cleared_items WHERE clearing=?1 OR clearing IN
-        (SELECT payment FROM payment_run_entries WHERE run=?1) ORDER BY item",
+        (SELECT payment FROM payment_run_entries WHERE run=?1)
+        UNION ALL SELECT item || char(35) || ordinal FROM gl_cleared_lines WHERE clearing=?1 OR clearing IN
+        (SELECT clearing FROM gl_clearing_resets WHERE doc=?1) ORDER BY item",
         [id],
     )?;
     let controls = crate::report::table(
@@ -334,6 +337,7 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
             crate::dunning::apply(&p, kind, args)?
         }
         "accrue" | "reverse-accrual" | "match-accrual" => crate::year_end::apply(&p, kind, args)?,
+        "gl-clear" | "gl-reset" => crate::gl_items::apply(&p, kind, args)?,
         "grir-confirm" | "grir-maintain" | "grir-cancel" => crate::grir::apply(&p, kind, args)?,
         "po" | "receive" | "bill" | "bill-part" => crate::procurement::apply(&p, kind, args)?,
         "bank-line" | "reconcile" | "unmatch" => crate::bank::apply(&p, kind, args)?,

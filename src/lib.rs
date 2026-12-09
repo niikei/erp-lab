@@ -14,6 +14,7 @@ mod dunning;
 mod factory;
 mod finance;
 mod fx;
+mod gl_items;
 mod grir;
 pub mod ledger;
 mod payments;

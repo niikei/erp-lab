@@ -20,7 +20,7 @@ from case import CASES, PREREQUISITES, TITLES, prepare
 # Every report below accepts a key date and should reproduce the earlier view.
 REPORTS = (
     "trial posting-figures income balance fiscal carryforward fsv fsv-map ledger-bridge cash-bridge "
-    "grir-position grir-maintenance pool-rates pool-interest posting-periods journal-verification open partner-items cash-matches aging terms advances advance-requests paylist payment-history payment-evidence dunning dunning-history bank bank-files "
+    "gl-items gl-clear-proposal grir-position grir-maintenance pool-rates pool-interest posting-periods journal-verification open partner-items cash-matches aging terms advances advance-requests paylist payment-history payment-evidence dunning dunning-history bank bank-files "
     "stock orders costing center-actuals center-lines distribution purchases purchase-history invoice-check "
     "grir assets fx accruals tax tax-summary close-review journal audit"
 ).split()

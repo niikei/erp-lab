@@ -250,6 +250,14 @@ function openWorkbench(mode) {
 					.join(" "),
 			);
 		else if (["ZPOOL_INT", "MR11", "MR11SHOW"].includes(code)) runCompany(code);
+		else if (glListCodes.includes(code))
+			runCompany(
+				[
+					code,
+					...(practiceState.glScope ? glArgs(practiceState.glScope) : []),
+				].join(" "),
+			);
+		else if (code === "F.13") runCompany(code);
 		else if (statementCodes.includes(code)) {
 			const scope = practiceState.statementInquiry;
 			runCompany([code, ...(scope ? statementArgs(scope) : [])].join(" "));

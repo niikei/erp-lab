@@ -1,0 +1,12 @@
+# Both orders are from the same supplier. Only PO-A is complete on July 31.
+2026-07-01 PO-A po RIM WHEEL 5 3200
+2026-07-01 PO-B po RIM WHEEL 5 3200
+2026-07-03 GR-A1 receive PO-A 3
+2026-07-03 GR-B receive PO-B 5
+2026-07-06 BILL-A1 bill-part GR-A1 2 6400
+2026-07-09 GR-A2 receive PO-A 2
+2026-07-20 BILL-A2 bill GR-A1 3200
+2026-07-31 BILL-A3 bill GR-A2 6400
+2026-08-01 CLR-A gl-clear PO-A
+2026-08-03 RESET-A gl-reset CLR-A CHECK-DELIVERY
+2026-08-04 CLR-A2 gl-clear PO-A

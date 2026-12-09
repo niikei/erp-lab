@@ -233,6 +233,7 @@ def bundle(runtime, output):
         ("PARTNERITEMS", "partner-items.js"),
         ("PAYMENTPROPOSALS", "payment-proposal.js"),
         ("STATEMENTS", "statements.js"),
+        ("GLITEMS", "gl-items.js"),
         ("PURCHASEHISTORY", "purchase-history.js"),
         ("ACCOUNTBALANCES", "account-balances.js"),
         ("POOLINTEREST", "pool-interest.js"),
@@ -282,7 +283,10 @@ def bundle(runtime, output):
         template = template.replace(f"@@{marker}@@", content_hash(content))
     assert not re.search(r"@@[A-Z]+@@", template)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(template)
+    with tempfile.TemporaryDirectory(dir=output.parent) as staging:
+        result = Path(staging) / output.name
+        result.write_text(template, encoding="utf8")
+        result.replace(output)
 
 
 if __name__ == "__main__":

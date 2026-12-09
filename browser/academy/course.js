@@ -202,6 +202,18 @@ track(
 	book.pool_return.plant,
 	{ starter: book.pool_return.hq, asOf: "2026-11-01" },
 );
+const glCase = book.cases["gl-clearing"].events;
+track(
+	"gl-items-desk",
+	"元帳明細と自動消込 ─ F2217・F.13",
+	assignments,
+	"工場の車輪はすでに入庫し、請求書も届いた。月末に未消込のまま残った五行を調べる。",
+	glLessonSteps(),
+	glCase.slice(
+		0,
+		glCase.findIndex((s) => splitEvent(s).verb === "gl-clear"),
+	),
+);
 const grirCase = book.cases["grir-maintenance"].events;
 track(
 	"grir-desk",
@@ -871,6 +883,8 @@ function render() {
 		courseVoucherEditor(record.i);
 	if (current.interestDesk) interestCourseDesk(current.interestDesk);
 	if (current.qas) qasLessonView(current.qas);
+	if (current.glTask)
+		glLessonView(current.glTask, current.glTask.posting ? "F.13" : "F2217", []);
 	if (current.grir) grirLessonView(current.grir);
 	if (current.periodScope) showPeriodLesson(current.periodScope);
 	if (current.reviewDesk) showReviewLesson(current.reviewDesk);
@@ -1142,6 +1156,16 @@ async function runCommand(raw) {
 		cmd = canon(raw);
 	$("feedback").textContent = "";
 	try {
+		if (cur.glTask) {
+			const [first, ...arg] = tokens(raw.normalize("NFKC"));
+			const name = first.toUpperCase().replace(/^\/N/, "");
+			if (glListCodes.includes(name) || name === "F.13") {
+				glLessonView(cur.glTask, name, arg);
+				$("cmd").value = "";
+				$("cmd").focus();
+				return;
+			}
+		}
 		if (cur.grir && /^(?:MR11|MR11SHOW)(?:\s|$)/.test(cmd)) {
 			const [mode, id, date, ...more] = tokens(cmd);
 			must(

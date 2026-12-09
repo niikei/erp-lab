@@ -268,7 +268,15 @@ const companyFunctions = {
 	F0712: ["Manage Supplier Line Items", "仕入先 状態 基準日"],
 	F0711: ["Manage Customer Line Items", "得意先 状態 基準日"],
 	FBL5N: ["得意先明細", "得意先 状態 基準日"],
-	FBL3N: ["G/L 勘定明細", "勘定番号　例 1000"],
+	FBL3N: [
+		"G/L 勘定明細",
+		"勘定 [ALL|OPEN|CLEARED] [基準日または開始..終了] [元帳] [発注]",
+	],
+	F2217: [
+		"Display Line Items in General Ledger",
+		"勘定 [状態] [基準日または開始..終了] [元帳] [発注]",
+	],
+	"F.13": ["自動消込（GR/IR）", "[発注番号]"],
 	F0770: ["自動支払の照会", "支払案ID（全件は *）、基準日"],
 	F6782: ["自動支払の選定ログ", "支払案ID（全件は *）、基準日"],
 	F110: [
@@ -288,6 +296,7 @@ const companyFunctions = {
 	...Object.fromEntries(
 		Object.entries(postingCodes).map(([c, v]) => [c, operations[v]]),
 	),
+	FBRA: ["消込の取消", "取引先の消込伝票 ／ G/L 消込伝票 取消根拠"],
 	...Object.fromEntries(
 		logCodes.map((c, i) => [
 			c,
@@ -361,6 +370,8 @@ function activateTransaction(code, args = "") {
 		Object.hasOwn(partnerAccounts, code) ||
 		balanceCodes.includes(code) ||
 		statementCodes.includes(code) ||
+		glListCodes.includes(code) ||
+		code === "F.13" ||
 		[
 			"ME23N",
 			"F0770",
@@ -771,6 +782,8 @@ async function runCompany(raw, entered = false, proposal = null) {
 			...qasViews,
 			...logCodes,
 			...statementCodes,
+			...glListCodes,
+			"F.13",
 			...balanceCodes,
 		];
 		if (!args.length && !entered && !autoList.includes(code)) return;
@@ -988,15 +1001,36 @@ async function runCompany(raw, entered = false, proposal = null) {
 			);
 			return;
 		}
-		if (code === "FBL3N") {
-			must(/^\d{4}$/.test(input), "G/L 勘定を指定してください。例 1000");
-			companyGrid(
-				JSON.parse(
-					practiceLedger.query(
-						"/api/account",
-						new URLSearchParams({ day: date, code: input }).toString(),
-					),
-				),
+		if (glListCodes.includes(code)) {
+			const scope = glSelection(args, date);
+			glWorklist(
+				$("company-output"),
+				() => practiceLedger,
+				companyCode,
+				scope,
+				(opts) => runCompany([code, ...opts].join(" ")),
+			);
+			practiceState.glScope = scope;
+			savePractice();
+			return;
+		}
+		if (code === "F.13") {
+			must(args.length <= 1, "発注番号を一つ指定してください。");
+			glClearDesk(
+				$("company-output"),
+				() => practiceLedger,
+				companyCode,
+				date,
+				input,
+				async (po, check, at) => {
+					must(workDate() === at, "現在の業務日でテスト実行してください。");
+					const posted = await postCompany((events, db) => {
+						check(db);
+						return [at, nextCompanyId(events), "gl-clear", po].join(" ");
+					});
+					must(posted, "消込の完了を確認できません。");
+					return splitEvent(posted.line).id;
+				},
 			);
 			return;
 		}
@@ -1177,7 +1211,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 			companyGrid(report(practiceLedger, d, name));
 			return;
 		}
-		let verb = operation,
+		let verb = code === "FBRA" && args.length === 2 ? "gl-reset" : operation,
 			fields = args,
 			on = date,
 			id;
@@ -1225,7 +1259,10 @@ async function runCompany(raw, entered = false, proposal = null) {
 			);
 			on = d;
 			id = ref;
-			verb = postingCodes[op.toUpperCase()] || op.toLowerCase();
+			verb =
+				op.toUpperCase() === "FBRA" && rest.length === 2
+					? "gl-reset"
+					: postingCodes[op.toUpperCase()] || op.toLowerCase();
 			fields = rest;
 		}
 		must(
@@ -1320,6 +1357,7 @@ async function receiveCompanyChange(code) {
 		output?.refreshBalances?.();
 		output?.refreshPurchase?.();
 		output?.refreshStatement?.();
+		output?.refreshGl?.();
 		output?.refreshPeriods?.();
 		output?.refreshInterest?.();
 		output?.refreshGrir?.();
@@ -1402,6 +1440,7 @@ function initCompany() {
 			$("company-output")?.refreshVerification?.(practiceState.workDay);
 			$("company-output")?.refreshInterest?.(practiceState.workDay);
 			$("company-output")?.refreshGrir?.(practiceState.workDay);
+			$("company-output")?.setGlDay?.(practiceState.workDay);
 			savePractice();
 		}
 	};

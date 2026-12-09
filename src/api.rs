@@ -106,6 +106,15 @@ pub fn read(db: &Connection, route: &str, query: &str) -> Result<Value> {
                 other,
             )?))
         }
+        "/api/gl-items" => Ok(grid(&crate::gl_items::items(
+            db,
+            day,
+            ledger,
+            Some(field("code")?),
+            q.get("status").map(|s| s.as_ref()).unwrap_or("ALL"),
+            q.get("from").map(|s| s.as_ref()),
+            q.get("po").map(|s| s.as_ref()),
+        )?)),
         "/api/account-periods" => Ok(grid(&report::account_periods(
             db,
             day,

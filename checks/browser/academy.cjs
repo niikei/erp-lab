@@ -538,6 +538,30 @@ async function main() {
 		assert.match(await read("screen"), /75000/);
 		await pass("40000 5000 45000");
 		await home();
+		await open("gl-items-desk");
+		await enter("F2217 2100 OPEN 2026-07-31 0L PO-A");
+		await pass("5 16000 16000 0");
+		async function clearGl() {
+			await enter("F.13 PO-A");
+			await p
+				.locator("#gl-investigation")
+				.getByRole("button", { name: "テスト実行" })
+				.press("Enter");
+			await p
+				.locator("#gl-investigation")
+				.getByRole("button", { name: "この明細を消し込む" })
+				.press("Enter");
+			await p.locator("#line").waitFor({ state: "hidden" });
+			await next();
+		}
+		await clearGl();
+		await enter("FBL3N 2100 CLEARED 2026-08-01 0L PO-A");
+		await pass("CLR-A 2026-08-01 5");
+		await pass("FBRA CLR-A CHECK-DELIVERY");
+		await enter("F2217 2100 OPEN 2026-08-03 0L PO-A");
+		await pass("5 0 RESET-A");
+		await clearGl();
+		await home();
 		await open("statement-desk");
 		await enter("-20000 L.OD 20000");
 		assert.match(await read("feedback"), /先に指定の報告日/);
