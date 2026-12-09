@@ -20,7 +20,7 @@ const guideRoutes = [
 	],
 	[
 		"BASIS・開発",
-		"process-monitor application-jobs triage authorization-desk basis restore stms se16h abap program",
+		"job-scheduling process-monitor application-jobs triage authorization-desk basis restore stms se16h abap program",
 	],
 ];
 const guideCodes = {
@@ -43,6 +43,7 @@ const guideCodes = {
 	"pool-interest-desk": "ZPOOL_INT",
 	"process-monitor": "SM51 SM50 SM66",
 	"application-jobs": "F1240",
+	"job-scheduling": "SM36 SM37 SP01",
 	triage: "SM37 ST22 SM13 SM21 SM12",
 	basis: "SM37 SM13 ST22",
 	"authorization-desk": "SU53 SU56 ZFI_AUTH",
@@ -79,6 +80,11 @@ const guideFoundations = [
 	],
 ];
 const guideSubjects = {
+	"job-scheduling": [
+		"Background Job（バックグラウンドジョブ）",
+		"システムに任せて実行する一まとまりの仕事です。何をするかをステップに、いつ始めるかを開始条件に記録します。",
+		"経理が欲しいのは朝の試算表です。まずいつの、どの会社の金額が必要かを読み取り、終了後は帳票の預金額を確かめます。",
+	],
 	"treasury-payment": [
 		"Outgoing Bank Clearing Account（出金仮勘定）",
 		"会社が支払の処理を済ませてから、銀行が口座から引き落としたことを確認するまで、支払額を一時的に記録する勘定です。",
@@ -356,6 +362,11 @@ function guideWelcome(root) {
 		heading,
 		element(
 			"p",
+			"ここは架空の工場です。経理の人は、お金がいつ、いくら動いたかを帳簿に残します。運用の人は、その帳簿を使う仕組みの面倒を見ます。どちらの席からでも始められます。",
+		),
+		element("h3", "経理の席で、銀行からの通知を読む"),
+		element(
+			"p",
 			"あなたは工場に配属されたばかりです。今朝、銀行から「手数料として600円を引き落としました」という通知が届きました。工場の預金はどう動いたでしょう。",
 		),
 	);
@@ -387,6 +398,31 @@ function guideWelcome(root) {
 		});
 	root.insertBefore(choices, start);
 	root.insertBefore(result, start);
+	const shift = element("details", "");
+	shift.append(element("summary", "運用の席で、朝の帳票を探す"));
+	shift.append(
+		element(
+			"p",
+			"経理から「今朝届くはずの預金の一覧が見当たりません」と電話がありました。この一覧のように、記録した数字を読みやすくまとめたものを帳票と呼びます。あなたは当直の運用担当です。何から確かめますか。",
+		),
+	);
+	const shiftChoices = element("div", "");
+	shiftChoices.className = "guide-actions";
+	const reply = element("p", "");
+	reply.setAttribute("role", "status");
+	addButton(shiftChoices, "予定していた処理の記録を見る", () => {
+		reply.textContent =
+			"実行の記録には、処理の開始時刻と、どこまで進んだかが残ります。その記録をログと呼びます。次の実習では前の晩から当直に入り、自分で予約した帳票を翌朝のログから探します。";
+	});
+	addButton(shiftChoices, "すぐに同じ帳票をもう一枚作る", () => {
+		reply.textContent =
+			"最初の一枚は、すでにできていて届け先で見つからないだけかもしれません。昨夜予約した処理がどこまで進んだか、まず実行の記録を開いてみましょう。";
+	});
+	shift.append(shiftChoices, reply);
+	addButton(shift, "前の晩から当直を体験する", () =>
+		startGuidedWork(trackMap.get("job-scheduling")),
+	);
+	root.append(shift);
 	const terms = element("details", "");
 	terms.append(element("summary", "ERP・SAP・FI・BASIS って何？"));
 	const list = element("dl", "");
@@ -460,7 +496,7 @@ function drawGuidedDirectory() {
 	title.id = "guide-title";
 	const intro = element(
 		"p",
-		"初回は下の銀行通知で仕訳を一枚作ります。別の仕事から始めるときは、業務名・取引コード・Fiori アプリ名で探せます。実習の続きは当直手帳に保存されます。",
+		"別の仕事を体験したいときは、業務名・取引コード・Fiori アプリ名で探せます。実習の続きは当直手帳に保存されます。",
 	);
 	const query = element("input", "");
 	query.type = "search";

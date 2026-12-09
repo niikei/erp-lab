@@ -228,6 +228,7 @@ def bundle(runtime, output):
         ("GUIDEDWORK", "guided-work.js"),
         ("PROPOSAL", "cash-proposal.js"),
         ("JOBMONITOR", "job-monitor.js"),
+        ("JOBSCHEDULING", "job-scheduling.js"),
         ("PROCESSMONITOR", "process-monitor.js"),
         ("AUTHORIZATION", "authorization.js"),
         ("COMMANDPICKER", "command-picker.js"),

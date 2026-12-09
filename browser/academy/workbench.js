@@ -290,6 +290,11 @@ function openWorkbench(mode) {
 		} else if (["F2547A", "F2728", "F2729"].includes(code)) runCompany(code);
 		else if (Object.hasOwn(partnerAccounts, code))
 			runCompany([code, ...(practiceState.partnerArgs || [])].join(" "));
+		else if (code === "SP01")
+			runCompany([code, practiceState.spoolId].filter(Boolean).join(" "));
+		else if (code === "SM37")
+			runCompany([code, practiceState.jobFilter].filter(Boolean).join(" "));
+		else if (["SM36", "F1240"].includes(code)) runCompany(code);
 		else if (code === "F111")
 			runCompany(
 				[code, practiceState.transferPaymentId].filter(Boolean).join(" "),

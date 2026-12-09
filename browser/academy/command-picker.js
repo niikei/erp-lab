@@ -54,11 +54,12 @@ function initCommandPicker() {
 		(code) => {
 			const [label] = registry[code],
 				app = apps.get(code);
-			const kind = app
-				? "Fiori アプリ"
-				: labCodes.has(code) || Object.hasOwn(operations, code)
-					? "教材コマンド"
-					: "T-code";
+			const kind =
+				app && /^[FW]\d{4}[A-Z]?$/.test(code)
+					? "Fiori アプリ"
+					: labCodes.has(code) || Object.hasOwn(operations, code)
+						? "教材コマンド"
+						: "T-code";
 			const related = [
 				...(app?.term_keys || []),
 				...(terms[code] || []),

@@ -15,13 +15,32 @@ async function main() {
 			"http://127.0.0.1:" +
 				server.address().port +
 				"/erp-lab/play/academy.html";
-		await page.goto(url + "?mode=guide");
+		await page.goto(url);
 		const gate = page.getByRole("button", { name: "Open the page" });
 		if (await gate.isVisible()) await gate.click();
 		const byId = (id) => page.locator("#" + id);
 		const press = (name, root = page) =>
 			root.getByRole("button", { name, exact: true }).press("Enter");
 		const directory = byId("guide-directory");
+		await press("この工場で何をするの？");
+		const shift = directory.getByText("運用の席で、朝の帳票を探す", {
+			exact: true,
+		});
+		await shift.press("Enter");
+		await press("すぐに同じ帳票をもう一枚作る");
+		assert.match(await directory.innerText(), /すでにできていて/);
+		await press("予定していた処理の記録を見る");
+		assert.match(await directory.innerText(), /その記録をログと呼びます/);
+		await press("前の晩から当直を体験する");
+		await byId("step-coach")
+			.getByText(/Background Job/)
+			.first()
+			.waitFor();
+		assert.equal(
+			new URL(page.url()).searchParams.get("station"),
+			"job-scheduling",
+		);
+		await byId("nav-guide").press("Enter");
 		await byId("guide-welcome").waitFor();
 		assert.equal(
 			await page.evaluate(() => document.activeElement.id),

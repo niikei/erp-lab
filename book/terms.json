@@ -911,6 +911,42 @@
       "publisher": "SAP",
       "title": "Integration of Accounting Documents · Cash in Transit",
       "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/ac319d8fa4ea4624b40a58d23e3c4627/87d0fa56cf3a495ce10000000a4450e5.html"
+    },
+    {
+      "id": "sm36-scheduling",
+      "publisher": "SAP",
+      "title": "Scheduling Background Jobs · ABAP Platform 2025 FPS01",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/6b8fe8492ce14d24af5855c3d10701e3/4b2b2954365474fee10000000a421937.html"
+    },
+    {
+      "id": "job-start-condition",
+      "publisher": "SAP",
+      "title": "Specifying Job Start Conditions · ABAP Platform",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/b07e7195f03f438b8e7ed273099d74f3/4b2b2b4a365474fee10000000a421937.html"
+    },
+    {
+      "id": "job-variant",
+      "publisher": "SAP",
+      "title": "Variant Maintenance · ABAP Workbench Tools",
+      "url": "https://help.sap.com/saphelp_gbt10/helpdata/en/c0/980374e58611d194cc00a0c94260a5/content.htm"
+    },
+    {
+      "id": "abap-spool",
+      "publisher": "SAP",
+      "title": "Spool and Output Requests · SAP Printing Guide",
+      "url": "https://help.sap.com/saphelp_em700_ehp01/helpdata/en/64/c6c13b48c37855e10000000a114084/content.htm"
+    },
+    {
+      "id": "job-status",
+      "publisher": "SAP",
+      "title": "Possible Status of Background Jobs · Background Processing",
+      "url": "https://help.sap.com/docs/SAP_NETWEAVER_731_BW_ABAP/b07e7195f03f438b8e7ed273099d74f3/4b308aa91dd90a93e10000000a421937.html?version=7.31.25"
+    },
+    {
+      "id": "sp01-display",
+      "publisher": "SAP",
+      "title": "Selecting and Displaying Spool and Output Requests",
+      "url": "https://help.sap.com/docs/SAP_NETWEAVER_AS_ABAP_752/290ce8983cbc4848a9d7b6f5e77491b9/4ea6842c50ba25d1e10000000a421937.html"
     }
   ],
   "terms": [
@@ -4990,6 +5026,78 @@
         "bank-clearing-cash-transit",
         "pay-transfer-j78"
       ]
+    },
+    {
+      "key": "background-job",
+      "english": "background job",
+      "japanese": "バックグラウンドジョブ",
+      "reading": "ばっくぐらうんどじょぶ",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [],
+      "definition": "A unit of work that the system can execute in the background, comprising one or more ordered steps.",
+      "definition_ja": "利用者が画面を操作し続けることなくシステムに実行させる、一つ以上のステップを順に並べた仕事。",
+      "example_en": "The first step of the background job checks whether the period has been closed.",
+      "example_ja": "このバックグラウンドジョブの最初のステップは、期間が締められたかを確認します。",
+      "sources": [
+        "sm36-scheduling"
+      ]
+    },
+    {
+      "key": "job-start-condition",
+      "english": "start condition",
+      "japanese": "ジョブの開始条件",
+      "reading": "じょぶのかいしじょうけん",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [],
+      "definition": "The criterion that must be met for a released background job to become eligible for execution.",
+      "definition_ja": "リリースされたジョブが実行可能になるための条件。指定日時や先行ジョブの終了などがある。",
+      "example_en": "The start condition was met at six. The job actually started seven minutes later.",
+      "example_ja": "6時に開始条件が成立し、実際の開始はその7分後でした。",
+      "sources": [
+        "job-start-condition"
+      ]
+    },
+    {
+      "key": "selection-variant",
+      "english": "selection variant",
+      "japanese": "選択バリアント",
+      "reading": "せんたくばりあんと",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [],
+      "definition": "A named set of selection-screen values saved for reuse with a particular ABAP program.",
+      "definition_ja": "特定の ABAP プログラムの選択画面に与える値を、再使用できるように名前を付けて保存した組。",
+      "example_en": "Use the July variant for the plant's trial balance.",
+      "example_ja": "工場の試算表には7月のバリアントを使ってください。",
+      "sources": [
+        "job-variant"
+      ]
+    },
+    {
+      "key": "spool-request",
+      "english": "spool request",
+      "japanese": "スプール依頼",
+      "reading": "すぷーるいらい",
+      "domain": "SAP",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [],
+      "definition": "A record in the SAP spool system holding output data that can be displayed or sent to an output device.",
+      "definition_ja": "表示または出力装置への送出に使うデータを SAP スプールシステムに保持する記録。",
+      "example_en": "Please send me the spool request number so I can check the figures from that run.",
+      "example_ja": "その回で出した数値を確認したいので、スプール依頼番号を教えてください。",
+      "sources": [
+        "abap-spool"
+      ]
     }
   ],
   "cases": [
@@ -6522,10 +6630,11 @@
       "japanese": "業務ジョブの実行状況",
       "area": "BASIS",
       "evidence_ja": "SAP S/4HANA Cloud Public Edition のアプリ。テンプレートから業務ジョブを計画し、実行ごとのログや結果を表示する。",
-      "lab_ja": "架空の工場の実行履歴四件を収録。実行状態で絞り、個別のログと出力済み帳票を読める。スケジュール登録は収録範囲外。",
+      "lab_ja": "既設の四件の履歴に加え、会社と基準日を指定して業務ジョブを即時または日時指定で計画できる。教材時計で実行したログと帳票を保存する。",
       "term_keys": [
         "application-job",
-        "job-log"
+        "job-log",
+        "job-start-condition"
       ],
       "case_keys": [],
       "sources": [
@@ -6551,6 +6660,60 @@
       "sources": [
         "pay-transfer-j78",
         "bank-clearing-cash-transit"
+      ]
+    },
+    {
+      "key": "sm36",
+      "english": "Define Background Job",
+      "japanese": "バックグラウンドジョブの定義",
+      "area": "BASIS",
+      "evidence_ja": "実機ではクラス、開始条件、ステップ、必要に応じターゲットサーバなどを指定する。",
+      "lab_ja": "QAS で最大二つの帳票・検査ステップを定義する。固定値のバリアントを再使用し、即時または日時指定でリリースできる。",
+      "term_keys": [
+        "background-job",
+        "selection-variant",
+        "job-start-condition"
+      ],
+      "case_keys": [],
+      "sources": [
+        "sm36-scheduling",
+        "job-start-condition"
+      ]
+    },
+    {
+      "key": "sm37",
+      "english": "Job Overview",
+      "japanese": "バックグラウンドジョブの照会",
+      "area": "BASIS",
+      "evidence_ja": "ジョブ名・実行番号・状態とステップ別のジョブログを調べる。",
+      "lab_ja": "既設の障害事例と自分が SM36 で定義した仕事を検索できる。中断したステップを読み、保存した帳票を SP01 で照会する。",
+      "term_keys": [
+        "background-job",
+        "job-log",
+        "spool-request"
+      ],
+      "case_keys": [],
+      "sources": [
+        "sm37-job-log",
+        "abap-job-id",
+        "job-status"
+      ]
+    },
+    {
+      "key": "sp01",
+      "english": "Output Controller",
+      "japanese": "スプール依頼の照会",
+      "area": "BASIS",
+      "evidence_ja": "スプール依頼のデータを表示する。実際の装置への送出は出力依頼で管理する。",
+      "lab_ja": "SM36 のジョブが作成した帳票を10桁の教材番号、ジョブ名、会社で検索する。帳票には実行時の内容が残る。",
+      "term_keys": [
+        "spool-request",
+        "background-job"
+      ],
+      "case_keys": [],
+      "sources": [
+        "sp01-display",
+        "abap-spool"
       ]
     }
   ],
@@ -8947,6 +9110,59 @@
         "pay-transfer-j78",
         "bank-clearing-cash-transit"
       ]
+    },
+    {
+      "key": "morning-trial-balance",
+      "english": "Which run produced the morning trial balance?",
+      "japanese": "朝の試算表を出したのはどの実行ですか",
+      "keywords": [
+        "SM36",
+        "SM37",
+        "SP01",
+        "spool",
+        "速報",
+        "開始条件"
+      ],
+      "turns": [
+        {
+          "role_en": "Accountant",
+          "role_ja": "工場経理",
+          "en": "There are two jobs called FI_MORNING. Which one produced the preliminary trial balance?",
+          "ja": "FI_MORNING というジョブが二つあります。速報の試算表を出したのはどちらですか。"
+        },
+        {
+          "role_en": "System operator",
+          "role_ja": "運用",
+          "en": "Run 80000001 stopped during the period check. Run 80000002 used the July variant and produced spool request 8000000201.",
+          "ja": "実行80000001は期間の検査で中断しました。実行80000002が7月のバリアントを使ってスプール依頼8000000201を作りました。"
+        },
+        {
+          "role_en": "Accountant",
+          "role_ja": "工場経理",
+          "en": "I can see the bank balance in that output. I'll identify it as a preliminary figure.",
+          "ja": "その帳票で預金残高を確認できました。速報値と明記して引き渡します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "background-job",
+        "job-start-condition",
+        "selection-variant",
+        "spool-request",
+        "job-log"
+      ],
+      "case_keys": [],
+      "app_keys": [
+        "sm36",
+        "sm37",
+        "sp01"
+      ],
+      "sources": [
+        "sm36-scheduling",
+        "sm37-job-log",
+        "abap-spool",
+        "job-variant"
+      ]
     }
   ],
   "practice": [
@@ -9188,6 +9404,20 @@
         "glossary-outgoing-bank-clearing-account",
         "dialogue-cleared-before-receipt",
         "glossary-clearing-document"
+      ]
+    },
+    {
+      "station": "job-scheduling",
+      "title": "開始条件を設定しジョブログとスプールを照合する",
+      "articles": [
+        "app-sm36",
+        "app-sm37",
+        "app-sp01",
+        "glossary-background-job",
+        "glossary-job-start-condition",
+        "glossary-selection-variant",
+        "glossary-spool-request",
+        "dialogue-morning-trial-balance"
       ]
     }
   ]

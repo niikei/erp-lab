@@ -226,17 +226,62 @@ function applicationJobsDesk(root) {
 		element("h3", "F1240　Application Jobs"),
 		element(
 			"p",
-			"教材用の実行履歴　2026-07-31 UTC ／ ジョブテンプレート「預金残高集計」",
+			"既設の集計例四件は 2026-07-31 UTC。自分で計画したジョブの日時は JST で表示します。",
 		),
 	);
 	const select = element("select", "");
 	select.setAttribute("aria-label", "実行状態");
-	for (const status of ["すべて", "Finished", "Canceled"])
+	let scheduled = [];
+	for (const status of ["すべて", "Scheduled", "Finished", "Canceled"])
 		select.add(new Option(status, status));
 	const rows = element("div", "");
 	panel.append(glossaryField("実行状態", select), rows);
 	function show() {
 		rows.replaceChildren();
+		for (const job of scheduled.filter(
+			(j) =>
+				select.value === "すべて" ||
+				(j.status === "Released" ? "Scheduled" : j.status) === select.value,
+		)) {
+			const section = element("section", "");
+			section.className = "application-run";
+			section.append(
+				element(
+					"h4",
+					job.name +
+						"　" +
+						job.count +
+						"　" +
+						(job.status === "Released" ? "Scheduled" : job.status),
+				),
+				element(
+					"p",
+					job.company +
+						"　基準日 " +
+						job.keyDay +
+						" ／ 開始予定 " +
+						(job.due || "未設定") +
+						" ／ 実行 " +
+						(job.executed || "未実行") +
+						" JST",
+				),
+			);
+			const out = element("div", "");
+			out.setAttribute("role", "status");
+			if (job.executed)
+				addButton(section, "ログを読む", () => {
+					out.replaceChildren(
+						...job.log.map((entry) => element("p", entry.join("　"))),
+					);
+				});
+			if (job.outputs.length)
+				addButton(section, "結果を読む", () => {
+					out.replaceChildren();
+					for (const item of job.outputs) appendJobOutput(out, item);
+				});
+			section.append(out);
+			rows.append(section);
+		}
 		for (const run of applicationRuns.filter(
 			(r) => select.value === "すべて" || r.status === select.value,
 		)) {
@@ -263,6 +308,10 @@ function applicationJobsDesk(root) {
 	}
 	select.onchange = show;
 	show();
+	return (jobs) => {
+		scheduled = jobs;
+		show();
+	};
 }
 function applicationJobSteps() {
 	return [

@@ -66,6 +66,14 @@ track(
 	applicationJobSteps(),
 );
 track(
+	"job-scheduling",
+	"夜間の試算表を予約する ─ SM36・SM37",
+	assignments,
+	"二つの実行の開始条件・ログと、工場の帳簿から出した速報を経理へ引き継ぐ。",
+	schedulingSteps(),
+	["2026-07-01 OPEN capital 100000", "2026-07-31 FEE expense 600"],
+);
+track(
 	"process-monitor",
 	"BASIS 稼働監視 ─ SM51・SM50・SM66",
 	assignments,
@@ -386,7 +394,7 @@ function lexCard(group, e, i, pool) {
 for (const [group, label] of [
 	["terms", "英和用語"],
 	["cases", "症状からの切り分け"],
-	["apps", "Fiori アプリ"],
+	["apps", "T-code と Fiori アプリ"],
 	["dialogues", "現場の英日会話"],
 ]) {
 	// Saved shifts use these source positions. Append new cards to each group.
@@ -870,6 +878,7 @@ function render() {
 		addButton($("buttons"), "この当番をもう一度練習", () =>
 			withBook(() => {
 				record.i = 0;
+				delete record.jobInputs;
 				record.events = [];
 				record.review = [];
 				delete record.draft;
@@ -915,6 +924,15 @@ function render() {
 		courseVoucherEditor(record.i);
 	if (current.interestDesk) interestCourseDesk(current.interestDesk);
 	if (current.qas) qasLessonView(current.qas);
+	if (current.scheduleLesson) {
+		const jobs = scheduledState(
+			lessonJobState(record.jobInputs || [], db),
+		).jobs;
+		showJobMonitor(
+			$("screen"),
+			[...jobs.values()].reverse().map(scheduledMonitorRun),
+		);
+	}
 	if (current.applicationJobs) applicationJobsDesk($("screen"));
 	if (current.processView)
 		processDesk($("screen"), current.processView, current.instance);
@@ -1446,7 +1464,9 @@ async function runCommand(raw) {
 			peer,
 			draft: record.draft,
 			backup: record.backup,
+			jobInputs: record.jobInputs || [],
 		});
+		if (r.jobInput) (record.jobInputs ??= []).push(r.jobInput);
 		if (r.backup) record.backup = r.backup;
 		if (r.restore) {
 			record.restored = true;

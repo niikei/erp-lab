@@ -36,7 +36,9 @@
 
 [初心者ガイド](https://niikei.github.io/erp-lab/play/academy.html?mode=guide)は600円の銀行通知を使い、[当直演習](https://niikei.github.io/erp-lab/play/academy.html?mode=course)は配属された課題に取り組む。どちらも通常業務から独立した帳簿を使う。
 
-初めての方は「銀行が600円引き落としたら、工場の預金はどうなるか」から始められる。ERP・FI・BASIS の説明はその場で開ける。「分野」で全業務を選ぶと、[工場の製造と購買](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=month-one)、[BASIS の稼働監視](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=process-monitor)、[F1240 のジョブ照会](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=application-jobs)などを選べる。証憑がある手順では値を一欄ずつ入力し、仕訳・入出庫を試算してから実行する。検索結果の「資料」は英日辞典の対応記事を開く。
+初めての方は業務端末の「この工場で何をするの？」から担当を選べる。経理の席では「銀行が600円引き落としたら、工場の預金はどうなるか」を考える。運用の席では、朝の帳票が見当たらないという電話に応じる。ERP・FI・BASIS の説明はその場で開ける。「分野」で全業務を選ぶと、[工場の製造と購買](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=month-one)、[BASIS の稼働監視](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=process-monitor)、[F1240 のジョブ照会](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=application-jobs)などを選べる。証憑がある手順では値を一欄ずつ入力し、仕訳・入出庫を試算してから実行する。検索結果の「資料」は英日辞典の対応記事を開く。
+
+[BASIS の夜間当番](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=job-scheduling)では、SM36 で工場の試算表を予約し、SM37 のログと SP01 の保存帳票を引き継ぐ。通常業務では自分の帳簿を使ってジョブを登録できる。日時指定は日本標準時の教材時計を進めて実行する。F1240 では業務ジョブのテンプレートを選び、開始日時と帳票の基準日を指定する。
 
 [支払依頼から銀行引落への実習](https://niikei.github.io/erp-lab/play/academy.html?mode=guide&station=treasury-payment)では、親会社から工場への35,000円を追う。通常業務でも F0691 で依頼を登録・リリースし、F111 で新規貸付または元本返済を選んで支払う。銀行明細を取り込んだ後、指図参照の合う引落を預金に記帳し、F1520 で照合できる。受取会社では自社の口座明細から着金を確認する。
 

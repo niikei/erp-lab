@@ -5,6 +5,53 @@ const saveKey = "erp-lab-academy-2",
 let sessionOnly = !localRecordsAllowed,
 	mutexDb,
 	webLocksUnavailable = false;
+const tabDeskRegisters = new Map();
+// The optional callback runs inside the same transaction as its write. A null
+// result acknowledges an identical, already recorded request without appending.
+async function deskRegister(key, change) {
+	if (!companyStore) {
+		const rows = tabDeskRegisters.get(key) || [];
+		const row = change?.(rows);
+		if (row) tabDeskRegisters.set(key, [...rows, row]);
+		return tabDeskRegisters.get(key) || rows;
+	}
+	return new Promise((resolve, reject) => {
+		const tx = companyStore.transaction(
+			"companies",
+			change ? "readwrite" : "readonly",
+		);
+		const store = tx.objectStore("companies");
+		const req = store.get(key);
+		let rows, issue;
+		req.onsuccess = () => {
+			rows = req.result || [];
+			if (change)
+				try {
+					const row = change(rows);
+					if (row) {
+						rows = [...rows, row];
+						store.put(rows, key);
+					}
+				} catch (e) {
+					issue = e;
+					tx.abort();
+				}
+		};
+		tx.oncomplete = () => resolve(rows);
+		tx.onabort = () =>
+			reject(
+				issue || tx.error || Error("業務記録を読み書きできませんでした。"),
+			);
+	});
+}
+function notifyRegisterChange(key, version) {
+	if (!companyStore) return;
+	if (companyChannel) companyChannel.postMessage(key);
+	else
+		try {
+			localStorage.setItem(key, String(version));
+		} catch {}
+}
 function handbookId() {
 	return Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
 		n.toString(16).padStart(8, "0"),

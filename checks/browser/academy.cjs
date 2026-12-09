@@ -349,6 +349,19 @@ async function main() {
 		await pass("AJ-0742");
 		await pass("AJ-0744 99400");
 		await home();
+		await open("job-scheduling");
+		for (const cmd of [
+			"SM36 FI_MORNING ZFI_CLOSED ZFI_TRIAL",
+			"RELEASE 80000001 2026-08-01T06:00",
+			"TICK 2026-08-01T05:59",
+			"TICK 2026-08-01T06:00",
+			"SM36 FI_MORNING ZFI_TRIAL",
+			"IMMEDIATE 80000002",
+			"SP01 8000000201",
+			"HANDOVER 80000002 99400",
+		])
+			await pass(cmd);
+		await home();
 		await open("process-monitor");
 		await pass("2");
 		await pass("qas-b_QAS_01 1 BATCH_FI");

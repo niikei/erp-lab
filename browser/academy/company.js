@@ -229,6 +229,8 @@ const logCodes = ["SM37", "ST22", "SM13", "SM21", "SM12"];
 const menuCodes = ["FB01", "FB03", "SE16H", "FBL3N", "ME21N", "F110", "POOL"];
 const companyFunctions = {
 	F1240: ["Application Jobs", "業務ジョブの実行履歴・ログ・結果"],
+	SP01: ["スプール依頼の照会", "帳票番号（省略時は一覧）"],
+	SM36: ["バックグラウンドジョブの定義", "開始条件、プログラム、バリアント"],
 	SM51: ["ABAP インスタンス一覧", "QAS の稼働サーバとサービス"],
 	SM50: ["ワークプロセスの照会", "[インスタンス]"],
 	SM66: ["全インスタンスのワークプロセス", ""],
@@ -365,6 +367,11 @@ function activateTransaction(code, args = "") {
 				runCompany(c),
 			);
 		tool.append(choices);
+		const introduction = element("p", "");
+		addButton(introduction, "この工場で何をするの？", () =>
+			openWorkbench("guide"),
+		);
+		tool.append(introduction);
 		$("company-code").focus();
 		return;
 	}
@@ -396,12 +403,10 @@ function activateTransaction(code, args = "") {
 		tool.append(output);
 		return;
 	}
-	if (code === "SM37") {
+	if (["SM36", "SM37", "SP01", "F1240"].includes(code)) {
 		const output = element("div", "");
 		output.id = "company-output";
 		tool.append(output);
-		showJobMonitor(output, basisLogbook(saved.seed).runs, args);
-		output.querySelector("input").focus();
 		return;
 	}
 	if (code === "FF_5" || code === "F1680") {
@@ -758,7 +763,26 @@ async function runCompany(raw, entered = false, proposal = null) {
 			must(!args.length, "画面で教材例または XML ファイルを選択してください。");
 			return;
 		}
-		if (code === "MENU" || code === "FB01" || code === "SM37") return;
+		if (code === "MENU" || code === "FB01") return;
+		if (code === "SP01") {
+			must(
+				!args.length || (args.length === 1 && /^\d{10}$/.test(args[0])),
+				"SP01 または SP01 と10桁のスプール依頼番号で照会してください。",
+			);
+			practiceState.spoolId = args[0] || "";
+			savePractice();
+			await spoolDesk($("company-output"), practiceState.spoolId);
+			return;
+		}
+		if (["SM36", "SM37", "F1240"].includes(code)) {
+			must(code === "SM37" || !args.length, code + " で画面を開いてください。");
+			if (code === "SM37") {
+				practiceState.jobFilter = args.join(" ");
+				savePractice();
+			}
+			await scheduledDesk($("company-output"), code, args.join(" "));
+			return;
+		}
 		companyMessage("");
 		const autoList = [
 			"ME23N",
@@ -811,7 +835,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 				args.length <= 1 && (!input || /^PR-\d{6,}$/i.test(input)),
 				"F0691 または F0691 PR-000001 の形式で入力してください。",
 			);
-			const rows = await treasuryRegister(transferRegisterKey);
+			const rows = await deskRegister(transferRegisterKey);
 			if (
 				request !== companyCommand ||
 				state !== practiceState ||
@@ -1186,11 +1210,6 @@ async function runCompany(raw, entered = false, proposal = null) {
 			form.querySelector(entered ? "button" : "input").focus();
 			return;
 		}
-		if (code === "F1240") {
-			must(!args.length, "F1240 で開き、実行状態を選んでください。");
-			applicationJobsDesk($("company-output"));
-			return;
-		}
 		if (instanceCodes.includes(code)) {
 			const instance = qasInstances.find((s) => canon(s) === canon(input));
 			must(
@@ -1372,6 +1391,11 @@ async function runCompany(raw, entered = false, proposal = null) {
 	}
 }
 async function receiveCompanyChange(code) {
+	if (code === schedulerKey) {
+		if (practiceMode === "free")
+			await $("company-output")?.refreshScheduledJobs?.();
+		return;
+	}
 	if (code === transferRegisterKey || code === transferReleaseKey) {
 		if (
 			practiceMode === "free" &&
@@ -1512,9 +1536,12 @@ function initCompany() {
 		);
 	window.addEventListener("storage", (event) => {
 		if (
-			[poolRegisterKey, transferRegisterKey, transferReleaseKey].includes(
-				event.key,
-			)
+			[
+				schedulerKey,
+				poolRegisterKey,
+				transferRegisterKey,
+				transferReleaseKey,
+			].includes(event.key)
 		)
 			refresh(event.key);
 		const code = Object.keys(companies).find(

@@ -164,7 +164,7 @@ function transferReleasePanel(root, row, target) {
 		const token = ++revision;
 		try {
 			const [entries, runs] = await Promise.all([
-				treasuryRegister(transferReleaseKey),
+				deskRegister(transferReleaseKey),
 				readTransferRuns(row.id),
 			]);
 			if (token === revision && root.isConnected) paint(entries, runs);
@@ -182,11 +182,11 @@ function transferReleasePanel(root, row, target) {
 			const date = day.value.trim(),
 				payer = companyCode;
 			let added;
-			const entries = await treasuryRegister(transferReleaseKey, (records) => {
+			const entries = await deskRegister(transferReleaseKey, (records) => {
 				added = nextTransferRelease(records, row, payer, date);
 				return added;
 			});
-			if (added) notifyTreasuryChange(transferReleaseKey, entries.length);
+			if (added) notifyRegisterChange(transferReleaseKey, entries.length);
 			if (!root.isConnected) return;
 			await refresh();
 			if (!root.isConnected) return;
@@ -499,11 +499,11 @@ function showTransferDesk(target, rows, id, basis) {
 		async (fields) => {
 			const createdOn = workDate();
 			let created;
-			const current = await treasuryRegister(transferRegisterKey, (items) => {
+			const current = await deskRegister(transferRegisterKey, (items) => {
 				created = nextTransferRequest(items, fields, basis, createdOn);
 				return created;
 			});
-			if (created) notifyTreasuryChange(transferRegisterKey, current.length);
+			if (created) notifyRegisterChange(transferRegisterKey, current.length);
 			if (!root.isConnected) return;
 			const saved = created || current.find((r) => r.ref === canon(fields.ref));
 			showTransferDesk(target, current, saved.id, null);
@@ -565,8 +565,8 @@ function showTransferDesk(target, rows, id, basis) {
 		const token = ++sequence;
 		try {
 			const [items, releases, runs] = await Promise.all([
-				treasuryRegister(transferRegisterKey),
-				treasuryRegister(transferReleaseKey),
+				deskRegister(transferRegisterKey),
+				deskRegister(transferReleaseKey),
 				readTransferRuns(),
 			]);
 			if (!root.isConnected || sequence !== token) return;

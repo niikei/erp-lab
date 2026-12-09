@@ -90,8 +90,8 @@ function showTransferPayments(target, requested) {
 		const version = ++revision;
 		try {
 			const [requests, releases, runs] = await Promise.all([
-				treasuryRegister(transferRegisterKey),
-				treasuryRegister(transferReleaseKey),
+				deskRegister(transferRegisterKey),
+				deskRegister(transferReleaseKey),
 				readTransferRuns(requested),
 			]);
 			if (!panel.isConnected || version !== revision) return;

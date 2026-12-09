@@ -90,18 +90,18 @@ function jobOverviewRow(run) {
 		run.name,
 		run.count,
 		run.day,
-		run.log[0][0],
+		run.time || run.log[0][0],
 		run.status,
 		run.user,
 		run.server,
 	];
 }
-function showJobMonitor(target, runs, initial = "") {
+function showJobMonitor(target, runs, initial = "", openSpool) {
 	const section = element("section", "");
 	section.className = "job-monitor";
 	const guide = element(
 		"p",
-		"QAS · 会社 L001 · 日本標準時。実行を開くとステップとジョブログを照会できます。",
+		"QAS · 日本標準時。実行番号を開くとステップ、ジョブログ、保存された帳票を照会できます。既設の障害事例は工場 L001 の履歴です。",
 	);
 	linkTerms(guide);
 	section.append(element("h3", "ジョブ実行一覧"), guide);
@@ -111,7 +111,7 @@ function showJobMonitor(target, runs, initial = "") {
 	filter.type = "search";
 	filter.value = initial;
 	const status = element("select", "");
-	for (const name of ["すべて", "Canceled", "Finished"])
+	for (const name of ["すべて", "Planned", "Released", "Canceled", "Finished"])
 		status.add(new Option(name, name === "すべて" ? "" : name));
 	for (const [label, field] of [
 		["ジョブ名・実行番号・利用者など", filter],
@@ -135,11 +135,16 @@ function showJobMonitor(target, runs, initial = "") {
 			)
 				continue;
 			const detail = element("details", "");
+			detail.dataset.jobCount = run.count;
 			const summary = element("summary", "");
 			const title = element("strong", run.name);
 			const badge = element("span", run.status);
 			badge.className =
-				run.status === "Canceled" ? "job-canceled" : "job-finished";
+				run.status === "Canceled"
+					? "job-canceled"
+					: run.status === "Finished"
+						? "job-finished"
+						: "job-pending";
 			summary.append(
 				title,
 				document.createTextNode("　" + run.count + "　"),
@@ -148,7 +153,7 @@ function showJobMonitor(target, runs, initial = "") {
 					"small",
 					run.day +
 						"　" +
-						run.log[0][0] +
+						(run.time || run.log[0][0]) +
 						"　" +
 						run.user +
 						" ／ " +
@@ -178,6 +183,27 @@ function showJobMonitor(target, runs, initial = "") {
 				log.append(item);
 			}
 			detail.append(log);
+			if (run.job) {
+				detail.append(
+					element(
+						"p",
+						"定義 " +
+							run.job.at +
+							" ／ 開始予定 " +
+							(run.job.due || "未設定") +
+							" ／ 実行 " +
+							(run.job.executed || "未実行") +
+							" JST",
+					),
+				);
+				for (const output of run.outputs) {
+					if (openSpool)
+						addButton(detail, "SP01 で帳票 " + output.id + " を開く", () =>
+							openSpool(output.id),
+						);
+					appendJobOutput(detail, output);
+				}
+			}
 			list.append(detail);
 		}
 		if (!list.children.length)
@@ -185,4 +211,16 @@ function showJobMonitor(target, runs, initial = "") {
 	}
 	filter.oninput = status.onchange = refresh;
 	refresh();
+	return (updated) => {
+		const open = new Set(
+			Array.from(
+				list.querySelectorAll("details[open]"),
+				(el) => el.dataset.jobCount,
+			),
+		);
+		runs = updated;
+		refresh();
+		for (const el of list.querySelectorAll("details"))
+			el.open = open.has(el.dataset.jobCount);
+	};
 }

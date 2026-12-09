@@ -32,9 +32,9 @@ async function main() {
 			}
 			await run("/nSM37 FI_CLOSE");
 			const panel = p.locator("#company-output");
-			const rows = panel.locator("details");
+			const rows = panel.locator(".job-monitor details");
 			const filter = panel.getByRole("searchbox");
-			const status = panel.getByRole("combobox");
+			const status = panel.locator(".job-monitor").getByRole("combobox");
 			assert.equal(await rows.count(), 2);
 			await rows.last().locator("summary").focus();
 			await p.keyboard.press("Enter");
