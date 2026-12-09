@@ -59,6 +59,7 @@ const proseTerms = new Map([
 	["ワークプロセス", "work-process"],
 	["アプリケーションジョブ", "application-job"],
 	["インスタンス", "application-server-instance"],
+	["出金仮勘定", "outgoing-bank-clearing-account"],
 	["ジョブログ", "job-log"],
 	["整備伝票", "account-maintenance-document"],
 	["標準価格", "standard-price"],

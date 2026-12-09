@@ -95,13 +95,17 @@ function transferReleasePanel(root, row, target) {
 	);
 	root.append(panel);
 	let released,
+		paid,
 		revision = 0;
 	const canRelease = companyCode === row.payer;
-	function paint(entries) {
+	function paint(entries, runs) {
 		released = entries.find((entry) => entry.request === row.id);
-		state.textContent = released
-			? "Released　リリース済み"
-			: "Created　依頼登録済み";
+		paid = paymentForRequest(runs, row, released);
+		state.textContent = paid
+			? "Cleared　依頼消込済み"
+			: released
+				? "Released　リリース済み"
+				: "Created　依頼登録済み";
 		history.replaceChildren();
 		function entry(date, action) {
 			const line = element("li", "");
@@ -110,14 +114,26 @@ function transferReleasePanel(root, row, target) {
 		}
 		entry(row.createdOn || "日付未記録（旧版）", "依頼登録");
 		if (released) entry(released.day, released.company + " がリリース");
+		if (paid)
+			entry(
+				paid.day,
+				"支払実行 " +
+					paid.run +
+					" ／ 消込伝票 " +
+					paid.journal.header.number +
+					" ／ 受付ID " +
+					paid.doc,
+			);
 		asOf.disabled = false;
 		form.hidden = !!released || !canRelease;
 		showAtDate();
-		notice.textContent = released
-			? "支払実行は未記録です。着金の確認には受取口座の銀行明細を使います。"
-			: canRelease
-				? ""
-				: "リリースは支払会社 " + row.payer + " の端末で行います。";
+		notice.textContent = paid
+			? "支払会社に消込伝票を作成しました。銀行の引落と受取会社の着金は各口座で確認します。"
+			: released
+				? "支払実行は未記録です。着金の確認には受取口座の銀行明細を使います。"
+				: canRelease
+					? ""
+					: "リリースは支払会社 " + row.payer + " の端末で行います。";
 	}
 	const asOf = element("input", ""),
 		asOfResult = element("p", "");
@@ -132,6 +148,7 @@ function transferReleasePanel(root, row, target) {
 		const day = asOf.value.trim();
 		let status;
 		if (!calendarDate(day)) status = "基準日は YYYY-MM-DD で入力してください。";
+		else if (paid && day >= paid.day) status = "Cleared　依頼消込済み";
 		else if (released && day >= released.day) status = "Released　リリース済み";
 		else if (!row.createdOn)
 			status = "旧版の依頼の登録日が不明なため判定できません。";
@@ -146,8 +163,11 @@ function transferReleasePanel(root, row, target) {
 	const refresh = async () => {
 		const token = ++revision;
 		try {
-			const entries = await treasuryRegister(transferReleaseKey);
-			if (token === revision && root.isConnected) paint(entries);
+			const [entries, runs] = await Promise.all([
+				treasuryRegister(transferReleaseKey),
+				readTransferRuns(row.id),
+			]);
+			if (token === revision && root.isConnected) paint(entries, runs);
 		} catch (e) {
 			if (token === revision && root.isConnected)
 				notice.textContent = e.message || String(e);
@@ -168,8 +188,8 @@ function transferReleasePanel(root, row, target) {
 			});
 			if (added) notifyTreasuryChange(transferReleaseKey, entries.length);
 			if (!root.isConnected) return;
-			++revision;
-			paint(entries);
+			await refresh();
+			if (!root.isConnected) return;
 			state.tabIndex = -1;
 			state.focus();
 			if (added) playDeskSound("confirmed");
@@ -392,6 +412,9 @@ function showTransferDesk(target, rows, id, basis) {
 		);
 		transferBasis(root, row.basis);
 		transferReleasePanel(root, row, target);
+		addButton(root, "F111 で支払実行・銀行引落を照会", () =>
+			runCompany("F111 " + row.id),
+		);
 		const evidence = transferEvidencePanel(
 			root,
 			row,
@@ -500,11 +523,13 @@ function showTransferDesk(target, rows, id, basis) {
 		["ALL", "すべて"],
 		["Created", "Created　依頼登録済み"],
 		["Released", "Released　リリース済み"],
+		["Cleared", "Cleared　依頼消込済み"],
 	])
 		filter.add(new Option(label, id));
 	const buttons = new Map();
 	let requests = rows,
-		released = new Set(),
+		released = new Map(),
+		paidRuns = new Map(),
 		sequence = 0;
 	function render() {
 		let visible = 0;
@@ -515,7 +540,11 @@ function showTransferDesk(target, rows, id, basis) {
 				buttons.set(row.id, button);
 				list.prepend(button);
 			}
-			const status = released.has(row.id) ? "Released" : "Created";
+			const status = paymentForRequest(paidRuns, row, released.get(row.id))
+				? "Cleared"
+				: released.has(row.id)
+					? "Released"
+					: "Created";
 			button.textContent = [
 				row.id,
 				row.ref,
@@ -535,13 +564,15 @@ function showTransferDesk(target, rows, id, basis) {
 	const refresh = async () => {
 		const token = ++sequence;
 		try {
-			const [items, releases] = await Promise.all([
+			const [items, releases, runs] = await Promise.all([
 				treasuryRegister(transferRegisterKey),
 				treasuryRegister(transferReleaseKey),
+				readTransferRuns(),
 			]);
 			if (!root.isConnected || sequence !== token) return;
 			requests = items;
-			released = new Set(releases.map((entry) => entry.request));
+			released = new Map(releases.map((entry) => [entry.request, entry]));
+			paidRuns = runs;
 			render();
 		} catch (e) {
 			if (root.isConnected) companyMessage(e.message || String(e));

@@ -248,6 +248,7 @@ const companyFunctions = {
 		"会社帳簿を切り替える",
 		"会社コード L001（工場子会社）または H001（親会社）",
 	],
+	F111: ["支払依頼の支払実行", "依頼番号（省略時は一覧）"],
 	F0691: ["銀行振替の支払依頼", "依頼番号（省略すると一覧と新規入力）"],
 	F3266A: ["資金プール契約台帳", "基準日（YYYY-MM-DD、省略時は業務日）"],
 	F3265: ["資金集中の振替案", "基準日（YYYY-MM-DD、省略時は業務日）"],
@@ -761,6 +762,7 @@ async function runCompany(raw, entered = false, proposal = null) {
 		companyMessage("");
 		const autoList = [
 			"ME23N",
+			"F111",
 			"F0691",
 			"F3266A",
 			"F3265",
@@ -796,6 +798,14 @@ async function runCompany(raw, entered = false, proposal = null) {
 		const date = workDate(),
 			input = args.join(" ");
 		if ($("company-args")) $("company-args").value = input;
+		if (code === "F111") {
+			must(
+				args.length <= 1 && (!input || /^PR-\d{6,}$/i.test(input)),
+				"F111 または F111 PR-000001 の形式で入力してください。",
+			);
+			await showTransferPayments($("company-output"), canon(input));
+			return;
+		}
 		if (code === "F0691") {
 			must(
 				args.length <= 1 && (!input || /^PR-\d{6,}$/i.test(input)),
@@ -1286,6 +1296,11 @@ async function runCompany(raw, entered = false, proposal = null) {
 			fields = rest;
 		}
 		must(
+			!(["pool-lend", "pool-repay"].includes(verb) && fields.length > 3) &&
+				verb !== "transfer-debit",
+			"支払依頼と銀行引落には F111 を開いてください。",
+		);
+		must(
 			Object.hasOwn(operations, verb),
 			"対象の操作と引数を確認してください。",
 		);
@@ -1358,7 +1373,10 @@ async function runCompany(raw, entered = false, proposal = null) {
 }
 async function receiveCompanyChange(code) {
 	if (code === transferRegisterKey || code === transferReleaseKey) {
-		if (practiceMode === "free" && practiceState.transaction === "F0691")
+		if (
+			practiceMode === "free" &&
+			["F0691", "F111"].includes(practiceState.transaction)
+		)
 			await $("company-output")?.refreshTransferRequests?.();
 		return;
 	}
@@ -1385,6 +1403,8 @@ async function receiveCompanyChange(code) {
 		showPracticeReport("docs");
 		$("company-store").textContent = "会社帳簿 · 別タブからの更新を反映済み";
 	}
+	if (["F0691", "F111"].includes(practiceState.transaction))
+		await output?.refreshTransferRequests?.();
 	if (practiceState.transaction === "F0691")
 		await output?.refreshTransferEvidence?.();
 	if (!output?.dataset.asOf) return;

@@ -199,3 +199,26 @@ $
 
 *実機との対応.*　SAP S/4HANA Cloud Public Edition の In-House Banking では、*Manage In-House Bank Conditions*（F5941）で、銀行エリア、グループ、個別口座に利息条件を設定できる。2608 の標準業務例には、固定利率の単利と参照利率による計算がある。外部銀行との契約を管理する *Manage Bank Account Interest Conditions*（F9017）は別のアプリである。教材の `ZPOOL_INT` は会社間貸借ごとに契約上の年率を記録する演習画面である。円建て、非負の固定年率、元本の価値日と記帳日が一致する契約を扱う。
 #link("https://help.sap.com/docs/s4hana-cloud-best-practices/in-house-banking-6bp-cl/manage-in-house-bank-conditions?locale=en-US&state=PRODUCTION&version=2608")[〔SAP・社内銀行の利息条件〕]　#link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/186460fdc35a4b64a713da9bb00deb1e/d4884a84e4534ebd9f78284fe0f7e1cb.html")[〔SAP・外部銀行の口座利息〕]
+
+#pagebreak(weak: true)
+== 支払依頼の消込と銀行引落
+
+*例.*　親会社 H001 は工場 L001 に35,000円を貸し付ける。10月30日に依頼をリリースし、11月1日に支払担当者が実行した。指図参照を TOP-1101 とする。支払時に用いる #term("outgoing-bank-clearing-account") を $C$、会社間貸付金を $L$、支払会社の預金を $B$ と書く。借方を正、貸方を負とする。
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  [根拠], [借方], [貸方],
+  [支払実行の消込伝票 PAY-1],
+  [会社間貸付金 1160　35,000],
+  [出金仮勘定 2185　35,000],
+
+  [親会社の銀行通知 HDB-01], [出金仮勘定 2185　35,000], [預金 1000　35,000],
+)
+
+両仕訳の和は $35 000(e_L-e_C)+35 000(e_C-e_B)=35 000(e_L-e_B)$ である。合計すれば仮勘定の成分は消える。途中で帳簿を閉じれば $C$ に貸方残高が残り、支払処理を済ませた金額のうち引落の記帳を待っている額を読める。いずれの仕訳も親会社の帳簿に属する。工場の預金を調べるときは工場の通知を開く。
+
+*証拠の選択.*　HDB-01 と HDB-02 がともに35,000円の引落なら、金額はどちらの明細も選び出す。各明細に一つずつある #term("end-to-end-identification") を調べる。TOP-1101 に一致するのは HDB-01 である。教材では支払口座・入出金の向き・金額・参照・日付が一致する個別の出金から引落伝票を作る。F1520 ではその伝票と元の明細を結びつける。結びつけた際に追加で減る預金は0円である。
+
+*SAP S/4HANA との対応.*　SAP S/4HANA Cloud Public Edition の J78（2608、中国向け業務例）は、銀行振替を Pay すると依頼の消込伝票番号を表示する。依頼が Released にとどまった場合などには F111 で当該実行IDのログを調べる。教材の F111 では依頼一件を支払う。新規貸付と元本返済のいずれかを選び、支払額を出金仮勘定へ記帳する。勘定番号 2185 は教材の勘定体系である。
+
+#link("https://help.sap.com/docs/s4hana-cloud-best-practices/advanced-cash-operations-j78-cn/pay-payment-request?locale=en-US&state=PRODUCTION&version=2608")[SAP・Pay Payment Request]　#link("https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/ac319d8fa4ea4624b40a58d23e3c4627/87d0fa56cf3a495ce10000000a4450e5.html")[SAP・銀行仮勘定と銀行確認]

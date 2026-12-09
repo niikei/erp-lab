@@ -224,6 +224,7 @@ def bundle(runtime, output):
         ("COMPANY", "company.js"),
         ("POOLREGISTER", "pool-register.js"),
         ("TRANSFERS", "transfer-requests.js"),
+        ("TRANSFERPAYMENTS", "transfer-payments.js"),
         ("GUIDEDWORK", "guided-work.js"),
         ("PROPOSAL", "cash-proposal.js"),
         ("JOBMONITOR", "job-monitor.js"),

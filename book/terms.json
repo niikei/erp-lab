@@ -905,6 +905,12 @@
       "publisher": "SAP",
       "title": "Application Jobs · Manage Your SAP S/4HANA Cloud Public Edition",
       "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/a630d57fc5004c6383e7a81efee7a8bb/37e7a011a524405882af49cce79f0fb4.html"
+    },
+    {
+      "id": "bank-clearing-cash-transit",
+      "publisher": "SAP",
+      "title": "Integration of Accounting Documents · Cash in Transit",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/ac319d8fa4ea4624b40a58d23e3c4627/87d0fa56cf3a495ce10000000a4450e5.html"
     }
   ],
   "terms": [
@@ -4960,6 +4966,30 @@
       "sources": [
         "f1240-cloud"
       ]
+    },
+    {
+      "key": "outgoing-bank-clearing-account",
+      "english": "outgoing bank clearing account",
+      "japanese": "出金仮勘定",
+      "reading": "しゅっきんかりかんじょう",
+      "domain": "資金管理",
+      "areas": [
+        "FI-BL",
+        "Treasury"
+      ],
+      "aliases": [
+        "outgoing bank transfer clearing",
+        "bank clearing account",
+        "銀行出金仮勘定"
+      ],
+      "definition": "An interim G/L account credited for outgoing payments pending posting of the corresponding bank debits.",
+      "definition_ja": "支払の記帳から対応する銀行引落の記帳まで、支払額を貸方に計上する一時的な総勘定元帳勘定。",
+      "example_en": "The payment credited the outgoing bank clearing account. The bank debit posted the following day cleared its balance.",
+      "example_ja": "支払時に出金仮勘定の貸方に記帳した。翌日、銀行引落を記帳すると、その残高は零になった。",
+      "sources": [
+        "bank-clearing-cash-transit",
+        "pay-transfer-j78"
+      ]
     }
   ],
   "cases": [
@@ -6195,7 +6225,7 @@
       "japanese": "銀行振替の支払を依頼する",
       "area": "Treasury",
       "evidence_ja": "支払・受取口座と金額、振替日、採番された支払依頼を照会する。Release and Pay の選択により後続処理を一括または段階的に実施できる。",
-      "lab_ja": "F0691 で指図を登録し、支払会社でリリースする。依頼一覧は Created・Released で絞れる。入出金の確認には各社の銀行明細を照会する。",
+      "lab_ja": "F0691 で指図の登録とリリースを行い、F111 で実行した消込伝票番号を確認する。依頼一覧を Created・Released・Cleared で絞り、両口座の銀行明細を照会する。",
       "term_keys": [
         "payment-request",
         "payment-request-release",
@@ -6500,6 +6530,27 @@
       "case_keys": [],
       "sources": [
         "f1240-cloud"
+      ]
+    },
+    {
+      "key": "f111",
+      "english": "Automatic Payment Transactions for Payment Requests",
+      "japanese": "支払依頼の自動支払処理",
+      "area": "Treasury",
+      "evidence_ja": "SAP の J78 では銀行振替の Pay の後に消込伝票番号を確認する。Released にとどまる場合などには F111 から該当する実行IDのログを確認する。",
+      "lab_ja": "教材では親子二社間の円建て一件を受け付ける。支払日の実行ID・消込伝票と、銀行通知で起こす引落伝票を別々に記録する。",
+      "term_keys": [
+        "payment-request",
+        "payment-request-release",
+        "outgoing-bank-clearing-account",
+        "clearing-document"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "sources": [
+        "pay-transfer-j78",
+        "bank-clearing-cash-transit"
       ]
     }
   ],
@@ -8848,6 +8899,54 @@
         "abap-sm50",
         "f1240-cloud"
       ]
+    },
+    {
+      "key": "cleared-before-receipt",
+      "english": "The request is cleared. Has the plant received the money?",
+      "japanese": "依頼は消込済みです。工場には着金しましたか",
+      "keywords": [
+        "F111",
+        "Cleared",
+        "bank debit",
+        "出金仮勘定"
+      ],
+      "turns": [
+        {
+          "role_en": "Treasury analyst",
+          "role_ja": "資金担当",
+          "en": "The payment run cleared request PR-000001. Can we tell the plant that the funds arrived?",
+          "ja": "支払実行で依頼 PR-000001 が消し込まれました。工場には着金したと伝えてよいですか。"
+        },
+        {
+          "role_en": "Bank accountant",
+          "role_ja": "銀行担当",
+          "en": "I have the payer’s debit for TOP-1101. I still need the credit on the plant’s statement.",
+          "ja": "TOP-1101 について支払側の引落は確認できました。工場側の口座の入金明細を待っています。"
+        },
+        {
+          "role_en": "Plant accountant",
+          "role_ja": "工場経理",
+          "en": "Our statement shows the credit under LCR-01. The end-to-end reference and amount both match.",
+          "ja": "当社の明細に LCR-01 の入金があります。振替参照と金額も一致しました。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "outgoing-bank-clearing-account",
+        "payment-request",
+        "end-to-end-identification"
+      ],
+      "case_keys": [
+        "pool-statement"
+      ],
+      "app_keys": [
+        "f111",
+        "f0691"
+      ],
+      "sources": [
+        "pay-transfer-j78",
+        "bank-clearing-cash-transit"
+      ]
     }
   ],
   "practice": [
@@ -9078,6 +9177,17 @@
         "app-f1240",
         "glossary-application-job",
         "dialogue-process-or-job"
+      ]
+    },
+    {
+      "station": "treasury-payment",
+      "title": "親会社の支払実行と銀行引落を分けて記帳する",
+      "articles": [
+        "app-f111",
+        "app-f0691",
+        "glossary-outgoing-bank-clearing-account",
+        "dialogue-cleared-before-receipt",
+        "glossary-clearing-document"
       ]
     }
   ]

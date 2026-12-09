@@ -16,7 +16,7 @@ const guideRoutes = [
 	],
 	[
 		"銀行・資金集中",
-		"bank bank-items bank-file-books pool transfer-evidence pool-return pool-interest-desk pool-interest",
+		"bank bank-items bank-file-books pool treasury-payment transfer-evidence pool-return pool-interest-desk pool-interest",
 	],
 	[
 		"BASIS・開発",
@@ -39,6 +39,7 @@ const guideCodes = {
 	"bank-items": "F1520",
 	pool: "F3266A F3265 F0691",
 	"transfer-evidence": "F0691 F1564",
+	"treasury-payment": "F111 F0691 F1520",
 	"pool-interest-desk": "ZPOOL_INT",
 	"process-monitor": "SM51 SM50 SM66",
 	"application-jobs": "F1240",
@@ -78,6 +79,11 @@ const guideFoundations = [
 	],
 ];
 const guideSubjects = {
+	"treasury-payment": [
+		"Outgoing Bank Clearing Account（出金仮勘定）",
+		"会社が支払の処理を済ませてから、銀行が口座から引き落としたことを確認するまで、支払額を一時的に記録する勘定です。",
+		"工場に貸す35,000円について、親会社の担当者が支払を実行します。まず貸付金と仮勘定の二行を見て、次に銀行通知を開きましょう。",
+	],
 	triage: [
 		"Background Job（バックグラウンドジョブ）",
 		"人が画面を操作していない間に、システムに実行させる仕事です。毎晩の集計を一回分だけ調べるには、ジョブ名に加えて実行日時を確かめます。",

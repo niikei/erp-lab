@@ -78,6 +78,12 @@ async function main() {
 		const coach = byId("step-coach"),
 			preview = coach.locator(".guide-preview");
 		const fields = coach.locator("form input");
+		await page.waitForFunction(
+			() =>
+				JSON.parse(localStorage.getItem("erp-lab-academy-2"))?.records[
+					"month-one"
+				],
+		);
 		const record = () =>
 			page.evaluate(
 				() =>

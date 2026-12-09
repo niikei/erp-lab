@@ -290,6 +290,10 @@ function openWorkbench(mode) {
 		} else if (["F2547A", "F2728", "F2729"].includes(code)) runCompany(code);
 		else if (Object.hasOwn(partnerAccounts, code))
 			runCompany([code, ...(practiceState.partnerArgs || [])].join(" "));
+		else if (code === "F111")
+			runCompany(
+				[code, practiceState.transferPaymentId].filter(Boolean).join(" "),
+			);
 		else if (code === "F0691")
 			runCompany(
 				code + (practiceState.transferId ? " " + practiceState.transferId : ""),

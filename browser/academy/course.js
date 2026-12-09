@@ -250,6 +250,15 @@ track(
 	{ starter: book.pool_interest.hq, asOf: "2026-09-02" },
 );
 track(
+	"treasury-payment",
+	"支払依頼から銀行引落へ ─ F111",
+	assignments,
+	"親会社の支払実行、引落、工場の着金を一件の資金移動について調べる。",
+	treasuryPaymentSteps(),
+	["2026-10-31 OPEN capital 20000"],
+	{ starter: ["2026-10-31 OPEN capital 110000"], asOf: "2026-11-02" },
+);
+track(
 	"transfer-evidence",
 	"銀行振替 ─ 同額二件の着金照会",
 	assignments,

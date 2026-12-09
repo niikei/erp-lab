@@ -37,6 +37,19 @@ pub fn unmatched() -> String {
 
 fn reconcile(p: &Posting<'_>, statement: &str, entries: &[&str]) -> Result<()> {
     ensure!(!entries.is_empty(), "specify at least one book entry");
+    let reserved: Option<String> =
+        p.db.query_row(
+            "SELECT doc FROM transfer_debits WHERE statement_item=?1",
+            [statement],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if let Some(doc) = reserved {
+        ensure!(
+            entries == [doc.as_str()],
+            "照合にはこの銀行明細から記帳した振替伝票を選んでください。"
+        );
+    }
     let bank: Option<i64> =
         p.db.query_row(
             &format!(
@@ -55,6 +68,17 @@ fn reconcile(p: &Posting<'_>, statement: &str, entries: &[&str]) -> Result<()> {
     p.link(statement)?;
     let mut total = 0_i128;
     for id in entries {
+        let source: Option<String> =
+            p.db.query_row(
+                "SELECT statement_item FROM transfer_debits WHERE doc=?1",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        ensure!(
+            source.as_deref().is_none_or(|s| s == statement),
+            "記帳元と異なる銀行明細です。"
+        );
         let query=format!("SELECT sum(l.amount) FROM lines l WHERE l.account='1000' AND l.doc=?2
           AND NOT EXISTS (SELECT 1 FROM bank_match_entries e JOIN ({ACTIVE}) a ON a.doc=e.match_id WHERE e.book_doc=?2)");
         let value: Option<i64> = p.db.query_row(&query, params![p.day, id], |r| r.get(0))?;

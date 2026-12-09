@@ -9,20 +9,20 @@ use rusqlite::{OptionalExtension, params};
 // counterparty and amount. A later repayment must not change a past key date.
 pub const LOANS: &str = "WITH repayments AS (
  SELECT k.source,sum(abs(l.amount)) AS returned
- FROM links k JOIN documents d ON d.id=k.doc JOIN lines l ON l.doc=d.id AND l.account='1000'
+ FROM links k JOIN documents d ON d.id=k.doc JOIN lines l ON l.doc=d.id AND l.account IN ('1160','2160')
  WHERE d.kind IN ('pool-repay','pool-collect') AND d.day<=?1 GROUP BY k.source
 ) SELECT d.id AS loan,d.kind AS original_action,v.party AS counterparty,v.reference AS bank_reference,
  abs(l.amount) AS principal_JPY,coalesce(r.returned,0) AS returned_JPY,
  abs(l.amount)-coalesce(r.returned,0) AS outstanding_principal_JPY
- FROM documents d JOIN vouchers v ON v.doc=d.id JOIN lines l ON l.doc=d.id AND l.account='1000'
+ FROM documents d JOIN vouchers v ON v.doc=d.id JOIN lines l ON l.doc=d.id AND l.account IN ('1160','2160')
  LEFT JOIN repayments r ON r.source=d.id WHERE d.kind IN ('pool-lend','pool-borrow') AND d.day<=?1";
 
 pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
-    let [source, reference, value] = args else {
+    let [source, reference, value, run @ ..] = args else {
         bail!("expected counterparty or original loan, bank reference and amount");
     };
     let amount = number(value)?;
-    let (debit, credit, counterparty) = match kind {
+    let (debit, mut credit, counterparty) = match kind {
         "pool-lend" => ("1160", "1000", source.to_string()),
         "pool-borrow" => ("1000", "2160", source.to_string()),
         "pool-repay" | "pool-collect" => {
@@ -57,8 +57,81 @@ pub fn apply(p: &Posting<'_>, kind: &str, args: &[&str]) -> Result<()> {
         }
         _ => bail!("unknown cash pool operation"),
     };
+    if !run.is_empty() {
+        let ["F111", request, released, due, run_id, receiver] = run else {
+            bail!("expected F111 REQUEST RELEASE_DAY DUE_DAY RUN_ID RECEIVER");
+        };
+        ensure!(
+            matches!(kind, "pool-lend" | "pool-repay"),
+            "only the payer can run F111"
+        );
+        ensure!(
+            request
+                .strip_prefix("PR-")
+                .is_some_and(|n| n.len() >= 6 && n.bytes().all(|v| v.is_ascii_digit())),
+            "invalid payment request number"
+        );
+        crate::store::key(run_id)?;
+        crate::store::key(reference)?;
+        ensure!(
+            *reference != "NOTPROVIDED",
+            "a traceable bank reference is required"
+        );
+        let paid = crate::store::date(p.day)?;
+        ensure!(
+            paid >= crate::store::date(released)? && paid >= crate::store::date(due)?,
+            "支払日はリリース日と振替予定日の両方に達している必要があります。"
+        );
+        let company = crate::store::company(p.db)?;
+        ensure!(
+            matches!(
+                (company.as_str(), *receiver),
+                ("H001", "L001") | ("L001", "H001")
+            ) && counterparty == *receiver,
+            "受取会社と貸借相手が一致しません。"
+        );
+        let previous: Option<String> = p.db.query_row(
+            "SELECT doc FROM transfer_payments WHERE request_id=?1 OR (run_day=?2 AND run_id=?3)",
+            params![request,p.day,run_id], |r|r.get(0)).optional()?;
+        if let Some(doc) = previous {
+            bail!("依頼番号または同日の実行IDは消込伝票 {doc} で使用済みです。");
+        }
+        p.db.execute("INSERT INTO transfer_payments(doc,request_id,release_day,due_day,run_day,run_id,receiver) VALUES (?1,?2,?3,?4,?5,?6,?7)",params![p.id,request,released,due,p.day,run_id,receiver])?;
+        credit = "2185";
+    }
     voucher(p, "cash-pool", &counterparty, reference, p.day)?;
     p.pair(debit, credit, amount)
+}
+
+/// Book the bank movement only after a unique transaction-level debit is observed.
+/// Reconciliation can then match the resulting bank posting in the normal worklist.
+pub fn record_bank_debit(p: &Posting<'_>, args: &[&str]) -> Result<()> {
+    let [payment, item] = args else {
+        bail!("expected payment document and imported bank statement item");
+    };
+    let amount: Option<i64> = p.db.query_row(
+        "SELECT -l.amount FROM transfer_payments t JOIN vouchers v ON v.doc=t.doc
+        JOIN lines l ON l.doc=t.doc AND l.account='2185'
+        JOIN bank_lines b ON b.doc=?2 AND b.amount=l.amount
+        JOIN bank_statement_rows r ON r.doc=b.doc AND r.booking_day BETWEEN t.run_day AND ?3
+        JOIN bank_statements s ON s.doc=r.statement AND s.account_id=(SELECT code || '-JPY' FROM company)
+        JOIN bank_transaction_refs x ON x.item=b.doc AND x.end_to_end_id=v.reference AND x.batch_entry=0
+        WHERE t.doc=?1 AND (SELECT count(*) FROM bank_transaction_refs a WHERE a.item=b.doc)=1
+        AND NOT EXISTS(SELECT 1 FROM bank_matches m WHERE m.statement=b.doc
+          AND NOT EXISTS(SELECT 1 FROM bank_resets z WHERE z.match_id=m.doc))",
+        params![payment,item,p.day], |r| r.get(0)).optional()?;
+    let amount = amount.ok_or_else(|| {
+        anyhow::anyhow!(
+            "支払会社の未照合の出金明細で、実行日以降の取引参照・金額・向きを確認してください。"
+        )
+    })?;
+    p.db.execute(
+        "INSERT INTO transfer_debits(doc,payment,statement_item) VALUES (?1,?2,?3)",
+        [p.id, *payment, *item],
+    )?;
+    p.link(payment)?;
+    p.link(item)?;
+    p.pair("2185", "1000", amount)
 }
 
 /// A read-only, single-currency proposal. The training contract permits one

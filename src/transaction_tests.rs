@@ -2076,7 +2076,10 @@ fn schema_25_grir_lines_gain_history_without_inventing_clearings() {
     let proposals = crate::gl_items::proposals(&db, "2026-08-31").unwrap();
     assert!(proposals.contains("PO-104\t5\t25600\t25600\t0\tReady"));
     assert!(post(&mut db, "2026-08-31 G gl-clear PO-104").unwrap());
-    assert_eq!(before, report::run(&db, "2026-08-31", "trial").unwrap());
+    let after = report::run(&db, "2026-08-31", "trial").unwrap();
+    let new_account = "2185\tOutgoing bank transfer clearing\t0\t0\t0\t0\n";
+    assert!(after.contains(new_account));
+    assert_eq!(before, after.replace(new_account, ""));
     assert!(post(&mut db, "2026-09-01 Z grir-cancel MAINT-104 CORRECTION").unwrap());
     let open = crate::gl_items::items(
         &db,
@@ -2090,4 +2093,145 @@ fn schema_25_grir_lines_gain_history_without_inventing_clearings() {
     .unwrap();
     assert_eq!(open.lines().count(), 2);
     assert!(open.contains("\tZ\tgrir-cancel\t"));
+}
+
+#[test]
+fn released_pool_payments_and_statement_debits_have_distinct_evidence() {
+    let mut db = fresh();
+    store::initialize_company(&db, "H001").unwrap();
+    let run = "2026-11-01 P pool-lend L001 TOP-1101 35000 F111 PR-000001 2026-10-30 2026-11-01 RUN01 L001";
+    assert!(post(&mut db, &run.replace("2026-10-30", "2026-11-02")).is_err());
+    assert!(post(&mut db, &run.replace("RUN01 L001", "RUN01 H001")).is_err());
+    let sim = store::simulate(&mut db, &run.split_whitespace().collect::<Vec<_>>()).unwrap();
+    assert!(sim.entries.contains("2185"));
+    assert!(post(&mut db, run).unwrap());
+    assert!(!post(&mut db, run).unwrap());
+    assert!(
+        post(
+            &mut db,
+            &run.replace("01 P ", "01 P2 ")
+                .replace("TOP-1101", "TOP-1102")
+        )
+        .is_err()
+    );
+    assert!(
+        post(
+            &mut db,
+            &run.replace("01 P ", "01 P3 ")
+                .replace("TOP-1101", "TOP-1102")
+                .replace("000001", "000002")
+        )
+        .is_err()
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT count(*) FROM lines WHERE doc='P' AND account='1000'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    assert!(
+        report::run(&db, "2026-11-01", "pool-loans")
+            .unwrap()
+            .contains("35000\t0\t35000")
+    );
+    assert!(post(&mut db, "2026-11-01 RATE pool-rate P 2026-11-01 100").unwrap());
+    crate::pool_interest::quote(&db, "2026-11-01", "P", "2026-11-01", "2026-11-02").unwrap();
+    let xml = include_str!("../cases/treasury/transfer-H001.xml");
+    crate::bank_file::import(&mut db, "2026-11-01", xml, true).unwrap();
+    let item = |r: &str| {
+        db.query_row("SELECT doc FROM bank_lines WHERE bank_ref=?1", [r], |v| {
+            v.get::<_, String>(0)
+        })
+        .unwrap()
+    };
+    let (first, second) = (item("HDB-01"), item("HDB-02"));
+    assert!(
+        post(
+            &mut db,
+            &format!("2026-11-01 BAD transfer-debit P {second}")
+        )
+        .is_err()
+    );
+    let matched = format!("2026-11-01 B transfer-debit P {first}");
+    assert!(post(&mut db, &matched).unwrap());
+    assert!(post(&mut db, &matched.replace("01 B ", "01 B2 ")).is_err());
+    assert!(post(&mut db, &format!("2026-11-01 WRONG reconcile {second} B")).is_err());
+    assert!(post(&mut db, &format!("2026-11-01 OK reconcile {first} B")).unwrap());
+    assert_eq!(
+        db.query_row(
+            "SELECT sum(amount) FROM lines WHERE account='2185'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT sum(amount) FROM lines WHERE account='1000'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        -35000
+    );
+}
+
+#[test]
+fn transfer_repayment_preserves_legacy_principal_and_requires_individual_bank_evidence() {
+    let mut old = fresh_at(26);
+    store::initialize_company(&old, "H001").unwrap();
+    post(&mut old, "2026-10-29 OLD pool-borrow L001 FIRST 50000").unwrap();
+    post(&mut old, "2026-10-30 RATE pool-rate OLD 2026-10-30 100").unwrap();
+    let mut db = store::configure(old, true).unwrap();
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM transfer_payments", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    let run =
+        "2026-11-01 P pool-repay OLD TOP-1101 35000 F111 PR-000001 2026-10-30 2026-11-01 SET1 L001";
+    assert!(post(&mut db, &run.replace("35000", "50001")).is_err());
+    assert!(post(&mut db, run).unwrap());
+    assert!(
+        report::run(&db, "2026-10-31", "pool-loans")
+            .unwrap()
+            .contains("50000\t0\t50000")
+    );
+    assert!(
+        report::run(&db, "2026-11-01", "pool-loans")
+            .unwrap()
+            .contains("50000\t35000\t15000")
+    );
+    let quote = serde_json::to_value(
+        crate::pool_interest::quote(&db, "2026-11-01", "OLD", "2026-10-30", "2026-11-02").unwrap(),
+    )
+    .unwrap();
+    assert_eq!(quote["segments"][1]["principal"], 15000);
+    let xml = include_str!("../cases/treasury/transfer-H001.xml").replacen(
+        "</TxDtls>",
+        "</TxDtls><TxDtls><Refs><EndToEndId>OTHER</EndToEndId></Refs></TxDtls>",
+        1,
+    );
+    crate::bank_file::import(&mut db, "2026-11-01", &xml, true).unwrap();
+    let item = db
+        .query_row(
+            "SELECT doc FROM bank_lines WHERE bank_ref='HDB-01'",
+            [],
+            |r| r.get::<_, String>(0),
+        )
+        .unwrap();
+    assert!(post(&mut db, &format!("2026-11-01 BAD transfer-debit P {item}")).is_err());
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM documents WHERE id='BAD'", [], |r| r
+            .get::<_, i64>(
+            0
+        ))
+        .unwrap(),
+        0
+    );
 }

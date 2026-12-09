@@ -53,7 +53,7 @@ struct Loan {
 
 fn loan(db: &Connection, id: &str, as_of: &str) -> Result<Loan> {
     let (day, party, kind, principal): (String, String, String, i64) = db.query_row(
-        "SELECT d.day,v.party,d.kind,abs(l.amount) FROM documents d JOIN lines l ON l.doc=d.id AND l.account='1000'
+        "SELECT d.day,v.party,d.kind,abs(l.amount) FROM documents d JOIN lines l ON l.doc=d.id AND l.account IN ('1160','2160')
          JOIN vouchers v ON v.doc=d.id WHERE d.id=?1 AND d.kind IN ('pool-lend','pool-borrow') AND d.day<=?2",
         [id, as_of],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
@@ -92,7 +92,7 @@ pub fn quote(db: &Connection, as_of: &str, id: &str, start: &str, end: &str) -> 
     let mut repayments = BTreeMap::new();
     let mut q = db.prepare(
         "SELECT d.day,sum(abs(l.amount)) FROM links k JOIN documents d ON d.id=k.doc
-         JOIN lines l ON l.doc=d.id AND l.account='1000' WHERE k.source=?1
+         JOIN lines l ON l.doc=d.id AND l.account IN ('1160','2160') WHERE k.source=?1
          AND d.kind IN ('pool-repay','pool-collect') AND d.day<?2 GROUP BY d.day",
     )?;
     let mut rows = q.query([id, end])?;

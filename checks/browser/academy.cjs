@@ -354,6 +354,17 @@ async function main() {
 		await pass("qas-b_QAS_01 1 BATCH_FI");
 		await pass("Waiting SM37");
 		await home();
+		await open("treasury-payment");
+		await pass("F111 PR-000001 2026-11-01 NOV01");
+		await pass("0 0");
+		await pass("HQ IMPORT transfer-H001.xml");
+		await enter("DEBIT PAY-1 HDB-02");
+		assert.match(await read("feedback"), /取引参照/);
+		await pass("DEBIT PAY-1 HDB-01");
+		await pass("MATCH HDB-01 BANK-1");
+		await pass("PLANT IMPORT transfer-L001.xml");
+		await pass("HDB-01 LCR-01");
+		await home();
 		await open("transfer-evidence");
 		await pass("HQ IMPORT transfer-H001.xml");
 		await pass("HDB-01 PENDING");

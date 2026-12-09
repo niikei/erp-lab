@@ -68,6 +68,12 @@
 			"both": ["2100"]
 		},
 		{
+			"id": "L.BANK.CLEARING",
+			"label": "Outgoing bank transfers in transit",
+			"section": "claim",
+			"both": ["2185"]
+		},
+		{
 			"id": "L.OTHER",
 			"label": "Tax, accruals and provisions",
 			"section": "claim",

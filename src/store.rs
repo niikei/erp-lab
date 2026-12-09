@@ -7,7 +7,7 @@ use crate::{factory, finance};
 
 pub(crate) const APP_ID: i64 = 1163022412;
 
-pub(crate) const SCHEMA_VERSION: i64 = 26;
+pub(crate) const SCHEMA_VERSION: i64 = 27;
 
 pub(crate) const UPGRADES: [&str; (SCHEMA_VERSION - 1) as usize] = [
     include_str!("terms.sql"),
@@ -35,6 +35,7 @@ pub(crate) const UPGRADES: [&str; (SCHEMA_VERSION - 1) as usize] = [
     include_str!("pool_interest.sql"),
     include_str!("grir.sql"),
     include_str!("gl_clearing.sql"),
+    include_str!("transfer_payments.sql"),
 ];
 
 pub fn database(path: &Path, initialize: bool, readonly: bool) -> Result<Connection> {
@@ -324,6 +325,7 @@ pub(crate) fn apply(tx: &rusqlite::Transaction<'_>, tokens: &[&str]) -> Result<b
         "pool-rate" | "pool-interest" | "pool-interest-pay" | "pool-interest-receive" => {
             crate::pool_interest::apply(&p, kind, args)?
         }
+        "transfer-debit" => crate::pooling::record_bank_debit(&p, args)?,
         "pool-lend" | "pool-borrow" | "pool-repay" | "pool-collect" => {
             crate::pooling::apply(&p, kind, args)?
         }

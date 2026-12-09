@@ -62,6 +62,9 @@ Event arguments (JPY per unit, whole quantities, dates YYYY-MM-DD)
   reverse-adjust MG_DOCUMENT
   accrue VENDOR SERVICE_REF AMOUNT PLANNED_REVERSAL
   reverse-accrual ACCRUAL [ACCRUAL...]     match-accrual ACCRUAL SUPPLIER_INVOICE
+  for an outgoing pool-lend or pool-repay, append F111 REQUEST RELEASE_DAY DUE_DAY RUN_ID RECEIVER
+    to replay the released instruction in the payer's ledger and credit outgoing bank clearing
+  transfer-debit PAYMENT_DOCUMENT IMPORTED_STATEMENT_ITEM    recognize the confirmed bank debit
   pool-rate LOAN EFFECTIVE_DATE RATE_BP       pool-interest LOAN NOTICE FIRST_DAY EXCLUSIVE_END
   pool-interest-pay ACCRUAL BANK_REFERENCE AMOUNT    pool-interest-receive ACCRUAL BANK_REFERENCE AMOUNT
   pool-lend BORROWER BANK_REFERENCE AMOUNT     pool-borrow LENDER BANK_REFERENCE AMOUNT
