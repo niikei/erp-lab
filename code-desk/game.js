@@ -124,9 +124,11 @@
 			const aside = add(review, "div", "");
 			aside.className = "memory-note";
 			add(aside, "strong", "覚え方");
-			add(aside, "p", note.cue);
+			germanPronunciation.append(add(aside, "p", ""), note.cue);
 			if (note.source) {
-				const origin = add(aside, "p", note.label + "　" + note.name + "　");
+				const origin = add(aside, "p", note.label + "　");
+				germanPronunciation.append(origin, note.name);
+				origin.append("　");
 				const link = add(origin, "a", "SAP の資料");
 				link.href = note.source;
 				link.target = "_blank";
@@ -307,12 +309,14 @@
 		} else advance();
 	}
 	function openReview() {
+		germanPronunciation.stop();
 		dialog.showModal();
 		dialog.querySelector(".review-body").scrollTop = 0;
 		el("next").focus({ preventScroll: true });
 	}
 	function advance() {
 		if (!locked || el("round").hidden || !el("feedback").dataset.result) return;
+		germanPronunciation.stop();
 		if (dialog.open) dialog.close();
 		archiveExplanation();
 		el("open-review").hidden = true;
@@ -348,6 +352,7 @@
 		index = points = correct = 0;
 		el("progress").value = 0;
 		el("score").textContent = "0 pts";
+		germanPronunciation.stop();
 		el("log").replaceChildren();
 		el("empty").hidden = false;
 		el("welcome").hidden = el("end").hidden = true;
@@ -384,6 +389,7 @@
 	el("open-review").onclick = openReview;
 	dialog.addEventListener("cancel", (event) => {
 		event.preventDefault();
+		germanPronunciation.stop();
 		dialog.close();
 		el("open-review").focus();
 	});
