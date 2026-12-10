@@ -34,6 +34,7 @@ async function main() {
 							!c.tags.length ||
 							![1, 2, 3].includes(c.level) ||
 							!c.explanation ||
+							/(?:^|[。「、])(?:図の|図では|上図|下図)/.test(c.question) ||
 							!c.termKeys.length ||
 							c.termKeys.some((k) => !quizTerms.get(k)?.definition_ja) ||
 							new Set(c.alternatives).size < 3 ||
