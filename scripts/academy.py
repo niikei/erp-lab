@@ -220,6 +220,9 @@ def bundle(runtime, output):
         (SOURCE / "index.html")
         .read_text()
         .replace(
+            "@@ARCHITECTURE@@", (ROOT / "book/figures/sap-architecture.svg").read_text()
+        )
+        .replace(
             "@@DICTIONARYINDEX@@", (ROOT / "book/dictionary-search.js").read_text()
         )
     )

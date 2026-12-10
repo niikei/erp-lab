@@ -1113,6 +1113,23 @@ function paper(page, show) {
 		() => paper(page, !show),
 	);
 	if (show) {
+		if (page === book.seminars.architecture.cards[0].page) {
+			const figure = element("figure", "");
+			figure.className = "architecture-diagram";
+			figure.append($("architecture-diagram").content.cloneNode(true));
+			const caption = element(
+				"figcaption",
+				"実線は照会要求、破線はグループログオン時の問い合わせ。",
+			);
+			const link = element("a", "構成図を大きく開く");
+			link.href =
+				"https://niikei.github.io/erp-lab/figures/sap-architecture.svg";
+			link.target = "_blank";
+			link.rel = "noopener";
+			caption.append("　", link);
+			figure.append(caption);
+			pane.append(figure);
+		}
 		pane.append(element("pre", book.pages[page - 1]));
 		if (page > 1) addButton(pane, "← 前頁", () => paper(page - 1, true));
 		if (page < book.pages.length)

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 650" width="740" height="650" role="img" aria-labelledby="sap-map-title sap-map-desc">
+  <title id="sap-map-title">伝票照会のシステム構成図</title>
+  <desc id="sap-map-desc">グループログオン時、SAP GUI は ASCS の Message Server に接続先を問い合わせる。照会時、GUI は DIAG で Dispatcher に接続する。ブラウザ内の SAPUI5 は OData over HTTPS で ICM に要求を送り、Dispatcher が Dialog Work Process に処理を割り当てる。GUI の伝票照会と Gateway Foundation の業務サービスは必要なデータを SAP HANA のテナントから読む。</desc>
+  <defs>
+    <marker id="sap-request" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#235769"/></marker>
+    <marker id="sap-logon" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#865632"/></marker>
+  </defs>
+  <rect width="740" height="650" fill="#ffffff"/>
+  <g font-family="Noto Sans CJK JP, sans-serif" fill="#203942">
+    <text x="16" y="22" font-size="20" font-weight="bold">Presentation layer　表示層</text>
+    <g fill="#edf4f5" stroke="#82a9ae" stroke-width="1.5">
+      <rect x="204" y="34" width="226" height="64" rx="7"/><rect x="462" y="34" width="262" height="64" rx="7"/>
+    </g>
+    <g text-anchor="middle"><g font-size="21" font-weight="bold"><text x="317" y="61">SAP GUI for Windows</text><text x="593" y="61">Web Browser</text></g>
+    <g font-size="18"><text x="317" y="85">FB03 · 伝票照会</text><text x="593" y="85">SAP Fiori app · SAPUI5</text></g></g>
+
+    <rect x="16" y="179" width="168" height="128" rx="8" fill="#fcf7ed" stroke="#b69470" stroke-width="1.5"/>
+    <text x="30" y="207" font-size="20" font-weight="bold">ASCS</text>
+    <text x="30" y="231" font-size="16">Central Services</text>
+    <text x="30" y="261" font-size="19" font-weight="bold">Message Server</text>
+    <text x="30" y="286" font-size="16">ログオン先の選定</text>
+    <path d="M204 66 H4 V250 H16" fill="none" stroke="#865632" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#sap-logon)"/>
+    <text x="16" y="57" font-size="16" fill="#764722">グループログオン時</text>
+    <text x="18" y="148" font-size="20" font-weight="bold">Application layer</text>
+    <text x="18" y="171" font-size="17">アプリケーション層</text>
+    <rect x="204" y="179" width="520" height="318" rx="8" fill="#f1f6f7" stroke="#799ba4" stroke-width="1.5"/>
+    <text x="450" y="206" text-anchor="middle" font-size="19" font-weight="bold">AS ABAP Instance</text>
+    <g fill="white" stroke="#88a6af" stroke-width="1.4">
+      <rect x="490" y="223" width="213" height="44" rx="5"/>
+      <rect x="232" y="282" width="471" height="44" rx="5"/>
+      <rect x="232" y="352" width="471" height="127" rx="5"/>
+    </g>
+    <g text-anchor="middle" font-size="19" font-weight="bold"><text x="596" y="251">ICM</text><text x="467" y="311">ABAP Dispatcher</text></g>
+    <text x="248" y="378" font-size="20" font-weight="bold">Dialog Work Process</text>
+    <text x="248" y="404" font-size="17">GUI　　Dynpro → FB03</text>
+    <text x="248" y="428" font-size="17">Fiori　 ICF → Gateway Foundation → 業務サービス</text>
+    <path d="M248 439 H686" stroke="#bacbd0"/>
+    <text x="248" y="465" font-size="17">Database Interface　データベース接続</text>
+
+    <g stroke="#235769" stroke-width="2" fill="none" marker-end="url(#sap-request)">
+      <path d="M317 98 V280"/>
+      <path d="M594 98 V220"/>
+      <path d="M596 267 V280"/>
+      <path d="M467 326 V350"/>
+      <path d="M467 479 V557"/>
+    </g>
+    <g font-size="17" fill="#235769"><text x="327" y="120">DIAG / TCP</text><text x="604" y="121">OData</text><text x="604" y="142">over HTTPS</text><text x="478" y="536">SQL</text></g>
+
+    <text x="16" y="539" font-size="20" font-weight="bold">Database layer　データベース層</text>
+    <rect x="16" y="559" width="708" height="81" rx="8" fill="#eff4ec" stroke="#839d7c" stroke-width="1.5"/>
+    <text x="32" y="587" font-size="20" font-weight="bold">SAP HANA · Tenant Database</text>
+    <g font-size="17"><text x="32" y="619">BKPF　伝票ヘッダ</text><text x="249" y="619">BSEG　入力ビュー明細</text><text x="488" y="619">ACDOCA　元帳別明細</text></g>
+  </g>
+</svg>

@@ -1876,3 +1876,13 @@ pre {
 	max-height: 18rem;
 	overflow: auto;
 }
+
+.architecture-diagram {
+	margin: 1rem 0;
+}
+.architecture-diagram svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	background: white;
+}

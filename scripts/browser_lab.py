@@ -312,6 +312,11 @@ def main():
     (out / "cases.json").write_text(
         json.dumps(case_catalog(), ensure_ascii=False, separators=(",", ":"))
     )
+    (site / "figures").mkdir(exist_ok=True)
+    shutil.copyfile(
+        ROOT / "book/figures/sap-architecture.svg",
+        site / "figures/sap-architecture.svg",
+    )
     for name in ["night-desk", "code-desk"]:
         publish_desk(site, name)
     bundle(out, site / "play/academy.html")

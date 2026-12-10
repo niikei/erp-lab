@@ -6,7 +6,7 @@
 
 伝票・帳票・教材の日付は `YYYY-MM-DD` で表す。たとえば FB01 の転記日には `2026-07-31` と入力する。SAP S/4HANA Cloud の業務ユーザー設定では、この表示は日付書式コード `6` に当たる。[SAP Help · DateFormatCode](https://help.sap.com/docs/SAP_S4HANA_CLOUD/f1531d40f450474dbf95f0404cb62007/640fb5fa26664a7486de073b1882405c.html)
 
-[コード当番を遊ぶ](https://niikei.github.io/erp-lab/code-desk/)。最初の二問はコードから英語名を答える。続いて列名、取引コード、テーブル、現場の判断を一巡する。候補は標準で2秒後に表示され、出題中にも切り替えられる。[教科書の実習「一枚の伝票から読む SAP の構造」](https://niikei.github.io/erp-lab/play/academy.html?station=study-architecture)では、FB03 と Fiori の経路を比較する。
+[コード当番を遊ぶ](https://niikei.github.io/erp-lab/code-desk/)。最初の二問はコードから英語名を答える。続いて列名、取引コード、テーブル、現場の判断を一巡する。候補は標準で2秒後に表示され、出題中にも切り替えられる。[教科書の実習「一枚の伝票から読む SAP の構造」](https://niikei.github.io/erp-lab/play/academy.html?station=study-architecture)では、FB03 と Fiori の経路を比較する。[システム構成図を開く](https://niikei.github.io/erp-lab/figures/sap-architecture.svg)。
 
 ## 工場経理システムを開く
 
