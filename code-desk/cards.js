@@ -245,6 +245,54 @@ const fieldGroups = [
 		],
 	},
 ];
+fieldGroups.push(
+	{
+		table: "BSEG",
+		title: "Accounting Document Segment",
+		desk: "経理",
+		fields: [
+			["BSCHL", "Posting Key", "転記キー"],
+			["KOART", "Account Type", "勘定タイプ"],
+			["AUGDT", "Clearing Date", "消込日"],
+			[
+				"AUGBL",
+				"Document Number of the Clearing Document",
+				"消込伝票番号",
+				"Clearing Document Number",
+			],
+			["DMBTR", "Amount in Local Currency", "国内通貨額"],
+			[
+				"BUZEI",
+				"Number of Line Item Within Accounting Document",
+				"会計伝票内の明細番号",
+				"Line Item Number",
+			],
+		],
+	},
+	{
+		table: "EKKO",
+		title: "Purchasing Document Header",
+		desk: "購買・製造",
+		fields: [
+			["EKGRP", "Purchasing Group", "購買グループ"],
+			["EKORG", "Purchasing Organization", "購買組織"],
+			[
+				"LIFNR",
+				"Supplier Account Number",
+				"仕入先勘定番号",
+				"Vendor Account Number",
+				"Vendor's Account Number",
+			],
+			["WAERS", "Currency Key", "通貨コード", "Currency"],
+			["BUKRS", "Company Code", "会社コード"],
+		],
+	},
+);
+fieldGroups[1].fields.push(
+	["LGORT", "Storage Location", "保管場所"],
+	["MENGE", "Purchase Order Quantity", "発注数量"],
+	["MEINS", "Order Unit", "発注単位", "Purchase Order Unit of Measure"],
+);
 for (const { table, title, desk, fields } of fieldGroups) {
 	for (const [code, name, ja, ...aliases] of fields) {
 		const others = fields.filter(([field]) => field !== code);
