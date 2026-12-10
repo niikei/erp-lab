@@ -90,7 +90,25 @@ async function main() {
 				await page.locator("#feedback").getAttribute("data-result"),
 				"hit",
 			);
-			await page.clock.runFor(1100);
+			const next = page.locator("#next");
+			await page.clock.runFor(10000);
+			assert.match(await page.locator("#question").innerText(), /BKPF-BUDAT/);
+			const review = page.locator("#review");
+			assert.match(await review.innerText(), /Buchungsdatum/);
+			assert.ok(
+				await review.getByRole("link", { name: "SAP の資料" }).isVisible(),
+			);
+			assert.ok(
+				await review
+					.locator("p")
+					.first()
+					.evaluate((node) => {
+						const box = node.getBoundingClientRect();
+						return box.top >= 0 && box.bottom <= innerHeight;
+					}),
+			);
+			if (mobile) await next.tap();
+			else await page.keyboard.press("Enter");
 			assert.match(
 				await page.locator("#topic").innerText(),
 				/購買・製造.*English name/,
@@ -114,7 +132,16 @@ async function main() {
 				await answer.fill(n === 1 ? "fixture-miss" : card.answer.toLowerCase());
 				await answer.press("Enter");
 				await page.locator("#feedback[data-result]").waitFor();
-				await page.clock.runFor(n === 1 ? 2200 : 1100);
+				if (n === 1) {
+					await page.clock.runFor(10000);
+					assert.match(await review.innerText(), /fixture-miss/);
+					assert.equal(
+						await page.locator("#question").getAttribute("data-card"),
+						card.id,
+					);
+				}
+				if (mobile) await next.tap();
+				else await next.press("Enter");
 			}
 			assert.deepEqual(
 				[...kinds].sort(),
@@ -144,7 +171,10 @@ async function main() {
 			await page.clock.runFor(30);
 			await page.locator("#attempted li").first().waitFor();
 			assert.equal(await page.locator("#attempted li").count(), 8);
-			await page.locator("#read-first").check();
+			assert.match(
+				await page.locator("#lifetime").innerText(),
+				/挑戦 8 回 ／ 正解 7 回/,
+			);
 			for (let i = 1; i <= 3; i++) {
 				await page.locator("#weak").press("Enter");
 				await page.locator("#round").waitFor();
@@ -156,10 +186,7 @@ async function main() {
 				await answer.fill(missed.answer);
 				await answer.press("Enter");
 				await page.locator("#next").waitFor();
-				assert.equal(
-					await page.locator("#log details").getAttribute("open"),
-					"",
-				);
+				assert.equal(await next.innerText(), "結果を見る　↵");
 				await page.clock.runFor(2500);
 				assert.equal(await page.locator("#round").isVisible(), true);
 				await page.locator("#next").press("Enter");
@@ -179,12 +206,13 @@ async function main() {
 			await answer.fill("SAP_BR_GL_ACCOUNTANT");
 			await answer.press("Enter");
 			await page.locator("#next").waitFor();
+			await review.locator("summary").click();
 			assert.ok(
 				await page
 					.getByRole("link", { name: "教科書の構成図を開く" })
 					.isVisible(),
 			);
-			assert.match(await page.locator("#log dl").innerText(), /Joule/);
+			assert.match(await review.locator("dl").innerText(), /Joule/);
 			assert.equal(
 				await page.evaluate(
 					() => document.documentElement.scrollWidth <= innerWidth,

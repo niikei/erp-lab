@@ -313,9 +313,11 @@ footer {
 	font-size: 0.88rem;
 	color: #465e55;
 }
-.read-setting {
-	display: block;
-	margin: 0 1rem 1rem;
+#review {
+	overflow-wrap: anywhere;
+}
+#review details {
+	margin-block: 0.65rem;
 }
 #reveal-choices,
 #next {
@@ -325,9 +327,11 @@ footer {
 #log dd {
 	font-size: 0.93rem;
 }
+#review dd,
 #log dd {
 	margin: 0 0 0.6rem;
 }
+#review dt,
 #log dt {
 	font-weight: bold;
 }
@@ -341,6 +345,16 @@ footer {
 	overflow-y: auto;
 	overflow-wrap: anywhere;
 }
+#review details a,
 #log details a {
 	display: block;
+}
+
+.memory-note {
+	border-inline-start: 3px solid #82988b;
+	padding-inline-start: 0.8rem;
+	margin-block: 0.9rem;
+}
+.memory-note p {
+	margin-block: 0.25rem;
 }
