@@ -15,6 +15,7 @@ import tempfile
 import urllib.request
 
 from academy import bundle, content_hash
+from code_desk_data import ASSET, reference_script
 from case import CASES, PREREQUISITES, ROOT, TITLES
 
 TARGET = ROOT / "target"
@@ -234,6 +235,10 @@ def case_catalog():
 def publish_desk(site, name):
     source = ROOT / "browser" / name
     out = site / name
+    if name == "code-desk" and ASSET.read_text() != reference_script():
+        raise ValueError(
+            "Refresh the quiz dictionary with python3 scripts/code_desk_data.py"
+        )
     shutil.copytree(source, out, dirs_exist_ok=True)
     html = (source / "index.html").read_text()
     style = (source / "desk.css").read_text()
@@ -312,11 +317,7 @@ def main():
     (out / "cases.json").write_text(
         json.dumps(case_catalog(), ensure_ascii=False, separators=(",", ":"))
     )
-    (site / "figures").mkdir(exist_ok=True)
-    shutil.copyfile(
-        ROOT / "book/figures/sap-architecture.svg",
-        site / "figures/sap-architecture.svg",
-    )
+    shutil.copytree(ROOT / "book/figures", site / "figures", dirs_exist_ok=True)
     for name in ["night-desk", "code-desk"]:
         publish_desk(site, name)
     bundle(out, site / "play/academy.html")

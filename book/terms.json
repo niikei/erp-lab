@@ -1049,6 +1049,72 @@
       "publisher": "SAP",
       "title": "SAP Printing Guide · Displaying the Status of Spool and Output Requests",
       "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/290ce8983cbc4848a9d7b6f5e77491b9/4ea6e7fe507e25cfe10000000a421937.html"
+    },
+    {
+      "id": "architecture-destination",
+      "publisher": "SAP",
+      "title": "Consuming the Destination Service",
+      "url": "https://help.sap.com/docs/connectivity/sap-btp-connectivity-cf/consuming-destination-service"
+    },
+    {
+      "id": "architecture-network",
+      "publisher": "SAP",
+      "title": "Cloud Connector FAQ",
+      "url": "https://help.sap.com/docs/connectivity/sap-btp-connectivity-cf/cloud-connector-faq"
+    },
+    {
+      "id": "architecture-abap",
+      "publisher": "SAP",
+      "title": "Internet Communication Manager",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/bd78479f4da741a59f5e2a418bd37908/5a915311b729421089f7706f9ee6771e.html"
+    },
+    {
+      "id": "architecture-request",
+      "publisher": "SAP",
+      "title": "HTTP Request Processing",
+      "url": "https://help.sap.com/saphelp_em700_ehp01/helpdata/en/48/1acd966b624c1de10000000a42189b/content.htm"
+    },
+    {
+      "id": "architecture-identity",
+      "publisher": "Microsoft",
+      "title": "Configure SAP Cloud Identity Services for single sign-on with Microsoft Entra ID",
+      "url": "https://learn.microsoft.com/en-us/entra/identity/saas-apps/sap-hana-cloud-platform-identity-authentication-tutorial"
+    },
+    {
+      "id": "architecture-trust",
+      "publisher": "SAP",
+      "title": "Establish Trust and Federation Between SAP Authorization and Trust Management Service and SAP Cloud Identity Services",
+      "url": "https://help.sap.com/docs/BTP/65de2977205c403bbc107264b8eccf4b/161f8f0cfac64c4fa2d973bc5f08a894.html"
+    },
+    {
+      "id": "architecture-propagation",
+      "publisher": "SAP",
+      "title": "Configure Principal Propagation for HTTPS",
+      "url": "https://help.sap.com/docs/connectivity/sap-btp-connectivity-cf/configure-principal-propagation-for-https"
+    },
+    {
+      "id": "architecture-support",
+      "publisher": "SAP",
+      "title": "Services & Support",
+      "url": "https://support.sap.com/content/s4m/help/support/overview.html"
+    },
+    {
+      "id": "architecture-access",
+      "publisher": "SAP",
+      "title": "About the User, Authorization and Administrator Concept",
+      "url": "https://support.sap.com/content/s4m/help/access/user-admin-concept.html"
+    },
+    {
+      "id": "architecture-assistant",
+      "publisher": "SAP",
+      "title": "Joule AI Assistant in SAP for Me",
+      "url": "https://support.sap.com/content/s4m/help/joule-ai.html"
+    },
+    {
+      "id": "architecture-finance",
+      "publisher": "SAP",
+      "title": "Manage Journal Entries in Joule",
+      "url": "https://help.sap.com/docs/joule/capabilities-guide/manage-journal-entries"
     }
   ],
   "terms": [
@@ -5547,6 +5613,417 @@
       "example_ja": "倉庫用の控えは08:15にホストスプーラが受け付けました。どなたか受け取りましたか。",
       "sources": [
         "sp01-output-status"
+      ]
+    },
+    {
+      "key": "sap-btp",
+      "english": "SAP Business Technology Platform",
+      "japanese": "SAP BTP",
+      "reading": "びーてぃーぴー",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "BTP"
+      ],
+      "definition": "SAP's cloud platform for building, extending and integrating applications.",
+      "definition_ja": "SAP のクラウド基盤。図の例では拡張アプリを Cloud Foundry 環境で動かす。",
+      "example_en": "Our extension runs in a Cloud Foundry environment on SAP BTP.",
+      "example_ja": "この拡張アプリは SAP BTP の Cloud Foundry 環境で動く。",
+      "sources": [
+        "architecture-destination"
+      ]
+    },
+    {
+      "key": "cloud-connector",
+      "english": "Cloud Connector",
+      "japanese": "接続用コネクタ",
+      "reading": "くらうどこねくたー",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "SAP Cloud Connector"
+      ],
+      "definition": "Software in the private network that establishes a tunnel to SAP BTP and controls which internal resources are reachable.",
+      "definition_ja": "社内側からクラウドへのトンネルを確立し、許可した社内のリソースへのアクセスを仲介する。",
+      "example_en": "The connector exposes only the virtual host and path needed by the invoice app.",
+      "example_ja": "このコネクタが公開するのは、請求書アプリに必要な仮想ホストとパスだけである。",
+      "sources": [
+        "architecture-network"
+      ]
+    },
+    {
+      "key": "sap-web-dispatcher",
+      "english": "SAP Web Dispatcher",
+      "japanese": "Web ディスパッチャ",
+      "reading": "うぇぶでぃすぱっちゃ",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "Web Dispatcher"
+      ],
+      "definition": "SAP's reverse proxy that routes incoming HTTP requests to application servers.",
+      "definition_ja": "アプリケーションサーバーの前段で HTTP(S) 要求を受信し、転送先を選ぶリバースプロキシ。",
+      "example_en": "The Web Dispatcher routed the request to the second application server.",
+      "example_ja": "Web Dispatcher は要求を二台目のアプリケーションサーバーに転送した。",
+      "sources": [
+        "architecture-abap"
+      ]
+    },
+    {
+      "key": "abap-dispatcher",
+      "english": "ABAP Dispatcher",
+      "japanese": "ABAP ディスパッチャ",
+      "reading": "あばっぷでぃすぱっちゃ",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [],
+      "definition": "The instance component that assigns incoming requests to available ABAP work processes.",
+      "definition_ja": "ABAP インスタンス内で、到着した処理要求を利用可能な Work Process に割り当てる。",
+      "example_en": "The dispatcher assigned the request to a free dialog work process.",
+      "example_ja": "ディスパッチャは要求を空いているダイアログワークプロセスに割り当てた。",
+      "sources": [
+        "architecture-request"
+      ]
+    },
+    {
+      "key": "internet-communication-framework",
+      "english": "Internet Communication Framework",
+      "japanese": "ICF",
+      "reading": "あいしーえふ",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "ICF"
+      ],
+      "definition": "The ABAP framework that associates HTTP services with handlers and dispatches requests to them.",
+      "definition_ja": "ABAP の HTTP サービスと、その要求を実行するハンドラを結ぶ枠組み。",
+      "example_en": "Which handler is assigned to this ICF service?",
+      "example_ja": "この ICF サービスにはどのハンドラが割り当てられていますか。",
+      "sources": [
+        "architecture-request"
+      ]
+    },
+    {
+      "key": "dialog-work-process",
+      "english": "Dialog Work Process",
+      "japanese": "ダイアログワークプロセス",
+      "reading": "だいあろぐわーくぷろせす",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "DIA"
+      ],
+      "definition": "An ABAP work process that executes dialog steps and can process HTTP requests.",
+      "definition_ja": "対話要求に応じて ABAP プログラムを実行し、必要なデータベース操作を行うプロセス。",
+      "example_en": "A dialog work process read the document header for the service.",
+      "example_ja": "ダイアログワークプロセスがサービスのために伝票ヘッダを読み出した。",
+      "sources": [
+        "architecture-request"
+      ]
+    },
+    {
+      "key": "destination-service",
+      "english": "Destination service",
+      "japanese": "宛先サービス",
+      "reading": "あてさきさーびす",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [],
+      "definition": "A service that supplies the connection and authentication configuration for a named target.",
+      "definition_ja": "論理的な宛先名に対応する URL、プロキシ種別、認証方式などの接続設定をアプリに提供する。",
+      "example_en": "The application looks up the accounting system by its destination name.",
+      "example_ja": "アプリは宛先名を使って会計システムへの接続設定を引く。",
+      "sources": [
+        "architecture-destination"
+      ]
+    },
+    {
+      "key": "connectivity-service",
+      "english": "Connectivity service",
+      "japanese": "接続サービス",
+      "reading": "せつぞくさーびす",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [],
+      "definition": "A BTP service through which a cloud application can reach resources exposed by Cloud Connector.",
+      "definition_ja": "BTP アプリから社内システムへ、Cloud Connector を経由する通信を提供するサービス。",
+      "example_en": "The request to the internal host goes through the Connectivity service.",
+      "example_ja": "社内ホストへの要求は Connectivity service を経由する。",
+      "sources": [
+        "architecture-network"
+      ]
+    },
+    {
+      "key": "sap-cloud-identity-services",
+      "english": "SAP Cloud Identity Services",
+      "japanese": "クラウド ID サービス群",
+      "reading": "くらうどあいでんてぃてぃさーびす",
+      "domain": "SAP",
+      "areas": [
+        "IAM",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "CIS"
+      ],
+      "definition": "SAP's family of cloud identity services, including Identity Authentication.",
+      "definition_ja": "SAP が提供するアイデンティティ管理サービス群。Identity Authentication はこの一つ。",
+      "example_en": "Our application trusts the Identity Authentication tenant of SAP Cloud Identity Services.",
+      "example_ja": "このアプリは SAP Cloud Identity Services の Identity Authentication テナントを信頼する。",
+      "sources": [
+        "architecture-identity"
+      ]
+    },
+    {
+      "key": "identity-authentication",
+      "english": "Identity Authentication",
+      "japanese": "認証サービス",
+      "reading": "あいでんてぃてぃにんしょう",
+      "domain": "SAP",
+      "areas": [
+        "IAM",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "IAS"
+      ],
+      "definition": "A service that authenticates users for applications and can delegate authentication to a corporate identity provider.",
+      "definition_ja": "アプリケーションに対する認証を担い、企業の Identity Provider に認証を委任する構成も取れる。",
+      "example_en": "Identity Authentication redirects the employee to the corporate sign-in page.",
+      "example_ja": "Identity Authentication は従業員を企業のサインイン画面へ転送する。",
+      "sources": [
+        "architecture-identity"
+      ]
+    },
+    {
+      "key": "microsoft-entra-id",
+      "english": "Microsoft Entra ID",
+      "japanese": "企業の ID 基盤",
+      "reading": "えんとらあいでぃー",
+      "domain": "SAP",
+      "areas": [
+        "IAM",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "Entra ID"
+      ],
+      "definition": "Microsoft's cloud identity service, which can serve as the corporate identity provider for SAP applications.",
+      "definition_ja": "Microsoft の ID サービス。この図では従業員のサインインを扱う企業側の Identity Provider。",
+      "example_en": "The employee signs in with the work account in Microsoft Entra ID.",
+      "example_ja": "従業員は Microsoft Entra ID の職場アカウントでサインインする。",
+      "sources": [
+        "architecture-identity"
+      ]
+    },
+    {
+      "key": "openid-connect",
+      "english": "OpenID Connect",
+      "japanese": "OIDC",
+      "reading": "おーぷんあいでぃーこねくと",
+      "domain": "SAP",
+      "areas": [
+        "IAM",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "OIDC"
+      ],
+      "definition": "An identity protocol built on OAuth 2.0 that gives a client an ID token conveying the result of authentication.",
+      "definition_ja": "利用者の認証結果を連携するための、OAuth 2.0 に基づくプロトコル。",
+      "example_en": "The relying party validates the issuer of the ID token.",
+      "example_ja": "認証結果を受け取る側は ID トークンの発行者を検証する。",
+      "sources": [
+        "architecture-trust"
+      ]
+    },
+    {
+      "key": "principal-propagation",
+      "english": "Principal Propagation",
+      "japanese": "利用者 ID の伝播",
+      "reading": "りようしゃあいでぃーのでんぱ",
+      "domain": "SAP",
+      "areas": [
+        "IAM",
+        "アーキテクチャ"
+      ],
+      "aliases": [],
+      "definition": "The forwarding of a user's identity to a trusted downstream system so that it can act in that user's context.",
+      "definition_ja": "クラウド側で識別した利用者の身元を、信頼関係を結んだバックエンドへ引き継ぐ方式。",
+      "example_en": "Which ABAP user is mapped to the subject of this certificate?",
+      "example_ja": "この証明書の主体はどの ABAP ユーザーに対応付けられていますか。",
+      "sources": [
+        "architecture-propagation"
+      ]
+    },
+    {
+      "key": "sap-for-me",
+      "english": "SAP for Me",
+      "japanese": "顧客ポータル",
+      "reading": "えすえーぴーふぉーみー",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [],
+      "definition": "SAP's customer portal for services such as support case and system management.",
+      "definition_ja": "SAP の顧客が対象システムやサポートケースを確認し、権限に応じて手続きをするポータル。",
+      "example_en": "Open the case in SAP for Me and check who needs to respond.",
+      "example_ja": "SAP for Me でケースを開き、どちらが回答する番かを確認してください。",
+      "sources": [
+        "architecture-support"
+      ]
+    },
+    {
+      "key": "support-user",
+      "english": "S-user",
+      "japanese": "サポートユーザー",
+      "reading": "さぽーとゆーざー",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "S user"
+      ],
+      "definition": "A customer-associated SAP user ID to which permissions for support and other customer services may be assigned.",
+      "definition_ja": "顧客番号に関連する SAP のユーザー ID。ケースなどを扱える範囲は付与された権限による。",
+      "example_en": "Does your S-user have permission to display this customer's cases?",
+      "example_ja": "その S-user には、この顧客のケースを表示する権限がありますか。",
+      "sources": [
+        "architecture-access"
+      ]
+    },
+    {
+      "key": "joule",
+      "english": "Joule",
+      "japanese": "SAP の AI アシスタント",
+      "reading": "じゅーる",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "ジュール"
+      ],
+      "definition": "SAP's AI assistant, whose available capabilities depend on the product and the user's access.",
+      "definition_ja": "利用中の SAP 製品、リリース、有効化された機能、利用者権限に応じて操作や照会を支援する。",
+      "example_en": "In SAP for Me, ask Joule which cases need your attention.",
+      "example_ja": "SAP for Me で、対応が必要なケースを Joule に尋ねてください。",
+      "sources": [
+        "architecture-assistant",
+        "architecture-finance"
+      ]
+    },
+    {
+      "key": "sap-br-gl-accountant",
+      "english": "SAP_BR_GL_ACCOUNTANT",
+      "japanese": "総勘定元帳担当者ロール",
+      "reading": "そうかんじょうもとちょうたんとうしゃ",
+      "domain": "SAP",
+      "areas": [
+        "FI-GL",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "General Ledger Accountant"
+      ],
+      "definition": "The business role for a general ledger accountant listed as a prerequisite for the Manage Journal Entries capability in Joule for SAP Cloud ERP Private.",
+      "definition_ja": "総勘定元帳担当者の業務ロール。Joule で対象の会計伝票を照会する機能の前提として SAP が挙げる。",
+      "example_en": "Check the assigned business role before tracing the journal entry request.",
+      "example_ja": "会計伝票の照会要求を追う前に、割り当てられた業務ロールを確認してください。",
+      "sources": [
+        "architecture-finance"
+      ]
+    },
+    {
+      "key": "support-case-number",
+      "english": "Case Number",
+      "japanese": "ケース番号",
+      "reading": "けーすばんごう",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "サポートケース番号"
+      ],
+      "definition": "The identifier for an individual support case reported to SAP.",
+      "definition_ja": "SAP サポートに報告された個々の案件を識別する番号。",
+      "example_en": "Please include the case number when you forward the reply to the next shift.",
+      "example_ja": "次の当番に回答を引き継ぐときは、ケース番号を添えてください。",
+      "sources": [
+        "architecture-support"
+      ]
+    },
+    {
+      "key": "icm",
+      "english": "Internet Communication Manager",
+      "japanese": "インターネット通信マネージャ",
+      "reading": "あいしーえむ",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "ICM"
+      ],
+      "definition": "The SAP instance process that handles network communication over protocols such as HTTP and HTTPS.",
+      "definition_ja": "SAP インスタンスで HTTP や HTTPS の通信を受けるプロセス。",
+      "example_en": "The Web Dispatcher forwarded the request to the ICM of instance 02.",
+      "example_ja": "Web Dispatcher は要求をインスタンス 02 の ICM に転送した。",
+      "sources": [
+        "architecture-abap"
+      ]
+    },
+    {
+      "key": "xsuaa",
+      "english": "SAP Authorization and Trust Management service",
+      "japanese": "認可・信頼管理サービス",
+      "reading": "えっくすえすゆーえーえー",
+      "domain": "SAP",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "XSUAA"
+      ],
+      "definition": "The BTP service that issues tokens for applications and delegates user authentication to a trusted identity provider.",
+      "definition_ja": "BTP 上のアプリにトークンを発行し、利用者の認証を信頼された IdP に委任するサービス。",
+      "example_en": "Check which identity provider the application trusts through XSUAA.",
+      "example_ja": "XSUAA を介してアプリがどの認証基盤を信頼しているか確認してください。",
+      "sources": [
+        "architecture-trust"
       ]
     }
   ],
@@ -10212,6 +10689,153 @@
           "ja": "はい。受領票 WH-17 が一部です。追加を頼む前に、もう一つのトレイとプリンターを見てきます。"
         }
       ]
+    },
+    {
+      "key": "where-did-the-request-arrive",
+      "english": "Where did the request arrive?",
+      "japanese": "照会要求はどこまで届いたか",
+      "keywords": [
+        "HTTPS",
+        "伝票照会",
+        "BTP"
+      ],
+      "app_keys": [],
+      "case_keys": [],
+      "term_keys": [
+        "sap-btp",
+        "destination-service",
+        "connectivity-service",
+        "cloud-connector",
+        "sap-web-dispatcher",
+        "icm",
+        "abap-dispatcher",
+        "internet-communication-framework",
+        "dialog-work-process"
+      ],
+      "sources": [
+        "architecture-destination",
+        "architecture-network",
+        "architecture-abap",
+        "architecture-request"
+      ],
+      "system_messages": [],
+      "turns": [
+        {
+          "role_en": "Developer",
+          "role_ja": "開発担当",
+          "en": "The app on SAP BTP resolved the destination for our internal accounting system. Did the request reach the plant?",
+          "ja": "SAP BTP のアプリは工場の会計システムの宛先を取得できました。要求は工場まで届いていますか。"
+        },
+        {
+          "role_en": "Basis operator",
+          "role_ja": "運用担当",
+          "en": "The Web Dispatcher logged the request at 09:14. The Connectivity service used the tunnel opened by our Cloud Connector.",
+          "ja": "09:14 に Web Dispatcher が要求を記録しています。Connectivity service は社内の Cloud Connector が開いたトンネルを使っています。"
+        },
+        {
+          "role_en": "Developer",
+          "role_ja": "開発担当",
+          "en": "Which instance received it? I have the service path and the timestamp.",
+          "ja": "どのインスタンスが受けましたか。こちらにはサービスのパスと時刻があります。"
+        },
+        {
+          "role_en": "Basis operator",
+          "role_ja": "運用担当",
+          "en": "Instance 02. Let us match the ICM record there. The ABAP Dispatcher assigns the request to a dialog work process, where the ICF handler runs.",
+          "ja": "02 です。そこで ICM の記録と照合しましょう。ABAP Dispatcher がダイアログワークプロセスを割り当て、その中で ICF ハンドラが動きます。"
+        }
+      ]
+    },
+    {
+      "key": "who-signed-in",
+      "english": "Who signed in to the backend?",
+      "japanese": "社内側では誰として照会したか",
+      "keywords": [
+        "認証",
+        "OIDC",
+        "証明書"
+      ],
+      "app_keys": [],
+      "case_keys": [],
+      "term_keys": [
+        "sap-cloud-identity-services",
+        "identity-authentication",
+        "microsoft-entra-id",
+        "openid-connect",
+        "principal-propagation",
+        "xsuaa"
+      ],
+      "sources": [
+        "architecture-identity",
+        "architecture-trust",
+        "architecture-propagation"
+      ],
+      "system_messages": [],
+      "turns": [
+        {
+          "role_en": "Accountant",
+          "role_ja": "経理担当",
+          "en": "I signed in with my work account. Why can I open the app but not this journal entry?",
+          "ja": "職場のアカウントで入れました。アプリは開けるのに、この伝票を読めないのはどうしてですか。"
+        },
+        {
+          "role_en": "Identity administrator",
+          "role_ja": "認証担当",
+          "en": "Here XSUAA trusts Identity Authentication in SAP Cloud Identity Services through OpenID Connect. Identity Authentication delegates employee sign-in to Microsoft Entra ID.",
+          "ja": "この環境では XSUAA と SAP Cloud Identity Services の Identity Authentication の間に OpenID Connect の信頼設定があります。従業員の認証は Identity Authentication から Microsoft Entra ID に委任しています。"
+        },
+        {
+          "role_en": "Basis operator",
+          "role_ja": "運用担当",
+          "en": "For this connection we use principal propagation. Which ABAP user does the certificate map to, and may that user display the company code?",
+          "ja": "この接続では利用者 ID を伝播します。証明書に対応する ABAP ユーザーは誰ですか。そのユーザーには対象の会社コードを照会する権限がありますか。"
+        }
+      ]
+    },
+    {
+      "key": "which-number-for-support",
+      "english": "Which number goes in the handover?",
+      "japanese": "引継ぎにはどの番号を残すか",
+      "keywords": [
+        "サポート",
+        "ケース",
+        "Joule"
+      ],
+      "app_keys": [],
+      "case_keys": [],
+      "term_keys": [
+        "joule",
+        "support-case-number",
+        "support-user",
+        "sap-for-me",
+        "sap-br-gl-accountant"
+      ],
+      "sources": [
+        "architecture-assistant",
+        "architecture-access",
+        "architecture-finance"
+      ],
+      "system_messages": [],
+      "turns": [
+        {
+          "role_en": "Accountant",
+          "role_ja": "経理担当",
+          "en": "Joule showed me the ledger view. Should I send the journal entry number to the next support shift?",
+          "ja": "Joule で元帳ビューが開けました。次のサポート当番には伝票番号を送ればよいですか。"
+        },
+        {
+          "role_en": "Support coordinator",
+          "role_ja": "サポート担当",
+          "en": "Include the case number from SAP for Me. I can use Joule there to find cases that need our attention.",
+          "ja": "SAP for Me のケース番号も添えてください。そちらの Joule で、こちらの対応を待つケースを探せます。"
+        },
+        {
+          "role_en": "Basis operator",
+          "role_ja": "運用担当",
+          "en": "For case access I will check the S-user permissions. For the journal entry capability in Private Edition I will check the General Ledger Accountant role.",
+          "ja": "ケースの閲覧については S-user の権限を確認します。Private Edition の伝票照会機能については総勘定元帳担当者のロールを確認します。"
+        }
+      ]
     }
   ],
   "practice": [
@@ -10547,6 +11171,35 @@
         "glossary-host-spooler",
         "case-complete-but-paper-missing",
         "dialogue-who-received-the-printout"
+      ]
+    },
+    {
+      "station": "study-architecture",
+      "title": "伝票照会とクラウドの経路をたどる",
+      "articles": [
+        "glossary-sap-btp",
+        "glossary-cloud-connector",
+        "glossary-sap-web-dispatcher",
+        "glossary-abap-dispatcher",
+        "glossary-internet-communication-framework",
+        "glossary-dialog-work-process",
+        "glossary-destination-service",
+        "glossary-connectivity-service",
+        "glossary-sap-cloud-identity-services",
+        "glossary-identity-authentication",
+        "glossary-microsoft-entra-id",
+        "glossary-openid-connect",
+        "glossary-principal-propagation",
+        "glossary-sap-for-me",
+        "glossary-support-user",
+        "glossary-joule",
+        "glossary-sap-br-gl-accountant",
+        "glossary-support-case-number",
+        "glossary-icm",
+        "glossary-xsuaa",
+        "dialogue-where-did-the-request-arrive",
+        "dialogue-who-signed-in",
+        "dialogue-which-number-for-support"
       ]
     }
   ]

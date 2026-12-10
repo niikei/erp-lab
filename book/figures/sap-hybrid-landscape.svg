@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 624" width="750" height="624" role="img" aria-labelledby="hybrid-title hybrid-description">
+<title id="hybrid-title">利用者PCからクラウド、社内サーバー、DBへの配置例</title>
+<desc id="hybrid-description">伝票を読む経理担当のブラウザは BTP アプリに接続する。認証は XSUAA と SAP Cloud Identity Services の Identity Authentication、企業 IdP の Microsoft Entra ID の信頼関係を用いる。業務要求は Connectivity service、社内 Cloud Connector、Web Dispatcher、ABAP インスタンスを経て HANA に至る。トンネルは社内から確立する。運用担当は別途 SAP for Me と Joule を利用する。</desc>
+<defs><marker id="hybrid-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#205867"/></marker></defs>
+<rect width="750" height="624" fill="white"/>
+<g font-family="Noto Sans CJK JP, sans-serif" fill="#193c45" font-size="18">
+<g fill="#f2f6f6" stroke="#8aa8b1" stroke-width="1.5"><rect x="9" y="7" width="357" height="66" rx="7"/><rect x="386" y="7" width="355" height="66" rx="7"/></g>
+<text x="24" y="34" font-weight="bold">利用者 PC ／ 経理担当</text><text x="24" y="60">Web Browser　伝票の照会</text>
+<text x="404" y="34" font-weight="bold">運用担当 PC ／ サポート担当</text><text x="404" y="60">Web Browser　案件の確認</text>
+<g fill="none" stroke="#205867" stroke-width="2" marker-end="url(#hybrid-arrow)"><path d="M74 73v36"/><path d="M559 73v36"/></g>
+<text x="85" y="97" font-size="15">HTTPS</text><text x="570" y="97" font-size="15">HTTPS</text>
+<g fill="#eef5f7" stroke="#84a7b1" stroke-width="1.5"><rect x="9" y="111" width="357" height="168" rx="7"/></g>
+<text x="24" y="138" font-weight="bold">SAP BTP ／ クラウドアプリ</text>
+<text x="24" y="165">Application Router・業務アプリ</text>
+<text x="24" y="193">XSUAA　認証の委任・トークン発行</text>
+<text x="24" y="227">Destination service　接続先を解決</text>
+<text x="24" y="254">Connectivity service　社内へ中継</text>
+<rect x="386" y="111" width="355" height="70" rx="7" fill="#f4f1f7" stroke="#ab97ae"/>
+<text x="400" y="139" font-weight="bold">SAP for Me ／ 顧客ポータル</text>
+<text x="400" y="164" font-size="16">Joule・ケース一覧・システム情報</text>
+<rect x="386" y="197" width="355" height="129" rx="7" fill="#fcf5e9" stroke="#b59463"/>
+<text x="400" y="223" font-weight="bold">認証基盤 ／ Identity Providers</text>
+<text x="400" y="252" font-size="17">SAP Cloud Identity Services（CIS）</text>
+<text x="400" y="274" font-size="16">Identity Authentication　認証を仲介</text>
+<text x="400" y="307" font-size="17">Microsoft Entra ID　企業の IdP</text>
+<path d="M366 186h11v74h9" fill="none" stroke="#896128" stroke-width="2" stroke-dasharray="5 4"/>
+<path d="M413 279v10" stroke="#896128" stroke-width="2" stroke-dasharray="4 2"/>
+<path d="M72 279v70" fill="none" stroke="#205867" stroke-width="2"/>
+<text x="86" y="305" font-size="16">業務要求（既設の TLS トンネル）</text>
+<text x="86" y="328" font-size="15">トンネルの接続開始は社内側</text>
+<rect x="9" y="349" width="732" height="266" rx="7" fill="#f2f5ee" stroke="#8da184" stroke-width="1.5"/>
+<path d="M72 349v42" fill="none" stroke="#205867" stroke-width="2" marker-end="url(#hybrid-arrow)"/>
+<text x="90" y="377" font-weight="bold">社内ネットワーク ／ SAP S/4HANA オンプレミス</text>
+<g fill="white" stroke="#a7b8a5"><rect x="25" y="393" width="259" height="60" rx="4"/><rect x="399" y="393" width="325" height="60" rx="4"/><rect x="399" y="485" width="325" height="109" rx="4"/><rect x="25" y="507" width="259" height="80" rx="4"/></g>
+<text x="38" y="419" font-weight="bold">Cloud Connector</text><text x="38" y="442" font-size="16">接続用ホスト　公開先を制限</text>
+<text x="413" y="419" font-weight="bold">SAP Web Dispatcher</text><text x="413" y="442" font-size="16">リバースプロキシ　要求を分配</text>
+<text x="413" y="509" font-weight="bold">アプリケーションサーバー</text><text x="413" y="536" font-size="16">ICM → ABAP Dispatcher</text><text x="413" y="559" font-size="16">→ Dialog Work Process（ICF・OData）</text><text x="413" y="582" font-size="16">利用者権限の検査・伝票照会</text>
+<text x="38" y="537" font-weight="bold">DB サーバー ／ SAP HANA</text><text x="38" y="566" font-size="16">テナント DB　伝票ヘッダ・明細</text>
+<g fill="none" stroke="#205867" stroke-width="2" marker-end="url(#hybrid-arrow)"><path d="M284 424h113"/><path d="M557 453v30"/><path d="M399 551H286"/></g>
+<g font-size="15"><text x="310" y="415">HTTPS</text><text x="570" y="475">HTTPS</text><text x="326" y="542">SQL</text></g>
+</g></svg>

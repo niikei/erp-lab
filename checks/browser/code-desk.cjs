@@ -25,15 +25,44 @@ async function main() {
 			const start = page.locator("#start"),
 				answer = page.locator("#answer"),
 				choices = page.locator("#choices");
+			const quality = await page.evaluate(() => ({
+				count: dispatchCards.length,
+				unique: new Set(dispatchCards.map((c) => c.id)).size,
+				invalid: dispatchCards
+					.filter(
+						(c) =>
+							!c.tags.length ||
+							![1, 2, 3].includes(c.level) ||
+							!c.explanation ||
+							!c.termKeys.length ||
+							c.termKeys.some((k) => !quizTerms.get(k)?.definition_ja) ||
+							new Set(c.alternatives).size < 3 ||
+							c.alternatives.some((a) =>
+								[c.answer, ...(c.aliases || [])].includes(a),
+							),
+					)
+					.map((c) => c.id),
+			}));
+			assert.ok(quality.count >= 200);
+			assert.equal(quality.count, quality.unique);
+			assert.deepEqual(quality.invalid, []);
 			await page.clock.install();
 			await page.clock.pauseAt(new Date(Date.now() + 1000));
+			await page.locator("#start:enabled").waitFor();
 			if (mobile) await start.tap();
 			else await start.press("Enter");
+			await page.locator("#question[data-card]").waitFor();
 			assert.match(await page.locator("#question").innerText(), /BKPF-BUDAT/);
 			assert.equal(await page.locator("input[value=delay]").isChecked(), true);
 			await answer.fill("post");
 			await answer.press("F2");
 			assert.equal(await page.locator("input[value=never]").isChecked(), true);
+			await answer.press("F2");
+			assert.equal(await page.locator("input[value=manual]").isChecked(), true);
+			await page.clock.runFor(2500);
+			assert.equal(await choices.isVisible(), false);
+			await page.locator("#reveal-choices").press("Enter");
+			assert.equal(await choices.isVisible(), true);
 			await answer.press("F2");
 			assert.equal(await choices.isVisible(), true);
 			await answer.press("F2");
@@ -42,14 +71,11 @@ async function main() {
 				true,
 			);
 
-			await page.clock.runFor(1999);
-			assert.equal(await choices.isVisible(), false);
-			await page.clock.runFor(1);
+			// A fresh question starts its own delay. Until then, elapsed time is retained.
 			assert.equal(await choices.isVisible(), true);
 			await page.locator("input[value=never]").check();
 			assert.equal(await choices.isVisible(), false);
 			await page.locator("input[value=now]").check();
-			assert.equal(await choices.isVisible(), true);
 			assert.equal(await answer.inputValue(), "post");
 			if (mobile)
 				await choices
@@ -59,6 +85,7 @@ async function main() {
 				await answer.fill("posting date in the document");
 				await answer.press("Enter");
 			}
+			await page.locator("#feedback[data-result=hit]").waitFor();
 			assert.equal(
 				await page.locator("#feedback").getAttribute("data-result"),
 				"hit",
@@ -70,27 +97,36 @@ async function main() {
 			);
 			await page.locator("input[value=delay]").check();
 			assert.equal(await choices.isVisible(), false);
+			await page.clock.runFor(1999);
+			assert.equal(await choices.isVisible(), false);
+			await page.clock.runFor(1);
+			assert.equal(await choices.isVisible(), true);
 			const kinds = new Set();
+			let missed;
 			for (let n = 1; n < 8; n++) {
-				const card = await page.evaluate(() => {
-					const prompt = document
-						.getElementById("question")
-						.getAttribute("aria-label");
-					const topic = document.getElementById("topic").textContent;
-					return dispatchCards.find(
-						(c) =>
-							c.question === prompt &&
-							(!c.context || topic.includes(c.context)),
-					);
-				});
+				const card = await page.evaluate(() =>
+					dispatchCards.find(
+						(c) => c.id === document.querySelector("#question").dataset.card,
+					),
+				);
 				kinds.add(card.kind);
+				if (n === 1) missed = card;
 				await answer.fill(n === 1 ? "fixture-miss" : card.answer.toLowerCase());
 				await answer.press("Enter");
+				await page.locator("#feedback[data-result]").waitFor();
 				await page.clock.runFor(n === 1 ? 2200 : 1100);
 			}
 			assert.deepEqual(
 				[...kinds].sort(),
-				["English name", "Field", "T-code", "Table", "判断"].sort(),
+				[
+					"English name",
+					"Field",
+					"T-code",
+					"Table",
+					"判断",
+					"用語",
+					"Fiori App ID",
+				].sort(),
 			);
 			assert.match(await page.locator("#total").innerText(), /7 ／ 8/);
 			assert.equal(await page.locator("#log li").count(), 8);
@@ -98,8 +134,57 @@ async function main() {
 				await page.locator("#log li").filter({ hasText: "要復習" }).count(),
 				1,
 			);
+			assert.match(
+				await page.locator("#lifetime").innerText(),
+				/挑戦 8 回 ／ 正解 7 回/,
+			);
+			await page.reload();
+			await page.locator("#weak:enabled").waitFor();
+			await page.locator("#records summary").click();
+			await page.clock.runFor(30);
+			await page.locator("#attempted li").first().waitFor();
+			assert.equal(await page.locator("#attempted li").count(), 8);
+			await page.locator("#read-first").check();
+			for (let i = 1; i <= 3; i++) {
+				await page.locator("#weak").press("Enter");
+				await page.locator("#round").waitFor();
+				assert.equal(await page.locator("#progress").getAttribute("max"), "1");
+				assert.equal(
+					await page.locator("#question").getAttribute("data-card"),
+					missed.id,
+				);
+				await answer.fill(missed.answer);
+				await answer.press("Enter");
+				await page.locator("#next").waitFor();
+				assert.equal(
+					await page.locator("#log details").getAttribute("open"),
+					"",
+				);
+				await page.clock.runFor(2500);
+				assert.equal(await page.locator("#round").isVisible(), true);
+				await page.locator("#next").press("Enter");
+				assert.match(await page.locator("#total").innerText(), /1 ／ 1/);
+			}
+			assert.equal(await page.locator("#weak").isDisabled(), true);
+			await page.locator("#tag").selectOption("会計照会");
+			await page.locator("#difficulty").selectOption("1");
+			assert.equal(await page.locator("#again").isDisabled(), true);
+			await page.locator("#difficulty").selectOption("3");
 			await page.locator("#again").press("Enter");
-			assert.equal(await page.locator("#progress").getAttribute("value"), "0");
+			await page.locator("#round").waitFor();
+			assert.equal(
+				await page.locator("#question").getAttribute("data-card"),
+				"landscape/journal-role",
+			);
+			await answer.fill("SAP_BR_GL_ACCOUNTANT");
+			await answer.press("Enter");
+			await page.locator("#next").waitFor();
+			assert.ok(
+				await page
+					.getByRole("link", { name: "教科書の構成図を開く" })
+					.isVisible(),
+			);
+			assert.match(await page.locator("#log dl").innerText(), /Joule/);
 			assert.equal(
 				await page.evaluate(
 					() => document.documentElement.scrollWidth <= innerWidth,
@@ -111,7 +196,7 @@ async function main() {
 			await context.close();
 		}
 		console.log(
-			"Code Desk passed on desktop and touch, including the 2 s boundary, aliases, live hint changes and eight-question rounds.",
+			"Code Desk passed on desktop and touch, including the 2 s boundary, manual hints, persistent counts, weak-only rounds, difficulty filters and sourced explanations.",
 		);
 	} finally {
 		await browser.close();

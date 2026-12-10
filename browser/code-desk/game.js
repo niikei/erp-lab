@@ -23,39 +23,163 @@
 		hintTimer,
 		nextTimer,
 		revealTimer;
-	function drawRound() {
-		const names = shuffled(
-			dispatchCards.filter((c) => c.kind === "English name"),
+	const history = quizHistory();
+	let initialized = false,
+		loading = false,
+		manualOpen = false,
+		reviewOnly = false;
+	const stars = (n) => "★".repeat(n) + "☆".repeat(3 - n);
+	const range = () =>
+		dispatchCards.filter(
+			(c) =>
+				(!el("tag").value || c.tags.includes(el("tag").value)) &&
+				(!el("difficulty").value || c.level === Number(el("difficulty").value)),
 		);
-		const first = started
-			? names[0]
-			: names.find((c) => c.fullCode === "BKPF-BUDAT");
-		const second = names.find((c) => c.desk !== first.desk);
-		const codes = shuffled(
-			dispatchCards.filter(
-				(c) =>
-					c.kind === "Field" &&
-					c.fullCode !== first.fullCode &&
-					c.fullCode !== second.fullCode,
-			),
+	const countsText = (r) =>
+		"挑戦 " + r.attempts + " 回 ／ 正解 " + r.correct + " 回";
+	function summarize() {
+		const all = range(),
+			weak = all.filter((c) => history.weak(c.id));
+		el("weak").disabled = !initialized || loading || !weak.length;
+		el("weak").textContent = "苦手な問題だけ解く（" + weak.length + "問）";
+		el("range").textContent = all.length + " 問から最大8問を出題";
+		el("start").disabled = el("again").disabled =
+			!initialized || loading || !all.length;
+		if (el("records").open) {
+			const attempted = all.filter((c) => history.get(c.id).attempts);
+			attempted.sort(
+				(a, b) => Number(history.weak(b.id)) - Number(history.weak(a.id)),
+			);
+			const list = el("attempted");
+			list.replaceChildren();
+			for (const c of attempted) {
+				const li = document.createElement("li");
+				li.textContent = [c.context, c.question, countsText(history.get(c.id))]
+					.filter(Boolean)
+					.join("　");
+				list.append(li);
+			}
+			if (!attempted.length)
+				list.textContent = "この範囲にはまだ記録がありません。";
+		}
+		const rows = dispatchCards.map((c) => history.get(c.id));
+		el("lifetime").textContent =
+			"通算　" +
+			countsText({
+				attempts: rows.reduce((s, r) => s + r.attempts, 0),
+				correct: rows.reduce((s, r) => s + r.correct, 0),
+			}) +
+			(history.isPersistent() ? "（このブラウザ）" : "（このページ内）");
+	}
+	function drawRound(weak) {
+		const all = shuffled(range());
+		if (weak)
+			return all
+				.filter((c) => history.weak(c.id))
+				.sort((a, b) => {
+					const x = history.get(a.id),
+						y = history.get(b.id);
+					return (
+						x.correct / x.attempts - y.correct / y.attempts ||
+						y.attempts - x.attempts
+					);
+				})
+				.slice(0, 8);
+		all.sort((a, b) => history.get(a.id).attempts - history.get(b.id).attempts);
+		const result = [];
+		function take(test) {
+			const i = all.findIndex(test);
+			if (i >= 0) result.push(all.splice(i, 1)[0]);
+		}
+		const warmup = all.find(
+			(c) => c.kind === "English name" && c.fullCode === "BKPF-BUDAT",
 		);
-		const one = (predicate) => shuffled(dispatchCards.filter(predicate))[0];
-		const rest = [
-			codes[0],
-			codes.find((c) => c.desk !== codes[0].desk),
-			one((c) => c.kind === "T-code" && c.desk === "BASIS"),
-			one((c) => c.kind === "T-code" && c.desk !== "BASIS"),
-			one((c) => c.kind === "Table"),
-			one((c) => c.kind === "判断"),
-		];
-		return [first, second, ...shuffled(rest)];
+		if (!started && warmup && !history.get(warmup.id).attempts)
+			take((c) => c === warmup);
+		else take((c) => c.kind === "English name");
+		take((c) => c.kind === "English name" && c.desk !== result[0]?.desk);
+		for (const kind of shuffled([
+			"Field",
+			"T-code",
+			"Table",
+			"判断",
+			"用語",
+			"Fiori App ID",
+		]))
+			take((c) => c.kind === kind);
+		return [...result, ...all].slice(0, 8);
+	}
+	function logAnswer(c, hit, value, row) {
+		const li = document.createElement("li");
+		const add = (parent, tag, text) => {
+			const node = document.createElement(tag);
+			node.textContent = text;
+			parent.append(node);
+			return node;
+		};
+		add(li, "strong", (hit ? "✓ " : "要復習　") + c.answer);
+		add(li, "span", stars(c.level) + "　" + countsText(row));
+		add(li, "p", c.explanation);
+		const details = document.createElement("details");
+		li.append(details);
+		add(details, "summary", "問題・用語・用例を読む");
+		add(details, "p", [c.context, c.question].filter(Boolean).join("　"));
+		if (!hit) add(details, "p", "今回の回答　" + value);
+		if (c.example) add(details, "p", c.example);
+		const dl = add(details, "dl", "");
+		for (const key of c.termKeys) {
+			const t = quizTerms.get(key);
+			const label =
+				t.english + (t.japanese === t.english ? "" : "（" + t.japanese + "）");
+			const title = add(dl, "dt", t.areas ? "" : label);
+			if (t.areas) {
+				const link = add(title, "a", label);
+				link.href =
+					document.querySelector("header nav a:last-child").href +
+					"#glossary-" +
+					t.key;
+				link.target = "_blank";
+				link.rel = "noopener";
+			}
+			add(dl, "dd", t.definition_ja);
+		}
+		if (c.figure) {
+			for (const [label, url] of [
+				[
+					"教科書の構成図を開く",
+					"https://niikei.github.io/erp-lab/figures/sap-hybrid-landscape.svg",
+				],
+				["公式資料で確かめる", c.source],
+			]) {
+				const link = add(details, "a", label);
+				link.href = url;
+				link.target = "_blank";
+				link.rel = "noopener";
+			}
+		}
+		if (c.article) {
+			const link = add(details, "a", "英日辞典で詳しく読む");
+			link.href =
+				document.querySelector("header nav a:last-child").href +
+				"#" +
+				c.article;
+			link.target = "_blank";
+			link.rel = "noopener";
+		}
+		details.open = el("read-first").checked;
+		el("empty").hidden = true;
+		el("log").prepend(li);
 	}
 	function displayChoices() {
 		clearTimeout(hintTimer);
 		const mode = document.querySelector("input[name=delay]:checked").value;
 		const remaining = readyAt - performance.now() + 2000;
 		choices.hidden =
-			locked || mode === "never" || (mode === "delay" && remaining > 0);
+			locked ||
+			mode === "never" ||
+			(mode === "manual" && !manualOpen) ||
+			(mode === "delay" && remaining > 0);
+		el("reveal-choices").hidden = locked || mode !== "manual" || manualOpen;
 		if (
 			!locked &&
 			mode === "delay" &&
@@ -71,10 +195,17 @@
 	function ask() {
 		const c = deck[index];
 		locked = false;
+		manualOpen = false;
+		el("next").hidden = true;
+		el("question-stats").textContent = countsText(history.get(c.id));
 		el("position").textContent = "第 " + (index + 1) + " 問 ／ " + deck.length;
-		el("topic").textContent = [c.desk, c.kind, c.context]
+		el("topic").textContent = [
+			stars(c.level),
+			...new Set([c.desk, c.kind, ...c.tags, c.context]),
+		]
 			.filter(Boolean)
 			.join("　/　");
+		question.dataset.card = c.id;
 		question.setAttribute("aria-label", c.question);
 		const visible = document.createElement("span");
 		visible.setAttribute("aria-hidden", "true");
@@ -112,7 +243,7 @@
 		displayChoices();
 		focusAnswer();
 	}
-	function answer(value) {
+	async function answer(value) {
 		if (locked || !normalize(value)) return;
 		locked = true;
 		clearTimeout(revealTimer);
@@ -131,39 +262,51 @@
 		input.disabled = true;
 		el("form").querySelector("button").disabled = true;
 		for (const button of choices.children) button.disabled = true;
-		const label = hit ? "✓ 正解　+" + earned : "正解は " + c.answer;
-		el("feedback").textContent = hit ? label + "　" + c.answer : label;
-		el("feedback").dataset.result = hit ? "hit" : "miss";
+		el("reveal-choices").hidden = true;
 		if (hit) playDeskSound("matched");
-		const row = document.createElement("li"),
-			title = document.createElement("strong"),
-			detail = document.createElement("span");
-		title.textContent = (hit ? "✓ " : "要復習　") + c.answer;
-		detail.textContent = c.explanation;
-		row.append(title, detail);
-		el("empty").hidden = true;
-		el("log").prepend(row);
-		nextTimer = setTimeout(
-			() => {
-				index++;
-				if (index < deck.length) ask();
-				else {
-					el("round").hidden = true;
-					el("end").hidden = false;
-					el("position").textContent = "当番完了";
-					el("total").textContent = correct + " ／ " + deck.length + " 問正解";
-					el("summary").textContent =
-						"獲得 " + points + " pts。回答した項目は当番記録で読み返せます。";
-					playDeskSound("complete");
-					el("again").focus({ preventScroll: true });
-				}
-			},
-			hit ? 1100 : 2200,
-		);
+		const row = await history.record(c.id, hit);
+		logAnswer(c, hit, value, row);
+		summarize();
+		el("question-stats").textContent = countsText(row);
+		el("feedback").textContent =
+			(hit ? "✓ 正解　+" + earned + "　" : "正解は ") + c.answer;
+		el("feedback").dataset.result = hit ? "hit" : "miss";
+		el("next").hidden = !el("read-first").checked;
+		if (el("next").hidden) nextTimer = setTimeout(advance, hit ? 1100 : 2200);
+		else el("next").focus({ preventScroll: true });
 	}
-	function start() {
+	function advance() {
+		if (!locked || el("round").hidden || !el("feedback").dataset.result) return;
 		clearTimeout(nextTimer);
-		deck = drawRound();
+		el("next").hidden = true;
+		index++;
+		if (index < deck.length) {
+			ask();
+			return;
+		}
+		el("round").hidden = true;
+		el("end").hidden = false;
+		el("settings").hidden = false;
+		el("position").textContent = reviewOnly ? "苦手復習 完了" : "当番完了";
+		el("total").textContent = correct + " ／ " + deck.length + " 問正解";
+		el("summary").textContent =
+			"獲得 " + points + " pts。各問の解説は当番記録から読み返せます。";
+		playDeskSound("complete");
+		el("again").focus({ preventScroll: true });
+	}
+	async function start(weak) {
+		if (!initialized || loading || !el("round").hidden) return;
+		loading = true;
+		clearTimeout(nextTimer);
+		el("weak").disabled = el("start").disabled = el("again").disabled = true;
+		await history.refresh();
+		loading = false;
+		summarize();
+		deck = drawRound(weak);
+		if (!deck.length) return;
+		reviewOnly = weak;
+		el("settings").hidden = true;
+		el("progress").max = deck.length;
 		started = true;
 		index = points = correct = 0;
 		el("progress").value = 0;
@@ -195,5 +338,33 @@
 		e.preventDefault();
 		answer(input.value);
 	});
-	el("start").onclick = el("again").onclick = start;
+	el("reveal-choices").onclick = () => {
+		manualOpen = true;
+		displayChoices();
+		focusAnswer();
+	};
+	el("next").onclick = advance;
+	el("read-first").onchange = () => {
+		if (!locked || el("round").hidden || !el("feedback").textContent) return;
+		clearTimeout(nextTimer);
+		el("next").hidden = !el("read-first").checked;
+		if (el("next").hidden) nextTimer = setTimeout(advance, 1100);
+	};
+	for (const tag of [...new Set(dispatchCards.flatMap((c) => c.tags))].sort()) {
+		el("tag").add(new Option(tag, tag));
+	}
+	el("start").onclick = el("again").onclick = () => start(false);
+	el("weak").onclick = () => start(true);
+	el("tag").onchange = el("difficulty").onchange = summarize;
+	el("records").ontoggle = summarize;
+	window.addEventListener("focus", async () => {
+		if (initialized && !loading && el("round").hidden) {
+			await history.refresh();
+			summarize();
+		}
+	});
+	history.open().then(() => {
+		initialized = true;
+		summarize();
+	});
 })();

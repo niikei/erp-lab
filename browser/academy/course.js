@@ -1113,17 +1113,29 @@ function paper(page, show) {
 		() => paper(page, !show),
 	);
 	if (show) {
-		if (page === book.seminars.architecture.cards[0].page) {
+		const hybrid =
+			page ===
+			book.seminars.architecture.cards.find(
+				(c) => c.section === "利用者 PC からクラウドと社内 DB へ",
+			).page;
+		if (hybrid || page === book.seminars.architecture.cards[0].page) {
 			const figure = element("figure", "");
 			figure.className = "architecture-diagram";
-			figure.append($("architecture-diagram").content.cloneNode(true));
+			figure.append(
+				$(hybrid ? "hybrid-diagram" : "architecture-diagram").content.cloneNode(
+					true,
+				),
+			);
 			const caption = element(
 				"figcaption",
-				"実線は照会要求、破線はグループログオン時の問い合わせ。",
+				hybrid
+					? "実線は業務・サポートの要求、破線は認証の信頼関係。"
+					: "実線は照会要求、破線はグループログオン時の問い合わせ。",
 			);
 			const link = element("a", "構成図を大きく開く");
 			link.href =
-				"https://niikei.github.io/erp-lab/figures/sap-architecture.svg";
+				"https://niikei.github.io/erp-lab/figures/" +
+				(hybrid ? "sap-hybrid-landscape.svg" : "sap-architecture.svg");
 			link.target = "_blank";
 			link.rel = "noopener";
 			caption.append("　", link);

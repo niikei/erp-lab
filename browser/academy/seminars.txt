@@ -138,3 +138,5 @@ A-64は未消込請求の部分入金、翌日に残余へ振替。翌日の追�
 標準ポート 33NN で RFC 通信を扱うのは RFC GATEWAY / GATEWAY FOUNDATION。|RFC GATEWAY|Gateway Foundation は OData を扱う。名前が似ていても役割と入口が異なる。
 元帳ごとの Universal Journal 明細を保持する表は BKPF / BSEG / ACDOCA。|ACDOCA|対象元帳と明細の粒度を定める。ヘッダの識別子だけで明細表を結ぶと同じ金額を重ねて数えうる。
 明細取得に失敗した時刻を Gateway のフロントエンド側で調べるエラーログの取引コードは。|/IWFND/ERROR_LOG|サービスと利用者、要求時刻を照合する。バックエンド側には /IWBEP/ERROR_LOG がある。
+社内から BTP への TLS トンネルを開くコンポーネントを英語名で。|CLOUD CONNECTOR|要求の向きとトンネル接続を開始する向きは逆になる。
+SAP for Me でサポートケースへのアクセスを拒否された。最初に調べるのは S-USER / COMPANY CODE。|S-USER|顧客のサポート権限を確認する。FI の伝票照会権限とは対象のサービスが異なる。

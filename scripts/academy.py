@@ -223,6 +223,10 @@ def bundle(runtime, output):
             "@@ARCHITECTURE@@", (ROOT / "book/figures/sap-architecture.svg").read_text()
         )
         .replace(
+            "@@LANDSCAPE@@",
+            (ROOT / "book/figures/sap-hybrid-landscape.svg").read_text(),
+        )
+        .replace(
             "@@DICTIONARYINDEX@@", (ROOT / "book/dictionary-search.js").read_text()
         )
     )
