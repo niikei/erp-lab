@@ -52,6 +52,22 @@ async function main() {
 			const quality = await page.evaluate(() => ({
 				count: dispatchCards.length,
 				unique: new Set(dispatchCards.map((c) => c.id)).size,
+				missingCodeFeedback: dispatchCards
+					.filter((c) =>
+						[
+							"T-code",
+							"Table",
+							"Field",
+							"English name",
+							"Fiori App ID",
+						].includes(c.kind),
+					)
+					.filter(
+						(c) =>
+							!memoryFor(c)?.cue ||
+							c.alternatives.some((a) => !choiceMeaning(c, a)),
+					)
+					.map((c) => c.id),
 				invalid: dispatchCards
 					.filter(
 						(c) =>
@@ -71,6 +87,7 @@ async function main() {
 			assert.ok(quality.count >= 200);
 			assert.equal(quality.count, quality.unique);
 			assert.deepEqual(quality.invalid, []);
+			assert.deepEqual(quality.missingCodeFeedback, []);
 			await page.clock.install();
 			await page.clock.pauseAt(new Date(Date.now() + 1000));
 			await page.locator("#start:enabled").waitFor();

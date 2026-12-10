@@ -117,7 +117,17 @@
 			parent.append(node);
 			return node;
 		};
-		if (!hit) add(review, "p", "今回の回答　" + value);
+		if (!hit) {
+			const choice = c.alternatives.find(
+				(a) => normalize(a) === normalize(value),
+			);
+			const meaning = choice && choiceMeaning(c, choice);
+			add(
+				review,
+				"p",
+				"今回の回答　" + value + (meaning ? "（" + meaning + "）" : ""),
+			);
+		}
 		const note = memoryFor(c);
 		if (note) {
 			const aside = add(review, "div", "");
@@ -125,9 +135,12 @@
 			add(aside, "strong", note.title || "覚え方");
 			germanPronunciation.append(add(aside, "p", ""), note.cue);
 			if (note.source) {
-				const origin = add(aside, "p", note.label + "　");
-				germanPronunciation.append(origin, note.name);
-				origin.append("　");
+				const origin = add(aside, "p", "");
+				if (note.name) {
+					origin.append(note.label + "　");
+					germanPronunciation.append(origin, note.name);
+					origin.append("　");
+				}
 				const link = add(origin, "a", "SAP の資料");
 				link.href = note.source;
 				link.target = "_blank";

@@ -282,6 +282,50 @@ for (const t of quizReference.terms) {
 }
 const appType = (key) =>
 	/^[fw]\d{4}[a-z]?$/.test(key) ? "Fiori App ID" : "T-code";
+
+// Resolve a selected distractor in the question's own table or code family.
+const otherTransactions = {
+	FB01: "Post Document · 会計伝票を転記",
+	FB08: "Reverse Document · 会計伝票を反対仕訳で取り消す",
+	FBRA: "Reset Cleared Items · 明細の消込をリセット",
+	FBL1N: "Vendor Line Item Display · 仕入先の明細",
+	FS10N: "G/L Account Balance Display · 総勘定元帳の勘定残高",
+	ME22N: "Change Purchase Order · 発注を変更",
+	MIGO: "Goods Movement · 物品移動を記録",
+	SPAD: "Spool Administration · 出力機器などの設定",
+	SM21: "System Log · システムのログ",
+	SU56: "User Authorization Buffer · ユーザーの権限バッファ",
+	SU01: "User Maintenance · ユーザーを保守",
+	SM12: "Lock Entries · ロックエントリ",
+	"/IWBEP/ERROR_LOG": "Gateway Backend Error Log · バックエンドのエラーログ",
+	ST22: "ABAP Dump Analysis · 実行時エラーのダンプを分析",
+};
+
+function choiceMeaning(card, choice) {
+	if (card.kind === "English name") {
+		return dispatchCards.find(
+			(other) =>
+				other.kind === card.kind &&
+				other.context === card.context &&
+				other.answer === choice,
+		)?.fullCode;
+	}
+	if (card.kind === "Field") {
+		const table = card.fullCode.split("-")[0];
+		return fieldGroups
+			.find((group) => group.table === table)
+			?.fields.find(([field]) => field === choice)?.[1];
+	}
+	if (["Fiori App ID", "T-code", "Table"].includes(card.kind)) {
+		return (
+			codeNotes[choice]?.[0] ||
+			quizApps.get(choice)?.english ||
+			namedCodes.find((item) => item[2] === choice)?.[3] ||
+			otherTransactions[choice]
+		);
+	}
+}
+
 for (const a of quizReference.apps) {
 	const kind = appType(a.key),
 		code = a.key.toUpperCase();
