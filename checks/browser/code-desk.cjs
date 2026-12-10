@@ -2,6 +2,30 @@ const assert = require("node:assert/strict");
 const { launchBrowser, serve } = require("./public.cjs");
 const { observePolicy, checkDocumentPolicy } = require("./document-policy.cjs");
 
+async function hearWord(page, container, word, mobile) {
+	const button = container.getByRole("button", {
+		name: word + " のドイツ語の発音を聞く",
+		exact: true,
+	});
+	if (mobile) await button.tap();
+	else await button.press("Enter");
+	await page.waitForFunction(
+		(word) => {
+			const audio = document.getElementById("german-player");
+			const source = Array.from(
+				document.getElementById("german-clips").content.querySelectorAll("a"),
+			).find((link) => link.textContent === word);
+			return (
+				audio.currentSrc === source.getAttribute("href") &&
+				audio.duration > 0 &&
+				audio.currentTime > 0
+			);
+		},
+		word,
+		{ timeout: 5000 },
+	);
+}
+
 async function main() {
 	const server = process.env.ERP_LAB_SITE ? null : await serve();
 	const site =
@@ -113,6 +137,15 @@ async function main() {
 						return box.top >= 0 && box.bottom <= innerHeight;
 					}),
 			);
+			await context.setOffline(true);
+			await hearWord(page, review, "Buchungsdatum", mobile);
+			assert.equal(
+				await review
+					.getByRole("button", { name: "Posting Date のドイツ語の発音を聞く" })
+					.count(),
+				0,
+			);
+			assert.match(await page.locator("#question").innerText(), /BKPF-BUDAT/);
 			const initialBox = await next.boundingBox();
 			assert.ok(
 				initialBox.height >= 44 &&
@@ -144,6 +177,8 @@ async function main() {
 			assert.equal(await choices.isVisible(), false);
 			await page.clock.runFor(1);
 			assert.equal(await choices.isVisible(), true);
+			await hearWord(page, page.locator("#log"), "Buchung", mobile);
+			await context.setOffline(false);
 			const kinds = new Set();
 			let missed;
 			for (let n = 1; n < 8; n++) {

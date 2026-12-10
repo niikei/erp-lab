@@ -409,3 +409,33 @@ body:has(#review-dialog[open]) {
 		border-radius: 14px 14px 0 0;
 	}
 }
+
+button.pronunciation {
+	display: inline;
+	min-height: 2rem;
+	max-width: 100%;
+	padding: 0 0.25em;
+	border: 0;
+	border-radius: 0.2em;
+	background: #eaf2ed;
+	color: #145644;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+	vertical-align: baseline;
+}
+button.pronunciation::after {
+	content: "♪";
+	font-size: 0.8em;
+	margin-inline-start: 0.25em;
+}
+button.pronunciation[data-playing] {
+	background: #c7e8d7;
+}
+#log .pronunciation span {
+	display: inline;
+	font: inherit;
+	color: inherit;
+}
+.pronunciation-error {
+	display: block;
+}

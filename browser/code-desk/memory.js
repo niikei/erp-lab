@@ -35,6 +35,13 @@ const grirNote = {
 		"https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/af9ef57f504840d2b81be8667206d485/825eb6531de6b64ce10000000a174cb4.html",
 };
 const memoryNotes = {
+	MATNR: {
+		cue: "MAT を品目、NR を Nummer（番号）に結び付ける。どの品目かを問われたら MATNR を見る。",
+		label: "ドイツ語の項目名",
+		name: "Materialnummer",
+		source:
+			"https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/03497053bbe77c1ee10000000a174cb4.html?locale=de-DE",
+	},
 	BUDAT: postingDateNote,
 	"posting-date": postingDateNote,
 	BLDAT: documentDateNote,

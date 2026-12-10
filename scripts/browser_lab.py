@@ -1,5 +1,6 @@
 """Build the public workbench with the same Rust posting engine as the native CLI."""
 
+import base64
 import csv
 import hashlib
 import json
@@ -251,6 +252,16 @@ def publish_desk(site, name):
         f"style-src 'sha256-{content_hash(style)}'; connect-src 'none'; "
         "base-uri 'none'; form-action 'none'; object-src 'none'"
     )
+    if name == "code-desk":
+
+        def embed_clip(match):
+            clip = (source / match[1]).read_bytes()
+            return (
+                'href="data:audio/mpeg;base64,' + base64.b64encode(clip).decode() + '"'
+            )
+
+        html = re.sub(r'href="(german/[a-z]+\.mp3)"', embed_clip, html)
+        policy += "; media-src data:"
     html = html.replace(
         '<link rel="stylesheet" href="desk.css">',
         f'<meta http-equiv="Content-Security-Policy" content="{policy}"><style>{style}</style>',
