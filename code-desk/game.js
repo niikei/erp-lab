@@ -4,6 +4,47 @@
 		choices = el("choices"),
 		input = el("answer"),
 		question = el("question");
+	// Each note gives Hz, offset and duration in seconds, gain and optional timbre.
+	const cues = {
+		start: [
+			[330, 0, 0.08, 0.3, "triangle"],
+			[495, 0.085, 0.09, 0.3, "triangle"],
+			[660, 0.18, 0.16, 0.34],
+		],
+		question: [
+			[392, 0, 0.055, 0.26, "triangle"],
+			[587, 0.055, 0.08, 0.25, "triangle"],
+		],
+		print: [[270, 0, 0.018, 0.09, "triangle"]],
+		keyReturn: [[430, 0.028, 0.025, 0.15, "triangle"]],
+		erase: [[180, 0.024, 0.055, 0.24, "triangle"]],
+		choices: [
+			[880, 0, 0.055, 0.23],
+			[1175, 0.055, 0.11, 0.22],
+		],
+		hit: [
+			[523, 0, 0.1, 0.38, "triangle"],
+			[659, 0.066, 0.12, 0.36],
+			[784, 0.135, 0.16, 0.36],
+		],
+		streak: [
+			[523, 0, 0.09, 0.36],
+			[659, 0.06, 0.11, 0.36],
+			[784, 0.12, 0.12, 0.36],
+			[1047, 0.2, 0.24, 0.4],
+		],
+		miss: [
+			[349, 0, 0.11, 0.32, "triangle"],
+			[294, 0.105, 0.15, 0.26, "triangle"],
+		],
+		perfect: [
+			[523, 0, 0.12, 0.34],
+			[659, 0.085, 0.12, 0.34],
+			[784, 0.17, 0.15, 0.34],
+			[1047, 0.31, 0.3, 0.38],
+			[784, 0.31, 0.26, 0.19],
+		],
+	};
 	const normalize = (value) =>
 		value.normalize("NFKC").trim().toUpperCase().replace(/\s+/g, " ");
 	function shuffled(items) {
@@ -18,6 +59,7 @@
 		index = 0,
 		points = 0,
 		correct = 0,
+		streak = 0,
 		started = false,
 		locked = true;
 	let readyAt = 0,
@@ -209,15 +251,17 @@
 		el("empty").hidden = true;
 		el("log").prepend(li);
 	}
-	function displayChoices() {
+	function displayChoices(announce = true) {
 		clearTimeout(hintTimer);
 		const mode = document.querySelector("input[name=delay]:checked").value;
 		const remaining = readyAt - performance.now() + 2000;
+		const wasHidden = choices.hidden;
 		choices.hidden =
 			locked ||
 			mode === "never" ||
 			(mode === "manual" && !manualOpen) ||
 			(mode === "delay" && remaining > 0);
+		if (announce && wasHidden && !choices.hidden) playDeskSound(cues.choices);
 		el("reveal-choices").hidden = locked || mode !== "manual" || manualOpen;
 		if (
 			!locked &&
@@ -231,7 +275,7 @@
 		if (matchMedia("(pointer:fine)").matches)
 			input.focus({ preventScroll: true });
 	}
-	function ask() {
+	function ask(announce) {
 		const c = deck[index];
 		locked = false;
 		manualOpen = false;
@@ -250,6 +294,9 @@
 		const visible = document.createElement("span");
 		visible.setAttribute("aria-hidden", "true");
 		question.replaceChildren(visible);
+		choices.hidden = true;
+		input.value = "";
+		if (announce) playDeskSound(index === 0 ? cues.start : cues.question);
 		readyAt = Infinity;
 		let count = matchMedia("(prefers-reduced-motion: reduce)").matches
 			? c.question.length
@@ -257,14 +304,15 @@
 		function reveal() {
 			count += 3;
 			visible.textContent = c.question.slice(0, count);
-			if (count < c.question.length) revealTimer = setTimeout(reveal, 35);
-			else {
+			if (count < c.question.length) {
+				if (count % 12 === 0 && !input.value) playDeskSound(cues.print);
+				revealTimer = setTimeout(reveal, 35);
+			} else {
 				readyAt = performance.now();
-				displayChoices();
+				displayChoices(false);
 			}
 		}
 		reveal();
-		input.value = "";
 		input.disabled = false;
 		el("form").querySelector("button").disabled = false;
 		el("feedback").textContent = "";
@@ -280,7 +328,7 @@
 			button.onclick = () => answer(value);
 			choices.append(button);
 		}
-		displayChoices();
+		displayChoices(false);
 		focusAnswer();
 	}
 	async function answer(value) {
@@ -303,7 +351,13 @@
 		el("form").querySelector("button").disabled = true;
 		for (const button of choices.children) button.disabled = true;
 		el("reveal-choices").hidden = true;
-		if (hit) playDeskSound("matched");
+		streak = hit ? streak + 1 : 0;
+		const immediatePerfect =
+			!el("read-first").checked && correct === deck.length;
+		if (!immediatePerfect) {
+			const success = streak % 3 === 0 ? cues.streak : cues.hit;
+			playDeskSound(hit ? success : cues.miss);
+		}
 		const row = await history.record(c.id, hit);
 		el("answer-controls").hidden = true;
 		showExplanation(c, hit, value);
@@ -335,7 +389,7 @@
 		el("open-review").hidden = true;
 		index++;
 		if (index < deck.length) {
-			ask();
+			ask(el("read-first").checked);
 			question.scrollIntoView({ block: "nearest" });
 			return;
 		}
@@ -346,7 +400,8 @@
 		el("total").textContent = correct + " ／ " + deck.length + " 問正解";
 		el("summary").textContent =
 			"獲得 " + points + " pts。各問の解説は当番記録から読み返せます。";
-		playDeskSound("complete");
+		if (correct === deck.length) playDeskSound(cues.perfect);
+		else if (el("read-first").checked) playDeskSound("complete");
 		el("again").focus();
 	}
 	async function start(weak) {
@@ -362,7 +417,7 @@
 		el("settings").hidden = true;
 		el("progress").max = deck.length;
 		started = true;
-		index = points = correct = 0;
+		index = points = correct = streak = 0;
 		el("progress").value = 0;
 		el("score").textContent = "0 pts";
 		germanPronunciation.stop();
@@ -370,9 +425,22 @@
 		el("empty").hidden = false;
 		el("welcome").hidden = el("end").hidden = true;
 		el("round").hidden = false;
-		ask();
+		ask(true);
 	}
 	const modes = Array.from(document.querySelectorAll("input[name=delay]"));
+	input.addEventListener("input", (event) => {
+		if (locked || event.isComposing) return;
+		if (event.inputType === "insertText") playDeskSound(cues.keyReturn);
+		else if (event.inputType?.startsWith("delete")) playDeskSound(cues.erase);
+	});
+	el("answer-controls").addEventListener(
+		"click",
+		(event) => {
+			if (event.detail && event.target.closest("#choices button, #form button"))
+				playDeskSound("enter");
+		},
+		true,
+	);
 	for (const radio of modes) radio.addEventListener("change", displayChoices);
 	document.addEventListener("keydown", (event) => {
 		if (
