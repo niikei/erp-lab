@@ -21,7 +21,6 @@
 		locked = true;
 	let readyAt = 0,
 		hintTimer,
-		nextTimer,
 		revealTimer;
 	const history = quizHistory();
 	let initialized = false,
@@ -109,22 +108,34 @@
 			take((c) => c.kind === kind);
 		return [...result, ...all].slice(0, 8);
 	}
-	function logAnswer(c, hit, value, row) {
-		const li = document.createElement("li");
+	function showExplanation(c, hit, value) {
+		const review = el("review");
 		const add = (parent, tag, text) => {
 			const node = document.createElement(tag);
 			node.textContent = text;
 			parent.append(node);
 			return node;
 		};
-		add(li, "strong", (hit ? "✓ " : "要復習　") + c.answer);
-		add(li, "span", stars(c.level) + "　" + countsText(row));
-		add(li, "p", c.explanation);
+		if (!hit) add(review, "p", "今回の回答　" + value);
+		add(review, "p", c.explanation);
+		const note = memoryFor(c);
+		if (note) {
+			const aside = add(review, "div", "");
+			aside.className = "memory-note";
+			add(aside, "strong", "覚え方");
+			add(aside, "p", note.cue);
+			if (note.source) {
+				const origin = add(aside, "p", note.label + "　" + note.name + "　");
+				const link = add(origin, "a", "SAP の資料");
+				link.href = note.source;
+				link.target = "_blank";
+				link.rel = "noopener";
+			}
+		}
 		const details = document.createElement("details");
-		li.append(details);
+		review.append(details);
 		add(details, "summary", "問題・用語・用例を読む");
 		add(details, "p", [c.context, c.question].filter(Boolean).join("　"));
-		if (!hit) add(details, "p", "今回の回答　" + value);
 		if (c.example) add(details, "p", c.example);
 		const dl = add(details, "dl", "");
 		for (const key of c.termKeys) {
@@ -166,7 +177,21 @@
 			link.target = "_blank";
 			link.rel = "noopener";
 		}
-		details.open = el("read-first").checked;
+		review.hidden = false;
+	}
+	function archiveExplanation() {
+		const c = deck[index];
+		const li = document.createElement("li");
+		const label = document.createElement("strong");
+		label.textContent =
+			(el("feedback").dataset.result === "hit" ? "✓ " : "要復習　") + c.answer;
+		const stats = document.createElement("span");
+		stats.textContent =
+			stars(c.level) + "　" + el("question-stats").textContent;
+		const review = el("review");
+		review.querySelector("details").open = false;
+		li.append(label, stats, ...review.childNodes);
+		review.hidden = true;
 		el("empty").hidden = true;
 		el("log").prepend(li);
 	}
@@ -196,6 +221,7 @@
 		const c = deck[index];
 		locked = false;
 		manualOpen = false;
+		el("answer-controls").hidden = false;
 		el("next").hidden = true;
 		el("question-stats").textContent = countsText(history.get(c.id));
 		el("position").textContent = "第 " + (index + 1) + " 問 ／ " + deck.length;
@@ -265,23 +291,29 @@
 		el("reveal-choices").hidden = true;
 		if (hit) playDeskSound("matched");
 		const row = await history.record(c.id, hit);
-		logAnswer(c, hit, value, row);
+		el("answer-controls").hidden = true;
+		showExplanation(c, hit, value);
 		summarize();
 		el("question-stats").textContent = countsText(row);
 		el("feedback").textContent =
 			(hit ? "✓ 正解　+" + earned + "　" : "正解は ") + c.answer;
 		el("feedback").dataset.result = hit ? "hit" : "miss";
-		el("next").hidden = !el("read-first").checked;
-		if (el("next").hidden) nextTimer = setTimeout(advance, hit ? 1100 : 2200);
-		else el("next").focus({ preventScroll: true });
+		el("next").textContent =
+			index + 1 === deck.length ? "結果を見る　↵" : "次の問題へ　↵";
+		el("next").hidden = false;
+		el("next").focus({ preventScroll: true });
+		el("feedback").scrollIntoView({ block: "nearest" });
+		if (el("review").getBoundingClientRect().bottom > window.innerHeight)
+			el("feedback").scrollIntoView({ block: "start" });
 	}
 	function advance() {
 		if (!locked || el("round").hidden || !el("feedback").dataset.result) return;
-		clearTimeout(nextTimer);
+		archiveExplanation();
 		el("next").hidden = true;
 		index++;
 		if (index < deck.length) {
 			ask();
+			question.scrollIntoView({ block: "nearest" });
 			return;
 		}
 		el("round").hidden = true;
@@ -292,12 +324,11 @@
 		el("summary").textContent =
 			"獲得 " + points + " pts。各問の解説は当番記録から読み返せます。";
 		playDeskSound("complete");
-		el("again").focus({ preventScroll: true });
+		el("again").focus();
 	}
 	async function start(weak) {
 		if (!initialized || loading || !el("round").hidden) return;
 		loading = true;
-		clearTimeout(nextTimer);
 		el("weak").disabled = el("start").disabled = el("again").disabled = true;
 		await history.refresh();
 		loading = false;
@@ -344,11 +375,9 @@
 		focusAnswer();
 	};
 	el("next").onclick = advance;
-	el("read-first").onchange = () => {
-		if (!locked || el("round").hidden || !el("feedback").textContent) return;
-		clearTimeout(nextTimer);
-		el("next").hidden = !el("read-first").checked;
-		if (el("next").hidden) nextTimer = setTimeout(advance, 1100);
+	el("next").onkeydown = (event) => {
+		if (event.repeat && (event.key === "Enter" || event.key === " "))
+			event.preventDefault();
 	};
 	for (const tag of [...new Set(dispatchCards.flatMap((c) => c.tags))].sort()) {
 		el("tag").add(new Option(tag, tag));
