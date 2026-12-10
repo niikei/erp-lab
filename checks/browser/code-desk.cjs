@@ -32,6 +32,16 @@ async function main() {
 			assert.match(await page.locator("#question").innerText(), /BKPF-BUDAT/);
 			assert.equal(await page.locator("input[value=delay]").isChecked(), true);
 			await answer.fill("post");
+			await answer.press("F2");
+			assert.equal(await page.locator("input[value=never]").isChecked(), true);
+			await answer.press("F2");
+			assert.equal(await choices.isVisible(), true);
+			await answer.press("F2");
+			assert.equal(
+				await answer.evaluate((node) => node === document.activeElement),
+				true,
+			);
+
 			await page.clock.runFor(1999);
 			assert.equal(await choices.isVisible(), false);
 			await page.clock.runFor(1);
@@ -54,7 +64,10 @@ async function main() {
 				"hit",
 			);
 			await page.clock.runFor(1100);
-			assert.match(await page.locator("#question").innerText(), /EKPO/);
+			assert.match(
+				await page.locator("#topic").innerText(),
+				/購買・製造.*English name/,
+			);
 			await page.locator("input[value=delay]").check();
 			assert.equal(await choices.isVisible(), false);
 			const kinds = new Set();

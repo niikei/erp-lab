@@ -277,3 +277,54 @@ for (const { table, title, desk, fields } of fieldGroups) {
 		);
 	}
 }
+
+const namedCodes = [
+	["経理", "Table", "BKPF", "Accounting Document Header", "会計伝票ヘッダ"],
+	[
+		"購買・製造",
+		"Table",
+		"EKKO",
+		"Purchasing Document Header",
+		"購買伝票ヘッダ",
+	],
+	[
+		"購買・製造",
+		"Table",
+		"EKPO",
+		"Purchasing Document Item",
+		"購買伝票明細",
+		"Purchasing Document Items",
+	],
+	[
+		"経理",
+		"Table",
+		"BSEG",
+		"Accounting Document Segment",
+		"会計伝票明細",
+		"Accounting Document Item",
+		"Accounting Document Items",
+	],
+	["購買・製造", "T-code", "ME23N", "Display Purchase Order", "購買発注照会"],
+	["購買・製造", "T-code", "CO03", "Display Production Order", "生産指図照会"],
+	["経理", "T-code", "FB03", "Display Document", "会計伝票照会"],
+	["購買・製造", "T-code", "ME21N", "Create Purchase Order", "購買発注登録"],
+];
+for (const [desk, type, code, name, japanese, ...aliases] of namedCodes) {
+	dispatchCards.push({
+		desk,
+		kind: "English name",
+		context: type,
+		fullCode: code,
+		question:
+			code +
+			(type === "Table"
+				? " の英語のテーブル名は？"
+				: " で開く機能の英語名は？"),
+		answer: name,
+		aliases,
+		alternatives: namedCodes
+			.filter((item) => item[1] === type && item[2] !== code)
+			.map((item) => item[3]),
+		explanation: code + "　" + name + "（" + japanese + "）",
+	});
+}

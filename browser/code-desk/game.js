@@ -174,8 +174,23 @@
 		el("round").hidden = false;
 		ask();
 	}
-	for (const radio of document.querySelectorAll("input[name=delay]"))
-		radio.addEventListener("change", displayChoices);
+	const modes = Array.from(document.querySelectorAll("input[name=delay]"));
+	for (const radio of modes) radio.addEventListener("change", displayChoices);
+	document.addEventListener("keydown", (event) => {
+		if (
+			event.key !== "F2" ||
+			event.ctrlKey ||
+			event.altKey ||
+			event.metaKey ||
+			event.isComposing ||
+			event.repeat
+		)
+			return;
+		event.preventDefault();
+		modes[(modes.findIndex((r) => r.checked) + 1) % modes.length].checked =
+			true;
+		displayChoices();
+	});
 	el("form").addEventListener("submit", (e) => {
 		e.preventDefault();
 		answer(input.value);
