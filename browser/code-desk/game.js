@@ -1,6 +1,7 @@
 (() => {
 	const el = (id) => document.getElementById(id);
-	const choices = el("choices"),
+	const dialog = el("review-dialog"),
+		choices = el("choices"),
 		input = el("answer"),
 		question = el("question");
 	const normalize = (value) =>
@@ -177,7 +178,6 @@
 			link.target = "_blank";
 			link.rel = "noopener";
 		}
-		review.hidden = false;
 	}
 	function archiveExplanation() {
 		const c = deck[index];
@@ -191,7 +191,6 @@
 		const review = el("review");
 		review.querySelector("details").open = false;
 		li.append(label, stats, ...review.childNodes);
-		review.hidden = true;
 		el("empty").hidden = true;
 		el("log").prepend(li);
 	}
@@ -222,7 +221,7 @@
 		locked = false;
 		manualOpen = false;
 		el("answer-controls").hidden = false;
-		el("next").hidden = true;
+		el("open-review").hidden = true;
 		el("question-stats").textContent = countsText(history.get(c.id));
 		el("position").textContent = "第 " + (index + 1) + " 問 ／ " + deck.length;
 		el("topic").textContent = [
@@ -296,20 +295,27 @@
 		summarize();
 		el("question-stats").textContent = countsText(row);
 		el("feedback").textContent =
-			(hit ? "✓ 正解　+" + earned + "　" : "正解は ") + c.answer;
+			(hit ? "✓ 正解　" : "不正解　正解は ") +
+			c.answer +
+			(hit ? "　+" + earned : "");
 		el("feedback").dataset.result = hit ? "hit" : "miss";
 		el("next").textContent =
 			index + 1 === deck.length ? "結果を見る　↵" : "次の問題へ　↵";
-		el("next").hidden = false;
+		if (el("read-first").checked) {
+			el("open-review").hidden = false;
+			openReview();
+		} else advance();
+	}
+	function openReview() {
+		dialog.showModal();
+		dialog.querySelector(".review-body").scrollTop = 0;
 		el("next").focus({ preventScroll: true });
-		el("feedback").scrollIntoView({ block: "nearest" });
-		if (el("review").getBoundingClientRect().bottom > window.innerHeight)
-			el("feedback").scrollIntoView({ block: "start" });
 	}
 	function advance() {
 		if (!locked || el("round").hidden || !el("feedback").dataset.result) return;
+		if (dialog.open) dialog.close();
 		archiveExplanation();
-		el("next").hidden = true;
+		el("open-review").hidden = true;
 		index++;
 		if (index < deck.length) {
 			ask();
@@ -352,6 +358,7 @@
 	for (const radio of modes) radio.addEventListener("change", displayChoices);
 	document.addEventListener("keydown", (event) => {
 		if (
+			dialog.open ||
 			event.key !== "F2" ||
 			event.ctrlKey ||
 			event.altKey ||
@@ -374,6 +381,12 @@
 		displayChoices();
 		focusAnswer();
 	};
+	el("open-review").onclick = openReview;
+	dialog.addEventListener("cancel", (event) => {
+		event.preventDefault();
+		dialog.close();
+		el("open-review").focus();
+	});
 	el("next").onclick = advance;
 	el("next").onkeydown = (event) => {
 		if (event.repeat && (event.key === "Enter" || event.key === " "))

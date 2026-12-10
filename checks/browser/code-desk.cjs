@@ -11,7 +11,7 @@ async function main() {
 	try {
 		for (const mobile of [false, true]) {
 			const context = await browser.newContext({
-				viewport: { width: mobile ? 360 : 1050, height: 800 },
+				viewport: { width: mobile ? 360 : 1050, height: mobile ? 568 : 800 },
 				hasTouch: mobile,
 				isMobile: mobile,
 				reducedMotion: "reduce",
@@ -49,6 +49,9 @@ async function main() {
 			await page.clock.install();
 			await page.clock.pauseAt(new Date(Date.now() + 1000));
 			await page.locator("#start:enabled").waitFor();
+			assert.ok(
+				await page.getByLabel("解答解説を読んでから進める").isChecked(),
+			);
 			if (mobile) await start.tap();
 			else await start.press("Enter");
 			await page.locator("#question[data-card]").waitFor();
@@ -90,7 +93,9 @@ async function main() {
 				await page.locator("#feedback").getAttribute("data-result"),
 				"hit",
 			);
-			const next = page.locator("#next");
+			const dialog = page.getByRole("dialog");
+			assert.ok(await dialog.evaluate((node) => node.matches(":modal")));
+			const next = dialog.locator("#next");
 			await page.clock.runFor(10000);
 			assert.match(await page.locator("#question").innerText(), /BKPF-BUDAT/);
 			const review = page.locator("#review");
@@ -106,6 +111,25 @@ async function main() {
 						const box = node.getBoundingClientRect();
 						return box.top >= 0 && box.bottom <= innerHeight;
 					}),
+			);
+			const initialBox = await next.boundingBox();
+			assert.ok(
+				initialBox.height >= 44 &&
+					initialBox.y + initialBox.height <= page.viewportSize().height,
+			);
+			await review.locator("summary").click();
+			const scrolled = await dialog.locator(".review-body").evaluate((node) => {
+				node.scrollTop = node.scrollHeight;
+				return node.scrollTop;
+			});
+			if (mobile) assert.ok(scrolled > 0);
+			assert.deepEqual(await next.boundingBox(), initialBox);
+			await page.keyboard.press("Escape");
+			assert.equal(await dialog.count(), 0);
+			await page.getByRole("button", { name: "解説をもう一度開く" }).click();
+			assert.equal(
+				await dialog.locator(".review-body").evaluate((n) => n.scrollTop),
+				0,
 			);
 			if (mobile) await next.tap();
 			else await page.keyboard.press("Enter");
@@ -218,6 +242,18 @@ async function main() {
 					() => document.documentElement.scrollWidth <= innerWidth,
 				),
 				true,
+			);
+			await next.click();
+			await page.getByLabel("解答解説を読んでから進める").uncheck();
+			await page.locator("#again").click();
+			await answer.fill("SAP_BR_GL_ACCOUNTANT");
+			await answer.press("Enter");
+			await page.locator("#total").waitFor();
+			assert.equal(await dialog.count(), 0);
+			assert.match(await page.locator("#total").innerText(), /1 ／ 1/);
+			assert.match(
+				await page.locator("#log").innerText(),
+				/SAP_BR_GL_ACCOUNTANT/,
 			);
 			assert.deepEqual(errors, []);
 			assert.deepEqual(violations, []);
