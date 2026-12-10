@@ -118,12 +118,11 @@
 			return node;
 		};
 		if (!hit) add(review, "p", "今回の回答　" + value);
-		add(review, "p", c.explanation);
 		const note = memoryFor(c);
 		if (note) {
 			const aside = add(review, "div", "");
 			aside.className = "memory-note";
-			add(aside, "strong", "覚え方");
+			add(aside, "strong", note.title || "覚え方");
 			germanPronunciation.append(add(aside, "p", ""), note.cue);
 			if (note.source) {
 				const origin = add(aside, "p", note.label + "　");
@@ -135,6 +134,7 @@
 				link.rel = "noopener";
 			}
 		}
+		add(review, "p", c.explanation);
 		const details = document.createElement("details");
 		review.append(details);
 		add(details, "summary", "問題・用語・用例を読む");

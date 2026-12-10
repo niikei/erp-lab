@@ -35,6 +35,14 @@ const grirNote = {
 		"https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/af9ef57f504840d2b81be8667206d485/825eb6531de6b64ce10000000a174cb4.html",
 };
 const memoryNotes = {
+	FB03: {
+		title: "FB ｜ 03 の覚え方",
+		cue: "FB を見たら、Financial Accounting（財務会計）の F と Beleg（伝票）の B を思い浮かべる。ここで照会する Document は、帳簿に転記した会計伝票。",
+		label: "同じ会計伝票に対する三つの操作",
+		name: "FB01 は Post（転記）、FB02 は Change（変更）、FB03 は Display（照会）。",
+		source:
+			"https://help.sap.com/doc/69dd0f1ef0034261ab6e617e0b2beb21/1909.latest/en-US/MigrationObjects_OP_EN.pdf#page=122",
+	},
 	MATNR: {
 		cue: "MAT を品目、NR を Nummer（番号）に結び付ける。どの品目かを問われたら MATNR を見る。",
 		label: "ドイツ語の項目名",
