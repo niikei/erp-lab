@@ -1,0 +1,1143 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b35"><title>コード当番 ｜ ERP Lab</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wItv4jRZroYlcYm8+xabj6nmvuVRg8A6EtVf18PoAKw='; style-src 'sha256-8MTCHIW9/BP5jFPlVrhtVZWvFt6E7ZK9jP5HyZup5j4='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><style>:root {
+	font:
+		16px / 1.6 "Hiragino Sans",
+		"Yu Gothic",
+		system-ui,
+		sans-serif;
+	color: #183a33;
+	background: #f1efe5;
+	--green: #123b35;
+	--line: #c5c8b7;
+	--orange: #ffb56c;
+}
+* {
+	box-sizing: border-box;
+}
+[hidden] {
+	display: none !important;
+}
+body {
+	margin: 0;
+}
+header,
+main {
+	width: min(100% - 2rem, 65rem);
+	margin: auto;
+}
+header,
+.title,
+.status,
+nav,
+.entry,
+.sound {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+}
+header {
+	padding: 1.2rem 0;
+	border-bottom: 1px solid var(--line);
+	justify-content: space-between;
+}
+header > a,
+#score,
+#topic,
+.status,
+#answer {
+	font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+header > a {
+	font-weight: 800;
+	letter-spacing: 0.14em;
+	text-decoration: none;
+}
+a {
+	color: #155449;
+	text-underline-offset: 0.2em;
+}
+.title,
+.status {
+	justify-content: space-between;
+}
+.title {
+	position: relative;
+	margin: 1.3rem 0;
+}
+.title h1 {
+	font-size: clamp(2rem, 5vw, 3rem);
+	margin: 0;
+	letter-spacing: 0.04em;
+}
+.title details[open] .sound {
+	position: absolute;
+	right: 0;
+	top: 80%;
+	z-index: 1;
+	background: white;
+	padding: 1rem;
+	border: 1px solid var(--line);
+	flex-wrap: wrap;
+	max-width: 100%;
+}
+summary,
+button,
+label:has(input[type="radio"]) {
+	cursor: pointer;
+}
+button,
+select,
+input {
+	font: inherit;
+}
+button {
+	background: #fff;
+	color: var(--green);
+	border: 1px solid #82988b;
+	border-radius: 5px;
+	min-height: 44px;
+	padding: 0.5rem 0.95rem;
+	font-weight: 700;
+}
+button:enabled:hover {
+	border-color: var(--green);
+	background: #e2f1e5;
+}
+button:focus-visible,
+input:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+	outline: 3px solid #137cba;
+	outline-offset: 3px;
+}
+.board {
+	display: grid;
+	grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+	gap: 1.25rem;
+	align-items: start;
+}
+.ticket,
+aside {
+	border: 1px solid var(--line);
+	background: #fffdf6;
+	border-radius: 9px;
+	overflow: hidden;
+}
+.status {
+	background: var(--green);
+	color: #fff;
+	padding: 0.8rem 1.3rem;
+	letter-spacing: 0.04em;
+}
+#score {
+	color: #ffcd91;
+	font-weight: 700;
+}
+progress {
+	display: block;
+	border: 0;
+	width: 100%;
+	height: 5px;
+	accent-color: #e38b49;
+	background: #d9ded3;
+}
+progress::-webkit-progress-bar {
+	background: #d9ded3;
+}
+progress::-webkit-progress-value {
+	background: #e38b49;
+	transition: width 0.25s;
+}
+#welcome,
+#round,
+#end,
+aside {
+	padding: clamp(1rem, 3vw, 1.8rem);
+}
+h2 {
+	font-size: clamp(1.35rem, 3vw, 1.85rem);
+	line-height: 1.45;
+	margin: 0.45rem 0 1rem;
+}
+#question {
+	min-height: 2.9em;
+}
+#topic {
+	font-size: 0.88rem;
+	color: #416457;
+	margin: 0;
+}
+#welcome p {
+	max-width: 31em;
+}
+.primary {
+	background: var(--orange);
+	margin: 0.65rem 0;
+	border-color: #bc8955;
+}
+fieldset {
+	border: 0;
+	border-top: 1px dashed var(--line);
+	margin: 0.7rem 0 0;
+	padding: 0.4rem 1rem 0.8rem;
+}
+legend,
+.entry + label,
+form label {
+	font-size: 0.85rem;
+	font-weight: 650;
+}
+fieldset label {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	margin-right: 0.65rem;
+}
+input[type="radio"] {
+	accent-color: var(--green);
+}
+.entry {
+	gap: 0.4rem;
+}
+#answer {
+	min-width: 0;
+	width: 100%;
+	min-height: 46px;
+	padding: 0.45rem;
+	border: 1px solid #759085;
+	border-radius: 4px;
+}
+.entry button {
+	flex: none;
+}
+#choices {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.45rem;
+	margin-top: 0.8rem;
+}
+#choices button {
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+#feedback {
+	margin: 0.65rem 0 0;
+	font-weight: 700;
+	color: #245f48;
+}
+#feedback[data-result="miss"] {
+	color: #964324;
+}
+#log {
+	padding: 0;
+	list-style: none;
+	margin: 0;
+}
+#log li {
+	border-top: 1px dashed var(--line);
+	padding: 0.7rem 0;
+	overflow-wrap: anywhere;
+}
+#log li span {
+	display: block;
+	font-size: 0.86rem;
+	color: #465e55;
+}
+aside h2 {
+	font-size: 1.18rem;
+}
+footer {
+	margin: 1rem 0 2rem;
+	display: flex;
+	gap: 1rem;
+	align-items: baseline;
+	flex-wrap: wrap;
+	font-size: 0.88rem;
+}
+@media (max-width: 660px) {
+	.board {
+		grid-template-columns: 1fr;
+	}
+	header,
+	main {
+		width: calc(100% - 1.3rem);
+	}
+	.title {
+		margin: 0.6rem 0;
+	}
+	#question {
+		min-height: 0;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	#feedback[data-result="hit"] {
+		animation: stamp 0.3s ease-out;
+	}
+	@keyframes stamp {
+		from {
+			transform: translateY(4px);
+			opacity: 0.2;
+		}
+		to {
+			transform: translateY(0);
+			opacity: 1;
+		}
+	}
+}
+
+/* Keep the controls under a waiting question stationary when choices appear. */
+#round #choices[hidden] {
+	display: grid !important;
+	visibility: hidden;
+}
+</style></head>
+<body>
+<header><a href="../index.html">ERP LAB</a><nav><a href="../play/academy.html">業務端末</a><a href="../index.html">英日辞典</a></nav></header>
+<main><div class="title"><h1>コード当番</h1><details><summary>操作音</summary><div class="sound"><button id="sound-toggle" disabled>操作音 オン</button><label for="sound-volume">音量</label><input id="sound-volume" type="range" min="0" max="100" step="5" value="35" disabled><span id="sound-level">35%</span></div></details></div>
+<div class="board"><section class="ticket" aria-label="出題">
+<div class="status"><span id="position">早押しクイズ</span><span id="score">0 pts</span></div><progress id="progress" aria-label="解答済みの問題" value="0" max="8"></progress>
+<section id="welcome"><h2>工場の朝礼、全8問。</h2><p>コードから英語名を読む。英語名からコードを打つ。経理・購買・BASIS の問いが順に届きます。</p><button id="start" class="primary" autofocus>当番を始める　↵</button></section>
+<section id="round" hidden><p id="topic"></p><h2 id="question" aria-live="polite"></h2><form id="form"><label for="answer">タイピングで回答</label><div class="entry"><input type="text" id="answer" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go"><button>回答 ↵</button></div></form>
+<div id="choices" aria-label="回答の候補" hidden></div><p id="feedback" role="status"></p></section>
+<section id="end" hidden><h2 id="total"></h2><p id="summary"></p><button id="again" class="primary">もう一度　↵</button></section>
+<fieldset><legend>候補を表示するタイミング（F2 で切替）</legend><label><input type="radio" name="delay" value="now">すぐ</label><label><input type="radio" name="delay" value="delay" checked>2秒後</label><label><input type="radio" name="delay" value="never">表示しない</label></fieldset>
+</section><aside><h2>当番記録</h2><p id="empty">回答すると、ここに正解と意味が残ります。</p><ol id="log" reversed></ol></aside></div>
+<footer><a href="https://niikei.github.io/erp-lab/play/academy.html?station=study-architecture">教科書演習 · SAP の構造</a><details><summary>出題資料</summary><p>SAP GUI の取引コードは主にオンプレミス環境を想定しています。英語名は SAP の項目説明と短い表示名を使っています。</p><a href="https://help.sap.com/docs/BI_CONTENT_707/8283ab99b2f540c18afbe5cbb34501e3/67ad8953b97a3d58e10000000a174cb4.html">FI の項目</a> · <a href="https://help.sap.com/saphelp_em700_ehp01/helpdata/en/5c/8ea0e626e442efb109232830faded9/content.htm">購買の項目</a> · <a href="https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611716.html">BASIS の運用</a> · <a href="https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/8a57feade137489098f59374c06f1e0e/a806b753128eb44ce10000000a174cb4.html">購買の取引コード</a></details></footer>
+</main><script>// Shared HTML mirrors must never receive the company's browser storage.
+const localRecordsAllowed =
+	location.protocol === "file:" ||
+	location.origin === "https://niikei.github.io" ||
+	["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
+// Leave preedit keystrokes to the IME. Implicit form submission can follow
+// keydown even when an application ignores the composing KeyboardEvent.
+function protectComposition() {
+	let editing, confirmationForm, cancelDialog;
+	document.addEventListener(
+		"compositionstart",
+		(e) => {
+			editing = e.target;
+		},
+		true,
+	);
+	document.addEventListener(
+		"compositionend",
+		(e) => {
+			if (editing === e.target) editing = null;
+		},
+		true,
+	);
+	document.addEventListener(
+		"focusout",
+		(e) => {
+			if (editing === e.target) editing = null;
+		},
+		true,
+	);
+	function release() {
+		confirmationForm = null;
+		cancelDialog = null;
+	}
+	document.addEventListener(
+		"keydown",
+		(e) => {
+			release();
+			if (e.target !== editing && !e.isComposing && e.keyCode !== 229) return;
+			if (e.key === "Enter" || e.key === "Process" || e.keyCode === 229)
+				confirmationForm = e.target.form;
+			if (e.key === "Escape" || e.key === "Process" || e.keyCode === 229)
+				cancelDialog = e.target.closest?.("dialog");
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener(
+		"submit",
+		(e) => {
+			if (e.target !== confirmationForm && e.target !== editing?.form) return;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener(
+		"cancel",
+		(e) => {
+			if (e.target !== cancelDialog && e.target !== editing?.closest("dialog"))
+				return;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		true,
+	);
+	document.addEventListener("keyup", release, true);
+	document.addEventListener("pointerdown", release, true);
+}
+protectComposition();
+
+// Short, locally synthesized key and receipt sounds. Audio starts on interaction.
+function deskSound() {
+	const setting = "erp-lab-desk-audio";
+	const defaults = { enabled: true, volume: 35 };
+	let persist = localRecordsAllowed;
+	function stored() {
+		if (!persist) return;
+		try {
+			const raw = localStorage.getItem(setting);
+			if (raw === null) return { ...defaults };
+			const value = JSON.parse(raw);
+			if (
+				value &&
+				typeof value.enabled === "boolean" &&
+				Number.isFinite(value.volume)
+			)
+				return {
+					enabled: value.enabled,
+					volume: Math.max(0, Math.min(100, value.volume)),
+				};
+		} catch {}
+	}
+	let prefs = stored() || { ...defaults };
+	let audio,
+		out,
+		noise,
+		lastKey = -Infinity;
+	const toggle = document.getElementById("sound-toggle"),
+		slider = document.getElementById("sound-volume");
+	function settings() {
+		toggle.setAttribute("aria-pressed", String(prefs.enabled));
+		toggle.textContent = prefs.enabled ? "操作音 オン" : "操作音 オフ";
+		slider.value = String(prefs.volume);
+		slider.setAttribute("aria-valuetext", prefs.volume + "%");
+		document.getElementById("sound-level").textContent = prefs.volume + "%";
+		if (out)
+			out.gain.setTargetAtTime(
+				prefs.enabled ? 0.25 * (prefs.volume / 100) ** 1.4 : 0,
+				audio.currentTime,
+				0.006,
+			);
+	}
+	function save(change) {
+		prefs = { ...(stored() || prefs), ...change };
+		settings();
+		try {
+			if (persist) localStorage.setItem(setting, JSON.stringify(prefs));
+		} catch {
+			persist = false;
+		}
+	}
+	function unlock() {
+		if (!prefs.enabled || !prefs.volume || document.hidden) return;
+		try {
+			if (!audio) {
+				const Context = window.AudioContext || window.webkitAudioContext;
+				if (!Context) return;
+				audio = new Context();
+				out = audio.createGain();
+				out.connect(audio.destination);
+				out.gain.value = 0.25 * (prefs.volume / 100) ** 1.4;
+				noise = audio.createBuffer(
+					1,
+					Math.ceil(audio.sampleRate * 0.052),
+					audio.sampleRate,
+				);
+				const data = noise.getChannelData(0);
+				for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+			}
+			if (audio.state === "suspended") audio.resume().catch(() => {});
+		} catch {
+			/* Browsers that disallow sound still accept every command. */
+		}
+	}
+	function pluck(freq, at, len, power, wave = "sine") {
+		const voice = audio.createOscillator(),
+			env = audio.createGain();
+		voice.type = wave;
+		voice.frequency.setValueAtTime(freq, at);
+		voice.frequency.exponentialRampToValueAtTime(freq * 0.965, at + len);
+		env.gain.setValueAtTime(0.0001, at);
+		env.gain.exponentialRampToValueAtTime(power, at + 0.004);
+		env.gain.exponentialRampToValueAtTime(0.0001, at + len);
+		voice.connect(env);
+		env.connect(out);
+		voice.onended = () => {
+			voice.disconnect();
+			env.disconnect();
+		};
+		voice.start(at);
+		voice.stop(at + len + 0.003);
+	}
+	function sound(kind) {
+		if (
+			!prefs.enabled ||
+			!prefs.volume ||
+			!out ||
+			!noise ||
+			audio.state !== "running" ||
+			document.hidden
+		)
+			return;
+		const t = audio.currentTime;
+		if (kind === "key" || kind === "enter") {
+			if (kind === "key" && t - lastKey < 0.028) return;
+			lastKey = t;
+			const enter = kind === "enter";
+			const click = audio.createBufferSource(),
+				filter = audio.createBiquadFilter(),
+				env = audio.createGain();
+			click.buffer = noise;
+			filter.type = "bandpass";
+			filter.frequency.value = enter ? 1070 : 1650 + Math.random() * 450;
+			filter.Q.value = 0.8;
+			env.gain.setValueAtTime(0.0001, t);
+			env.gain.exponentialRampToValueAtTime(enter ? 0.7 : 0.44, t + 0.002);
+			env.gain.exponentialRampToValueAtTime(
+				0.0001,
+				t + (enter ? 0.048 : 0.027),
+			);
+			click.connect(filter);
+			filter.connect(env);
+			env.connect(out);
+			click.onended = () => {
+				click.disconnect();
+				filter.disconnect();
+				env.disconnect();
+			};
+			click.start(t);
+			pluck(
+				enter ? 128 : 225,
+				t,
+				enter ? 0.082 : 0.032,
+				enter ? 0.4 : 0.17,
+				"triangle",
+			);
+			return;
+		}
+		const pitches = {
+			posted: [440, 659],
+			matched: [523, 659, 784],
+			cleared: [523, 659, 784],
+			handover: [392, 523, 659],
+			complete: [523, 659, 784, 1046],
+		}[kind] || [659];
+		pitches.forEach((pitch, i) => pluck(pitch, t + 0.046 * i, 0.135, 0.22));
+	}
+	toggle.addEventListener("click", () => {
+		save({ enabled: !prefs.enabled });
+		unlock();
+		sound("confirmed");
+	});
+	slider.addEventListener("input", () => {
+		save({ volume: Number(slider.value) });
+		unlock();
+	});
+	slider.addEventListener("change", () => sound("confirmed"));
+	if (localRecordsAllowed)
+		window.addEventListener("storage", (event) => {
+			if (event.key !== setting && event.key !== null) return;
+			const latest = stored();
+			if (!latest) return;
+			prefs = latest;
+			settings();
+		});
+	document.addEventListener("pointerdown", unlock, { passive: true });
+	document.addEventListener("keydown", (e) => {
+		if (
+			e.ctrlKey ||
+			e.metaKey ||
+			e.altKey ||
+			e.isComposing ||
+			e.keyCode === 229
+		)
+			return;
+		unlock();
+		if (
+			e.key === "Enter" &&
+			!e.repeat &&
+			e.target !== toggle &&
+			e.target !== slider
+		)
+			sound("enter");
+	});
+	// input also covers soft keyboards and committed composition on mobile.
+	document.addEventListener("input", (e) => {
+		if (
+			!(e.target instanceof HTMLTextAreaElement) &&
+			!(
+				e.target instanceof HTMLInputElement &&
+				["text", "search"].includes(e.target.type)
+			)
+		)
+			return;
+		if (!e.isComposing && /^(insert|delete)/.test(e.inputType || ""))
+			sound("key");
+	});
+	settings();
+	toggle.disabled = false;
+	slider.disabled = false;
+	return sound;
+}
+const playDeskSound = deskSound();
+function receiptEffect(kind, seal = document.getElementById("receipt-seal")) {
+	seal.textContent = {
+		posted: "転記済",
+		recorded: "記録済",
+		cancelled: "取消済",
+		cleared: "消込済",
+		reset: "消込解除",
+		matched: "照合済",
+		handover: "引継済",
+		confirmed: "確認済",
+		complete: "当番修了",
+		simulated: "試算済",
+	}[kind];
+	seal.hidden = false;
+	if (
+		!matchMedia("(prefers-reduced-motion: reduce)").matches &&
+		typeof seal.animate === "function"
+	) {
+		seal.getAnimations().forEach((a) => a.cancel());
+		seal.animate(
+			[
+				{ transform: "scale(1.12) rotate(-5deg)", opacity: 0.25 },
+				{ transform: "scale(0.97) rotate(-3deg)", opacity: 1, offset: 0.64 },
+				{ transform: "scale(1) rotate(-3deg)", opacity: 1 },
+			],
+			{ duration: 220, easing: "ease-out" },
+		);
+	}
+	playDeskSound(kind);
+}
+
+// Each dispatch has a single answer and three alternatives for the buzzer.
+const dispatchCards = [];
+function card(desk, kind, question, answer, alternatives, explanation) {
+	dispatchCards.push({
+		desk,
+		kind,
+		question,
+		answer,
+		alternatives,
+		explanation,
+	});
+}
+card(
+	"経理",
+	"T-code",
+	"経理から会計伝票の番号が届いた。SAP GUI の「伝票照会」を開け。",
+	"FB03",
+	["FB01", "FB08", "FBRA"],
+	"FB03 は Display Document。会社コード・会計年度・伝票番号で対象を指定する。",
+);
+card(
+	"経理",
+	"Table",
+	"転記日と伝票タイプを、会計伝票のヘッダから読みたい。どの表か。",
+	"BKPF",
+	["BSEG", "ACDOCA", "EKPO"],
+	"BKPF は会計伝票ヘッダ。伝票全体に共通する属性を持つ。",
+);
+card(
+	"経理",
+	"Table",
+	"元帳別に費用勘定を追う。Universal Journal の実績明細を持つ表はどれか。",
+	"ACDOCA",
+	["BKPF", "BSEG", "EKKO"],
+	"ACDOCA の明細には元帳や勘定がある。集計前に対象元帳を決める。",
+);
+card(
+	"経理",
+	"T-code",
+	"得意先から「この請求はまだ未決済？」と電話が来た。SAP GUI の得意先明細照会を開け。",
+	"FBL5N",
+	["FBL1N", "FBL3N", "FS10N"],
+	"FBL5N は得意先明細照会。得意先と会社コードを指定し、基準日の未消込明細を読む。",
+);
+card(
+	"経理",
+	"Table",
+	"BKPF のヘッダに対応する、従来の FI の入力ビューの会計伝票明細表はどれか。",
+	"BSEG",
+	["BKPF", "ACDOCA", "EKBE"],
+	"BSEG は業務上の会計伝票明細を保持する。元帳別の Universal Journal 明細は ACDOCA で見る。",
+);
+card(
+	"購買・製造",
+	"T-code",
+	"車輪を注文したときの発注書を、SAP GUI の「購買発注照会」で開け。",
+	"ME23N",
+	["ME21N", "ME22N", "MIGO"],
+	"ME23N は発注の照会。明細を選ぶと発注履歴で後続の入庫や請求をたどれる。",
+);
+card(
+	"購買・製造",
+	"Table",
+	"同じ発注書の車輪とサドルで、発注数量が違う。購買伝票の明細表はどれか。",
+	"EKPO",
+	["EKKO", "EKBE", "BKPF"],
+	"EKPO の一行は購買伝票の一明細。発注番号と明細番号を組み合わせて読む。",
+);
+card(
+	"購買・製造",
+	"Table",
+	"発注書全体の仕入先と購買組織を読みたい。購買伝票のヘッダ表はどれか。",
+	"EKKO",
+	["EKPO", "EKBE", "BSEG"],
+	"EKKO は購買伝票ヘッダ。個々の材料や発注数量は EKPO の明細にある。",
+);
+card(
+	"購買・製造",
+	"Table",
+	"発注明細を起点に、届いた車輪の入庫と仕入請求の履歴を読む。購買履歴の表はどれか。",
+	"EKBE",
+	["EKKO", "EKPO", "BKPF"],
+	"EKBE は購買伝票履歴。発注明細に対して発生した後続伝票をたどる。",
+);
+card(
+	"購買・製造",
+	"T-code",
+	"発注に対する仕入請求を受け取った。Logistics Invoice Verification（請求書照合）で請求書を入力する取引はどれか。",
+	"MIRO",
+	["MIGO", "ME23N", "MR11"],
+	"MIRO は購買を参照する請求書入力。MIGO で行う物品移動と区別する。",
+);
+card(
+	"BASIS",
+	"T-code",
+	"夜間ジョブが中断した。ジョブ名から実行を選び、ステップとジョブログを開け。",
+	"SM37",
+	["SM36", "SM50", "SP01"],
+	"SM37 はジョブ監視。実行時刻とジョブ番号を照合して、該当する実行のログを読む。",
+);
+card(
+	"BASIS",
+	"T-code",
+	"倉庫から「印刷物が届かない」と連絡が来た。スプール依頼と出力依頼を照会せよ。",
+	"SP01",
+	["SM37", "SPAD", "SM21"],
+	"SP01 はスプール依頼と出力依頼の照会に使う。依頼が存在しても紙の受領は別途確認する。",
+);
+card(
+	"BASIS",
+	"T-code",
+	"権限エラーの直後、本人の直近の失敗した権限チェックを表示したい。",
+	"SU53",
+	["SU56", "SU01", "SM50"],
+	"SU53 で失敗した検査の対象と値を見る。SU56 は利用者の権限バッファの参照に使う。",
+);
+card(
+	"BASIS",
+	"T-code",
+	"現在の ABAP インスタンスで、実行中のワークプロセスを一覧したい。",
+	"SM50",
+	["SM66", "SM37", "SM12"],
+	"SM50 は対象インスタンスのプロセス概要。システム全体の概要は SM66 で見る。",
+);
+card(
+	"BASIS",
+	"T-code",
+	"OData の明細取得でエラー。Gateway フロントエンドのエラーログを開け。",
+	"/IWFND/ERROR_LOG",
+	["/IWBEP/ERROR_LOG", "SM21", "ST22"],
+	"フロントエンドでは /IWFND/ERROR_LOG、バックエンドでは /IWBEP/ERROR_LOG を要求時刻と照合する。",
+);
+card(
+	"経理",
+	"判断",
+	"同じ金額の未消込請求が二件ある。振込をどちらに充てるか決める証憑は？",
+	"請求番号入りの送金通知",
+	["得意先の残高合計", "銀行の日末残高", "会社の勘定科目表"],
+	"送金通知の請求番号と得意先を明細に突き合わせる。同額という条件だけでは請求を一件に絞れない。",
+);
+card(
+	"経理",
+	"判断",
+	"支払担当から「支払案を作った」と連絡が来た。この時点で確認できることは？",
+	"支払候補が選ばれた",
+	[
+		"銀行が送金を受け付けた",
+		"取引先の口座に着金した",
+		"預金勘定に引落が転記された",
+	],
+	"支払案、支払実行、銀行受付、着金にはそれぞれ別の記録がある。",
+);
+card(
+	"経理",
+	"判断",
+	"前年と今年の伝票番号が同じだった。同一クライアントで FI 伝票を識別する組は？",
+	"会社コード・会計年度・伝票番号",
+	["会社コード・通貨・金額", "元帳・転記月・参照番号", "仕入先・金額・証憑日"],
+	"伝票番号は会社コードと会計年度の範囲で解釈する。参照番号には取引先の番号なども入る。",
+);
+card(
+	"購買・製造",
+	"判断",
+	"発注した車輪が一部届いた。購買担当が受入数量の根拠として開く伝票は？",
+	"入庫時の品目伝票",
+	["発注書のヘッダ", "仕入先への支払伝票", "生産指図の予定数量"],
+	"品目伝票に実際の物品移動が残る。発注書は注文内容を示す。",
+);
+card(
+	"購買・製造",
+	"判断",
+	"自転車は組立途中のまま月末を迎えた。途中までの製造原価に対応する用語は？",
+	"Work in Process",
+	["Finished Goods", "Trade Receivables", "Cost of Goods Sold"],
+	"Work in Process（仕掛品）は製造途中の原価を表す。完成品とは完成の時点を境に区別する。",
+);
+card(
+	"購買・製造",
+	"判断",
+	"車輪は届いたが仕入請求書は翌月になる。入庫と請求の時間差をつなぐ勘定は？",
+	"GR/IR clearing account",
+	["Bank account", "Trade receivables", "Sales revenue"],
+	"GR/IR clearing account（入庫・請求仮勘定）には、入庫と請求の対応が付くまで差が残りうる。",
+);
+card(
+	"BASIS",
+	"判断",
+	"SAP GUI がログオングループから接続先インスタンスを選ぶ。最初の問合せ先は？",
+	"Message Server",
+	["RFC Gateway", "SAP HANA tenant", "Spool Work Process"],
+	"Message Server が接続先の選定に関わり、以後 GUI は選ばれたインスタンスと対話する。",
+);
+card(
+	"BASIS",
+	"判断",
+	"SAPUI5 アプリからの HTTPS 要求を ABAP インスタンスの入口で受けるのは？",
+	"Internet Communication Manager",
+	["RFC Gateway", "Message Server", "SAP GUI for Windows"],
+	"ICM が HTTP 通信を受け、ABAP 側で ICF や Gateway Foundation が後続の処理を行う。",
+);
+card(
+	"BASIS",
+	"判断",
+	"スプールの出力依頼は完了。倉庫が紙を受け取ったことを確かめる証拠は？",
+	"倉庫の受領記録",
+	["ジョブの終了時刻", "スプール番号", "出力依頼の作成者"],
+	"システムの出力処理の記録と、現場での受領は観察している出来事が異なる。",
+);
+
+// Short field labels are accepted alongside the longer SAP field descriptions.
+const fieldGroups = [
+	{
+		table: "BKPF",
+		title: "Accounting Document Header",
+		desk: "経理",
+		fields: [
+			["BUDAT", "Posting Date", "転記日", "Posting Date in the Document"],
+			[
+				"BLDAT",
+				"Document Date",
+				"伝票日付",
+				"Document Date in Document",
+				"Document Date in the Document",
+			],
+			["BLART", "Document Type", "伝票タイプ"],
+			["BUKRS", "Company Code", "会社コード"],
+			["BELNR", "Accounting Document Number", "会計伝票番号"],
+			["GJAHR", "Fiscal Year", "会計年度"],
+		],
+	},
+	{
+		table: "EKPO",
+		title: "Purchasing Document Item",
+		desk: "購買・製造",
+		fields: [
+			["MATNR", "Material Number", "品目番号"],
+			["WERKS", "Plant", "プラント"],
+			[
+				"EBELP",
+				"Item Number of Purchasing Document",
+				"購買伝票の明細番号",
+				"Purchase Order Item Number",
+			],
+			["EBELN", "Purchasing Document Number", "購買伝票番号"],
+		],
+	},
+];
+for (const { table, title, desk, fields } of fieldGroups) {
+	for (const [code, name, ja, ...aliases] of fields) {
+		const others = fields.filter(([field]) => field !== code);
+		const fullCode = table + "-" + code;
+		const explanation =
+			fullCode + "　" + (aliases[0] || name) + "（" + ja + "）";
+		dispatchCards.push(
+			{
+				desk,
+				kind: "English name",
+				question: fullCode + " の英語の項目名は？",
+				context: table + " · " + title,
+				answer: name,
+				alternatives: others.map((f) => f[1]),
+				aliases,
+				explanation,
+				fullCode,
+			},
+			{
+				desk,
+				kind: "Field",
+				question: name + "（" + ja + "）を表す列名は？",
+				context: table + " · " + title,
+				answer: code,
+				alternatives: others.map((f) => f[0]),
+				aliases: [fullCode],
+				explanation,
+				fullCode,
+			},
+		);
+	}
+}
+
+const namedCodes = [
+	["経理", "Table", "BKPF", "Accounting Document Header", "会計伝票ヘッダ"],
+	[
+		"購買・製造",
+		"Table",
+		"EKKO",
+		"Purchasing Document Header",
+		"購買伝票ヘッダ",
+	],
+	[
+		"購買・製造",
+		"Table",
+		"EKPO",
+		"Purchasing Document Item",
+		"購買伝票明細",
+		"Purchasing Document Items",
+	],
+	[
+		"経理",
+		"Table",
+		"BSEG",
+		"Accounting Document Segment",
+		"会計伝票明細",
+		"Accounting Document Item",
+		"Accounting Document Items",
+	],
+	["購買・製造", "T-code", "ME23N", "Display Purchase Order", "購買発注照会"],
+	["購買・製造", "T-code", "CO03", "Display Production Order", "生産指図照会"],
+	["経理", "T-code", "FB03", "Display Document", "会計伝票照会"],
+	["購買・製造", "T-code", "ME21N", "Create Purchase Order", "購買発注登録"],
+];
+for (const [desk, type, code, name, japanese, ...aliases] of namedCodes) {
+	dispatchCards.push({
+		desk,
+		kind: "English name",
+		context: type,
+		fullCode: code,
+		question:
+			code +
+			(type === "Table"
+				? " の英語のテーブル名は？"
+				: " で開く機能の英語名は？"),
+		answer: name,
+		aliases,
+		alternatives: namedCodes
+			.filter((item) => item[1] === type && item[2] !== code)
+			.map((item) => item[3]),
+		explanation: code + "　" + name + "（" + japanese + "）",
+	});
+}
+
+(() => {
+	const el = (id) => document.getElementById(id);
+	const choices = el("choices"),
+		input = el("answer"),
+		question = el("question");
+	const normalize = (value) =>
+		value.normalize("NFKC").trim().toUpperCase().replace(/\s+/g, " ");
+	function shuffled(items) {
+		const result = [...items];
+		for (let i = result.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[result[i], result[j]] = [result[j], result[i]];
+		}
+		return result;
+	}
+	let deck = [],
+		index = 0,
+		points = 0,
+		correct = 0,
+		started = false,
+		locked = true;
+	let readyAt = 0,
+		hintTimer,
+		nextTimer,
+		revealTimer;
+	function drawRound() {
+		const names = shuffled(
+			dispatchCards.filter((c) => c.kind === "English name"),
+		);
+		const first = started
+			? names[0]
+			: names.find((c) => c.fullCode === "BKPF-BUDAT");
+		const second = names.find((c) => c.desk !== first.desk);
+		const codes = shuffled(
+			dispatchCards.filter(
+				(c) =>
+					c.kind === "Field" &&
+					c.fullCode !== first.fullCode &&
+					c.fullCode !== second.fullCode,
+			),
+		);
+		const one = (predicate) => shuffled(dispatchCards.filter(predicate))[0];
+		const rest = [
+			codes[0],
+			codes.find((c) => c.desk !== codes[0].desk),
+			one((c) => c.kind === "T-code" && c.desk === "BASIS"),
+			one((c) => c.kind === "T-code" && c.desk !== "BASIS"),
+			one((c) => c.kind === "Table"),
+			one((c) => c.kind === "判断"),
+		];
+		return [first, second, ...shuffled(rest)];
+	}
+	function displayChoices() {
+		clearTimeout(hintTimer);
+		const mode = document.querySelector("input[name=delay]:checked").value;
+		const remaining = readyAt - performance.now() + 2000;
+		choices.hidden =
+			locked || mode === "never" || (mode === "delay" && remaining > 0);
+		if (
+			!locked &&
+			mode === "delay" &&
+			Number.isFinite(remaining) &&
+			remaining > 0
+		)
+			hintTimer = setTimeout(displayChoices, Math.ceil(remaining));
+	}
+	function focusAnswer() {
+		if (matchMedia("(pointer:fine)").matches)
+			input.focus({ preventScroll: true });
+	}
+	function ask() {
+		const c = deck[index];
+		locked = false;
+		el("position").textContent = "第 " + (index + 1) + " 問 ／ " + deck.length;
+		el("topic").textContent = [c.desk, c.kind, c.context]
+			.filter(Boolean)
+			.join("　/　");
+		question.setAttribute("aria-label", c.question);
+		const visible = document.createElement("span");
+		visible.setAttribute("aria-hidden", "true");
+		question.replaceChildren(visible);
+		readyAt = Infinity;
+		let count = matchMedia("(prefers-reduced-motion: reduce)").matches
+			? c.question.length
+			: 0;
+		function reveal() {
+			count += 3;
+			visible.textContent = c.question.slice(0, count);
+			if (count < c.question.length) revealTimer = setTimeout(reveal, 35);
+			else {
+				readyAt = performance.now();
+				displayChoices();
+			}
+		}
+		reveal();
+		input.value = "";
+		input.disabled = false;
+		el("form").querySelector("button").disabled = false;
+		el("feedback").textContent = "";
+		delete el("feedback").dataset.result;
+		choices.replaceChildren();
+		for (const value of shuffled([
+			c.answer,
+			...shuffled(c.alternatives).slice(0, 3),
+		])) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = value;
+			button.onclick = () => answer(value);
+			choices.append(button);
+		}
+		displayChoices();
+		focusAnswer();
+	}
+	function answer(value) {
+		if (locked || !normalize(value)) return;
+		locked = true;
+		clearTimeout(revealTimer);
+		clearTimeout(hintTimer);
+		question.firstChild.textContent = deck[index].question;
+		const c = deck[index];
+		const hit = [c.answer, ...(c.aliases || [])].some(
+			(a) => normalize(a) === normalize(value),
+		);
+		const elapsed = Math.max(0, performance.now() - readyAt);
+		const earned = hit ? 100 + Math.max(0, 50 - Math.floor(elapsed / 120)) : 0;
+		correct += Number(hit);
+		points += earned;
+		el("score").textContent = points + " pts";
+		el("progress").value = index + 1;
+		input.disabled = true;
+		el("form").querySelector("button").disabled = true;
+		for (const button of choices.children) button.disabled = true;
+		const label = hit ? "✓ 正解　+" + earned : "正解は " + c.answer;
+		el("feedback").textContent = hit ? label + "　" + c.answer : label;
+		el("feedback").dataset.result = hit ? "hit" : "miss";
+		if (hit) playDeskSound("matched");
+		const row = document.createElement("li"),
+			title = document.createElement("strong"),
+			detail = document.createElement("span");
+		title.textContent = (hit ? "✓ " : "要復習　") + c.answer;
+		detail.textContent = c.explanation;
+		row.append(title, detail);
+		el("empty").hidden = true;
+		el("log").prepend(row);
+		nextTimer = setTimeout(
+			() => {
+				index++;
+				if (index < deck.length) ask();
+				else {
+					el("round").hidden = true;
+					el("end").hidden = false;
+					el("position").textContent = "当番完了";
+					el("total").textContent = correct + " ／ " + deck.length + " 問正解";
+					el("summary").textContent =
+						"獲得 " + points + " pts。回答した項目は当番記録で読み返せます。";
+					playDeskSound("complete");
+					el("again").focus({ preventScroll: true });
+				}
+			},
+			hit ? 1100 : 2200,
+		);
+	}
+	function start() {
+		clearTimeout(nextTimer);
+		deck = drawRound();
+		started = true;
+		index = points = correct = 0;
+		el("progress").value = 0;
+		el("score").textContent = "0 pts";
+		el("log").replaceChildren();
+		el("empty").hidden = false;
+		el("welcome").hidden = el("end").hidden = true;
+		el("round").hidden = false;
+		ask();
+	}
+	const modes = Array.from(document.querySelectorAll("input[name=delay]"));
+	for (const radio of modes) radio.addEventListener("change", displayChoices);
+	document.addEventListener("keydown", (event) => {
+		if (
+			event.key !== "F2" ||
+			event.ctrlKey ||
+			event.altKey ||
+			event.metaKey ||
+			event.isComposing ||
+			event.repeat
+		)
+			return;
+		event.preventDefault();
+		modes[(modes.findIndex((r) => r.checked) + 1) % modes.length].checked =
+			true;
+		displayChoices();
+	});
+	el("form").addEventListener("submit", (e) => {
+		e.preventDefault();
+		answer(input.value);
+	});
+	el("start").onclick = el("again").onclick = start;
+})();
+</script></body></html>
