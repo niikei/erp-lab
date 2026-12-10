@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b35"><title>コード当番 ｜ ERP Lab</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yFgp2stlyMJ98VMwp+FpGTwjmEbk/NiD8QZ5gkTcCIg='; style-src 'sha256-YCdlAuQcsCcNjR8V24q2IQPXNVWknLHocbUQhNqTaBY='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src data:"><style>:root {
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Gv+aLCBjaWc7y5J8bXgDe+l7Exc6GtPONlPBrOP8v5Q='; style-src 'sha256-YCdlAuQcsCcNjR8V24q2IQPXNVWknLHocbUQhNqTaBY='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src data:"><style>:root {
 	font:
 		16px / 1.6 "Hiragino Sans",
 		"Yu Gothic",
@@ -1489,7 +1489,7 @@ const codeNotes = {
 	],
 	FB03: [
 		"Display Document",
-		"会社コード・年度・伝票番号を指定して転記済みの伝票を照会する。伝票タイプや借貸明細を照合するときに使う。",
+		"仕訳の借方と貸方を確かめるときは、FB03 に会社コード・会計年度・伝票番号を入れる。仕入先に何をいくつ発注したかを見るのは ME23N（Display Purchase Order）。",
 		"journal-entry",
 		"fiscal-year-variant",
 	],
@@ -2046,6 +2046,14 @@ const grirNote = {
 		"https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/af9ef57f504840d2b81be8667206d485/825eb6531de6b64ce10000000a174cb4.html",
 };
 const memoryNotes = {
+	FB03: {
+		title: "FB ｜ 03 の覚え方",
+		cue: "FB を見たら、Financial Accounting（財務会計）の F と Beleg（伝票）の B を思い浮かべる。ここで照会する Document は、帳簿に転記した会計伝票。",
+		label: "同じ会計伝票に対する三つの操作",
+		name: "FB01 は Post（転記）、FB02 は Change（変更）、FB03 は Display（照会）。",
+		source:
+			"https://help.sap.com/doc/69dd0f1ef0034261ab6e617e0b2beb21/1909.latest/en-US/MigrationObjects_OP_EN.pdf#page=122",
+	},
 	MATNR: {
 		cue: "MAT を品目、NR を Nummer（番号）に結び付ける。どの品目かを問われたら MATNR を見る。",
 		label: "ドイツ語の項目名",
@@ -2414,12 +2422,11 @@ function quizHistory() {
 			return node;
 		};
 		if (!hit) add(review, "p", "今回の回答　" + value);
-		add(review, "p", c.explanation);
 		const note = memoryFor(c);
 		if (note) {
 			const aside = add(review, "div", "");
 			aside.className = "memory-note";
-			add(aside, "strong", "覚え方");
+			add(aside, "strong", note.title || "覚え方");
 			germanPronunciation.append(add(aside, "p", ""), note.cue);
 			if (note.source) {
 				const origin = add(aside, "p", note.label + "　");
@@ -2431,6 +2438,7 @@ function quizHistory() {
 				link.rel = "noopener";
 			}
 		}
+		add(review, "p", c.explanation);
 		const details = document.createElement("details");
 		review.append(details);
 		add(details, "summary", "問題・用語・用例を読む");

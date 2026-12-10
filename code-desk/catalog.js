@@ -42,7 +42,7 @@ const codeNotes = {
 	],
 	FB03: [
 		"Display Document",
-		"会社コード・年度・伝票番号を指定して転記済みの伝票を照会する。伝票タイプや借貸明細を照合するときに使う。",
+		"仕訳の借方と貸方を確かめるときは、FB03 に会社コード・会計年度・伝票番号を入れる。仕入先に何をいくつ発注したかを見るのは ME23N（Display Purchase Order）。",
 		"journal-entry",
 		"fiscal-year-variant",
 	],
