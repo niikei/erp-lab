@@ -101,6 +101,12 @@ function deskSound() {
 		)
 			return;
 		const t = audio.currentTime;
+		// Games can supply a short score using the same volume and mute controls.
+		if (Array.isArray(kind)) {
+			for (const [pitch, offset, length, strength, wave] of kind)
+				pluck(pitch, t + offset, length, strength, wave);
+			return;
+		}
 		if (kind === "key" || kind === "enter") {
 			if (kind === "key" && t - lastKey < 0.028) return;
 			lastKey = t;
@@ -164,6 +170,8 @@ function deskSound() {
 			settings();
 		});
 	document.addEventListener("pointerdown", unlock, { passive: true });
+	// Touch browsers may grant audio playback only at the end of the gesture.
+	document.addEventListener("pointerup", unlock, { passive: true });
 	document.addEventListener("keydown", (e) => {
 		if (
 			e.ctrlKey ||

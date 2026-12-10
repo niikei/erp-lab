@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { launchBrowser, serve } = require("./public.cjs");
+const { observeKeyboardAudio, tones } = require("./keyboard.cjs");
 const { observePolicy, checkDocumentPolicy } = require("./document-policy.cjs");
 
 async function hearWord(page, container, word, mobile) {
@@ -40,6 +41,7 @@ async function main() {
 				isMobile: mobile,
 				reducedMotion: "reduce",
 			});
+			await observeKeyboardAudio(context);
 			const violations = await observePolicy(context),
 				page = await context.newPage(),
 				errors = [];
@@ -97,9 +99,14 @@ async function main() {
 			if (mobile) await start.tap();
 			else await start.press("Enter");
 			await page.locator("#question[data-card]").waitFor();
+			assert.ok((await tones(page)).includes(495), "round starts audibly");
 			assert.match(await page.locator("#question").innerText(), /BKPF-BUDAT/);
 			assert.equal(await page.locator("input[value=delay]").isChecked(), true);
-			await answer.fill("post");
+			await answer.pressSequentially("post");
+			assert.ok((await tones(page)).includes(430), "key return");
+			await answer.press("Backspace");
+			assert.ok((await tones(page)).includes(180), "erase key");
+			await answer.pressSequentially("t");
 			await answer.press("F2");
 			assert.equal(await page.locator("input[value=never]").isChecked(), true);
 			await answer.press("F2");
@@ -108,6 +115,7 @@ async function main() {
 			assert.equal(await choices.isVisible(), false);
 			await page.locator("#reveal-choices").press("Enter");
 			assert.equal(await choices.isVisible(), true);
+			assert.ok((await tones(page)).includes(1175), "choices revealed");
 			await answer.press("F2");
 			assert.equal(await choices.isVisible(), true);
 			await answer.press("F2");
@@ -131,6 +139,7 @@ async function main() {
 				await answer.press("Enter");
 			}
 			await page.locator("#feedback[data-result=hit]").waitFor();
+			assert.ok((await tones(page)).includes(784), "correct answer chime");
 			assert.equal(
 				await page.locator("#feedback").getAttribute("data-result"),
 				"hit",
@@ -192,8 +201,10 @@ async function main() {
 			assert.equal(await choices.isVisible(), false);
 			await page.clock.runFor(1999);
 			assert.equal(await choices.isVisible(), false);
+			assert.ok(!(await tones(page)).includes(1175), "no premature hint sound");
 			await page.clock.runFor(1);
 			assert.equal(await choices.isVisible(), true);
+			assert.deepEqual(await tones(page), [880, 1175]);
 			await hearWord(page, page.locator("#log"), "Buchung", mobile);
 			await context.setOffline(false);
 			const kinds = new Set();
@@ -209,6 +220,9 @@ async function main() {
 				await answer.fill(n === 1 ? "fixture-miss" : card.answer.toLowerCase());
 				await answer.press("Enter");
 				await page.locator("#feedback[data-result]").waitFor();
+				const notes = await tones(page);
+				if (n === 1) assert.ok(notes.includes(294), "soft correction");
+				if (n === 4) assert.ok(notes.includes(1047), "three consecutive hits");
 				if (n === 1) {
 					await page.clock.runFor(10000);
 					assert.match(await review.innerText(), /fixture-miss/);
@@ -297,12 +311,17 @@ async function main() {
 				true,
 			);
 			await next.click();
+			assert.ok((await tones(page)).includes(1047), "perfect round fanfare");
+			await page.getByText("操作音", { exact: true }).click();
+			await page.locator("#sound-toggle").click();
+			await tones(page);
 			await page.getByLabel("解答解説を読んでから進める").uncheck();
 			await page.locator("#again").click();
 			await answer.fill("SAP_BR_GL_ACCOUNTANT");
 			await answer.press("Enter");
 			await page.locator("#total").waitFor();
 			assert.equal(await dialog.count(), 0);
+			assert.deepEqual(await tones(page), [], "muted round stays silent");
 			assert.match(await page.locator("#total").innerText(), /1 ／ 1/);
 			assert.match(
 				await page.locator("#log").innerText(),
