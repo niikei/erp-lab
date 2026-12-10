@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b35"><title>コード当番 ｜ ERP Lab</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y7ud7iZC7Cchq6oB1Vf3bH8AHSnd8rsG+6p8r4TL4Do='; style-src 'sha256-deMlzan5Szdg0ogXrR84A7sChOuqTtwGpDoYjVnawAE='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><style>:root {
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DXRYX/5G1xEPMpeqyoDUzm29UlWjluWZr+8wcMKgN/U='; style-src 'sha256-3g0SQmcTb5o/s5FxIRhlNiPgF9sFv77wf5LbPN8L+kM='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><style>:root {
 	font:
 		16px / 1.6 "Hiragino Sans",
 		"Yu Gothic",
@@ -222,7 +222,7 @@ input[type="radio"] {
 	overflow-wrap: anywhere;
 }
 #feedback {
-	margin: 0.65rem 0 0;
+	margin: 0 0 0.75rem;
 	font-weight: 700;
 	color: #245f48;
 }
@@ -321,8 +321,7 @@ footer {
 #review details {
 	margin-block: 0.65rem;
 }
-#reveal-choices,
-#next {
+#reveal-choices {
 	margin-top: 0.65rem;
 }
 #log p,
@@ -360,6 +359,58 @@ footer {
 .memory-note p {
 	margin-block: 0.25rem;
 }
+
+#settings .review-preference {
+	display: block;
+	margin-block: 0.5rem 0;
+}
+body:has(#review-dialog[open]) {
+	overflow: hidden;
+}
+#review-dialog {
+	color: inherit;
+	background: #fffdf6;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	padding: 0;
+	width: min(35rem, calc(100% - 2rem));
+	height: min(34rem, calc(100dvh - 2rem));
+	max-height: 100dvh;
+	box-shadow: 0 14px 54px #102f3545;
+}
+#review-dialog[open] {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	overflow: hidden;
+}
+#review-dialog::backdrop {
+	background: rgb(13 35 33 / 58%);
+}
+.review-body {
+	padding: 1.25rem;
+	overflow: auto;
+	overflow-wrap: anywhere;
+	overscroll-behavior: contain;
+}
+.review-actions {
+	padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+	border-top: 1px solid var(--line);
+}
+#next {
+	width: 100%;
+	min-height: 48px;
+	margin: 0;
+}
+@media (max-width: 660px) {
+	#review-dialog {
+		inset: auto 0 0;
+		margin: 0 auto;
+		width: 100%;
+		max-width: 100%;
+		height: min(36rem, 92dvh);
+		border-radius: 14px 14px 0 0;
+	}
+}
 </style></head>
 <body>
 <header><a href="../index.html">ERP LAB</a><nav><a href="../play/academy.html">業務端末</a><a href="../index.html">英日辞典</a></nav></header>
@@ -367,14 +418,17 @@ footer {
 <div class="board"><section class="ticket" aria-label="出題">
 <div class="status"><span id="position">早押しクイズ</span><span id="score">0 pts</span></div><progress id="progress" aria-label="解答済みの問題" value="0" max="8"></progress>
 <section id="welcome"><h2>工場の朝礼</h2><p>コードから英語名を読む。英語名からコードを打つ。経理・購買・BASIS の問いが順に届きます。</p><button id="start" class="primary" disabled autofocus>当番を始める　↵</button></section>
-<section id="settings" aria-label="出題範囲"><label>タグ <select id="tag"><option value="">すべて</option></select></label><label>難易度 <select id="difficulty"><option value="">すべて</option><option value="1">★☆☆ 基礎</option><option value="2">★★☆ 実務</option><option value="3">★★★ 応用</option></select></label><p id="range"></p><button id="weak" disabled>苦手な問題だけ解く</button><small>直近が不正解、または通算正答率が75%未満の問題を出します。</small><details id="records"><summary>問題別の成績</summary><ul id="attempted"></ul></details></section>
+<section id="settings" aria-label="出題範囲"><label>タグ <select id="tag"><option value="">すべて</option></select></label><label>難易度 <select id="difficulty"><option value="">すべて</option><option value="1">★☆☆ 基礎</option><option value="2">★★☆ 実務</option><option value="3">★★★ 応用</option></select></label><label class="review-preference"><input type="checkbox" id="read-first" checked> 解答解説を読んでから進める</label><small>オフにすると解説は当番記録に残り、そのまま次へ進みます。</small><p id="range"></p><button id="weak" disabled>苦手な問題だけ解く</button><small>直近が不正解、または通算正答率が75%未満の問題を出します。</small><details id="records"><summary>問題別の成績</summary><ul id="attempted"></ul></details></section>
 <section id="round" hidden><p id="topic"></p><p id="question-stats"></p><h2 id="question" aria-live="polite"></h2><div id="answer-controls"><form id="form"><label for="answer">タイピングで回答</label><div class="entry"><input type="text" id="answer" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go"><button>回答 ↵</button></div></form>
-<button id="reveal-choices" type="button" hidden>候補を表示</button><div id="choices" aria-label="回答の候補" hidden></div></div><p id="feedback" role="status"></p><div id="review" hidden></div><button id="next" class="primary" type="button" hidden>次の問題へ　↵</button></section>
+<button id="reveal-choices" type="button" hidden>候補を表示</button><div id="choices" aria-label="回答の候補" hidden></div></div><button id="open-review" type="button" hidden>解説をもう一度開く</button></section>
 <section id="end" hidden><h2 id="total"></h2><p id="summary"></p><button id="again" class="primary">もう一度　↵</button></section>
 <fieldset><legend>候補を表示するタイミング（F2 で切替）</legend><label><input type="radio" name="delay" value="now">すぐ</label><label><input type="radio" name="delay" value="delay" checked>2秒後</label><label><input type="radio" name="delay" value="never">表示しない</label><label><input type="radio" name="delay" value="manual">ボタンで表示</label></fieldset>
 </section><aside><h2>当番記録</h2><p id="lifetime" role="status"></p><p id="empty">読み終えた問題の解説は、ここで読み返せます。</p><ol id="log" reversed></ol></aside></div>
 <footer><a href="https://niikei.github.io/erp-lab/play/academy.html?station=study-architecture">教科書演習 · SAP の構造</a><details><summary>出題資料</summary><p>SAP GUI の取引コードは主にオンプレミス環境を想定しています。英語名は SAP の項目説明と短い表示名を使っています。</p><a href="https://help.sap.com/docs/BI_CONTENT_707/8283ab99b2f540c18afbe5cbb34501e3/67ad8953b97a3d58e10000000a174cb4.html">FI の項目</a> · <a href="https://help.sap.com/saphelp_em700_ehp01/helpdata/en/5c/8ea0e626e442efb109232830faded9/content.htm">購買の項目</a> · <a href="https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611716.html">BASIS の運用</a> · <a href="https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/8a57feade137489098f59374c06f1e0e/a806b753128eb44ce10000000a174cb4.html">購買の取引コード</a></details></footer>
-</main><script>// Shared HTML mirrors must never receive the company's browser storage.
+</main><dialog id="review-dialog" aria-labelledby="feedback">
+<div class="review-body"><h2 id="feedback"></h2><div id="review"></div></div>
+<div class="review-actions"><button id="next" class="primary" type="button" autofocus>次の問題へ　↵</button></div>
+</dialog><script>// Shared HTML mirrors must never receive the company's browser storage.
 const localRecordsAllowed =
 	location.protocol === "file:" ||
 	location.origin === "https://niikei.github.io" ||
@@ -2122,7 +2176,8 @@ function quizHistory() {
 
 (() => {
 	const el = (id) => document.getElementById(id);
-	const choices = el("choices"),
+	const dialog = el("review-dialog"),
+		choices = el("choices"),
 		input = el("answer"),
 		question = el("question");
 	const normalize = (value) =>
@@ -2299,7 +2354,6 @@ function quizHistory() {
 			link.target = "_blank";
 			link.rel = "noopener";
 		}
-		review.hidden = false;
 	}
 	function archiveExplanation() {
 		const c = deck[index];
@@ -2313,7 +2367,6 @@ function quizHistory() {
 		const review = el("review");
 		review.querySelector("details").open = false;
 		li.append(label, stats, ...review.childNodes);
-		review.hidden = true;
 		el("empty").hidden = true;
 		el("log").prepend(li);
 	}
@@ -2344,7 +2397,7 @@ function quizHistory() {
 		locked = false;
 		manualOpen = false;
 		el("answer-controls").hidden = false;
-		el("next").hidden = true;
+		el("open-review").hidden = true;
 		el("question-stats").textContent = countsText(history.get(c.id));
 		el("position").textContent = "第 " + (index + 1) + " 問 ／ " + deck.length;
 		el("topic").textContent = [
@@ -2418,20 +2471,27 @@ function quizHistory() {
 		summarize();
 		el("question-stats").textContent = countsText(row);
 		el("feedback").textContent =
-			(hit ? "✓ 正解　+" + earned + "　" : "正解は ") + c.answer;
+			(hit ? "✓ 正解　" : "不正解　正解は ") +
+			c.answer +
+			(hit ? "　+" + earned : "");
 		el("feedback").dataset.result = hit ? "hit" : "miss";
 		el("next").textContent =
 			index + 1 === deck.length ? "結果を見る　↵" : "次の問題へ　↵";
-		el("next").hidden = false;
+		if (el("read-first").checked) {
+			el("open-review").hidden = false;
+			openReview();
+		} else advance();
+	}
+	function openReview() {
+		dialog.showModal();
+		dialog.querySelector(".review-body").scrollTop = 0;
 		el("next").focus({ preventScroll: true });
-		el("feedback").scrollIntoView({ block: "nearest" });
-		if (el("review").getBoundingClientRect().bottom > window.innerHeight)
-			el("feedback").scrollIntoView({ block: "start" });
 	}
 	function advance() {
 		if (!locked || el("round").hidden || !el("feedback").dataset.result) return;
+		if (dialog.open) dialog.close();
 		archiveExplanation();
-		el("next").hidden = true;
+		el("open-review").hidden = true;
 		index++;
 		if (index < deck.length) {
 			ask();
@@ -2474,6 +2534,7 @@ function quizHistory() {
 	for (const radio of modes) radio.addEventListener("change", displayChoices);
 	document.addEventListener("keydown", (event) => {
 		if (
+			dialog.open ||
 			event.key !== "F2" ||
 			event.ctrlKey ||
 			event.altKey ||
@@ -2496,6 +2557,12 @@ function quizHistory() {
 		displayChoices();
 		focusAnswer();
 	};
+	el("open-review").onclick = openReview;
+	dialog.addEventListener("cancel", (event) => {
+		event.preventDefault();
+		dialog.close();
+		el("open-review").focus();
+	});
 	el("next").onclick = advance;
 	el("next").onkeydown = (event) => {
 		if (event.repeat && (event.key === "Enter" || event.key === " "))

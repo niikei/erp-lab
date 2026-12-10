@@ -220,7 +220,7 @@ input[type="radio"] {
 	overflow-wrap: anywhere;
 }
 #feedback {
-	margin: 0.65rem 0 0;
+	margin: 0 0 0.75rem;
 	font-weight: 700;
 	color: #245f48;
 }
@@ -319,8 +319,7 @@ footer {
 #review details {
 	margin-block: 0.65rem;
 }
-#reveal-choices,
-#next {
+#reveal-choices {
 	margin-top: 0.65rem;
 }
 #log p,
@@ -357,4 +356,56 @@ footer {
 }
 .memory-note p {
 	margin-block: 0.25rem;
+}
+
+#settings .review-preference {
+	display: block;
+	margin-block: 0.5rem 0;
+}
+body:has(#review-dialog[open]) {
+	overflow: hidden;
+}
+#review-dialog {
+	color: inherit;
+	background: #fffdf6;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	padding: 0;
+	width: min(35rem, calc(100% - 2rem));
+	height: min(34rem, calc(100dvh - 2rem));
+	max-height: 100dvh;
+	box-shadow: 0 14px 54px #102f3545;
+}
+#review-dialog[open] {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	overflow: hidden;
+}
+#review-dialog::backdrop {
+	background: rgb(13 35 33 / 58%);
+}
+.review-body {
+	padding: 1.25rem;
+	overflow: auto;
+	overflow-wrap: anywhere;
+	overscroll-behavior: contain;
+}
+.review-actions {
+	padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+	border-top: 1px solid var(--line);
+}
+#next {
+	width: 100%;
+	min-height: 48px;
+	margin: 0;
+}
+@media (max-width: 660px) {
+	#review-dialog {
+		inset: auto 0 0;
+		margin: 0 auto;
+		width: 100%;
+		max-width: 100%;
+		height: min(36rem, 92dvh);
+		border-radius: 14px 14px 0 0;
+	}
 }
