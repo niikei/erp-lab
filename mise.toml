@@ -93,6 +93,7 @@ run = [
   "npm ci --prefix checks/browser --ignore-scripts --no-audit --no-fund",
   "node checks/browser/public.cjs",
   "node checks/browser/night-desk.cjs",
+  "node checks/browser/code-desk.cjs",
   "node checks/browser/desk-feedback.cjs",
   "node checks/browser/entry-feedback.cjs",
   "node checks/browser/academy.cjs",

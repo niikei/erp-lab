@@ -67,6 +67,7 @@
 #include "statements.typ"
 #include "research.typ"
 #include "sap.typ"
+#include "architecture.typ"
 #include "fi-reference.typ"
 #include "field-guide.typ"
 #include "cutover.typ"

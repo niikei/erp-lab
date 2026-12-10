@@ -231,16 +231,16 @@ def case_catalog():
     return cases
 
 
-def publish_night_desk(site):
-    source = ROOT / "browser/night-desk"
-    out = site / "night-desk"
+def publish_desk(site, name):
+    source = ROOT / "browser" / name
+    out = site / name
     shutil.copytree(source, out, dirs_exist_ok=True)
     html = (source / "index.html").read_text()
     style = (source / "desk.css").read_text()
     includes = re.compile(r'<script src="([./\w-]+\.js)" defer></script>')
     script = "\n".join((source / name).read_text() for name in includes.findall(html))
     if "</script" in script.lower() or "</style" in style.lower():
-        raise ValueError("embedded night desk asset contains a closing tag")
+        raise ValueError("embedded game asset contains a closing tag")
     policy = (
         f"default-src 'none'; script-src 'sha256-{content_hash(script)}'; "
         f"style-src 'sha256-{content_hash(style)}'; connect-src 'none'; "
@@ -312,7 +312,8 @@ def main():
     (out / "cases.json").write_text(
         json.dumps(case_catalog(), ensure_ascii=False, separators=(",", ":"))
     )
-    publish_night_desk(site)
+    for name in ["night-desk", "code-desk"]:
+        publish_desk(site, name)
     bundle(out, site / "play/academy.html")
     (site / "pdf").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "output/reference.html", site / "index.html")
