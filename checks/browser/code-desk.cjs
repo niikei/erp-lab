@@ -345,11 +345,11 @@ async function main() {
 						.filter((a) => a.href.startsWith("data:audio/mpeg"))
 						.map((a) => a.textContent),
 				);
-				return rootEntries
+				return [...rootEntries, ...sapWords]
 					.filter((r) =>
 						[r.german, ...(r.also || [])].some((name) => !clips.has(name)),
 					)
-					.map((r) => r.code);
+					.map((r) => r.code || r.german);
 			});
 			assert.deepEqual(missingClips, []);
 			for (const [query, code] of [
@@ -423,6 +423,56 @@ async function main() {
 				mobile,
 			);
 			assert.equal(await review.locator(".memory-note").count(), 0);
+			await page.goto(new URL("code-desk/?lexicon=", site).href);
+			await page.getByRole("link", { name: "ドイツ語の単語で遊ぶ" }).click();
+			await page.locator("#start:enabled").waitFor();
+			assert.match(await page.locator("#range").innerText(), /48 問/);
+			await page.locator("input[value=now]").check();
+			await page.locator("#start:enabled").click();
+			await page.locator("#question[data-card]").waitFor();
+			const seenWords = new Set(),
+				seenTasks = new Set();
+			for (let i = 0; i < 8; i++) {
+				const c = await page.evaluate(() =>
+					dispatchCards.find(
+						(card) =>
+							card.id === document.getElementById("question").dataset.card,
+					),
+				);
+				seenWords.add(c.word.german);
+				seenTasks.add(c.wordTask);
+				if (c.wordTask === "read") {
+					await hearWord(
+						page,
+						page.locator("#spoken-prompt"),
+						c.word.german,
+						mobile,
+					);
+					assert.ok(
+						(await choices.locator("button").allTextContents()).every((text) =>
+							text.includes("（"),
+						),
+					);
+					await answer.fill(i === 0 ? c.word.japanese : c.word.english);
+					await answer.press("Enter");
+				} else {
+					assert.equal(await page.locator("#spoken-prompt button").count(), 0);
+					if (c.wordTask === "apply") assert.ok(c.question.includes("□"));
+					await choices
+						.getByRole("button", { name: c.answer, exact: true })
+						.click();
+				}
+				await page.locator("#feedback[data-result=hit]").waitFor();
+				assert.ok((await review.locator(".word-detail a").count()) >= 2);
+				assert.ok(
+					(await review.locator(".word-detail mark").allTextContents()).every(
+						(text) => text.toLowerCase() === c.word.german.toLowerCase(),
+					),
+				);
+				await next.click();
+			}
+			assert.equal(seenWords.size, 8);
+			assert.equal(seenTasks.size, 3);
 			assert.deepEqual(errors, []);
 			assert.deepEqual(violations, []);
 			await context.close();

@@ -302,6 +302,13 @@ const otherTransactions = {
 };
 
 function choiceMeaning(card, choice) {
+	if (card.word) {
+		const read = card.wordTask === "read";
+		const other = sapWords.find(
+			(w) => (read ? w.meaning : w.german) === choice,
+		);
+		return other && (read ? other.german : other.meaning);
+	}
 	if (card.rootCode) {
 		const entry =
 			card.direction === "de-code"
