@@ -40,27 +40,34 @@ const germanPronunciation = (() => {
 			button.after(message);
 		});
 	}
-	function append(parent, text) {
-		for (const part of text.split(terms)) {
-			if (!clips.has(part)) {
-				parent.append(part);
-				continue;
-			}
-			const button = document.createElement("button");
-			button.type = "button";
-			button.className = "pronunciation";
-			button.setAttribute("aria-label", part + " のドイツ語の発音を聞く");
-			const word = document.createElement("span");
-			word.lang = "de";
-			word.textContent = part;
-			button.append(word);
-			button.onclick = () => play(button, part);
-			parent.append(button);
+	function wordButton(marked) {
+		const term = marked.replaceAll("[", "").replaceAll("]", "");
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = "pronunciation";
+		button.setAttribute("aria-label", term + " のドイツ語の発音を聞く");
+		const word = document.createElement("span");
+		word.lang = "de";
+		for (const part of marked.split(/(\[[^\]]+\])/g)) {
+			if (part.startsWith("[")) {
+				const mark = document.createElement("mark");
+				mark.textContent = part.slice(1, -1);
+				word.append(mark);
+			} else word.append(part);
 		}
+		button.append(word);
+		button.onclick = () => play(button, term);
+		return button;
+	}
+	function append(parent, text, plainTerm) {
+		for (const part of text.split(terms))
+			parent.append(
+				clips.has(part) && part !== plainTerm ? wordButton(part) : part,
+			);
 	}
 	player.addEventListener("ended", clearState);
 	document.addEventListener("visibilitychange", () => {
 		if (document.hidden) stop();
 	});
-	return { append, stop };
+	return { append, stop, wordButton };
 })();

@@ -1,5 +1,10 @@
 (() => {
 	const el = (id) => document.getElementById(id);
+	const params = new URLSearchParams(location.search);
+	if (params.has("lexicon")) {
+		openRootDictionary(params.get("lexicon"));
+		return;
+	}
 	const dialog = el("review-dialog"),
 		choices = el("choices"),
 		input = el("answer"),
@@ -147,6 +152,7 @@
 			"判断",
 			"用語",
 			"Fiori App ID",
+			"語源",
 		]))
 			take((c) => c.kind === kind);
 		return [...result, ...all].slice(0, 8);
@@ -170,26 +176,32 @@
 				"今回の回答　" + value + (meaning ? "（" + meaning + "）" : ""),
 			);
 		}
+		const root = rootForCard(c);
+		if (root) review.append(rootDetail(root, true));
 		const note = memoryFor(c);
 		if (note) {
 			const aside = add(review, "div", "");
 			aside.className = "memory-note";
 			add(aside, "strong", note.title || "覚え方");
-			germanPronunciation.append(add(aside, "p", ""), note.cue);
-			if (note.source) {
+			germanPronunciation.append(add(aside, "p", ""), note.cue, root?.german);
+			if (
+				note.source &&
+				(note.source !== root?.source ||
+					(note.name && note.name !== root?.german))
+			) {
 				const origin = add(aside, "p", "");
-				if (note.name) {
+				if (note.name && note.name !== root?.german) {
 					origin.append(note.label + "　");
 					germanPronunciation.append(origin, note.name);
 					origin.append("　");
 				}
-				const link = add(origin, "a", "SAP の資料");
+				const link = add(origin, "a", root ? "覚え方の参考資料" : "SAP の資料");
 				link.href = note.source;
 				link.target = "_blank";
 				link.rel = "noopener";
 			}
 		}
-		add(review, "p", c.explanation);
+		if (!c.direction) add(review, "p", c.explanation);
 		const details = document.createElement("details");
 		review.append(details);
 		add(details, "summary", "問題・用語・用例を読む");
@@ -279,6 +291,12 @@
 		const c = deck[index];
 		locked = false;
 		manualOpen = false;
+		const hint = el("root-hint");
+		hint.hidden = !rootForCard(c);
+		hint.textContent = c.direction ? "意味のヒント" : "ドイツ語ヒント";
+		hint.setAttribute("aria-expanded", "false");
+		el("root-clue").hidden = true;
+		el("root-clue").replaceChildren();
 		el("answer-controls").hidden = false;
 		el("open-review").hidden = true;
 		el("question-stats").textContent = countsText(history.get(c.id));
@@ -462,6 +480,21 @@
 		e.preventDefault();
 		answer(input.value);
 	});
+	el("root-hint").onclick = () => {
+		if (locked) return;
+		const card = deck[index];
+		const root = rootForCard(card);
+		const clue = el("root-clue");
+		clue.hidden = !clue.hidden;
+		el("root-hint").setAttribute("aria-expanded", String(!clue.hidden));
+		germanPronunciation.stop();
+		if (clue.hidden) return;
+		clue.replaceChildren();
+		if (card.direction !== "code-de")
+			clue.append(germanPronunciation.wordButton(root.german));
+		if (card.direction)
+			clue.append("　" + root.exampleEn + "　" + root.exampleJa);
+	};
 	el("reveal-choices").onclick = () => {
 		manualOpen = true;
 		displayChoices();
@@ -482,6 +515,8 @@
 	for (const tag of [...new Set(dispatchCards.flatMap((c) => c.tags))].sort()) {
 		el("tag").add(new Option(tag, tag));
 	}
+	if (Object.hasOwn(rootDirections, params.get("practice")))
+		el("tag").value = rootDirections[params.get("practice")];
 	el("start").onclick = el("again").onclick = () => start(false);
 	el("weak").onclick = () => start(true);
 	el("tag").onchange = el("difficulty").onchange = summarize;

@@ -439,3 +439,68 @@ button.pronunciation[data-playing] {
 .pronunciation-error {
 	display: block;
 }
+
+#root-dictionary {
+	max-width: 48rem;
+	padding-bottom: 3rem;
+}
+#root-dictionary input {
+	display: block;
+	width: 100%;
+	margin: 0.4rem 0;
+}
+#root-dictionary nav,
+.root-links {
+	display: flex;
+	gap: 0.5rem 1rem;
+	flex-wrap: wrap;
+}
+#root-count,
+#root-results small {
+	color: #465951;
+}
+#root-results details {
+	border-top: 1px solid var(--line);
+	padding: 0.65rem 0;
+}
+#root-results summary {
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+#root-results summary small {
+	display: block;
+	margin-left: 1.2rem;
+}
+.root-detail {
+	background: #f2f3e8;
+	border-left: 0.25rem solid #3b7768;
+	padding: 0.4rem 0.85rem;
+	overflow-wrap: anywhere;
+}
+.root-detail p {
+	margin: 0.4rem 0;
+}
+.root-detail .root-example,
+.root-links {
+	font-size: 0.9rem;
+}
+.root-detail mark {
+	background: #ffdda4;
+	color: #402a13;
+	font-weight: 800;
+}
+#root-clue {
+	margin: 0.5rem 0;
+}
+@media (max-width: 38rem) {
+	header nav {
+		gap: 0.5rem;
+		font-size: 0.9rem;
+		flex-wrap: wrap;
+		justify-content: end;
+	}
+	.root-detail button {
+		max-width: 100%;
+		overflow-wrap: anywhere;
+	}
+}
