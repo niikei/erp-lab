@@ -159,3 +159,16 @@ header a {
 .equation:has(math[display="block"]) {
 	display: block;
 }
+
+.diagram-pair {
+	padding-block: 0.4rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	gap: 1rem;
+	align-items: start;
+}
+.diagram-pair svg {
+	width: 100% !important;
+	max-width: 23rem;
+	justify-self: center;
+}
