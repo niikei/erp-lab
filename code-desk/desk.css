@@ -415,6 +415,10 @@ body:has(#review-dialog[open]) {
 		font-size: 0.84rem;
 		border-bottom: 1px solid var(--line);
 	}
+	#swipe-label[data-ready] {
+		color: var(--green);
+		font-weight: 700;
+	}
 	#lower-review {
 		display: grid;
 		justify-items: center;
