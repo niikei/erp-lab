@@ -10,9 +10,9 @@ async function main() {
 	const corpus = JSON.parse(
 		fs.readFileSync(path.join(root, "book/terms.json"), "utf8"),
 	);
-	const url =
-		process.env.ERP_LAB_SITE ||
-		pathToFileURL(path.join(root, "output/reference.html")).href;
+	const url = process.env.ERP_LAB_SITE
+		? new URL("reference.html", process.env.ERP_LAB_SITE).href
+		: pathToFileURL(path.join(root, "output/reference.html")).href;
 	const gameUrl = process.env.ERP_LAB_SITE
 		? new URL("play/academy.html", url).href
 		: pathToFileURL(path.join(root, "play/academy.html")).href;

@@ -212,7 +212,10 @@ async function main() {
 			const review = page.locator("#review");
 			assert.match(await review.innerText(), /Buchungsdatum/);
 			assert.ok(
-				await review.getByRole("link", { name: "SAP の資料" }).isVisible(),
+				await review
+					.locator(":scope > .root-detail")
+					.getByRole("link", { name: "SAP の資料" })
+					.isVisible(),
 			);
 			assert.ok(
 				await review
@@ -225,6 +228,12 @@ async function main() {
 			);
 			await context.setOffline(true);
 			await hearWord(page, review, "Buchungsdatum", mobile);
+			const tablePanel = review.getByRole("region", { name: "左側のテーブル" });
+			assert.match(
+				await tablePanel.innerText(),
+				/Accounting Document Header（会計伝票ヘッダ）/,
+			);
+			await hearWord(page, tablePanel, "Buchhaltungsbelegkopf", mobile);
 			assert.equal(
 				await review
 					.getByRole("button", { name: "Posting Date のドイツ語の発音を聞く" })
@@ -621,7 +630,9 @@ async function main() {
 			await page.goto(new URL("code-desk/?practice=table-field", site).href);
 			await page.locator("#start:enabled").click();
 			await page.locator("#question[data-card]").waitFor();
-			const tableCases = new Set();
+			const tableCases = new Set(),
+				fieldDirections = new Set(),
+				tableDirections = new Set();
 			for (let i = 0; i < 8; i++) {
 				const c = await page.evaluate(() =>
 					dispatchCards.find(
@@ -635,23 +646,33 @@ async function main() {
 					await page.locator("#question").getAttribute("aria-label"),
 				].join(" ");
 				assert.ok(!prompt.includes(c.answer));
-				if (c.id === "table-code/EKKO-BUKRS")
-					assert.ok(prompt.includes("□-BUKRS"));
+				if (!c.tableCode) {
+					tableDirections.add(c.kind);
+					assert.doesNotMatch(prompt, /□|BUKRS|MATNR|BUDAT|BSCHL|右側|左側/);
+				} else fieldDirections.add(c.kind);
 				await answer.fill(c.answer);
 				await answer.press("Enter");
 				await page.locator("#feedback[data-result=hit]").waitFor();
-				if (c.id.endsWith("EKKO-BUKRS"))
-					assert.match(
-						await review.innerText(),
-						/左側 EKKO は Purchasing Document Header.*右側 BUKRS は Company Code/,
+				if (c.tableCode) {
+					const table = await page.evaluate(
+						(code) => rootsByCode.get(code),
+						c.tableCode,
 					);
+					assert.match(await tablePanel.innerText(), new RegExp(table.english));
+					assert.ok(
+						await tablePanel
+							.getByRole("button", {
+								name: table.german + " のドイツ語の発音を聞く",
+								exact: true,
+							})
+							.isVisible(),
+					);
+				} else assert.equal(await tablePanel.count(), 0);
 				await next.click();
 			}
 			assert.equal(tableCases.size, 8);
-			assert.ok(
-				tableCases.has("table-code/EKKO-BUKRS") &&
-					tableCases.has("table-name/EKKO-BUKRS"),
-			);
+			assert.equal(fieldDirections.size, 2);
+			assert.equal(tableDirections.size, 2);
 			assert.deepEqual(errors, []);
 			assert.deepEqual(violations, []);
 			await context.close();

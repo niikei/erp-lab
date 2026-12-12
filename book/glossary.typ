@@ -1,3 +1,9 @@
+// The reflowable edition cites the page in the printed edition.
+#let print-page(key) = context {
+  if target() == "html" { json("../target/book-pages.json").at(key) } else {
+    counter(page).at(label(key)).first()
+  }
+}
 #import "terms.typ": anchor, cases, records, sources, term
 
 = 英和用語辞典 <dictionary>
@@ -50,7 +56,7 @@ WHERE dialogue_key = 'wrong-invoice' ORDER BY turn_number;
     } \
     #link(label(
       "case-" + item.key,
-    ))[症例の本文 #context counter(page).at(label("case-" + item.key)).first() 頁]
+    ))[症例の本文 #print-page("case-" + item.key) 頁]
   ]
 }
 
@@ -140,9 +146,7 @@ SAP S/4HANA Cloud Public Edition 2608 のアプリを ID 順に掲げる。同�
     .map(item => (
       link(anchor(item.key), item.japanese),
       link(anchor(item.key), item.english),
-      link(anchor(item.key))[#context (
-        counter(page).at(anchor(item.key)).first()
-      )],
+      link(anchor(item.key))[#print-page("glossary-" + item.key)],
     ))
     .flatten(),
 )

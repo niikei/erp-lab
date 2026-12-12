@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bc4n5K0e6arIj4PxXxvQY9eFbFwp6jOY3D8YWdcvZQo='; style-src 'sha256-dqa/ncqN/qcTfOzuhMhWXmEEdH4Kq2aKCT8rKny6EKc='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tnTR43tUevUI0SavmeZ+USLIZNlgxERjxInJexqHhbQ='; style-src 'sha256-dqa/ncqN/qcTfOzuhMhWXmEEdH4Kq2aKCT8rKny6EKc='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FI 用語・症状辞典 ｜ ERP Lab</title>
 <style>:root {
@@ -252,7 +252,7 @@ select:focus-visible {
 	}
 }
 </style>
-<header><strong>ERP Lab</strong><nav aria-label="教材"><a href="https://niikei.github.io/erp-lab/play/academy.html">工場経理の当直手帳</a><a href="https://niikei.github.io/erp-lab/code-desk/">コード当番で遊ぶ</a><a href="https://niikei.github.io/erp-lab/code-desk/?lexicon=">SAP 語源辞典</a><a href="https://niikei.github.io/erp-lab/night-desk/">月末夜勤局で遊ぶ</a><a href="https://niikei.github.io/erp-lab/lab/">演習帳簿を開く ↗</a><a href="pdf/erp-lab.pdf">教科書を開く ↗</a></nav></header>
+<header><a href="https://niikei.github.io/erp-lab/"><strong>ERP Lab</strong></a><nav aria-label="教材"><a href="https://niikei.github.io/erp-lab/play/academy.html">工場経理の当直手帳</a><a href="https://niikei.github.io/erp-lab/code-desk/">コード当番で遊ぶ</a><a href="https://niikei.github.io/erp-lab/code-desk/?lexicon=">SAP 語源辞典</a><a href="https://niikei.github.io/erp-lab/night-desk/">月末夜勤局で遊ぶ</a><a href="https://niikei.github.io/erp-lab/lab/">演習帳簿を開く ↗</a><a href="https://niikei.github.io/erp-lab/book/">教科書を読む</a><a href="pdf/erp-lab.pdf">PDF 版</a></nav></header>
 <main>
 <h1>FI 用語・症状辞典</h1>
 <div class="controls">
@@ -488,7 +488,7 @@ function display(e) {
 		const box = element("div", undefined, "practice-links");
 		const published =
 			["https:", "http:"].includes(location.protocol) &&
-			/\/erp-lab\/(?:index\.html)?$/.test(location.pathname);
+			/\/erp-lab\/(?:reference\.html)?$/.test(location.pathname);
 		const game = new URL(
 			"play/academy.html",
 			published ? location.href : "https://niikei.github.io/erp-lab/",
@@ -538,7 +538,15 @@ function display(e) {
 			"pdf/erp-lab.pdf#page=" + page,
 		);
 	link.className = "jump";
-	detail.append(ul, link);
+	detail.append(
+		ul,
+		anchor(
+			"教科書の本文を読む",
+			"https://niikei.github.io/erp-lab/book/#" + e.anchor,
+		),
+		"　",
+		link,
+	);
 }
 function render(keepSelection = false) {
 	const matches = dictionary.search(q.value, group.value);

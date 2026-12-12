@@ -179,6 +179,7 @@ def main():
             )
         )
         vocabulary = json.loads((ROOT / "book/terms.json").read_text(encoding="utf8"))
+        (TARGET / "book-pages.json").write_text(json.dumps(pages))
         vocabulary["pages"] = pages
         expected = {f"glossary-{t['key']}" for t in vocabulary["terms"]}
         expected.update(f"case-{c['key']}" for c in vocabulary["cases"])

@@ -124,7 +124,7 @@ function display(e) {
 		const box = element("div", undefined, "practice-links");
 		const published =
 			["https:", "http:"].includes(location.protocol) &&
-			/\/erp-lab\/(?:index\.html)?$/.test(location.pathname);
+			/\/erp-lab\/(?:reference\.html)?$/.test(location.pathname);
 		const game = new URL(
 			"play/academy.html",
 			published ? location.href : "https://niikei.github.io/erp-lab/",
@@ -174,7 +174,15 @@ function display(e) {
 			"pdf/erp-lab.pdf#page=" + page,
 		);
 	link.className = "jump";
-	detail.append(ul, link);
+	detail.append(
+		ul,
+		anchor(
+			"教科書の本文を読む",
+			"https://niikei.github.io/erp-lab/book/#" + e.anchor,
+		),
+		"　",
+		link,
+	);
 }
 function render(keepSelection = false) {
 	const matches = dictionary.search(q.value, group.value);

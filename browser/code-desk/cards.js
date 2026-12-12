@@ -319,6 +319,7 @@ for (const { table, title, desk, fields } of fieldGroups) {
 				aliases,
 				explanation,
 				fullCode,
+				tableCode: table,
 			},
 			{
 				desk,
@@ -330,6 +331,7 @@ for (const { table, title, desk, fields } of fieldGroups) {
 				aliases: [fullCode],
 				explanation,
 				fullCode,
+				tableCode: table,
 			},
 		);
 	}
@@ -386,66 +388,38 @@ for (const [desk, type, code, name, japanese, ...aliases] of namedCodes) {
 	});
 }
 
-// Use a representative field to practise reading both sides of TABLE-FIELD.
-// BUKRS occurs in multiple tables, so the reverse prompt identifies the table's role.
 const tableFieldTag = "テーブルと列";
-const practiceFields = {
-	EKKO: "BUKRS",
-	EKPO: "MATNR",
-	BKPF: "BUDAT",
-	BSEG: "BSCHL",
+// These ID suffixes are retained for learners with existing attempt records.
+const tableRecordKeys = {
+	EKKO: "EKKO-BUKRS",
+	EKPO: "EKPO-MATNR",
+	BKPF: "BKPF-BUDAT",
+	BSEG: "BSEG-BSCHL",
 };
 const tableNames = namedCodes.filter((item) => item[1] === "Table");
-for (const { table, title, desk, fields } of fieldGroups) {
-	const [, , , , japanese, ...aliases] = tableNames.find(
-		(item) => item[2] === table,
-	);
-	const [field, englishField, japaneseField] = fields.find(
-		([code]) => code === practiceFields[table],
-	);
-	const ref = table + "-" + field;
-	const explanation =
-		ref +
-		" の左側 " +
-		table +
-		" は " +
-		title +
-		"（" +
-		japanese +
-		"）、右側 " +
-		field +
-		" は " +
-		englishField +
-		"（" +
-		japaneseField +
-		"）。";
+for (const [desk, , table, title, japanese, ...aliases] of tableNames) {
 	const others = tableNames.filter((item) => item[2] !== table);
-	const shared = { desk, fullCode: table, context: tableFieldTag, explanation };
+	const shared = {
+		desk,
+		fullCode: table,
+		context: tableFieldTag,
+		explanation: table + "　" + title + "（" + japanese + "）。",
+	};
 	dispatchCards.push(
 		{
 			...shared,
-			id: "table-name/" + ref,
+			id: "table-name/" + tableRecordKeys[table],
 			kind: "English name",
-			question: ref + " の左側「" + table + "」が表すテーブルの英語名は？",
+			question: table + " は何を扱うテーブル？ 英語名で答えてください。",
 			answer: title,
 			aliases,
 			alternatives: others.map((item) => item[3]),
 		},
 		{
 			...shared,
-			id: "table-code/" + ref,
+			id: "table-code/" + tableRecordKeys[table],
 			kind: "Table",
-			question:
-				title +
-				"（" +
-				japanese +
-				"）の " +
-				englishField +
-				"（" +
-				japaneseField +
-				"）を読む。□-" +
-				field +
-				" の □ に入るテーブル名は？",
+			question: title + "（" + japanese + "）のテーブル名は？",
 			answer: table,
 			alternatives: others.map((item) => item[2]),
 		},

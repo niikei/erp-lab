@@ -270,9 +270,42 @@ def publish_desk(site, name):
     html = html.replace("</body>", f"<script>{script}</script></body>")
     (out / "index.html").write_text(
         html.replace("../../play/academy.html", "../play/academy.html").replace(
-            "../../output/reference.html", "../index.html"
+            "../../output/reference.html", "../reference.html"
         )
     )
+
+
+def publish_home(site):
+    source = ROOT / "browser/home"
+    for name in ("index.html", "home.css", "legacy.js", "workshop.jpg"):
+        shutil.copyfile(source / name, site / name)
+    shutil.copyfile(ROOT / "output/reference.html", site / "reference.html")
+    reader = site / "book"
+    reader.mkdir(exist_ok=True)
+    html = reader / "index.html"
+    subprocess.run(
+        [
+            "typst",
+            "compile",
+            "--features",
+            "html",
+            "--root",
+            ROOT,
+            "--font-path",
+            TARGET / "book-fonts",
+            "--ignore-system-fonts",
+            ROOT / "book/web.typ",
+            html,
+        ],
+        check=True,
+    )
+    content = html.read_text().replace(
+        "</head>", '<link rel="stylesheet" href="reader.css"></head>'
+    )
+    # A scrollable HTML parent keeps wide MathML accessible on small screens.
+    content = re.sub(r"<math(?=[ >])", '<span class="equation"><math', content)
+    html.write_text(content.replace("</math>", "</math></span>"))
+    shutil.copyfile(source / "reader.css", reader / "reader.css")
 
 
 def main():
@@ -293,8 +326,9 @@ def main():
     html = (
         (ROOT / "ui/index.html")
         .read_text()
-        .replace('href="/"', 'href="./"')
-        .replace('href="/reference.html"', 'href="../"')
+        .replace('href="/"', 'href="../"')
+        .replace('href="/reference.html"', 'href="../reference.html"')
+        .replace('href="/pdf/erp-lab.pdf"', 'href="../book/"')
         .replace('href="/pdf/', 'href="../pdf/')
         .replace('href="/style.css"', 'href="./style.css"')
         .replace('src="/ui.js"', 'src="./ui.js"')
@@ -333,7 +367,7 @@ def main():
         publish_desk(site, name)
     bundle(out, site / "play/academy.html")
     (site / "pdf").mkdir(exist_ok=True)
-    shutil.copyfile(ROOT / "output/reference.html", site / "index.html")
+    publish_home(site)
     shutil.copyfile(ROOT / "output/pdf/erp-lab.pdf", site / "pdf/erp-lab.pdf")
     print(f"Browser workbench and reading edition ready in {site}")
 

@@ -54,9 +54,13 @@ def syllabus():
             visit(child)
 
     visit("main")
-    assert keys == set(blocks) | {"main", "reading", "glossary", "dialogues"}, (
-        keys ^ set(blocks)
-    )
+    assert keys == set(blocks) | {
+        "main",
+        "chapters",
+        "reading",
+        "glossary",
+        "dialogues",
+    }, keys ^ set(blocks)
     lessons = {}
     for key, cards in blocks.items():
         headings = re.findall(

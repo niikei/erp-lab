@@ -1,0 +1,161 @@
+:root {
+	color-scheme: light;
+	--ink: #193932;
+	--link: #215d50;
+	--rule: #c0cabe;
+	scroll-padding-top: 4.6rem;
+	background: #faf9f2;
+	color: var(--ink);
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	font:
+		1.05rem / 1.95 "Hiragino Mincho ProN",
+		"Yu Mincho",
+		serif;
+	overflow-wrap: anywhere;
+}
+header {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: #15392f;
+	color: #fff7e6;
+	padding: 0.65rem max(4vw, calc((100vw - 880px) / 2));
+	display: flex;
+	gap: 1.2rem;
+	align-items: center;
+	font:
+		600 0.9rem / 1.75 "Hiragino Sans",
+		sans-serif;
+}
+header a {
+	color: inherit;
+	text-decoration: none;
+}
+header a:first-child {
+	margin-right: auto;
+	white-space: nowrap;
+	font:
+		700 1.15rem "Instrument Sans",
+		sans-serif;
+}
+main {
+	max-width: 820px;
+	margin: auto;
+	padding: clamp(1.2rem, 4vw, 3rem) clamp(1rem, 4vw, 2.6rem) 6rem;
+}
+h1,
+h2,
+h3,
+h4 {
+	line-height: 1.5;
+	text-wrap: pretty;
+}
+h1 {
+	font-size: clamp(2rem, 6vw, 3.75rem);
+	margin: 0;
+	letter-spacing: -0.045em;
+}
+h1 + p {
+	margin: 0 0 1.4rem;
+	color: #516356;
+}
+h2 {
+	border-top: 2px solid var(--ink);
+	margin-top: 3.5rem;
+	padding-top: 1.3rem;
+	font-size: clamp(1.5rem, 4vw, 2.1rem);
+}
+h3 {
+	margin-top: 2.2rem;
+}
+h4 {
+	margin-top: 1.5rem;
+}
+a {
+	color: var(--link);
+	text-underline-offset: 0.18em;
+}
+a:focus-visible,
+summary:focus-visible {
+	outline: 3px solid #be622b;
+	outline-offset: 3px;
+}
+details {
+	padding: 0.7rem 1rem;
+	background: #e8eee1;
+	border: 1px solid var(--rule);
+	margin-bottom: 1.6rem;
+}
+summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+nav ol {
+	padding-left: 1.2rem;
+}
+nav > ol {
+	padding-left: 0;
+}
+nav ol > li > div a {
+	font-weight: bold;
+}
+.prefix {
+	color: #486a58;
+}
+pre {
+	font-size: 0.87rem;
+	padding: 1rem;
+	background: #e9ede4;
+	overflow: auto;
+}
+table {
+	display: block;
+	max-width: 100%;
+	overflow-x: auto;
+	border-collapse: collapse;
+	font-size: 0.9em;
+	line-height: 1.6;
+}
+td,
+th {
+	border-bottom: 1px solid var(--rule);
+	padding: 0.4rem 0.6rem;
+	min-width: 5em;
+	text-align: left;
+}
+th {
+	background: #e8ede3;
+}
+math[display="block"] {
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 0.5rem 0;
+}
+svg,
+img {
+	max-width: 100%;
+	height: auto !important;
+}
+header a {
+	color: #fff7e6;
+}
+
+.equation {
+	max-width: 100%;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+.equation {
+	display: inline-block;
+	vertical-align: middle;
+	line-height: 1.4;
+}
+
+.equation:has(math[display="block"]) {
+	display: block;
+}

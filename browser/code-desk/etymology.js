@@ -114,7 +114,11 @@ function rootDetail(entry, review = false) {
 		);
 		section.append(cue);
 	}
-	section.append(rootElement("p", entry.parts));
+	const parts = rootElement("p", "");
+	if (entry.kind === "表")
+		germanPronunciation.append(parts, entry.parts, entry.german);
+	else parts.textContent = entry.parts;
+	section.append(parts);
 	if (entry.also) {
 		const names = rootElement("small", "別表記　");
 		for (const name of entry.also)

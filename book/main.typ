@@ -53,27 +53,7 @@
 #text(size: 10pt)[日本語版　／　英和会計用語辞典付]
 #pagebreak()
 #outline(title: [目次], depth: 2)
-#include "reading.typ"
-#include "foundations.typ"
-#include "casebook.typ"
-#include "payment-figures.typ"
-#include "cash-matching.typ"
-#include "finance-desk.typ"
-#include "supplier-advance.typ"
-#include "closing-labs.typ"
-#include "cost-centers.typ"
-#include "taxes.typ"
-#include "year-end.typ"
-#include "statements.typ"
-#include "research.typ"
-#include "sap.typ"
-#include "architecture.typ"
-#include "fi-reference.typ"
-#include "field-guide.typ"
-#include "cutover.typ"
-#include "recovery.typ"
-#include "practicum.typ"
-#include "glossary.typ"
+#include "chapters.typ"
 
 // Page numbers for the offline dictionary come from this exact typesetting.
 #context {

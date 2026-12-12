@@ -2,7 +2,7 @@
 
 自転車を十台組み立て始め、八台が完成し、五台を引き渡した。月末に残る二台と三台は、決算書のどこに現れるか。Rust と SQLite の帳簿で一社の取引を記録し、数量・金額・元伝票を突き合わせる。
 
-**[ブラウザで帳簿を開く](https://niikei.github.io/erp-lab/lab/)** · **[教科書を読む（日本語 PDF）](https://github.com/niikei/erp-lab/releases/latest/download/erp-lab.pdf)** · **[FI 用語・症状辞典で引く](https://niikei.github.io/erp-lab/)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
+**[教材ホーム](https://niikei.github.io/erp-lab/)** · **[ブラウザで帳簿を開く](https://niikei.github.io/erp-lab/lab/)** · **[教科書をブラウザで読む](https://niikei.github.io/erp-lab/book/)** · **[FI 用語・症状辞典で引く](https://niikei.github.io/erp-lab/reference.html)** · [オフライン版](output/reference.html) · [Typst 原稿](book/main.typ) · [英和辞典の DuckDB](book/dictionary.duckdb) · [Lean の証明](proof/Journal.lean)
 
 伝票・帳票・教材の日付は `YYYY-MM-DD` で表す。たとえば FB01 の転記日には `2026-07-31` と入力する。SAP S/4HANA Cloud の業務ユーザー設定では、この表示は日付書式コード `6` に当たる。[SAP Help · DateFormatCode](https://help.sap.com/docs/SAP_S4HANA_CLOUD/f1531d40f450474dbf95f0404cb62007/640fb5fa26664a7486de073b1882405c.html)
 
@@ -10,7 +10,7 @@
 
 [SAP 語源辞典を引く](https://niikei.github.io/erp-lab/code-desk/?lexicon=)。36項目をコード・ドイツ語・英語名・日本語で検索できる。例えば `Kopf` と引くと会計伝票と購買伝票のヘッダが並ぶ。ドイツ語の発音、綴りの手掛かり、英日対訳の用例、出典を各項目に収録した。辞典の見出し語には双方向の練習問題があり、通常のコード問題でも収録語は「ドイツ語ヒント」と解答解説で参照できる。
 
-[コード当番を遊ぶ](https://niikei.github.io/erp-lab/code-desk/)。経理・購買・製造・BASIS・クラウド運用の496問から、最大8問ずつ出題する。英語名、取引コード、列名、現場での判断をタイピングでも四択でも答えられる。[テーブルと列の練習](https://niikei.github.io/erp-lab/code-desk/?practice=table-field)では、EKKO-BUKRS などの左側のテーブル名とその英語名を問う。候補は標準で問題文が出そろって2秒後に現れる。F2 または画面上で「すぐ」「2秒後」「表示しない」「ボタンで表示」を切り替えられる。標準では回答後に正解と解説がポップアップで開く。解説をスクロールしても下端の「次の問題へ」は同じ位置にあり、タップまたは Enter で進める。スマホでは解説本文を左へスワイプしても進める。左に引くと右端に次の問題番号が現れる。上端は左右どこからでも下に引ける。本文も先頭から下に引くと問題に戻り、途中ではそのままスクロールできる。関連する問題には覚え方と、出典のある略称やドイツ語の項目名を添えた。解説と当番記録では、♪ の付いたドイツ語をタップするとその発音を聞ける。音声は [Piper の Thorsten 音声モデル](https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/medium/MODEL_CARD) で合成し、公開 HTML に同梱している。タグと難易度（★〜★★★）で範囲を選べる。各問の挑戦数・正解数はブラウザに保存する。「苦手な問題だけ解く」は直近が不正解、または通算正答率が75%未満の既出問題を選ぶ。
+[コード当番を遊ぶ](https://niikei.github.io/erp-lab/code-desk/)。経理・購買・製造・BASIS・クラウド運用の496問から、最大8問ずつ出題する。英語名、取引コード、列名、現場での判断をタイピングでも四択でも答えられる。[テーブルと列の練習](https://niikei.github.io/erp-lab/code-desk/?practice=table-field)ではテーブル名を単独で問い、列の問題では解答後に所属テーブルの用途、英日名、ドイツ語名の読み方と発音を確認できる。候補は標準で問題文が出そろって2秒後に現れる。F2 または画面上で「すぐ」「2秒後」「表示しない」「ボタンで表示」を切り替えられる。標準では回答後に正解と解説がポップアップで開く。解説をスクロールしても下端の「次の問題へ」は同じ位置にあり、タップまたは Enter で進める。スマホでは解説本文を左へスワイプしても進める。左に引くと右端に次の問題番号が現れる。上端は左右どこからでも下に引ける。本文も先頭から下に引くと問題に戻り、途中ではそのままスクロールできる。関連する問題には覚え方と、出典のある略称やドイツ語の項目名を添えた。解説と当番記録では、♪ の付いたドイツ語をタップするとその発音を聞ける。音声は [Piper の Thorsten 音声モデル](https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/medium/MODEL_CARD) で合成し、公開 HTML に同梱している。タグと難易度（★〜★★★）で範囲を選べる。各問の挑戦数・正解数はブラウザに保存する。「苦手な問題だけ解く」は直近が不正解、または通算正答率が75%未満の既出問題を選ぶ。
 
 [教科書実習「一枚の伝票から読む SAP の構造」](https://niikei.github.io/erp-lab/play/academy.html?station=study-architecture)では、GUI と Fiori で同じ伝票を開き、要求の経路を比較する。[GUI・Fiori 構成図](https://niikei.github.io/erp-lab/figures/sap-architecture.svg)と[クラウド・社内システム配置図](https://niikei.github.io/erp-lab/figures/sap-hybrid-landscape.svg)を収録した。後者は経理担当の照会と運用担当のサポートケースを起点に、SAP BTP、Cloud Connector、Web Dispatcher、企業認証、SAP for Me、Joule の役割を示す。
 

@@ -13,4 +13,4 @@
 
 *帳簿を開く.*　#link("https://niikei.github.io/erp-lab/lab/")[公開演習の帳簿]で4月末の仕掛品を選ぶと、残高の内訳が出る。演習帳簿はブラウザに保存される。「SQLite 帳簿を保存」で取り出したファイルは、端末でも照会できる。手元で始めるには、ソース一式を取得し、先頭で `mise trust`、`mise install`、`mise run workbench` を順に実行する。7月の配賦だけを再現するには `mise run case plant-services` とする。
 
-#link("https://github.com/niikei/erp-lab")[実装・証憑・解答]　／　#link("https://niikei.github.io/erp-lab/")[用語・症状・会話の検索版]
+#link("https://github.com/niikei/erp-lab")[実装・証憑・解答]　／　#link("https://niikei.github.io/erp-lab/reference.html")[用語・症状・会話の検索版]

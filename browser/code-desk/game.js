@@ -149,6 +149,17 @@
 			const i = all.findIndex(test);
 			if (i >= 0) result.push(all.splice(i, 1)[0]);
 		}
+		if (el("tag").value === tableFieldTag) {
+			for (const [kind, field] of [
+				["English name", false],
+				["Table", false],
+				["English name", true],
+				["Field", true],
+			]) {
+				take((c) => c.kind === kind && Boolean(c.tableCode) === field);
+			}
+			return [...result, ...all].slice(0, 8);
+		}
 		if (el("tag").value === wordPracticeTag) {
 			const used = new Set();
 			for (let i = 0; i < 8; i++) {
@@ -203,6 +214,8 @@
 			);
 		}
 		const root = rootForCard(c);
+		if (c.tableCode)
+			add(review, "h3", "今回の列").className = "review-section-title";
 		if (root) review.append(rootDetail(root, true));
 		if (c.word) review.append(wordDetail(c.word));
 		const note = memoryFor(c);
@@ -229,6 +242,14 @@
 			}
 		}
 		if (!c.direction && !c.word) add(review, "p", c.explanation);
+		if (c.tableCode) {
+			const table = rootsByCode.get(c.tableCode);
+			const panel = add(review, "section", "");
+			panel.setAttribute("aria-label", "左側のテーブル");
+			add(panel, "h3", "左側のテーブル").className = "review-section-title";
+			add(panel, "p", codeNotes[c.tableCode][1]);
+			panel.append(rootDetail(table, true));
+		}
 		const details = document.createElement("details");
 		review.append(details);
 		add(details, "summary", "問題・用語・用例を読む");
