@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xugnKU7T0DsBEAIeGUD+IqzQX+jRyLT1mbNtq4WU7aQ=' 'wasm-unsafe-eval'; style-src 'sha256-BfcAIzhcCqvy7tJ9r8i9kAGvx+/nk1PzOcL7rRqLoDc='; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#122036"><title>工場経理システム ｜ ERP Lab</title><style>:root {
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LA0/JK2Wn8QEDEMM5xouKVfQwPuLaBdzJM784NKzW94=' 'wasm-unsafe-eval'; style-src 'sha256-BfcAIzhcCqvy7tJ9r8i9kAGvx+/nk1PzOcL7rRqLoDc='; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#122036"><title>工場経理システム ｜ ERP Lab</title><style>:root {
 	color-scheme: dark;
 	--bg: #101a2c;
 	--panel: #1a2940;
@@ -11939,6 +11939,12 @@ function deskSound() {
 		)
 			return;
 		const t = audio.currentTime;
+		// Games can supply a short score using the same volume and mute controls.
+		if (Array.isArray(kind)) {
+			for (const [pitch, offset, length, strength, wave] of kind)
+				pluck(pitch, t + offset, length, strength, wave);
+			return;
+		}
 		if (kind === "key" || kind === "enter") {
 			if (kind === "key" && t - lastKey < 0.028) return;
 			lastKey = t;
@@ -12002,6 +12008,8 @@ function deskSound() {
 			settings();
 		});
 	document.addEventListener("pointerdown", unlock, { passive: true });
+	// Touch browsers may grant audio playback only at the end of the gesture.
+	document.addEventListener("pointerup", unlock, { passive: true });
 	document.addEventListener("keydown", (e) => {
 		if (
 			e.ctrlKey ||

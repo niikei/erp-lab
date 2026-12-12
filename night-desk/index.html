@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#11172a"><title>月末夜勤局 ｜ ERP Lab</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/fn1qf6xNtFQeHcHW2pzrcasvtU643ffYVBERXx8kQ0='; style-src 'sha256-BhgQyMow/JLgd9hu+I0Xa4Rx/CSv0MrPM3N8u6+L0po='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><style>:root {
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0cai9as5+V5rIcn1jmG5uf2qiG4RPzOcZTJSOkRsvxI='; style-src 'sha256-BhgQyMow/JLgd9hu+I0Xa4Rx/CSv0MrPM3N8u6+L0po='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><style>:root {
 	color-scheme: dark;
 	--bg: #101628;
 	--panel: #172036;
@@ -408,7 +408,7 @@ dd {
 </div><aside class="rota"><small>当直表　／　7月末</small><ol><li>得意先からの入金</li><li>仕入先への支払</li><li>工場の入庫と請求</li><li>旅費の二重計上疑い</li></ol><span id="best"></span></aside>
 </section>
 <section id="game" hidden><div class="status"><span id="position"></span><strong id="points"></strong></div>
-<div class="workspace"><article><small id="sender"></small><h1 id="title"></h1><blockquote id="message"></blockquote><p id="context"></p><p class="case-word"><a id="case-term" href="../index.html" target="_blank" rel="noopener" aria-keyshortcuts="F1"></a> <kbd>F1</kbd></p><h2>照会メモ</h2><p id="trail"></p></article>
+<div class="workspace"><article><small id="sender"></small><h1 id="title"></h1><blockquote id="message"></blockquote><p id="context"></p><p class="case-word"><a id="case-term" href="../reference.html" target="_blank" rel="noopener" aria-keyshortcuts="F1"></a> <kbd>F1</kbd></p><h2>照会メモ</h2><p id="trail"></p></article>
 <div class="console"><div class="console-head"><span>▣　照会端末</span><span>L001 · JPY · 2026</span></div><section id="output" aria-label="端末出力" aria-live="polite"></section>
 <form id="command-form"><label for="cmd" id="prompt">T-code</label><div class="cmdrow"><span aria-hidden="true">❯</span><input id="cmd" autocomplete="off" autocapitalize="characters" spellcheck="false"><button aria-label="入力を実行">実行 ↵</button></div></form>
 </div></div><div class="toolbar"><button id="reply">担当者に返答</button> <button class="quiet guide">操作手帳 <kbd>?</kbd></button> <span>Tab で移動　／　Esc で端末へ</span></div></section>
@@ -594,6 +594,12 @@ function deskSound() {
 		)
 			return;
 		const t = audio.currentTime;
+		// Games can supply a short score using the same volume and mute controls.
+		if (Array.isArray(kind)) {
+			for (const [pitch, offset, length, strength, wave] of kind)
+				pluck(pitch, t + offset, length, strength, wave);
+			return;
+		}
 		if (kind === "key" || kind === "enter") {
 			if (kind === "key" && t - lastKey < 0.028) return;
 			lastKey = t;
@@ -657,6 +663,8 @@ function deskSound() {
 			settings();
 		});
 	document.addEventListener("pointerdown", unlock, { passive: true });
+	// Touch browsers may grant audio playback only at the end of the gesture.
+	document.addEventListener("pointerup", unlock, { passive: true });
 	document.addEventListener("keydown", (e) => {
 		if (
 			e.ctrlKey ||
