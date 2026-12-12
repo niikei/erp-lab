@@ -82,9 +82,20 @@
 				(!el("tag").value || c.tags.includes(el("tag").value)) &&
 				(!el("difficulty").value || c.level === Number(el("difficulty").value)),
 		);
+	const welcome = el("welcome");
+	const welcomeTitle = welcome.querySelector("h2"),
+		welcomeIntro = welcome.querySelector("p");
+	const defaultTitle = welcomeTitle.textContent,
+		defaultIntro = welcomeIntro.textContent;
 	const countsText = (r) =>
 		"挑戦 " + r.attempts + " 回 ／ 正解 " + r.correct + " 回";
 	function summarize() {
+		const wordsOnly = [wordPracticeTag, ...wordTasks].includes(el("tag").value);
+		welcomeTitle.textContent = wordsOnly ? "ドイツ語の単語" : defaultTitle;
+		welcomeIntro.textContent = wordsOnly
+			? "一語ずつ意味を覚え、SAP の用語の中で同じ語を見つけます。四択でもタイピングでも答えられます。"
+			: defaultIntro;
+		el("word-game-link").hidden = wordsOnly;
 		const all = range(),
 			weak = all.filter((c) => history.weak(c.id));
 		el("weak").disabled = !initialized || loading || !weak.length;
@@ -138,6 +149,20 @@
 			const i = all.findIndex(test);
 			if (i >= 0) result.push(all.splice(i, 1)[0]);
 		}
+		if (el("tag").value === wordPracticeTag) {
+			const used = new Set();
+			for (let i = 0; i < 8; i++) {
+				const fresh = (c) => !used.has(c.word.german);
+				const preferred =
+					all.find(
+						(c) => fresh(c) && c.tags.includes(wordTasks[i % wordTasks.length]),
+					) || all.find(fresh);
+				if (!preferred) break;
+				used.add(preferred.word.german);
+				take((c) => c === preferred);
+			}
+			return result;
+		}
 		const warmup = all.find(
 			(c) => c.kind === "English name" && c.fullCode === "BKPF-BUDAT",
 		);
@@ -153,6 +178,7 @@
 			"用語",
 			"Fiori App ID",
 			"語源",
+			wordPracticeTag,
 		]))
 			take((c) => c.kind === kind);
 		return [...result, ...all].slice(0, 8);
@@ -178,6 +204,7 @@
 		}
 		const root = rootForCard(c);
 		if (root) review.append(rootDetail(root, true));
+		if (c.word) review.append(wordDetail(c.word));
 		const note = memoryFor(c);
 		if (note) {
 			const aside = add(review, "div", "");
@@ -201,7 +228,7 @@
 				link.rel = "noopener";
 			}
 		}
-		if (!c.direction) add(review, "p", c.explanation);
+		if (!c.direction && !c.word) add(review, "p", c.explanation);
 		const details = document.createElement("details");
 		review.append(details);
 		add(details, "summary", "問題・用語・用例を読む");
@@ -291,6 +318,16 @@
 		const c = deck[index];
 		locked = false;
 		manualOpen = false;
+		const promptAudio = el("spoken-prompt");
+		promptAudio.replaceChildren();
+		if (c.wordTask === "read")
+			promptAudio.append(germanPronunciation.wordButton(c.word.german));
+		el("form").querySelector("label").textContent =
+			c.wordTask === "read"
+				? "英語名または日本語訳を入力"
+				: c.word
+					? "ドイツ語を入力"
+					: "タイピングで回答";
 		const hint = el("root-hint");
 		hint.hidden = !rootForCard(c);
 		hint.textContent = c.direction ? "意味のヒント" : "ドイツ語ヒント";
@@ -517,6 +554,7 @@
 	}
 	if (Object.hasOwn(rootDirections, params.get("practice")))
 		el("tag").value = rootDirections[params.get("practice")];
+	if (params.get("practice") === "words") el("tag").value = wordPracticeTag;
 	el("start").onclick = el("again").onclick = () => start(false);
 	el("weak").onclick = () => start(true);
 	el("tag").onchange = el("difficulty").onchange = summarize;
