@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b35"><title>コード当番 ｜ ERP Lab</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ixJgC8GFx46sRRB7e+X2fwNQvGCXr8YYGNHQ6W/YVlk='; style-src 'sha256-cKGn+v2pAO28L2EPVGvdkBPCeKZyKALWVk5IOp+CU/M='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src data:"><style>:root {
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ka4160vkxEITT7WsRg5wDnRdhTqcpxtGkgbG0PjFzYw='; style-src 'sha256-qhV9CpkbdbxUSIrqplRcDDTFejy0cXpZFWMDQj08j10='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src data:"><style>:root {
 	font:
 		16px / 1.6 "Hiragino Sans",
 		"Yu Gothic",
@@ -401,7 +401,43 @@ body:has(#review-dialog[open]) {
 	min-height: 48px;
 	margin: 0;
 }
+.review-gestures {
+	display: none;
+}
 @media (max-width: 660px) {
+	#review-dialog[open] {
+		grid-template-rows: auto minmax(0, 1fr) auto;
+	}
+	.review-gestures {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 0 0.9rem;
+		color: #465951;
+		font-size: 0.84rem;
+		border-bottom: 1px solid var(--line);
+	}
+	#lower-review {
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+		align-content: center;
+		background: transparent;
+		border: 0;
+		touch-action: none;
+		user-select: none;
+	}
+	#lower-review::before {
+		content: "";
+		width: 2.3rem;
+		height: 4px;
+		border-radius: 4px;
+		background: #77867c;
+	}
+	.review-body,
+	.review-gestures {
+		touch-action: pan-y pinch-zoom;
+	}
 	#review-dialog {
 		inset: auto 0 0;
 		margin: 0 auto;
@@ -530,6 +566,7 @@ button.pronunciation[data-playing] {
 <nav aria-label="語源の練習"><a href="?practice=words">ドイツ語の単語で遊ぶ</a><a href="?practice=de-code">ドイツ語 → コードを練習</a><a href="?practice=code-de">コード → ドイツ語を練習</a><a href="?">通常の当番へ</a></nav>
 <p id="root-count" role="status"></p><div id="root-results"></div>
 </main><dialog id="review-dialog" aria-labelledby="feedback">
+<div class="review-gestures"><button id="lower-review" type="button">問題を見返す</button><span id="swipe-label">← 左スワイプで次へ</span></div>
 <div class="review-body"><h2 id="feedback"></h2><div id="review"></div></div>
 <div class="review-actions"><button id="next" class="primary" type="button" autofocus>次の問題へ　↵</button></div>
 </dialog><audio id="german-player" preload="none"></audio>
@@ -3971,6 +4008,7 @@ function quizHistory() {
 			input.focus({ preventScroll: true });
 	}
 	function ask(announce) {
+		reviewScroll = 0;
 		const c = deck[index];
 		locked = false;
 		manualOpen = false;
@@ -4079,6 +4117,8 @@ function quizHistory() {
 			c.answer +
 			(hit ? "　+" + earned : "");
 		el("feedback").dataset.result = hit ? "hit" : "miss";
+		el("swipe-label").textContent =
+			index + 1 === deck.length ? "← 左スワイプで結果へ" : "← 左スワイプで次へ";
 		el("next").textContent =
 			index + 1 === deck.length ? "結果を見る　↵" : "次の問題へ　↵";
 		if (el("read-first").checked) {
@@ -4086,10 +4126,11 @@ function quizHistory() {
 			openReview();
 		} else advance();
 	}
+	let reviewScroll = 0;
 	function openReview() {
 		germanPronunciation.stop();
 		dialog.showModal();
-		dialog.querySelector(".review-body").scrollTop = 0;
+		dialog.querySelector(".review-body").scrollTop = reviewScroll;
 		el("next").focus({ preventScroll: true });
 	}
 	function advance() {
@@ -4194,12 +4235,80 @@ function quizHistory() {
 		focusAnswer();
 	};
 	el("open-review").onclick = openReview;
-	dialog.addEventListener("cancel", (event) => {
-		event.preventDefault();
+	const grip = el("lower-review");
+	const body = dialog.querySelector(".review-body");
+	function lowerReview(preserveScroll) {
+		reviewScroll = preserveScroll ? body.scrollTop : 0;
 		germanPronunciation.stop();
 		dialog.close();
 		el("open-review").focus();
+	}
+	dialog.addEventListener("cancel", (event) => {
+		event.preventDefault();
+		lowerReview(false);
 	});
+	let drag,
+		ignoreGripClick = false;
+	function resetDrag() {
+		drag = undefined;
+		dialog.style.removeProperty("transform");
+	}
+	grip.onclick = (event) => {
+		if (!ignoreGripClick || event.detail === 0) lowerReview(true);
+		ignoreGripClick = false;
+	};
+	dialog.addEventListener("pointerdown", (event) => {
+		if (!event.isPrimary) {
+			resetDrag();
+			return;
+		}
+		ignoreGripClick = false;
+		if (!matchMedia("(max-width: 660px)").matches || event.button !== 0) return;
+		const onGrip = grip.contains(event.target);
+		if (
+			!onGrip &&
+			(event.pointerType === "mouse" ||
+				!event.target.closest(".review-body,.review-gestures") ||
+				event.target.closest("button,a,summary,input,select,textarea,label"))
+		)
+			return;
+		// Leave edge gestures to the browser's back/forward navigation.
+		if (!onGrip && (event.clientX < 24 || event.clientX > innerWidth - 24))
+			return;
+		drag = { id: event.pointerId, x: event.clientX, y: event.clientY, onGrip };
+		if (onGrip && event.pointerType === "mouse")
+			grip.setPointerCapture(event.pointerId);
+	});
+	dialog.addEventListener("pointermove", (event) => {
+		if (drag?.id !== event.pointerId) return;
+		const dx = event.clientX - drag.x,
+			dy = event.clientY - drag.y;
+		if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+		ignoreGripClick = true;
+		if (!drag.axis) {
+			if (drag.onGrip && dy > Math.abs(dx) * 1.4) drag.axis = "down";
+			else if (!drag.onGrip && -dx > Math.abs(dy) * 1.4) drag.axis = "left";
+			else {
+				resetDrag();
+				return;
+			}
+		}
+		if (drag.axis === "down")
+			dialog.style.transform = "translateY(" + Math.max(0, dy) + "px)";
+	});
+	dialog.addEventListener("pointerup", (event) => {
+		if (drag?.id !== event.pointerId) return;
+		const dx = drag.x - event.clientX,
+			dy = event.clientY - drag.y;
+		const down = drag.axis === "down" && dy >= 56 && dy > Math.abs(dx) * 1.4;
+		const left = drag.axis === "left" && dx >= 64 && dx > Math.abs(dy) * 1.4;
+		resetDrag();
+		if (down) lowerReview(true);
+		else if (left && !window.getSelection()?.toString()) advance();
+	});
+	dialog.addEventListener("pointercancel", resetDrag);
+	dialog.addEventListener("lostpointercapture", resetDrag);
+	dialog.addEventListener("close", resetDrag);
 	el("next").onclick = advance;
 	el("next").onkeydown = (event) => {
 		if (event.repeat && (event.key === "Enter" || event.key === " "))
