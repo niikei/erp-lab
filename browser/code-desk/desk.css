@@ -399,7 +399,43 @@ body:has(#review-dialog[open]) {
 	min-height: 48px;
 	margin: 0;
 }
+.review-gestures {
+	display: none;
+}
 @media (max-width: 660px) {
+	#review-dialog[open] {
+		grid-template-rows: auto minmax(0, 1fr) auto;
+	}
+	.review-gestures {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 0 0.9rem;
+		color: #465951;
+		font-size: 0.84rem;
+		border-bottom: 1px solid var(--line);
+	}
+	#lower-review {
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+		align-content: center;
+		background: transparent;
+		border: 0;
+		touch-action: none;
+		user-select: none;
+	}
+	#lower-review::before {
+		content: "";
+		width: 2.3rem;
+		height: 4px;
+		border-radius: 4px;
+		background: #77867c;
+	}
+	.review-body,
+	.review-gestures {
+		touch-action: pan-y pinch-zoom;
+	}
 	#review-dialog {
 		inset: auto 0 0;
 		margin: 0 auto;

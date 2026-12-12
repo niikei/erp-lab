@@ -27,6 +27,47 @@ async function hearWord(page, container, word, mobile) {
 	);
 }
 
+async function swipe(page, target, dx, dy) {
+	const box = await target.boundingBox();
+	const x = box.x + box.width / 2,
+		y = box.y + box.height / 2;
+	if (page.context().browser().browserType().name() === "chromium") {
+		const cdp = await page.context().newCDPSession(page);
+		try {
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchStart",
+				touchPoints: [{ x, y }],
+			});
+			for (const scale of [0.4, 1])
+				await cdp.send("Input.dispatchTouchEvent", {
+					type: "touchMove",
+					touchPoints: [{ x: x + dx * scale, y: y + dy * scale }],
+				});
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchEnd",
+				touchPoints: [],
+			});
+		} finally {
+			await cdp.detach();
+		}
+	} else {
+		for (const [type, scale] of [
+			["pointerdown", 0],
+			["pointermove", 0.4],
+			["pointermove", 1],
+			["pointerup", 1],
+		])
+			await target.dispatchEvent(type, {
+				pointerType: "touch",
+				isPrimary: true,
+				pointerId: 33,
+				button: 0,
+				clientX: x + dx * scale,
+				clientY: y + dy * scale,
+			});
+	}
+}
+
 async function main() {
 	const server = process.env.ERP_LAB_SITE ? null : await serve();
 	const site =
@@ -191,7 +232,21 @@ async function main() {
 				node.scrollTop = node.scrollHeight;
 				return node.scrollTop;
 			});
-			if (mobile) assert.ok(scrolled > 0);
+			if (mobile) {
+				assert.ok(scrolled > 0);
+				await swipe(page, page.locator("#lower-review"), 0, 85);
+				await page.locator("#open-review").click();
+				assert.ok(
+					await dialog
+						.locator(".review-body")
+						.evaluate(
+							(node) =>
+								Math.abs(
+									node.scrollTop - node.scrollHeight + node.clientHeight,
+								) < 2,
+						),
+				);
+			}
 			assert.deepEqual(await next.boundingBox(), initialBox);
 			await page.keyboard.press("Escape");
 			assert.equal(await dialog.count(), 0);
@@ -200,8 +255,13 @@ async function main() {
 				await dialog.locator(".review-body").evaluate((n) => n.scrollTop),
 				0,
 			);
-			if (mobile) await next.tap();
-			else await page.keyboard.press("Enter");
+			if (mobile) {
+				await swipe(page, page.locator("#feedback"), -8, 70);
+				assert.ok(await next.isVisible());
+				await swipe(page, page.locator("#feedback"), -25, 2);
+				assert.ok(await next.isVisible());
+				await swipe(page, page.locator("#feedback"), -100, 4);
+			} else await page.keyboard.press("Enter");
 			assert.match(
 				await page.locator("#topic").innerText(),
 				/購買・製造.*English name/,
@@ -240,7 +300,9 @@ async function main() {
 						card.id,
 					);
 				}
-				if (mobile) await next.tap();
+				if (mobile && n === 7)
+					await swipe(page, page.locator("#feedback"), -100, 3);
+				else if (mobile) await next.tap();
 				else await next.press("Enter");
 			}
 			assert.equal(kinds.size, 7);
