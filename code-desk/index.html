@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b35"><title>コード当番 ｜ ERP Lab</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kQQHqFoW5P7wVtecbymZ17U12TxYbV+sINokiJQ2+XU='; style-src 'sha256-cKGn+v2pAO28L2EPVGvdkBPCeKZyKALWVk5IOp+CU/M='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src data:"><style>:root {
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0YXASaufYngxAQTln84tIzMka9halN7Mi2iBc19Bbm4='; style-src 'sha256-cKGn+v2pAO28L2EPVGvdkBPCeKZyKALWVk5IOp+CU/M='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src data:"><style>:root {
 	font:
 		16px / 1.6 "Hiragino Sans",
 		"Yu Gothic",
@@ -2415,10 +2415,6 @@ const memoryNotes = {
 		cue: "最後の N を Nummer（番号）に結び付ける。発注書一枚には共通の番号が一つ。車輪の行もサドルの行も同じ EBELN を持つ。",
 		source: purchasingHeaderSource,
 	},
-	EBELP: {
-		cue: "末尾の P は、購買伝票明細を指す Einkaufsbelegposition の後半と一緒に覚える。発注書を上から読み、10行目と20行目を区別するのが EBELP。発注書そのものは EBELN で探す。",
-		source: purchasingItemSource,
-	},
 	EKGRP: { cue: "GRP を Group に結び付け、「誰が購買を担当する？」と読む。" },
 	EKORG: {
 		cue: "ORG を Organization に結び付け、「どの購買組織が条件を取り決める？」と読む。",
@@ -2736,11 +2732,14 @@ const rootEntries = [
 		kind: "列",
 		english: "Item Number of Purchasing Document",
 		japanese: "購買伝票の明細番号",
-		marked: "Positionsnummer des Einkaufsbelegs",
+		marked: "[P]ositionsnummer des [E]inkaufs[bel]egs",
+		mnemonic: "E（Einkauf・購買）＋ BEL（Beleg・伝票）＋ P（Position・明細）",
 		parts:
-			"Position（明細）＋ Nummer（番号）。EKPO は明細を収めるテーブル、EBELP は各行の明細番号。EBELN の末尾 N と EBELP の末尾 P を対で覚える。",
-		exampleEn: "Read item 20 of the same purchase order.",
-		exampleJa: "同じ発注書の20番明細を読む。",
+			"Positionsnummer は「明細番号」、des Einkaufsbelegs は「購買伝票の」。日本語の順に「購買・伝票・明細」と読むと、E・BEL・P の順に綴れる。",
+		exampleEn:
+			"On purchase order 4500001234, item 00010 is the wheel and item 00020 is the saddle.",
+		exampleJa:
+			"発注書4500001234では、車輪の明細番号は00010、サドルの明細番号は00020。",
 		source: purchasingItemSource,
 	},
 	{
@@ -3237,6 +3236,16 @@ function rootDetail(entry, review = false) {
 		section.append(
 			rootElement("strong", entry.english + "（" + entry.japanese + "）"),
 		);
+	if (entry.mnemonic) {
+		const cue = rootElement("p", "");
+		cue.className = "root-mnemonic";
+		cue.append(
+			rootElement("strong", "綴りの覚え方"),
+			rootElement("br", ""),
+			entry.mnemonic,
+		);
+		section.append(cue);
+	}
 	section.append(rootElement("p", entry.parts));
 	if (entry.also) {
 		const names = rootElement("small", "別表記　");

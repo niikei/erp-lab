@@ -104,6 +104,16 @@ function rootDetail(entry, review = false) {
 		section.append(
 			rootElement("strong", entry.english + "（" + entry.japanese + "）"),
 		);
+	if (entry.mnemonic) {
+		const cue = rootElement("p", "");
+		cue.className = "root-mnemonic";
+		cue.append(
+			rootElement("strong", "綴りの覚え方"),
+			rootElement("br", ""),
+			entry.mnemonic,
+		);
+		section.append(cue);
+	}
 	section.append(rootElement("p", entry.parts));
 	if (entry.also) {
 		const names = rootElement("small", "別表記　");

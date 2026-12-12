@@ -43,11 +43,14 @@ const rootEntries = [
 		kind: "列",
 		english: "Item Number of Purchasing Document",
 		japanese: "購買伝票の明細番号",
-		marked: "Positionsnummer des Einkaufsbelegs",
+		marked: "[P]ositionsnummer des [E]inkaufs[bel]egs",
+		mnemonic: "E（Einkauf・購買）＋ BEL（Beleg・伝票）＋ P（Position・明細）",
 		parts:
-			"Position（明細）＋ Nummer（番号）。EKPO は明細を収めるテーブル、EBELP は各行の明細番号。EBELN の末尾 N と EBELP の末尾 P を対で覚える。",
-		exampleEn: "Read item 20 of the same purchase order.",
-		exampleJa: "同じ発注書の20番明細を読む。",
+			"Positionsnummer は「明細番号」、des Einkaufsbelegs は「購買伝票の」。日本語の順に「購買・伝票・明細」と読むと、E・BEL・P の順に綴れる。",
+		exampleEn:
+			"On purchase order 4500001234, item 00010 is the wheel and item 00020 is the saddle.",
+		exampleJa:
+			"発注書4500001234では、車輪の明細番号は00010、サドルの明細番号は00020。",
 		source: purchasingItemSource,
 	},
 	{
