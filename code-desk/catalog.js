@@ -223,8 +223,9 @@ for (const c of dispatchCards) {
 		[table, field] = code.split("-");
 	const note = codeNotes[table],
 		app = quizApps.get(table);
-	c.id = c.kind + "/" + code;
+	c.id ??= c.kind + "/" + code;
 	c.tags = [areasForDesk[c.desk], c.kind];
+	if (c.context === tableFieldTag) c.tags.push(tableFieldTag);
 	c.level =
 		c.kind === "English name"
 			? 1

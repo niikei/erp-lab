@@ -766,6 +766,7 @@
 	}
 	if (Object.hasOwn(rootDirections, params.get("practice")))
 		el("tag").value = rootDirections[params.get("practice")];
+	if (params.get("practice") === "table-field") el("tag").value = tableFieldTag;
 	if (params.get("practice") === "words") el("tag").value = wordPracticeTag;
 	el("start").onclick = el("again").onclick = () => start(false);
 	el("weak").onclick = () => start(true);

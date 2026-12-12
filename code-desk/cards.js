@@ -298,12 +298,21 @@ for (const { table, title, desk, fields } of fieldGroups) {
 		const others = fields.filter(([field]) => field !== code);
 		const fullCode = table + "-" + code;
 		const explanation =
-			fullCode + "　" + (aliases[0] || name) + "（" + ja + "）";
+			table +
+			" は " +
+			title +
+			"。その列 " +
+			code +
+			" は " +
+			name +
+			"（" +
+			ja +
+			"）";
 		dispatchCards.push(
 			{
 				desk,
 				kind: "English name",
-				question: fullCode + " の英語の項目名は？",
+				question: fullCode + " の右側「" + code + "」の英語の項目名は？",
 				context: table + " · " + title,
 				answer: name,
 				alternatives: others.map((f) => f[1]),
@@ -375,4 +384,70 @@ for (const [desk, type, code, name, japanese, ...aliases] of namedCodes) {
 			.map((item) => item[3]),
 		explanation: code + "　" + name + "（" + japanese + "）",
 	});
+}
+
+// Use a representative field to practise reading both sides of TABLE-FIELD.
+// BUKRS occurs in multiple tables, so the reverse prompt identifies the table's role.
+const tableFieldTag = "テーブルと列";
+const practiceFields = {
+	EKKO: "BUKRS",
+	EKPO: "MATNR",
+	BKPF: "BUDAT",
+	BSEG: "BSCHL",
+};
+const tableNames = namedCodes.filter((item) => item[1] === "Table");
+for (const { table, title, desk, fields } of fieldGroups) {
+	const [, , , , japanese, ...aliases] = tableNames.find(
+		(item) => item[2] === table,
+	);
+	const [field, englishField, japaneseField] = fields.find(
+		([code]) => code === practiceFields[table],
+	);
+	const ref = table + "-" + field;
+	const explanation =
+		ref +
+		" の左側 " +
+		table +
+		" は " +
+		title +
+		"（" +
+		japanese +
+		"）、右側 " +
+		field +
+		" は " +
+		englishField +
+		"（" +
+		japaneseField +
+		"）。";
+	const others = tableNames.filter((item) => item[2] !== table);
+	const shared = { desk, fullCode: table, context: tableFieldTag, explanation };
+	dispatchCards.push(
+		{
+			...shared,
+			id: "table-name/" + ref,
+			kind: "English name",
+			question: ref + " の左側「" + table + "」が表すテーブルの英語名は？",
+			answer: title,
+			aliases,
+			alternatives: others.map((item) => item[3]),
+		},
+		{
+			...shared,
+			id: "table-code/" + ref,
+			kind: "Table",
+			question:
+				title +
+				"（" +
+				japanese +
+				"）の " +
+				englishField +
+				"（" +
+				japaneseField +
+				"）を読む。□-" +
+				field +
+				" の □ に入るテーブル名は？",
+			answer: table,
+			alternatives: others.map((item) => item[2]),
+		},
+	);
 }
