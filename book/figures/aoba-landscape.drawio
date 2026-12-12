@@ -1,0 +1,154 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" version="32.8.0">
+  <diagram id="factory-prd" name="本社・工場 / PRD">
+    <mxGraphModel grid="1" page="1" pageWidth="1000" pageHeight="910">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="青葉自転車工業　｜　本番システム PRD" style="align=left;strokeColor=none;fillColor=none;fontColor=#163e34;fontSize=26;fontStyle=1;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="5" width="940" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="S/4HANA on-premise · embedded Fiori　　架空の配置例。アドレス、ポート、インスタンス番号は設例の値。" style="align=left;strokeColor=none;fillColor=none;fontColor=#435b52;fontSize=15;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="53" width="940" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="lan" value="利用者 LAN　10.42.10.0/24" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;strokeColor=#acbcb3;fontColor=#21473e;fontStyle=1;fontSize=15;fillColor=#edf3e6;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="95" width="940" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="dmz" value="DMZ　10.42.20.0/24" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;strokeColor=#acbcb3;fontColor=#21473e;fontStyle=1;fontSize=15;fillColor=#fff3df;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="630" y="250" width="330" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="apps" value="アプリケーション区画　10.42.30.0/24" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;strokeColor=#acbcb3;fontColor=#21473e;fontStyle=1;fontSize=15;fillColor=#eaf3ef;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="425" width="940" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="dbs" value="DB 区画　10.42.40.0/24" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;strokeColor=#acbcb3;fontColor=#21473e;fontStyle=1;fontSize=15;fillColor=#eaf1f5;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="680" width="940" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="gui" value="本社経理 PC  ·  SAP GUI&#10;ログオングループ FI" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="65" y="142" width="230" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" value="工場 PC  ·  Web ブラウザ&#10;fiori.aoba.example" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="685" y="142" width="235" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="wd" value="edge01  ·  10.42.20.10&#10;SAP Web Dispatcher&#10;HTTPS を終端し、ICM へ再暗号化" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="659" y="291" width="273" height="77" as="geometry" />
+        </mxCell>
+        <mxCell id="ascs" value="cs01  ·  10.42.30.11&#10;ASCS01&#10;Message Server / Enqueue Server" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="45" y="489" width="259" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="pas" value="app01  ·  10.42.30.20&#10;PAS 00&#10;ABAP Dispatcher / ICM / Gateway&#10;Dialog・Update 等の Work Process" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="353" y="489" width="273" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="aas" value="app02  ·  10.42.30.22&#10;AAS 02&#10;ABAP Dispatcher / ICM / Gateway&#10;Dialog 等の Work Process" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="666" y="489" width="266" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="tenant" value="db01  ·  10.42.40.30　　HANA instance 00&#10;業務テナント PRD  ·  indexserver&#10;BKPF / BSEG / ACDOCA" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="330" y="731" width="440" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="logon" source="gui" target="ascs" value="① グループ照会  ·  TCP 3601" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#9e5826;fontColor=#9e5826;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0.92;exitY=1;entryX=0.90;entryY=0;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="diag" source="gui" target="pas" value="② 選択先へ DIAG  ·  TCP 3200" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1f6658;fontColor=#1f6658;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0.35;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="447" y="171" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="web" source="browser" target="wd" value="③ HTTPS 443" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1f6658;fontColor=#1f6658;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="https" source="wd" target="aas" value="④ HTTPS 44302" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1f6658;fontColor=#1f6658;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="reg" source="pas" target="ascs" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#9e5826;fontColor=#9e5826;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0;exitY=0.55;entryX=1;entryY=0.55;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sql" source="pas" target="tenant" value="⑤ SQL / TLS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1f6658;fontColor=#1f6658;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.36;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sql2" source="aas" target="tenant" value="⑤ SQL / TLS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1f6658;fontColor=#1f6658;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.84;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="799" y="656" />
+              <mxPoint x="700" y="656" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" value="実線：業務セッション　　破線：接続先照会・インスタンス登録　　②と④はこの回に選ばれた接続先。" style="fontSize=14;strokeColor=none;fillColor=none;align=left;fontColor=#21473e;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="854" width="940" height="34" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="factory-cloud" name="工場ポータル / クラウド接続">
+    <mxGraphModel grid="1" page="1" pageWidth="1000" pageHeight="910">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="青葉自転車工業　｜　工場ポータルの認証と伝票照会" style="align=left;strokeColor=none;fillColor=none;fontColor=#163e34;fontSize=26;fontStyle=1;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="5" width="940" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="配置例：BTP の工場ポータルから社内の伝票照会 API を呼び出す。橙の破線は信頼設定またはトンネル確立を表す。" style="align=left;strokeColor=none;fillColor=none;fontColor=#435b52;fontSize=15;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="53" width="940" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="idzone" value="認証基盤" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;strokeColor=#acbcb3;fontColor=#21473e;fontStyle=1;fontSize=15;fillColor=#edf3e6;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="95" width="940" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="idp" value="企業 IdP  ·  Microsoft Entra ID&#10;従業員のサインイン" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="85" y="144" width="290" height="61" as="geometry" />
+        </mxCell>
+        <mxCell id="ias" value="SAP Cloud Identity Services&#10;Identity Authentication" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="594" y="144" width="299" height="61" as="geometry" />
+        </mxCell>
+        <mxCell id="trust" source="ias" target="idp" value="SAML 2.0 の信頼" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#9e5826;fontColor=#9e5826;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cloud" value="SAP BTP  ·  工場用サブアカウント" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;strokeColor=#acbcb3;fontColor=#21473e;fontStyle=1;fontSize=15;fillColor=#eaf1f5;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="270" width="940" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="portal" value="工場ポータル&#10;会社・年度・伝票番号を指定" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="584" y="324" width="305" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="connect" value="Destination / Connectivity&#10;宛先設定・仮想ホストへの経路" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="84" y="324" width="328" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="auth" source="portal" target="ias" value="OIDC 信頼" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#9e5826;fontColor=#9e5826;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0.51;exitY=0;entryX=0.49;entryY=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dest" source="portal" target="connect" value="社内宛先を利用" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1f6658;fontColor=#1f6658;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edgezone" value="接続中継区画　10.42.50.0/24　｜　許可した宛先とリソースだけを公開" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;strokeColor=#acbcb3;fontColor=#21473e;fontStyle=1;fontSize=15;fillColor=#fff3df;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="480" width="940" height="153" as="geometry" />
+        </mxCell>
+        <mxCell id="scc" value="conn01  ·  10.42.50.10&#10;SAP Cloud Connector&#10;仮想ホストを内部ホストに対応付け" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="193" y="530" width="360" height="81" as="geometry" />
+        </mxCell>
+        <mxCell id="tunnel" source="scc" target="connect" value="外向き TLS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#9e5826;fontColor=#9e5826;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0.13;exitY=0;entryX=0.48;entryY=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="invoke" source="connect" target="scc" value="確立済みトンネル内の業務要求" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1f6658;fontColor=#1f6658;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0.9;exitY=1;entryX=0.66;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inside" value="社内 PRD　｜　前図の DMZ・アプリケーション区画" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;strokeColor=#acbcb3;fontColor=#21473e;fontStyle=1;fontSize=15;fillColor=#eaf3ef;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="675" width="940" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="wd" value="edge01  ·  Web Dispatcher&#10;公開した HTTPS の宛先" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="221" y="724" width="293" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="abap" value="app02  ·  AS ABAP&#10;ICM → ICF / Gateway Foundation&#10;ユーザー・会社コードの権限検査" style="rounded=1;arcSize=8;strokeWidth=1.5;fillColor=#ffffff;strokeColor=#34675d;fontColor=#15342c;fontSize=15;spacing=4;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="634" y="718" width="290" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="proxy" source="scc" target="wd" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1f6658;fontColor=#1f6658;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="backend" source="wd" target="abap" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1f6658;fontColor=#1f6658;fontSize=13;fontFamily=Helvetica;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="認証：ブラウザを介したフェデレーション。矢印は信頼の向き。業務要求とトンネルの TCP 接続開始は逆向き。" style="fontSize=14;strokeColor=none;fillColor=none;align=left;fontColor=#21473e;html=0;fontFamily=Noto Sans CJK JP;" vertex="1" parent="1">
+          <mxGeometry x="20" y="846" width="940" height="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -61,6 +61,23 @@ async function main() {
 		const q = explorer.locator("#q"),
 			filter = explorer.locator("#group"),
 			detail = explorer.locator("#detail");
+		for (const [query, key] of [
+			["ＳＥ１６Ｈ", "se16h"],
+			["/oSU01", "su01"],
+			["/nRZ11", "rz11"],
+			["BKPF.BUDAT", "budat"],
+		]) {
+			await q.fill(query);
+			await q.press("Enter");
+			assert.equal(new URL(explorer.url()).hash, "#glossary-" + key);
+		}
+		await q.fill("se16h");
+		const area = explorer.locator("#area");
+		await area.selectOption("BASIS");
+		assert.ok(
+			await explorer.locator('#list [data-key="glossary-se16h"]').isVisible(),
+		);
+		await area.selectOption("");
 		await q.fill("ＭＲ１１ＳＨＯＷ");
 		await q.press("Enter");
 		await detail

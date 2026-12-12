@@ -443,3 +443,45 @@ const rootEntries = [
 			"https://learning.sap.com/courses/customizing-financial-document-control-de/belegarten-in-der-finanzbuchhaltung-erlautern_a54dfcc1-872f-46fa-918a-c667af4f7169_de-DE",
 	},
 ];
+
+// SAP GUI names with a verified German label and an offline pronunciation.
+for (const [code, german, source] of [
+	[
+		"SE16H",
+		"Allgemeine Tabellenanzeige",
+		"https://help.sap.com/docs/SUPPORT_CONTENT/fiaccounting/3361880929.html",
+	],
+	[
+		"SU01",
+		"Benutzerpflege",
+		"https://help.sap.com/saphelp_scm700_ehp02/helpdata/de/59/333a5224ecb810e10000000a44176d/content.htm",
+	],
+	[
+		"SU10",
+		"Benutzerpflege: Massenpflege",
+		"https://help.sap.com/saphelp_scm700_ehp02/helpdata/de/59/333a5224ecb810e10000000a44176d/content.htm",
+	],
+	[
+		"PFCG",
+		"Rollenpflege",
+		"https://help.sap.com/docs/ERP_HCM_SPV/d3bc4479e3344626be836c03a5c6962f/8103dd5321e8424de10000000a174cb4.html?locale=de-DE",
+	],
+	...["RZ10", "RZ11"].map((code, i) => [
+		code,
+		["Profile bearbeiten", "Profilparameter pflegen"][i],
+		"https://help.sap.com/saphelp_snc700_ehp04/helpdata/de/5a/860a509ece466ce10000000a423f68/content.htm",
+	]),
+]) {
+	const term = quizTerms.get(code.toLowerCase());
+	rootEntries.push({
+		code,
+		kind: "T-code",
+		english: term.english.replace(/ \([^()]+\)$/, ""),
+		japanese: term.japanese,
+		marked: german,
+		parts: term.definition_ja,
+		exampleEn: term.example_en,
+		exampleJa: term.example_ja,
+		source,
+	});
+}

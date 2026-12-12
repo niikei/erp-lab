@@ -2,11 +2,11 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b35"><title>コード当番 ｜ ERP Lab</title>
 <link rel="stylesheet" href="desk.css"><script src="../record-origin.js" defer></script><script src="../composition.js" defer></script><script src="../sound.js" defer></script><script src="cards.js" defer></script><script src="reference-data.js" defer></script><script src="catalog.js" defer></script><script src="landscape.js" defer></script><script src="memory.js" defer></script><script src="pronunciation.js" defer></script><script src="roots.js" defer></script><script src="etymology.js" defer></script><script src="words.js" defer></script><script src="history.js" defer></script><script src="game.js" defer></script></head>
 <body>
-<header><a href="https://niikei.github.io/erp-lab/">ERP LAB</a><nav><a href="../../play/academy.html">業務端末</a><a href="?lexicon=">語源辞典</a><a href="../../output/reference.html">英日辞典</a></nav></header>
+<header><a href="https://niikei.github.io/erp-lab/">ERP LAB</a><nav><a href="../../play/academy.html">業務端末</a><a href="?lexicon=">語源辞典</a><a href="../../output/reference.html">ERP 辞典</a></nav></header>
 <main id="quiz-main"><div class="title"><h1>コード当番</h1><details><summary>操作音</summary><div class="sound"><button id="sound-toggle" disabled>操作音 オン</button><label for="sound-volume">音量</label><input id="sound-volume" type="range" min="0" max="100" step="5" value="35" disabled><span id="sound-level">35%</span></div></details></div>
 <div class="board"><section class="ticket" aria-label="出題">
 <div class="status"><span id="position">早押しクイズ</span><span id="score">0 pts</span></div><progress id="progress" aria-label="解答済みの問題" value="0" max="8"></progress>
-<section id="welcome"><h2>工場の朝礼</h2><p>コードから英語名を読む。英語名からコードを打つ。経理・購買・BASIS の問いが順に届きます。</p><button id="start" class="primary" disabled autofocus>当番を始める　↵</button> <a id="word-game-link" href="?practice=words">ドイツ語の単語で遊ぶ</a></section>
+<section id="welcome"><h2>工場の朝礼</h2><p>コードから英語名を読む。英語名からコードを打つ。経理・購買・BASIS の問いが順に届きます。</p><button id="start" class="primary" disabled autofocus>当番を始める　↵</button> <a id="meaning-game-link" href="?practice=meaning">英日からドイツ語とコードを答える</a> <a id="word-game-link" href="?practice=words">ドイツ語の単語で遊ぶ</a></section>
 <section id="settings" aria-label="出題範囲"><label>タグ <select id="tag"><option value="">すべて</option></select></label><label>難易度 <select id="difficulty"><option value="">すべて</option><option value="1">★☆☆ 基礎</option><option value="2">★★☆ 実務</option><option value="3">★★★ 応用</option></select></label><label class="review-preference"><input type="checkbox" id="read-first" checked> 解答解説を読んでから進める</label><small>オフにすると解説は当番記録に残り、そのまま次へ進みます。</small><p id="range"></p><button id="weak" disabled>苦手な問題だけ解く</button><small>直近が不正解、または通算正答率が75%未満の問題を出します。</small><details id="records"><summary>問題別の成績</summary><ul id="attempted"></ul></details></section>
 <section id="round" hidden><p id="topic"></p><p id="question-stats"></p><h2 id="question" aria-live="polite"></h2><div id="answer-controls"><div id="spoken-prompt"></div><form id="form"><label for="answer">タイピングで回答</label><div class="entry"><input type="text" id="answer" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go"><button>回答 ↵</button></div></form>
 <button id="root-hint" type="button" aria-expanded="false" aria-controls="root-clue" hidden>ドイツ語ヒント</button><div id="root-clue" hidden></div>
@@ -21,7 +21,7 @@
 <label for="root-search">コード・ドイツ語・英語名・日本語訳で検索</label>
 <input id="root-search" type="search" placeholder="例　EKPO、Kopf、Posting Date、転記日">
 <p>ドイツ語をタップすると発音を聞けます。色の付いた文字は、コードの綴りを思い出す手掛かりです。</p>
-<nav aria-label="語源の練習"><a href="?practice=words">ドイツ語の単語で遊ぶ</a><a href="?practice=de-code">ドイツ語 → コードを練習</a><a href="?practice=code-de">コード → ドイツ語を練習</a><a href="?">通常の当番へ</a></nav>
+<nav aria-label="語源の練習"><a href="?practice=meaning">英日 → ドイツ語 → コード</a><a href="?practice=meaning-de">英日 → ドイツ語</a><a href="?practice=meaning-code">英日 → コード</a><a href="?practice=words">ドイツ語の単語で遊ぶ</a><a href="?practice=de-code">ドイツ語 → コードを練習</a><a href="?practice=code-de">コード → ドイツ語を練習</a><a href="?">通常の当番へ</a></nav>
 <p id="root-count" role="status"></p><div id="root-results"></div>
 </main><dialog id="review-dialog" aria-labelledby="feedback">
 <div class="swipe-underlay" aria-hidden="true"><div><b>←</b><strong id="swipe-destination">次へ</strong><small id="swipe-position"></small><span class="swipe-meter"></span></div></div>
@@ -30,6 +30,12 @@
 <div class="review-actions"><button id="next" class="primary" type="button" autofocus>次の問題へ　↵</button></div></div>
 </dialog><audio id="german-player" preload="none"></audio>
 <template id="german-clips">
+<a href="german/allgemeinetabellenanzeige.mp3">Allgemeine Tabellenanzeige</a>
+<a href="german/benutzerpflege.mp3">Benutzerpflege</a>
+<a href="german/benutzerpflegemassenpflege.mp3">Benutzerpflege: Massenpflege</a>
+<a href="german/rollenpflege.mp3">Rollenpflege</a>
+<a href="german/profilebearbeiten.mp3">Profile bearbeiten</a>
+<a href="german/profilparameterpflegen.mp3">Profilparameter pflegen</a>
 <a href="german/buchung.mp3">Buchung</a>
 <a href="german/buchungsdatum.mp3">Buchungsdatum</a>
 <a href="german/beleg.mp3">Beleg</a>

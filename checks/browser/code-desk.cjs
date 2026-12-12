@@ -673,6 +673,49 @@ async function main() {
 			assert.equal(tableCases.size, 8);
 			assert.equal(fieldDirections.size, 2);
 			assert.equal(tableDirections.size, 2);
+			await page.goto(new URL("code-desk/?practice=meaning", site).href);
+			await page.locator("#start:enabled").click();
+			const recallKinds = new Set();
+			let pairedCode;
+			for (let i = 0; i < 8; i++) {
+				await page
+					.locator(
+						i % 2 === 0
+							? '#question[data-card^="meaning-de/"]'
+							: '#question[data-card^="meaning-code/"]',
+					)
+					.waitFor();
+				const card = await page.evaluate(() => {
+					const current = dispatchCards.find(
+						(c) => c.id === document.querySelector("#question").dataset.card,
+					);
+					return { ...current, root: rootsByCode.get(current.rootCode) };
+				});
+				assert.ok(card.question.includes(card.root.english));
+				assert.ok(card.question.includes(card.root.japanese));
+				const german = i % 2 === 0;
+				assert.equal(card.direction, german ? "meaning-de" : "meaning-code");
+				if (german) pairedCode = card.rootCode;
+				else assert.equal(card.rootCode, pairedCode);
+				recallKinds.add(card.root.kind);
+				await page.locator("#root-hint").click();
+				assert.equal(
+					await page.locator("#root-clue button").count(),
+					german ? 0 : 1,
+				);
+				await answer.fill(german ? card.aliases[0] : card.answer);
+				await answer.press("Enter");
+				await page.locator("#feedback[data-result=hit]").waitFor();
+				if (german) {
+					assert.equal(await review.locator("code").count(), 0);
+					assert.match(await review.innerText(), /次はこの業務名/);
+				} else {
+					assert.ok((await review.innerText()).includes(card.rootCode));
+				}
+				await next.click();
+			}
+			for (const kind of ["T-code", "表", "列"])
+				assert.ok(recallKinds.has(kind));
 			assert.deepEqual(errors, []);
 			assert.deepEqual(violations, []);
 			await context.close();

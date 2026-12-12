@@ -4,6 +4,9 @@ const dictionary = createDictionaryIndex(data);
 const { entries, byAnchor: byKey } = dictionary;
 const q = document.querySelector("#q"),
 	group = document.querySelector("#group");
+const area = document.querySelector("#area");
+for (const tag of [...new Set(entries.flatMap(dictionary.tagsFor))].sort())
+	area.add(new Option(tag, tag));
 const list = document.querySelector("#list"),
 	detail = document.querySelector("#detail");
 let selected = byKey.get(location.hash.slice(1)) || entries[0];
@@ -16,7 +19,7 @@ function element(tag, text, cls) {
 function rememberSelection(push = false) {
 	const anchor = selected?.anchor || "";
 	history[push ? "pushState" : "replaceState"](
-		{ anchor, query: q.value, group: group.value },
+		{ anchor, query: q.value, group: group.value, area: area.value },
 		"",
 		"#" + anchor,
 	);
@@ -30,6 +33,7 @@ function jumpTo(entry) {
 	const changed = selected !== entry;
 	q.value = "";
 	group.value = "all";
+	area.value = "";
 	selected = entry;
 	render(true);
 	rememberSelection(changed);
@@ -100,7 +104,9 @@ function display(e) {
 				e.key.toUpperCase() +
 					"　" +
 					e.area +
-					"　SAP S/4HANA Cloud Public Edition 2608",
+					(/^[fw]\d{4}[a-z]?$/.test(e.key)
+						? "　SAP Fiori"
+						: "　SAP GUI 取引コード"),
 				"area",
 			),
 			element("h3", "実機で確かめること"),
@@ -185,7 +191,7 @@ function display(e) {
 	);
 }
 function render(keepSelection = false) {
-	const matches = dictionary.search(q.value, group.value);
+	const matches = dictionary.search(q.value, group.value, area.value);
 	if (!keepSelection || !matches.includes(selected)) selected = matches[0];
 	list.replaceChildren();
 	document.querySelector("#count").textContent = matches.length + " 件";
@@ -236,13 +242,19 @@ function restoreLocation() {
 	const saved = history.state;
 	const known = byKey.get(anchor);
 	const restore = saved?.anchor === anchor;
-	q.value = restore ? saved.query : "";
+	q.value = restore
+		? saved.query
+		: known
+			? ""
+			: new URLSearchParams(location.search).get("q") || "";
 	group.value = restore ? saved.group : "all";
+	area.value = restore ? saved.area || "" : "";
 	selected = known;
 	render(true);
 }
 q.addEventListener("input", searchChanged);
 group.addEventListener("change", searchChanged);
+area.addEventListener("change", searchChanged);
 q.addEventListener("keydown", (e) => {
 	if (
 		e.isComposing ||

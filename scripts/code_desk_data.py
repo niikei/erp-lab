@@ -12,7 +12,10 @@ def reference_script():
     # Keep each record on a separate line in the generated asset.
     sections = []
     for name, keys in [
-        ("terms", "key english japanese areas definition_ja example_ja example_en"),
+        (
+            "terms",
+            "key english japanese areas domain definition_ja example_ja example_en",
+        ),
         ("apps", "key english japanese area evidence_ja lab_ja term_keys"),
     ]:
         records = [{k: row[k] for k in keys.split()} for row in book[name]]

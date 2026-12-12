@@ -3,14 +3,15 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'sha256-__STYLE_HASH__'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FI 用語・症状辞典 ｜ ERP Lab</title>
+<title>ERP 辞典 ｜ ERP Lab</title>
 <style>__REFERENCE_STYLES__</style>
 <header><a href="https://niikei.github.io/erp-lab/"><strong>ERP Lab</strong></a><nav aria-label="教材"><a href="https://niikei.github.io/erp-lab/play/academy.html">工場経理の当直手帳</a><a href="https://niikei.github.io/erp-lab/code-desk/">コード当番で遊ぶ</a><a href="https://niikei.github.io/erp-lab/code-desk/?lexicon=">SAP 語源辞典</a><a href="https://niikei.github.io/erp-lab/night-desk/">月末夜勤局で遊ぶ</a><a href="https://niikei.github.io/erp-lab/lab/">演習帳簿を開く ↗</a><a href="https://niikei.github.io/erp-lab/book/">教科書を読む</a><a href="pdf/erp-lab.pdf">PDF 版</a></nav></header>
 <main>
-<h1>FI 用語・症状辞典</h1>
+<h1>ERP 辞典</h1>
 <div class="controls">
-<label class="search" for="q">英語・日本語・メッセージ・アプリ ID<input type="search" id="q" placeholder="例　already paid、督促、F5 903" autocomplete="off"></label>
+<label class="search" for="q">名称・業務・コードを検索<input type="search" id="q" placeholder="例　SE16H、ユーザー管理、BKPF-BUDAT" autocomplete="off"></label>
 <label for="group">対象<select id="group"><option value="all">すべて</option><option value="term">用語</option><option value="case">症状</option><option value="dialogue">現場の会話</option><option value="app">SAP アプリ</option></select></label>
+<label for="area">タグ<select id="area"><option value="">すべて</option></select></label>
 </div>
 <p class="search-keys"><kbd>↓</kbd> 候補を選ぶ　<kbd>Enter</kbd> 本文を読む　<kbd>Esc</kbd> 検索に戻る</p>
 <div class="grid"><nav aria-label="検索結果"><p id="count" aria-live="polite"></p><ul id="list"></ul></nav>

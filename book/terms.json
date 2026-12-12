@@ -1115,6 +1115,222 @@
       "publisher": "SAP",
       "title": "Manage Journal Entries in Joule",
       "url": "https://help.sap.com/docs/joule/capabilities-guide/manage-journal-entries"
+    },
+    {
+      "id": "ref-tab",
+      "publisher": "SAP",
+      "title": "Group financial documents by company code in SE16H",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/fiaccounting/3361880929.html"
+    },
+    {
+      "id": "ref-xi",
+      "publisher": "SAP",
+      "title": "XI Transaction Codes",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/xi/3362977446.html"
+    },
+    {
+      "id": "ref-admin",
+      "publisher": "SAP",
+      "title": "Transaction Code for Basis Administration",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611343.html"
+    },
+    {
+      "id": "ref-users",
+      "publisher": "SAP",
+      "title": "Tools for User Administration",
+      "url": "https://help.sap.com/saphelp_scm700_ehp02/helpdata/EN/43/264e18a9cd4e8ce10000000a422035/content.htm"
+    },
+    {
+      "id": "ref-profiles",
+      "publisher": "SAP",
+      "title": "Profile Maintenance",
+      "url": "https://help.sap.com/saphelp_snc700_ehp04/helpdata/en/5a/860a509ece466ce10000000a423f68/content.htm"
+    },
+    {
+      "id": "ref-rz11",
+      "publisher": "SAP",
+      "title": "Working with Transaction RZ11",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/e067931e0b0a4b2089f4db327879cd55/f0dfd1664ea548bfa5633f5a74eb61e3.html"
+    },
+    {
+      "id": "ref-su3",
+      "publisher": "SAP",
+      "title": "User Parameters",
+      "url": "https://help.sap.com/viewer/5e15fa5ed9324843ba06c6716f2de513/2022.1/en-US/0b14f961f2024da7aca35232eb95dd5b.html"
+    },
+    {
+      "id": "ref-tables",
+      "publisher": "SAP",
+      "title": "SAP Tables Useful for Basis Admin",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611388.html"
+    },
+    {
+      "id": "ref-uni",
+      "publisher": "SAP",
+      "title": "Universal Journal FAQ",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/3eb1567cf97543c08087efb0936964e6/8b8e5695c4dc4749a706f9fa2f6bda92.html"
+    },
+    {
+      "id": "ref-org",
+      "publisher": "SAP",
+      "title": "Organization Data",
+      "url": "https://help.sap.com/docs/sap-responsible-design-and-production/user-guide-sap-rdp/organization-data-rdp"
+    },
+    {
+      "id": "ref-material",
+      "publisher": "SAP",
+      "title": "Defining the query with a join between source tables",
+      "url": "https://help.sap.com/docs/SAP_DATA_SERVICES/8df1dcdec88b4df2afc3eb1cc954b3dc/578399426d6d1014b3fc9283b0e91070.html"
+    },
+    {
+      "id": "ref-buffer",
+      "publisher": "SAP",
+      "title": "Analyzing Authorization Checks",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/c6e6d078ab99452db94ed7b3b7bbcccf/526716b3439b11d1896f0000e8322d00.html"
+    },
+    {
+      "id": "ref-reverse",
+      "publisher": "SAP",
+      "title": "FB08 and FBRA – differences",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/fiaccounting/3361880465.html"
+    },
+    {
+      "id": "ref-deprofile",
+      "publisher": "SAP",
+      "title": "Profilpflege",
+      "url": "https://help.sap.com/saphelp_snc700_ehp04/helpdata/de/5a/860a509ece466ce10000000a423f68/content.htm"
+    },
+    {
+      "id": "ref-deuser",
+      "publisher": "SAP",
+      "title": "Massenpflege",
+      "url": "https://help.sap.com/saphelp_scm700_ehp02/helpdata/de/59/333a5224ecb810e10000000a44176d/content.htm"
+    },
+    {
+      "id": "ref-derole",
+      "publisher": "SAP",
+      "title": "Allgemeine Berechtigungsprüfung einrichten",
+      "url": "https://help.sap.com/docs/ERP_HCM_SPV/d3bc4479e3344626be836c03a5c6962f/8103dd5321e8424de10000000a174cb4.html?locale=de-DE"
+    },
+    {
+      "id": "de-se16h",
+      "publisher": "ERPyourself",
+      "title": "SE16H · Allgemeine Tabellenanzeige",
+      "url": "https://www.erpyourself.net/de/sap-transaktionen/SE16H.html"
+    },
+    {
+      "id": "tech-ekpo",
+      "publisher": "SAP",
+      "title": "Purchasing Document Item · SAP documentation",
+      "url": "https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/e2487053bbe77c1ee10000000a174cb4.html?locale=de-DE"
+    },
+    {
+      "id": "tech-ekko",
+      "publisher": "SAP",
+      "title": "Purchasing Document Header · SAP documentation",
+      "url": "https://help.sap.com/saphelp_snc70/helpdata/DE/1d/f4383fdb800804e10000000a114084/content.htm"
+    },
+    {
+      "id": "tech-ebeln",
+      "publisher": "SAP",
+      "title": "Purchasing Document Number · SAP documentation",
+      "url": "https://help.sap.com/docs/SAP_ERP/96bf9ad642cf4b26a29595e3d573fb8c/fec53342dcd64a3895d511c1605b208d.html?locale=de-DE"
+    },
+    {
+      "id": "tech-bkpf",
+      "publisher": "SAP",
+      "title": "Accounting Document Header · SAP documentation",
+      "url": "https://help.sap.com/doc/b870b6ebcd2e4b5890f16f4b06827064/1709%20002/de-DE/WN_OP1709_FPS02_DE.pdf#page=110"
+    },
+    {
+      "id": "tech-bukrs",
+      "publisher": "SAP",
+      "title": "Company Code · SAP documentation",
+      "url": "https://help.sap.com/saphelp_snc70/helpdata/DE/f2/f7e93a4295ac61e10000000a114084/content.htm"
+    },
+    {
+      "id": "tech-budat",
+      "publisher": "SAP",
+      "title": "Posting Date · SAP documentation",
+      "url": "https://help.sap.com/saphelp_snc70/helpdata/DE/8b/02f93abb013b0de10000000a114084/content.htm"
+    },
+    {
+      "id": "tech-gjahr",
+      "publisher": "SAP",
+      "title": "Fiscal Year · SAP documentation",
+      "url": "https://help.sap.com/docs/SAP_ERP/3eb91abaa20c4dc696ab706d9d50cb74/12d7bac8a70544929000892c02acd063.html?locale=de-DE"
+    },
+    {
+      "id": "tech-shkzg-s",
+      "publisher": "SAP",
+      "title": "Debit · SAP documentation",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/bb9f1469daf04bd894ab2167f8132a1a/0a20db54910c4d209e0f721366db1f7a.html?locale=de-DE"
+    },
+    {
+      "id": "tech-koart-d",
+      "publisher": "SAP",
+      "title": "Customer · SAP documentation",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/d791d7531a4d414de10000000a174cb4.html?locale=de-DE"
+    },
+    {
+      "id": "tech-fb03",
+      "publisher": "SAP",
+      "title": "Display Document · SAP documentation",
+      "url": "https://help.sap.com/docs/SAP_ERP/8edd56c114e74a5e9dff41c8c7add5ae/beaba92fa06e48bca62b0fb393318f2a.html?locale=de-DE"
+    },
+    {
+      "id": "tech-me21n",
+      "publisher": "SAP",
+      "title": "Create Purchase Order · SAP documentation",
+      "url": "https://help.sap.com/docs/s4hana-cloud-best-practices/legal-control-1w8-ch/manage-purchase-orders-e1a4027ca140402282b5ab8ef9c91e7c?locale=de-DE"
+    },
+    {
+      "id": "tech-bseg",
+      "publisher": "SAP",
+      "title": "Accounting Document Segment · SAP documentation",
+      "url": "https://help.sap.com/docs/SAP_BUSINESS_INTEGRITY_SCREENING/fb4b24fa467c4339ae45ab035e625787/d8a956539a2f4e3fe10000000a441470.html?locale=de-DE"
+    },
+    {
+      "id": "tech-dmbtr",
+      "publisher": "SAP",
+      "title": "Amount in Local Currency · SAP documentation",
+      "url": "https://help.sap.com/docs/SAP_ERP/29e1b7170a344430b27643ca050d4247/883c36861f874739a916df63ab6d7ca0.html?locale=de-DE"
+    },
+    {
+      "id": "tech-koart-s",
+      "publisher": "SAP",
+      "title": "G/L Account · SAP documentation",
+      "url": "https://learning.sap.com/courses/customizing-financial-document-control-de/belegarten-in-der-finanzbuchhaltung-erlautern_a54dfcc1-872f-46fa-918a-c667af4f7169_de-DE"
+    },
+    {
+      "id": "gui-fb01",
+      "publisher": "SAP",
+      "title": "SAP KBA 3428168 · FB01 and deployment scope",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3428168"
+    },
+    {
+      "id": "prd-abap",
+      "publisher": "SAP",
+      "title": "Architecture of AS ABAP",
+      "url": "https://help.sap.com/docs/SAP_NETWEAVER_750/ff18034f08af4d7bb33894c2047c3b71/f9e2350eca7f4a109eb0a7bc63135e27.html"
+    },
+    {
+      "id": "prd-ers",
+      "publisher": "SAP",
+      "title": "Checking Replication of the Lock Table",
+      "url": "https://help.sap.com/docs/SLTOOLSET/39c32e9783f6439e871410848f61544c/478cece590194144afeef692c1c3dfd1.html"
+    },
+    {
+      "id": "as-instance-overview",
+      "publisher": "SAP",
+      "title": "Overview of Application Server Instances in the ABAP System",
+      "url": "https://help.sap.com/docs/ABAP_PLATFORM_NEW/e067931e0b0a4b2089f4db327879cd55/47a032c0305e0b3ae10000000a42189d.html"
+    },
+    {
+      "id": "system-maintenance-tcodes",
+      "publisher": "SAP",
+      "title": "Tcodes for System Maintenance",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611686.html"
     }
   ],
   "terms": [
@@ -6025,6 +6241,1605 @@
       "sources": [
         "architecture-trust"
       ]
+    },
+    {
+      "key": "se16h",
+      "english": "General Table Display (SE16H)",
+      "japanese": "一般テーブル照会（グループ集計）",
+      "reading": "いっぱんてーぶるしょうかい",
+      "domain": "取引コード",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "SE16H",
+        "General Table Display",
+        "テーブルブラウザ",
+        "テーブル照会",
+        "Allgemeine Tabellenanzeige"
+      ],
+      "definition": "Groups and counts selected table records, for example by company code.",
+      "definition_ja": "会計伝票を会社別に数えるなら BKPF を指定し、BUKRS でグループ化する。一件の中身を見るときは伝票キーで絞る。",
+      "example_en": "How many document headers belong to each company code?",
+      "example_ja": "会社コードごとの伝票ヘッダ件数を確認してください。",
+      "sources": [
+        "ref-tab",
+        "de-se16h"
+      ]
+    },
+    {
+      "key": "se11",
+      "english": "ABAP Dictionary (SE11)",
+      "japanese": "ABAP ディクショナリ",
+      "reading": "えーびーえーぴーでぃくしょなり",
+      "domain": "取引コード",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "SE11",
+        "ABAP Dictionary",
+        "データ辞書",
+        "テーブル定義"
+      ],
+      "definition": "Displays definitions of dictionary objects such as tables, fields and data elements.",
+      "definition_ja": "テーブルのキーや列の型を確かめる入口。実際に格納された行の検索には SE16H などを使う。",
+      "example_en": "Which fields are part of the table key?",
+      "example_ja": "このテーブルのキーを構成する列はどれですか。",
+      "sources": [
+        "ref-xi"
+      ]
+    },
+    {
+      "key": "se16",
+      "english": "Data Browser (SE16)",
+      "japanese": "データブラウザ",
+      "reading": "でーたぶらうざ",
+      "domain": "取引コード",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "SE16",
+        "Data Browser",
+        "テーブル参照"
+      ],
+      "definition": "Displays selected records from a database table.",
+      "definition_ja": "テーブルを指定し、選択条件に一致するレコードを読む。会社別の集計を例に学ぶなら SE16H の項目を参照。",
+      "example_en": "Show the records for this company code.",
+      "example_ja": "この会社コードの行を表示してください。",
+      "sources": [
+        "ref-xi"
+      ]
+    },
+    {
+      "key": "se93",
+      "english": "Maintain Transaction Codes (SE93)",
+      "japanese": "トランザクションコード保守",
+      "reading": "とらんざくしょんこーどほしゅ",
+      "domain": "取引コード",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "SE93",
+        "Maintain Transaction Codes",
+        "取引コード定義"
+      ],
+      "definition": "Maintains the definition of a transaction and its start object.",
+      "definition_ja": "入力した取引コードがどの開始オブジェクトにつながるかを調べる。言語別の説明文は TSTCT にある。",
+      "example_en": "Which start object does this transaction use?",
+      "example_ja": "このトランザクションの開始オブジェクトは何ですか。",
+      "sources": [
+        "ref-xi"
+      ]
+    },
+    {
+      "key": "su01",
+      "english": "User Maintenance (SU01)",
+      "japanese": "ユーザー管理（個別）",
+      "reading": "ゆーざーかんり",
+      "domain": "取引コード",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "SU01",
+        "User Maintenance",
+        "ユーザ管理",
+        "ユーザ保守",
+        "ユーザー保守",
+        "ユーザーマスタ",
+        "Benutzerpflege"
+      ],
+      "definition": "Maintains one ABAP user master record.",
+      "definition_ja": "対象ユーザーを一人選び、ログオン情報や割当ロールを確認する。複数人を一括で扱う入口は SU10。",
+      "example_en": "Please check the assigned roles for this user.",
+      "example_ja": "この利用者に割り当てられたロールを確認してください。",
+      "sources": [
+        "ref-users",
+        "ref-deuser"
+      ]
+    },
+    {
+      "key": "su10",
+      "english": "User Mass Maintenance (SU10)",
+      "japanese": "ユーザー一括保守",
+      "reading": "ゆーざーいっかつほしゅ",
+      "domain": "取引コード",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "SU10",
+        "User Mass Maintenance",
+        "ユーザー管理",
+        "ユーザ管理",
+        "一括変更",
+        "Benutzerpflege: Massenpflege"
+      ],
+      "definition": "Applies a selected change to multiple ABAP user master records.",
+      "definition_ja": "対象者の一覧を先に照合し、複数ユーザーのロールやユーザーパラメータなどをまとめて保守する。",
+      "example_en": "Do all the selected users need the same change?",
+      "example_ja": "選択した利用者全員に同じ変更が必要ですか。",
+      "sources": [
+        "ref-users",
+        "ref-deuser"
+      ]
+    },
+    {
+      "key": "pfcg",
+      "english": "Role Maintenance (PFCG)",
+      "japanese": "ロール保守",
+      "reading": "ろーるほしゅ",
+      "domain": "取引コード",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "PFCG",
+        "Role Maintenance",
+        "ユーザー管理",
+        "権限管理",
+        "プロファイルジェネレータ",
+        "Rollenpflege"
+      ],
+      "definition": "Maintains roles, their menus and authorization data.",
+      "definition_ja": "担当者が行う業務のロールを開き、メニューと権限データを確認する。ユーザー一人の登録情報は SU01 で確認する。",
+      "example_en": "Which role contains the purchasing menu?",
+      "example_ja": "購買メニューを含むのはどのロールですか。",
+      "sources": [
+        "ref-users",
+        "ref-derole"
+      ]
+    },
+    {
+      "key": "suim",
+      "english": "User Information System (SUIM)",
+      "japanese": "ユーザー情報システム",
+      "reading": "ゆーざーじょうほうしすてむ",
+      "domain": "取引コード",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "SUIM",
+        "User Information System",
+        "ユーザー管理",
+        "ユーザ管理",
+        "権限レポート"
+      ],
+      "definition": "Provides reports on users, roles and authorizations.",
+      "definition_ja": "誰に特定のロールが割り当てられているかを一覧で調べる。付与の状況を報告する場面で使う。",
+      "example_en": "List the users assigned to this role.",
+      "example_ja": "このロールを割り当てられた利用者を一覧にしてください。",
+      "sources": [
+        "ref-admin"
+      ]
+    },
+    {
+      "key": "su3",
+      "english": "Maintain Own User Data (SU3)",
+      "japanese": "自分のユーザーデータ保守",
+      "reading": "じぶんのゆーざーでーたほしゅ",
+      "domain": "取引コード",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "SU3",
+        "Maintain Own User Data",
+        "ユーザー管理",
+        "個人設定",
+        "ユーザーパラメータ",
+        "パラメーター管理"
+      ],
+      "definition": "Maintains the current user's own defaults and parameter values.",
+      "definition_ja": "自分の「パラメータ」タブでパラメータ ID と値を確認する。他のユーザーやアプリケーションサーバー全体とは設定の範囲が異なる。",
+      "example_en": "Which parameter supplies my default value?",
+      "example_ja": "自分の初期値はどのパラメータから入りますか。",
+      "sources": [
+        "ref-su3"
+      ]
+    },
+    {
+      "key": "su53",
+      "english": "Display Authorization Data for User (SU53)",
+      "japanese": "失敗した権限チェックの照会",
+      "reading": "しっぱいしたけんげんちぇっく",
+      "domain": "取引コード",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "SU53",
+        "Display Authorization Data for User",
+        "ユーザー管理",
+        "権限エラー"
+      ],
+      "definition": "Displays evidence about a failed authorization check.",
+      "definition_ja": "操作時刻と対象を控え、失敗した権限オブジェクトと値を照合する。ユーザーバッファの権限一覧には SU56 を使う。",
+      "example_en": "Which authorization check failed when you opened the document?",
+      "example_ja": "伝票を開いたときにどの権限チェックが失敗しましたか。",
+      "sources": [
+        "ref-buffer"
+      ]
+    },
+    {
+      "key": "su56",
+      "english": "User Authorization Buffer (SU56)",
+      "japanese": "ユーザー権限バッファ照会",
+      "reading": "ゆーざーけんげんばっふぁしょうかい",
+      "domain": "取引コード",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "SU56",
+        "User Authorization Buffer",
+        "ユーザー管理",
+        "権限バッファ"
+      ],
+      "definition": "Displays the authorization data in the user's buffer.",
+      "definition_ja": "特定の権限オブジェクトについて、利用者のバッファが持つ値を読む。失敗したチェックの値と突き合わせる。",
+      "example_en": "Does the buffer contain the required company code?",
+      "example_ja": "必要な会社コードがバッファに含まれていますか。",
+      "sources": [
+        "ref-buffer"
+      ]
+    },
+    {
+      "key": "rz10",
+      "english": "Edit Profiles (RZ10)",
+      "japanese": "プロファイルの編集",
+      "reading": "ぷろふぁいるのへんしゅう",
+      "domain": "取引コード",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "RZ10",
+        "Edit Profiles",
+        "パラメータ管理",
+        "パラメーター管理",
+        "プロファイルパラメータ",
+        "Profile bearbeiten"
+      ],
+      "definition": "Maintains system profile definitions used when instances start.",
+      "definition_ja": "保存するプロファイルと適用対象を選び、変更版と有効化を確認する。静的パラメータでは反映に再起動を伴う。",
+      "example_en": "Which profile should retain this value after restart?",
+      "example_ja": "再起動後もこの値を保つにはどのプロファイルに記録しますか。",
+      "sources": [
+        "ref-profiles",
+        "ref-deprofile"
+      ]
+    },
+    {
+      "key": "rz11",
+      "english": "Maintain Profile Parameters (RZ11)",
+      "japanese": "プロファイルパラメータ照会・動的変更",
+      "reading": "ぷろふぁいるぱらめーた",
+      "domain": "取引コード",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "RZ11",
+        "Maintain Profile Parameters",
+        "パラメータ管理",
+        "パラメーター管理",
+        "システムパラメータ",
+        "Profilparameter pflegen"
+      ],
+      "definition": "Displays the effective value and properties of a named profile parameter.",
+      "definition_ja": "対象インスタンスで現在値、値の由来、動的変更の可否を読む。動的な変更値を再起動後も使うにはプロファイル側の設定も確認する。",
+      "example_en": "Is this parameter dynamically changeable on this instance?",
+      "example_ja": "このインスタンスでこのパラメータは動的に変更できますか。",
+      "sources": [
+        "ref-rz11",
+        "ref-deprofile"
+      ]
+    },
+    {
+      "key": "st22",
+      "english": "ABAP Dump Analysis (ST22)",
+      "japanese": "ABAP ショートダンプ分析",
+      "reading": "しょーとだんぷぶんせき",
+      "domain": "取引コード",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "ST22",
+        "ABAP Dump Analysis",
+        "ランタイムエラー",
+        "ダンプ"
+      ],
+      "definition": "Displays recorded ABAP runtime errors and their diagnostic details.",
+      "definition_ja": "実行時刻・ユーザーからショートダンプを特定し、エラー名と該当箇所を読む。",
+      "example_en": "Did a short dump occur at the same time as the failed job?",
+      "example_ja": "ジョブ失敗と同じ時刻にショートダンプが発生しましたか。",
+      "sources": [
+        "ref-xi"
+      ]
+    },
+    {
+      "key": "sm21",
+      "english": "System Log (SM21)",
+      "japanese": "システムログ照会",
+      "reading": "しすてむろぐしょうかい",
+      "domain": "取引コード",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "SM21",
+        "System Log",
+        "ログ調査"
+      ],
+      "definition": "Displays system log entries for the chosen time range.",
+      "definition_ja": "対象時刻とインスタンスをそろえて、複数の利用者に共通する障害の手掛かりを探す。",
+      "example_en": "Check the system log around the reported time.",
+      "example_ja": "申告された時刻前後のシステムログを確認してください。",
+      "sources": [
+        "ref-xi"
+      ]
+    },
+    {
+      "key": "sm12",
+      "english": "Select Lock Entries (SM12)",
+      "japanese": "ロックエントリ照会",
+      "reading": "ろっくえんとりしょうかい",
+      "domain": "取引コード",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "SM12",
+        "Select Lock Entries",
+        "排他制御",
+        "ロック管理"
+      ],
+      "definition": "Lists logical lock entries managed by the enqueue service.",
+      "definition_ja": "対象キー、所有者と時刻を確認し、同じ伝票への操作が競合していないか調べる。",
+      "example_en": "Who holds the lock on this document?",
+      "example_ja": "この伝票のロックを保持しているのは誰ですか。",
+      "sources": [
+        "ref-xi"
+      ]
+    },
+    {
+      "key": "fb08",
+      "english": "Reverse Document (FB08)",
+      "japanese": "会計伝票の反対仕訳",
+      "reading": "かいけいでんぴょうのはんたいしわけ",
+      "domain": "取引コード",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "FB08",
+        "Reverse Document",
+        "取消",
+        "伝票取消"
+      ],
+      "definition": "Reverses a posted accounting document by creating a reversal document.",
+      "definition_ja": "元伝票と反対仕訳伝票を番号で照合する。消込の対応をいったん外す作業には FBRA がある。",
+      "example_en": "Which reversal document belongs to this posting?",
+      "example_ja": "この転記に対応する反対仕訳伝票はどれですか。",
+      "sources": [
+        "ref-reverse"
+      ]
+    },
+    {
+      "key": "fbra",
+      "english": "Reset Cleared Items (FBRA)",
+      "japanese": "消込のリセット",
+      "reading": "けしこみのりせっと",
+      "domain": "取引コード",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "FBRA",
+        "Reset Cleared Items",
+        "消込取消"
+      ],
+      "definition": "Resets clearing so that the affected items can be cleared again.",
+      "definition_ja": "消込伝票を指定し、リセットだけか反対仕訳も必要かを判断する。誤った請求を消し込んだときは元の対応を先に照合する。",
+      "example_en": "Which clearing document linked the wrong invoice?",
+      "example_ja": "どの消込伝票で別の請求に対応付けましたか。",
+      "sources": [
+        "ref-reverse"
+      ]
+    },
+    {
+      "key": "acdoca",
+      "english": "Universal Journal Entry Line Items (ACDOCA)",
+      "japanese": "ユニバーサルジャーナル明細",
+      "reading": "ゆにばーさるじゃーなるめいさい",
+      "domain": "テーブル",
+      "areas": [
+        "FI-GL",
+        "CO"
+      ],
+      "aliases": [
+        "ACDOCA",
+        "Universal Journal Entry Line Items"
+      ],
+      "definition": "Stores actual journal line items in the Universal Journal.",
+      "definition_ja": "元帳・会社コード・会計年度をそろえて明細を読む。伝票ヘッダは BKPF、入力ビューの会計明細は BSEG と照合する。",
+      "example_en": "Which ledger contains the expense line?",
+      "example_ja": "どの元帳に費用明細がありますか。",
+      "sources": [
+        "ref-uni"
+      ]
+    },
+    {
+      "key": "usr02",
+      "english": "User Logon Data (USR02)",
+      "japanese": "ユーザーログオンデータ",
+      "reading": "ゆーざーろぐおんでーた",
+      "domain": "テーブル",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "USR02",
+        "User Logon Data",
+        "ユーザー管理"
+      ],
+      "definition": "Stores logon-related user master data, including lock status.",
+      "definition_ja": "ユーザーのログオン状態を調べるときのテーブル。ロール割当は AGR_USERS にある。",
+      "example_en": "Check the user's lock status.",
+      "example_ja": "ユーザーのロック状態を確認してください。",
+      "sources": [
+        "ref-tables"
+      ]
+    },
+    {
+      "key": "usr05",
+      "english": "User Parameters (USR05)",
+      "japanese": "ユーザー別パラメータ値",
+      "reading": "ゆーざーべつぱらめーたち",
+      "domain": "テーブル",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "USR05",
+        "User Parameters",
+        "パラメータ管理",
+        "パラメーター管理"
+      ],
+      "definition": "Stores parameter IDs and values assigned to users.",
+      "definition_ja": "ユーザーごとの既定値を調べる。SU3 のパラメータと、RZ11 が扱うインスタンスのパラメータを区別する。",
+      "example_en": "Which default value is assigned to this user?",
+      "example_ja": "この利用者にどの初期値が設定されていますか。",
+      "sources": [
+        "ref-tables"
+      ]
+    },
+    {
+      "key": "agr_users",
+      "english": "Role Assignments to Users (AGR_USERS)",
+      "japanese": "ユーザーへのロール割当",
+      "reading": "ゆーざーへのろーるわりあて",
+      "domain": "テーブル",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "AGR_USERS",
+        "Role Assignments to Users",
+        "ユーザー管理"
+      ],
+      "definition": "Records the relationship between roles and users.",
+      "definition_ja": "対象ロールと利用者の組を調べる。ロール自体の定義は AGR_DEFINE で引ける。",
+      "example_en": "Which users are assigned to this role?",
+      "example_ja": "このロールはどの利用者に割り当てられていますか。",
+      "sources": [
+        "ref-tables"
+      ]
+    },
+    {
+      "key": "agr_define",
+      "english": "Role Definition (AGR_DEFINE)",
+      "japanese": "ロール定義",
+      "reading": "ろーるていぎ",
+      "domain": "テーブル",
+      "areas": [
+        "IAM",
+        "BASIS"
+      ],
+      "aliases": [
+        "AGR_DEFINE",
+        "Role Definition",
+        "ユーザー管理"
+      ],
+      "definition": "Contains role definitions.",
+      "definition_ja": "ロールの定義情報を読む。個々の利用者への割当を調べるときは AGR_USERS を使う。",
+      "example_en": "Does the named role exist?",
+      "example_ja": "指定されたロールは存在しますか。",
+      "sources": [
+        "ref-tables"
+      ]
+    },
+    {
+      "key": "tstc",
+      "english": "SAP Transaction Codes (TSTC)",
+      "japanese": "トランザクションコード定義",
+      "reading": "とらんざくしょんこーどていぎ",
+      "domain": "テーブル",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "TSTC",
+        "SAP Transaction Codes"
+      ],
+      "definition": "Contains transaction codes and their technical definitions.",
+      "definition_ja": "取引コードの定義を調べる。説明を言語別に読みたいときは TSTCT を併せて確認する。",
+      "example_en": "Is this transaction code defined?",
+      "example_ja": "この取引コードは定義されていますか。",
+      "sources": [
+        "ref-tables"
+      ]
+    },
+    {
+      "key": "tstct",
+      "english": "Transaction Code Texts (TSTCT)",
+      "japanese": "取引コードの言語別テキスト",
+      "reading": "とりひきこーどのげんごべつてきすと",
+      "domain": "テーブル",
+      "areas": [
+        "BASIS"
+      ],
+      "aliases": [
+        "TSTCT",
+        "Transaction Code Texts"
+      ],
+      "definition": "Contains language-dependent descriptions of transaction codes.",
+      "definition_ja": "言語と取引コードをそろえて説明を読む。英語画面と日本語画面の名称を突き合わせる場面で使う。",
+      "example_en": "What is the English description of this transaction?",
+      "example_ja": "このトランザクションの英語の説明は何ですか。",
+      "sources": [
+        "ref-xi"
+      ]
+    },
+    {
+      "key": "mara",
+      "english": "General Material Data (MARA)",
+      "japanese": "品目の一般データ",
+      "reading": "ひんもくのいっぱんでーた",
+      "domain": "テーブル",
+      "areas": [
+        "MM",
+        "PP"
+      ],
+      "aliases": [
+        "MARA",
+        "General Material Data"
+      ],
+      "definition": "Contains general material master data identified by material number.",
+      "definition_ja": "品目番号 MATNR で品目を特定し、言語別の品目説明は MAKT にたどる。",
+      "example_en": "Which material number identifies the wheel?",
+      "example_ja": "車輪を識別する品目番号はどれですか。",
+      "sources": [
+        "ref-material"
+      ]
+    },
+    {
+      "key": "makt",
+      "english": "Material Descriptions (MAKT)",
+      "japanese": "品目の言語別説明",
+      "reading": "ひんもくのげんごべつせつめい",
+      "domain": "テーブル",
+      "areas": [
+        "MM",
+        "PP"
+      ],
+      "aliases": [
+        "MAKT",
+        "Material Descriptions"
+      ],
+      "definition": "Holds material descriptions by language.",
+      "definition_ja": "同じ MATNR でも対象言語によって説明文が変わる。SPRAS をそろえて読む。",
+      "example_en": "Show the Japanese description for this wheel.",
+      "example_ja": "この車輪の日本語の品目説明を表示してください。",
+      "sources": [
+        "ref-material"
+      ]
+    },
+    {
+      "key": "t001",
+      "english": "Company Codes (T001)",
+      "japanese": "会社コード設定",
+      "reading": "かいしゃこーどせってい",
+      "domain": "テーブル",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "T001",
+        "Company Codes"
+      ],
+      "definition": "Contains company-code settings such as name, country and currency.",
+      "definition_ja": "BUKRS は会社コードの列、T001 は会社コードの設定を収めるテーブル。伝票ごとの会社コードとは読み分ける。",
+      "example_en": "What is the currency of this company code?",
+      "example_ja": "この会社コードの通貨は何ですか。",
+      "sources": [
+        "ref-org"
+      ]
+    },
+    {
+      "key": "ekpo",
+      "english": "Purchasing Document Item (EKPO)",
+      "japanese": "購買伝票明細",
+      "reading": "こうばいでんぴょうめいさい",
+      "domain": "テーブル",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "EKPO",
+        "Purchasing Document Item",
+        "Einkaufsbelegposition"
+      ],
+      "definition": "An item-level record of a purchasing document.",
+      "definition_ja": "Einkaufsbelegposition。Einkauf（購買）＋ Beleg（伝票）＋ Position（明細）。Einkauf の後の s は語のつなぎ。PO を Position と結ぶと、同じ発注書に何行もある明細を思い出せる。",
+      "example_en": "Read the wheel quantity on item 10.",
+      "example_ja": "10番明細で車輪の発注数量を確認する。",
+      "sources": [
+        "tech-ekpo"
+      ]
+    },
+    {
+      "key": "ekko",
+      "english": "Purchasing Document Header (EKKO)",
+      "japanese": "購買伝票ヘッダ",
+      "reading": "こうばいでんぴょうへっだ",
+      "domain": "テーブル",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "EKKO",
+        "Purchasing Document Header",
+        "Einkaufsbelegkopf"
+      ],
+      "definition": "The header data shared by the items of one purchasing document.",
+      "definition_ja": "Einkaufsbelegkopf。Einkauf（購買）＋ Beleg（伝票）＋ Kopf（頭・ヘッダ）。一枚の発注書に一つのヘッダがある。末尾の KO を Kopf と結ぶ。",
+      "example_en": "Who is the supplier on this purchase order?",
+      "example_ja": "この発注書の仕入先はどこか。",
+      "sources": [
+        "tech-ekko"
+      ]
+    },
+    {
+      "key": "ebeln",
+      "english": "Purchasing Document Number (EBELN)",
+      "japanese": "購買伝票番号",
+      "reading": "こうばいでんぴょうばんごう",
+      "domain": "列名",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "EBELN",
+        "Purchasing Document Number",
+        "Einkaufsbelegnummer",
+        "Belegnummer des Einkaufsbelegs",
+        "EKPO-EBELN"
+      ],
+      "definition": "The number identifying a purchasing document.",
+      "definition_ja": "Einkaufsbelegnummer。Einkauf（購買）＋ Beleg（伝票）＋ Nummer（番号）。EBELN は一枚の発注書に共通する。",
+      "example_en": "Both items have the same purchasing document number.",
+      "example_ja": "二つの明細には同じ購買伝票番号が付いている。",
+      "sources": [
+        "tech-ebeln"
+      ]
+    },
+    {
+      "key": "ebelp",
+      "english": "Item Number of Purchasing Document (EBELP)",
+      "japanese": "購買伝票の明細番号",
+      "reading": "こうばいでんぴょうのめいさいばんごう",
+      "domain": "列名",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "EBELP",
+        "Item Number of Purchasing Document",
+        "Positionsnummer des Einkaufsbelegs",
+        "EKPO-EBELP"
+      ],
+      "definition": "The number identifying an item within a purchasing document.",
+      "definition_ja": "Positionsnummer des Einkaufsbelegs。Positionsnummer は「明細番号」、des Einkaufsbelegs は「購買伝票の」。日本語の順に「購買・伝票・明細」と読むと、E・BEL・P の順に綴れる。",
+      "example_en": "On purchase order 4500001234, item 00010 is the wheel and item 00020 is the saddle.",
+      "example_ja": "発注書4500001234では、車輪の明細番号は00010、サドルの明細番号は00020。",
+      "sources": [
+        "tech-ekpo"
+      ]
+    },
+    {
+      "key": "ekorg",
+      "english": "Purchasing Organization (EKORG)",
+      "japanese": "購買組織",
+      "reading": "こうばいそしき",
+      "domain": "列名",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "EKORG",
+        "Purchasing Organization",
+        "Einkaufsorganisation",
+        "EKKO-EKORG"
+      ],
+      "definition": "The organizational unit responsible for procurement.",
+      "definition_ja": "Einkaufsorganisation。Einkauf（購買）＋ Organisation（組織）。契約条件を取り決める組織に注目する。",
+      "example_en": "Which purchasing organization negotiated these terms?",
+      "example_ja": "この条件を取り決めた購買組織はどこか。",
+      "sources": [
+        "tech-ekko"
+      ]
+    },
+    {
+      "key": "ekgrp",
+      "english": "Purchasing Group (EKGRP)",
+      "japanese": "購買グループ",
+      "reading": "こうばいぐるーぷ",
+      "domain": "列名",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "EKGRP",
+        "Purchasing Group",
+        "Einkäufergruppe",
+        "EKKO-EKGRP"
+      ],
+      "definition": "The buyer or group of buyers responsible for purchasing activities.",
+      "definition_ja": "Einkäufergruppe。Einkäufer（購買担当者）＋ Gruppe（グループ）。担当チームなら GRP。",
+      "example_en": "Call the purchasing group responsible for this order.",
+      "example_ja": "この発注を担当する購買グループに連絡する。",
+      "sources": [
+        "tech-ekko"
+      ]
+    },
+    {
+      "key": "matnr",
+      "english": "Material Number (MATNR)",
+      "japanese": "品目番号",
+      "reading": "ひんもくばんごう",
+      "domain": "列名",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "MATNR",
+        "Material Number",
+        "Materialnummer",
+        "EKPO-MATNR"
+      ],
+      "definition": "The identifier of a material master record.",
+      "definition_ja": "Materialnummer。Material（品目）＋ Nummer（番号）。末尾 NR は BELNR にも現れる。",
+      "example_en": "Use the material number to find the wheel.",
+      "example_ja": "品目番号で車輪を探す。",
+      "sources": [
+        "tech-ekpo"
+      ]
+    },
+    {
+      "key": "werks",
+      "english": "Plant (WERKS)",
+      "japanese": "プラント",
+      "reading": "ぷらんと",
+      "domain": "列名",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "WERKS",
+        "Plant",
+        "Werk",
+        "EKPO-WERKS"
+      ],
+      "definition": "The organizational unit at which plant-level operations are recorded.",
+      "definition_ja": "Werk。Werk は工場・事業所。WERKS の最初の四文字に残る。",
+      "example_en": "Which plant receives the wheels?",
+      "example_ja": "車輪を受け入れるプラントはどこか。",
+      "sources": [
+        "tech-ekpo"
+      ]
+    },
+    {
+      "key": "lgort",
+      "english": "Storage Location (LGORT)",
+      "japanese": "保管場所",
+      "reading": "ほかんばしょ",
+      "domain": "列名",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "LGORT",
+        "Storage Location",
+        "Lagerort",
+        "EKPO-LGORT"
+      ],
+      "definition": "A subdivision of a plant used to identify where stock is held.",
+      "definition_ja": "Lagerort。Lager（倉庫・保管）＋ Ort（場所）。プラント内の在庫区分を読む。",
+      "example_en": "Check the storage location within the plant.",
+      "example_ja": "プラント内の保管場所を確認する。",
+      "sources": [
+        "tech-ekpo"
+      ]
+    },
+    {
+      "key": "menge",
+      "english": "Purchase Order Quantity (MENGE)",
+      "japanese": "発注数量",
+      "reading": "はっちゅうすうりょう",
+      "domain": "列名",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "MENGE",
+        "Purchase Order Quantity",
+        "Bestellmenge",
+        "EKPO-MENGE"
+      ],
+      "definition": "The quantity ordered for a purchase order item.",
+      "definition_ja": "Bestellmenge。Bestell は発注、Menge は数量。この辞典では発注明細 EKPO の意味を扱う。",
+      "example_en": "We ordered twelve boxes.",
+      "example_ja": "12箱を発注した。",
+      "sources": [
+        "tech-ekpo"
+      ]
+    },
+    {
+      "key": "meins",
+      "english": "Order Unit (MEINS)",
+      "japanese": "発注単位",
+      "reading": "はっちゅうたんい",
+      "domain": "列名",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "MEINS",
+        "Order Unit",
+        "Bestellmengeneinheit",
+        "EKPO-MEINS"
+      ],
+      "definition": "The unit in which the quantity of a purchase order item is expressed.",
+      "definition_ja": "Bestellmengeneinheit。Bestellmenge（発注数量）＋ Einheit（単位）。12箱の「箱」にあたる。",
+      "example_en": "The order unit is a box.",
+      "example_ja": "発注単位は箱である。",
+      "sources": [
+        "tech-ekpo"
+      ]
+    },
+    {
+      "key": "bkpf",
+      "english": "Accounting Document Header (BKPF)",
+      "japanese": "会計伝票ヘッダ",
+      "reading": "かいけいでんぴょうへっだ",
+      "domain": "テーブル",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "BKPF",
+        "Accounting Document Header",
+        "Buchhaltungsbelegkopf"
+      ],
+      "definition": "The record of information common to an accounting document.",
+      "definition_ja": "Buchhaltungsbelegkopf。Buchhaltung（簿記・会計）＋ Beleg（伝票）＋ Kopf（ヘッダ）。購買の EKKO と末尾の語が共通する。",
+      "example_en": "Check the posting date in the document header.",
+      "example_ja": "伝票ヘッダの転記日を確認する。",
+      "sources": [
+        "tech-bkpf"
+      ]
+    },
+    {
+      "key": "bukrs",
+      "english": "Company Code (BUKRS)",
+      "japanese": "会社コード",
+      "reading": "かいしゃこーど",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "BUKRS",
+        "Company Code",
+        "Buchungskreis",
+        "BKPF-BUKRS",
+        "EKKO-BUKRS",
+        "T001-BUKRS"
+      ],
+      "definition": "The organizational unit used to identify the company's accounts.",
+      "definition_ja": "Buchungskreis。Buchung（記帳）＋ Kreis（範囲）。どの会社の帳簿に載るのかを表す。",
+      "example_en": "Post this invoice to company code 1000.",
+      "example_ja": "この請求書を会社コード1000に転記する。",
+      "sources": [
+        "tech-bukrs"
+      ]
+    },
+    {
+      "key": "belnr",
+      "english": "Accounting Document Number (BELNR)",
+      "japanese": "会計伝票番号",
+      "reading": "かいけいでんぴょうばんごう",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "BELNR",
+        "Accounting Document Number",
+        "Belegnummer",
+        "BKPF-BELNR"
+      ],
+      "definition": "The document number used together with company code and fiscal year to identify an accounting document.",
+      "definition_ja": "Belegnummer。Beleg（伝票）＋ Nummer（番号）。会社コード・会計年度と合わせて一伝票を指定する。",
+      "example_en": "Enter the document number shown on the posting receipt.",
+      "example_ja": "転記結果に表示された伝票番号を入力する。",
+      "sources": [
+        "tech-bukrs"
+      ]
+    },
+    {
+      "key": "blart",
+      "english": "Document Type (BLART)",
+      "japanese": "伝票タイプ",
+      "reading": "でんぴょうたいぷ",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "BLART",
+        "Document Type",
+        "Belegart",
+        "BKPF-BLART"
+      ],
+      "definition": "The classification assigned to the accounting document header.",
+      "definition_ja": "Belegart。Beleg（伝票）＋ Art（種類）。一枚の伝票全体を分類する。",
+      "example_en": "Check the document type before posting.",
+      "example_ja": "転記前に伝票タイプを確認する。",
+      "sources": [
+        "tech-bukrs"
+      ]
+    },
+    {
+      "key": "budat",
+      "english": "Posting Date (BUDAT)",
+      "japanese": "転記日",
+      "reading": "てんきび",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "BUDAT",
+        "Posting Date",
+        "Buchungsdatum",
+        "Buchungsdatum im Beleg",
+        "BKPF-BUDAT"
+      ],
+      "definition": "The date used to assign the posting to an accounting period.",
+      "definition_ja": "Buchungsdatum。Buchung（記帳）＋ Datum（日付）。帳簿に載せる日。",
+      "example_en": "Post the invoice on April 1.",
+      "example_ja": "請求書は4月1日付で転記する。",
+      "sources": [
+        "tech-budat"
+      ]
+    },
+    {
+      "key": "bldat",
+      "english": "Document Date (BLDAT)",
+      "japanese": "伝票日付",
+      "reading": "でんぴょうひづけ",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "BLDAT",
+        "Document Date",
+        "Belegdatum",
+        "Belegdatum im Beleg",
+        "BKPF-BLDAT"
+      ],
+      "definition": "The date of the underlying document.",
+      "definition_ja": "Belegdatum。Beleg（証憑）＋ Datum（日付）。原本に書かれた日を読む。",
+      "example_en": "The invoice is dated March 31.",
+      "example_ja": "請求書の日付は3月31日である。",
+      "sources": [
+        "tech-budat"
+      ]
+    },
+    {
+      "key": "gjahr",
+      "english": "Fiscal Year (GJAHR)",
+      "japanese": "会計年度",
+      "reading": "かいけいねんど",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "GJAHR",
+        "Fiscal Year",
+        "Geschäftsjahr",
+        "BKPF-GJAHR"
+      ],
+      "definition": "The financial reporting year to which the document is assigned.",
+      "definition_ja": "Geschäftsjahr。Geschäft（事業）＋ Jahr（年）。伝票番号を探すときは年度も指定する。",
+      "example_en": "Which fiscal year does the document belong to?",
+      "example_ja": "この伝票はどの会計年度に属するか。",
+      "sources": [
+        "tech-gjahr"
+      ]
+    },
+    {
+      "key": "bschl",
+      "english": "Posting Key (BSCHL)",
+      "japanese": "転記キー",
+      "reading": "てんききー",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "BSCHL",
+        "Posting Key",
+        "Buchungsschlüssel",
+        "BSEG-BSCHL"
+      ],
+      "definition": "The key controlling the posting of an individual accounting line, including the debit or credit side.",
+      "definition_ja": "Buchungsschlüssel。Buchung（記帳）＋ Schlüssel（キー）。各明細の勘定タイプや借貸に関わる。",
+      "example_en": "Check the posting key on the supplier line.",
+      "example_ja": "仕入先明細の転記キーを確認する。",
+      "sources": [
+        "tech-bukrs"
+      ]
+    },
+    {
+      "key": "koart",
+      "english": "Account Type (KOART)",
+      "japanese": "勘定タイプ",
+      "reading": "かんじょうたいぷ",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "KOART",
+        "Account Type",
+        "Kontoart",
+        "BSEG-KOART"
+      ],
+      "definition": "The category of account to which a line is posted.",
+      "definition_ja": "Kontoart。Konto（勘定）＋ Art（種類）。BLART の Art は伝票の種類を、KOART の Art は勘定の種類を表す。",
+      "example_en": "Which account type is on this line?",
+      "example_ja": "この明細の勘定タイプは何か。",
+      "sources": [
+        "tech-bukrs"
+      ]
+    },
+    {
+      "key": "shkzg-s",
+      "english": "Debit (SHKZG=S)",
+      "japanese": "借方",
+      "reading": "かりかた",
+      "domain": "コード値",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "SHKZG=S",
+        "Debit",
+        "Soll"
+      ],
+      "definition": "The debit indicator of an accounting line item.",
+      "definition_ja": "Soll。Soll は借方。借貸区分 SHKZG の値 S に対応する。",
+      "example_en": "The expense line is a debit.",
+      "example_ja": "費用明細は借方にある。",
+      "sources": [
+        "tech-shkzg-s"
+      ]
+    },
+    {
+      "key": "shkzg-h",
+      "english": "Credit (SHKZG=H)",
+      "japanese": "貸方",
+      "reading": "かしかた",
+      "domain": "コード値",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "SHKZG=H",
+        "Credit",
+        "Haben"
+      ],
+      "definition": "The credit indicator of an accounting line item.",
+      "definition_ja": "Haben。Haben は貸方。借貸区分 SHKZG の値 H に対応する。",
+      "example_en": "The supplier line is a credit.",
+      "example_ja": "仕入先明細は貸方にある。",
+      "sources": [
+        "tech-shkzg-s"
+      ]
+    },
+    {
+      "key": "koart-d",
+      "english": "Customer (KOART=D)",
+      "japanese": "得意先",
+      "reading": "とくいさき",
+      "domain": "コード値",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "KOART=D",
+        "Customer",
+        "Debitor"
+      ],
+      "definition": "The account type for a customer line item.",
+      "definition_ja": "Debitor。Debitor は自社に代金を支払う債務者。得意先勘定を D で表す。",
+      "example_en": "Find the open item on the customer account.",
+      "example_ja": "得意先勘定の未消込明細を探す。",
+      "sources": [
+        "tech-koart-d"
+      ]
+    },
+    {
+      "key": "koart-k",
+      "english": "Vendor (KOART=K)",
+      "japanese": "仕入先",
+      "reading": "しいれさき",
+      "domain": "コード値",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "KOART=K",
+        "Vendor",
+        "Kreditor"
+      ],
+      "definition": "The account type for a vendor line item.",
+      "definition_ja": "Kreditor。Kreditor は自社に対する債権者。仕入先勘定を K で表す。",
+      "example_en": "The payable is on the vendor account.",
+      "example_ja": "買掛金は仕入先勘定に計上されている。",
+      "sources": [
+        "tech-koart-d"
+      ]
+    },
+    {
+      "key": "fb03",
+      "english": "Display Document (FB03)",
+      "japanese": "会計伝票照会",
+      "reading": "かいけいでんぴょうしょうかい",
+      "domain": "取引コード",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "FB03",
+        "Display Document",
+        "Beleg anzeigen"
+      ],
+      "definition": "The transaction for displaying a posted accounting document.",
+      "definition_ja": "Beleg anzeigen。Beleg（伝票）＋ anzeigen（表示する）。FB は Financial Accounting の F と Beleg の B を結んで覚える。末尾は同じ伝票に対する操作を区別する。FB01 は転記、FB02 は変更、FB03 は照会。",
+      "example_en": "Display the posted accounting document.",
+      "example_ja": "転記済みの会計伝票を照会する。",
+      "sources": [
+        "tech-fb03"
+      ]
+    },
+    {
+      "key": "me21n",
+      "english": "Create Purchase Order (ME21N)",
+      "japanese": "購買発注登録",
+      "reading": "こうばいはっちゅうとうろく",
+      "domain": "取引コード",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "ME21N",
+        "Create Purchase Order",
+        "Bestellung anlegen"
+      ],
+      "definition": "The transaction for creating a purchase order.",
+      "definition_ja": "Bestellung anlegen。Bestellung（発注）＋ anlegen（登録する）。ME2 と N の間に 1 を入れる。",
+      "example_en": "Create a purchase order for twelve wheels.",
+      "example_ja": "車輪12個の発注書を作成する。",
+      "sources": [
+        "tech-me21n"
+      ]
+    },
+    {
+      "key": "me23n",
+      "english": "Display Purchase Order (ME23N)",
+      "japanese": "購買発注照会",
+      "reading": "こうばいはっちゅうしょうかい",
+      "domain": "取引コード",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "ME23N",
+        "Display Purchase Order",
+        "Bestellung anzeigen"
+      ],
+      "definition": "The transaction for displaying a purchase order.",
+      "definition_ja": "Bestellung anzeigen。Bestellung（発注）＋ anzeigen（表示する）。同じ発注書を開いて読む操作は 3。",
+      "example_en": "Display the purchase order before receiving the wheels.",
+      "example_ja": "車輪を受け入れる前に発注書を照会する。",
+      "sources": [
+        "tech-me21n"
+      ]
+    },
+    {
+      "key": "bseg",
+      "english": "Accounting Document Segment (BSEG)",
+      "japanese": "会計伝票明細",
+      "reading": "かいけいでんぴょうめいさい",
+      "domain": "テーブル",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "BSEG",
+        "Accounting Document Segment",
+        "Buchhaltungsbelegsegment"
+      ],
+      "definition": "The entry-view accounting line items of an accounting document.",
+      "definition_ja": "Buchhaltungsbelegsegment。Buchhaltung（会計）＋ Beleg（伝票）＋ Segment（部分）。借方と貸方の各行を読む。",
+      "example_en": "Read the supplier line in the entry view.",
+      "example_ja": "入力ビューで仕入先明細を確認する。",
+      "sources": [
+        "tech-bseg"
+      ]
+    },
+    {
+      "key": "ekbe",
+      "english": "Purchasing Document History (EKBE)",
+      "japanese": "購買伝票履歴",
+      "reading": "こうばいでんぴょうりれき",
+      "domain": "テーブル",
+      "areas": [
+        "MM"
+      ],
+      "aliases": [
+        "EKBE",
+        "Purchasing Document History",
+        "Bestellentwicklung",
+        "Historie zum Einkaufsbeleg"
+      ],
+      "definition": "The follow-on transactions recorded against purchasing document items.",
+      "definition_ja": "Bestellentwicklung。SAP のテーブル説明は Historie zum Einkaufsbeleg。購買でこの履歴を呼ぶときの語が Bestellentwicklung で、Entwicklung は推移を表す。発注明細に参照された入庫・請求の履歴をたどる。",
+      "example_en": "Has a receipt been posted for item 10?",
+      "example_ja": "10番明細について入庫は転記されているか。",
+      "sources": [
+        "tech-ekpo"
+      ]
+    },
+    {
+      "key": "augdt",
+      "english": "Clearing Date (AUGDT)",
+      "japanese": "消込日",
+      "reading": "けしこみび",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "AUGDT",
+        "Clearing Date",
+        "Datum des Ausgleichs",
+        "BSEG-AUGDT"
+      ],
+      "definition": "The date on which the item was cleared.",
+      "definition_ja": "Datum des Ausgleichs。Datum（日付）と Ausgleich（消込）。AUGDT はいつ、AUGBL はどの伝票で消し込んだかを示す。",
+      "example_en": "The invoice was cleared on April 2.",
+      "example_ja": "請求明細は4月2日に消し込まれた。",
+      "sources": [
+        "tech-bukrs"
+      ]
+    },
+    {
+      "key": "augbl",
+      "english": "Clearing Document Number (AUGBL)",
+      "japanese": "消込伝票番号",
+      "reading": "けしこみでんぴょうばんごう",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "AUGBL",
+        "Clearing Document Number",
+        "Ausgleichsbelegnummer",
+        "Belegnummer des Ausgleichsbelegs",
+        "BSEG-AUGBL"
+      ],
+      "definition": "The number of the document that cleared the item.",
+      "definition_ja": "Ausgleichsbelegnummer。Ausgleich（消込）＋ Belegnummer（伝票番号）。消込の相手を調べるときにたどる番号。",
+      "example_en": "Open the clearing document for this invoice.",
+      "example_ja": "この請求に対応する消込伝票を開く。",
+      "sources": [
+        "tech-bukrs"
+      ]
+    },
+    {
+      "key": "buzei",
+      "english": "Line Item Number (BUZEI)",
+      "japanese": "会計伝票内の明細番号",
+      "reading": "かいけいでんぴょうないのめいさいばんごう",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "BUZEI",
+        "Line Item Number",
+        "Belegposition",
+        "Buchungszeile",
+        "Buchungszeile des Buchhaltungsbelegs",
+        "BSEG-BUZEI"
+      ],
+      "definition": "The number identifying an accounting document line item.",
+      "definition_ja": "Belegposition。Beleg（伝票）＋ Position（明細）。SAP の別の項目説明では Buchungszeile des Buchhaltungsbelegs。BU を Buchung（記帳）、ZEI を Zeile（行）と結ぶ。",
+      "example_en": "Compare lines 1 and 2 of the document.",
+      "example_ja": "同じ伝票の1番と2番の明細を比較する。",
+      "sources": [
+        "tech-bukrs"
+      ]
+    },
+    {
+      "key": "lifnr",
+      "english": "Supplier Account Number (LIFNR)",
+      "japanese": "仕入先勘定番号",
+      "reading": "しいれさきかんじょうばんごう",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "LIFNR",
+        "Supplier Account Number",
+        "Kontonummer des Lieferanten",
+        "EKKO-LIFNR"
+      ],
+      "definition": "The account number identifying the supplier.",
+      "definition_ja": "Kontonummer des Lieferanten。Kontonummer は勘定番号、Lieferant は仕入先。NR は Nummer に結び付ける。",
+      "example_en": "Check the supplier account on the order.",
+      "example_ja": "発注書の仕入先勘定を確認する。",
+      "sources": [
+        "tech-ekko"
+      ]
+    },
+    {
+      "key": "waers",
+      "english": "Currency Key (WAERS)",
+      "japanese": "通貨コード",
+      "reading": "つうかこーど",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "WAERS",
+        "Currency Key",
+        "Währungsschlüssel",
+        "EKKO-WAERS"
+      ],
+      "definition": "The key identifying the currency.",
+      "definition_ja": "Währungsschlüssel。Währung（通貨）＋ Schlüssel（キー）。Ä を AE と転写すると、WAERS の冒頭と対応する。",
+      "example_en": "Which currency is this amount in?",
+      "example_ja": "この金額の通貨は何か。",
+      "sources": [
+        "tech-budat"
+      ]
+    },
+    {
+      "key": "dmbtr",
+      "english": "Amount in Local Currency (DMBTR)",
+      "japanese": "国内通貨額",
+      "reading": "こくないつうかがく",
+      "domain": "列名",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "DMBTR",
+        "Amount in Local Currency",
+        "Betrag in Hauswährung",
+        "BSEG-DMBTR"
+      ],
+      "definition": "The line item amount expressed in local currency.",
+      "definition_ja": "Betrag in Hauswährung。Betrag（金額）と Hauswährung（国内通貨）。会社コードの通貨に換算した額を読む。",
+      "example_en": "Read the amount in company code currency.",
+      "example_ja": "会社コード通貨での金額を確認する。",
+      "sources": [
+        "tech-dmbtr"
+      ]
+    },
+    {
+      "key": "koart-s",
+      "english": "G/L Account (KOART=S)",
+      "japanese": "総勘定元帳勘定",
+      "reading": "そうかんじょうもとちょうかんじょう",
+      "domain": "コード値",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "KOART=S",
+        "G/L Account",
+        "Sachkonto"
+      ],
+      "definition": "The account type for a general ledger line item.",
+      "definition_ja": "Sachkonto。コピー用紙を買ったら、代金を「消耗品費」に記録する。会社の帳簿でこのように科目ごとに金額を集める勘定が G/L Account（General Ledger Account、総勘定元帳勘定）。消耗品費の明細では、勘定タイプ欄に S が入る。",
+      "example_en": "Which G/L account should I use for the printer paper? — Office supplies expense.",
+      "example_ja": "「コピー用紙代はどの勘定に入れますか」「消耗品費です」",
+      "sources": [
+        "tech-koart-s"
+      ]
+    },
+    {
+      "key": "fb01",
+      "english": "Post Document (FB01)",
+      "japanese": "会計伝票転記",
+      "reading": "かいけいでんぴょうてんき",
+      "domain": "取引コード",
+      "areas": [
+        "FI-GL"
+      ],
+      "aliases": [
+        "FB01",
+        "Post Document"
+      ],
+      "definition": "Posts a financial accounting document.",
+      "definition_ja": "SAP GUI でヘッダと借貸明細を指定して転記する。照会は FB03。教材の初心者ガイドでは銀行手数料を入力する。",
+      "example_en": "Post the bank charge and record the document number.",
+      "example_ja": "銀行手数料を転記し、伝票番号を控えてください。",
+      "sources": [
+        "gui-fb01"
+      ]
+    },
+    {
+      "key": "ascs",
+      "english": "ABAP SAP Central Services (ASCS)",
+      "japanese": "ABAP 中央サービス",
+      "reading": "えーびーえーぴーちゅうおうさーびす",
+      "domain": "システム構成",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "ASCS",
+        "ABAP SAP Central Services",
+        "SMLG"
+      ],
+      "definition": "An instance hosting the message server and enqueue server for an ABAP system.",
+      "definition_ja": "Message Server はインスタンスの情報を持ち、Enqueue Server は論理ロックを管理する。FB03 を実行する Dialog Work Process はアプリケーションインスタンスにある。グループログオンの接続先を調べるときは SMLG で割当を確認する。",
+      "example_en": "Which host runs the central services for PRD?",
+      "example_ja": "PRD の中央サービスはどのホストで動いていますか。",
+      "sources": [
+        "prd-abap",
+        "system-maintenance-tcodes"
+      ]
+    },
+    {
+      "key": "pas",
+      "english": "Primary Application Server (PAS)",
+      "japanese": "プライマリアプリケーションサーバー",
+      "reading": "ぷらいまりあぷりけーしょんさーばー",
+      "domain": "システム構成",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "PAS",
+        "Primary Application Server"
+      ],
+      "definition": "The primary application server instance of an SAP system.",
+      "definition_ja": "青葉自転車工業では app01 の 00 番インスタンス。Dispatcher が業務要求を Work Process に割り当てる。",
+      "example_en": "The GUI session was assigned to the primary instance.",
+      "example_ja": "GUI のセッションはプライマリインスタンスに割り当てられました。",
+      "sources": [
+        "prd-abap"
+      ]
+    },
+    {
+      "key": "aas",
+      "english": "Additional Application Server (AAS)",
+      "japanese": "追加アプリケーションサーバー",
+      "reading": "ついかあぷりけーしょんさーばー",
+      "domain": "システム構成",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "AAS",
+        "Additional Application Server",
+        "SM51",
+        "SM50",
+        "SMICM"
+      ],
+      "definition": "An additional instance that supplies application processing capacity.",
+      "definition_ja": "青葉自転車工業では app02 の 02 番インスタンス。平時から業務要求を処理する。SM51 で登録されたインスタンスを選び、SM50 でその Work Process、SMICM でその ICM を確認する。",
+      "example_en": "Was the request routed to the additional instance?",
+      "example_ja": "要求は追加インスタンスに振り分けられましたか。",
+      "sources": [
+        "prd-abap",
+        "as-instance-overview"
+      ]
+    },
+    {
+      "key": "ers",
+      "english": "Enqueue Replication Server (ERS)",
+      "japanese": "エンキューレプリケーションサーバー",
+      "reading": "えんきゅーれぷりけーしょんさーばー",
+      "domain": "システム構成",
+      "areas": [
+        "BASIS",
+        "アーキテクチャ"
+      ],
+      "aliases": [
+        "ERS",
+        "Enqueue Replication Server"
+      ],
+      "definition": "Maintains a replica of the SAP enqueue lock table in a high-availability configuration.",
+      "definition_ja": "ASCS の Enqueue Server と組み合わせ、ロック表の複製を保持する。ABAP の処理能力を追加するのは AAS。",
+      "example_en": "Check whether the lock table is being replicated.",
+      "example_ja": "ロック表が複製されているかを確認してください。",
+      "sources": [
+        "prd-ers"
+      ]
     }
   ],
   "cases": [
@@ -10836,6 +12651,465 @@
           "ja": "ケースの閲覧については S-user の権限を確認します。Private Edition の伝票照会機能については総勘定元帳担当者のロールを確認します。"
         }
       ]
+    },
+    {
+      "key": "lookup-headers",
+      "english": "Count documents or line items?",
+      "japanese": "伝票件数と明細件数",
+      "keywords": [
+        "伝票件数と明細件数"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "I counted the rows in ACDOCA, but the factory expected far fewer documents.",
+          "ja": "ACDOCA の行を数えましたが、工場が想定した伝票件数よりずっと多くなりました。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "For a document count, group the BKPF headers by company code in SE16H. In SE11 you can check which columns identify one header.",
+          "ja": "伝票件数なら SE16H で BKPF のヘッダを会社コード別に数えましょう。ヘッダを識別する列は SE11 で確認できます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "se16h",
+        "se11",
+        "se16",
+        "bkpf",
+        "bseg",
+        "acdoca"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "ref-tab",
+        "de-se16h",
+        "ref-xi",
+        "tech-bkpf",
+        "tech-bseg",
+        "ref-uni"
+      ]
+    },
+    {
+      "key": "transaction-text",
+      "english": "Which description belongs on the work instruction?",
+      "japanese": "操作手順書の取引名",
+      "keywords": [
+        "操作手順書の取引名"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "The codes match, but the German and English work instructions have different titles.",
+          "ja": "ドイツ語版と英語版の手順書でコードは同じなのに、見出しが違います。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "Check the definition in SE93. Compare TSTCT by code and language before correcting the title.",
+          "ja": "SE93 で定義を確認し、TSTCT のコードと言語をそろえてから見出しを直しましょう。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "se93",
+        "tstc",
+        "tstct"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "ref-xi",
+        "ref-tables"
+      ]
+    },
+    {
+      "key": "role-assignment",
+      "english": "One new starter or the whole shift?",
+      "japanese": "一人の利用者とシフト全員の権限",
+      "keywords": [
+        "一人の利用者とシフト全員の権限"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "A new operator cannot sign in. Are all twelve operators missing the purchasing role?",
+          "ja": "新人がログオンできません。作業者12人全員に購買ロールが不足しているのでしょうか。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "First check that one account's lock status in SU01. Then use SUIM to review the role assignments. A mass change in SU10 would affect everyone selected.",
+          "ja": "最初に SU01 でその人のロック状態を確認します。そのあと SUIM でロール割当を調べましょう。SU10 の一括変更は選んだ人全員に及びます。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "su01",
+        "su10",
+        "pfcg",
+        "suim",
+        "usr02",
+        "agr_users",
+        "agr_define"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "ref-users",
+        "ref-deuser",
+        "ref-derole",
+        "ref-admin",
+        "ref-tables"
+      ]
+    },
+    {
+      "key": "profile-or-default",
+      "english": "Is it my default or an instance setting?",
+      "japanese": "利用者の初期値とインスタンス設定",
+      "keywords": [
+        "利用者の初期値とインスタンス設定"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "Only my selection screen opens with yesterday’s plant. Was a system profile changed?",
+          "ja": "私の選択画面だけ、昨日のプラントが初期表示されます。システムプロファイルが変わりましたか。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "Check the parameter ID and your value in SU3 first. For an instance setting, record the current RZ11 value and the profile maintained in RZ10 separately.",
+          "ja": "まず SU3 でパラメータ ID と自分の値を確かめましょう。インスタンス設定なら、RZ11 の現在値と RZ10 のプロファイル設定を別々に記録します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "su3",
+        "usr05",
+        "rz10",
+        "rz11"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "ref-su3",
+        "ref-tables",
+        "ref-profiles",
+        "ref-deprofile",
+        "ref-rz11"
+      ]
+    },
+    {
+      "key": "blocked-lookup",
+      "english": "I can sign in but cannot open the document",
+      "japanese": "ログオン後に伝票だけ開けない",
+      "keywords": [
+        "ログオン後に伝票だけ開けない"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "I can sign in. The authorization message appears when I open company L001.",
+          "ja": "ログオンはできます。会社 L001 を開くと権限メッセージが出ます。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "Record the failed check in SU53 and compare its company code with the values in the user buffer in SU56.",
+          "ja": "SU53 で失敗したチェックを記録し、必要な会社コードと SU56 のバッファの値を比べましょう。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "su53",
+        "su56"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "ref-buffer"
+      ]
+    },
+    {
+      "key": "work-process-evidence",
+      "english": "Was it a lock or a runtime error?",
+      "japanese": "伝票が開けなかった時刻の記録",
+      "keywords": [
+        "伝票が開けなかった時刻の記録"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "The operator reported a lock at 09:14 and a dump at 09:20. Is that the same incident?",
+          "ja": "担当者から9時14分にロック、9時20分にダンプの連絡がありました。同じ障害ですか。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "Find the lock owner in SM12 and the runtime error in ST22. Compare users, instance and timestamps with SM21 before linking the two reports.",
+          "ja": "SM12 でロックの所有者を、ST22 で実行時エラーを確認します。二件を結び付ける前に、利用者・インスタンス・時刻を SM21 と照合しましょう。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "sm12",
+        "st22",
+        "sm21"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "ref-xi"
+      ]
+    },
+    {
+      "key": "wheel-order-line",
+      "english": "Which item contains the wheels?",
+      "japanese": "注文のどの行が車輪か",
+      "keywords": [
+        "注文のどの行が車輪か"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "The supplier confirmed our order number, but which item did they ship?",
+          "ja": "仕入先に注文番号は確認できました。出荷したのはどの明細ですか。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "Open the order in ME23N. The header identifies the supplier and purchasing group. Use the item number and its purchase order history to identify the delivery.",
+          "ja": "ME23N で注文を開いてください。ヘッダで仕入先と購買グループを確認し、明細番号と発注履歴で出荷対象を特定します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "me21n",
+        "me23n",
+        "ekko",
+        "ekpo",
+        "ebeln",
+        "ebelp",
+        "ekorg",
+        "ekgrp",
+        "lifnr",
+        "ekbe"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "tech-me21n",
+        "tech-ekko",
+        "tech-ekpo",
+        "tech-ebeln"
+      ]
+    },
+    {
+      "key": "wheel-master",
+      "english": "Twelve boxes or twelve wheels?",
+      "japanese": "発注単位と入庫先",
+      "keywords": [
+        "発注単位と入庫先"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "The wheel description matches, but the warehouse counted twelve boxes. Did we order twelve wheels?",
+          "ja": "車輪の説明は一致していますが、倉庫は12箱と数えました。注文したのは車輪12個ですか。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "Compare the material number, order quantity and order unit on the item. Confirm the receiving plant and storage location too.",
+          "ja": "品目番号、発注数量、発注単位を明細で照合しましょう。入庫するプラントと保管場所も確認してください。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "matnr",
+        "mara",
+        "makt",
+        "werks",
+        "lgort",
+        "menge",
+        "meins"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "tech-ekpo",
+        "ref-material"
+      ]
+    },
+    {
+      "key": "date-on-slip",
+      "english": "The invoice date is in June",
+      "japanese": "請求書の日付と転記日",
+      "keywords": [
+        "請求書の日付と転記日"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "The invoice says June 30. Why is this posting in July?",
+          "ja": "請求書の日付は6月30日です。なぜ7月の転記に入っていますか。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "Use FB03 with the company code, document number and fiscal year. Compare document date and posting date in the header.",
+          "ja": "会社コード・伝票番号・年度で FB03 を開き、ヘッダの伝票日付と転記日を比べましょう。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "fb01",
+        "fb03",
+        "bukrs",
+        "t001",
+        "belnr",
+        "gjahr",
+        "blart",
+        "bldat",
+        "budat"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "gui-fb01",
+        "tech-fb03",
+        "tech-bukrs",
+        "ref-org",
+        "tech-gjahr",
+        "tech-budat"
+      ]
+    },
+    {
+      "key": "line-side",
+      "english": "Which account was debited?",
+      "japanese": "どの勘定の借方か",
+      "keywords": [
+        "どの勘定の借方か"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "Both accounts show the same amount. Which line debited the expense account?",
+          "ja": "二つの勘定に同額が載っています。費用勘定の借方はどの行ですか。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "Read the item number, posting key, account type and debit/credit indicator together. Compare amounts in the same currency.",
+          "ja": "明細番号、転記キー、勘定タイプ、借貸区分を一緒に読みます。金額は同じ通貨で比較してください。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "bschl",
+        "koart",
+        "shkzg-s",
+        "shkzg-h",
+        "koart-d",
+        "koart-k",
+        "koart-s",
+        "buzei",
+        "waers",
+        "dmbtr"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "tech-bukrs",
+        "tech-shkzg-s",
+        "tech-koart-d",
+        "tech-koart-s",
+        "tech-budat",
+        "tech-dmbtr"
+      ]
+    },
+    {
+      "key": "undo-clearing",
+      "english": "Reverse the posting or reset the clearing?",
+      "japanese": "元伝票の取消と消込取消",
+      "keywords": [
+        "元伝票の取消と消込取消"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "The payment amount is correct. We cleared the wrong invoice. Should we reverse the payment?",
+          "ja": "入金額は合っています。別の請求を消し込んでしまいました。入金伝票を取り消すのですか。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "Read the clearing date and clearing document first. Use that number to review the reset in FBRA before deciding whether to reverse a posting.",
+          "ja": "まず消込日と消込伝票を確認します。その番号で FBRA のリセット対象を照合してから、転記の取消も要るか判断しましょう。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "fb08",
+        "fbra",
+        "augdt",
+        "augbl"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "ref-reverse",
+        "tech-bukrs"
+      ]
+    },
+    {
+      "key": "central-services-host",
+      "english": "Which instance accepted the logon?",
+      "japanese": "グループ照会と業務処理の接続先",
+      "keywords": [
+        "グループ照会と業務処理の接続先"
+      ],
+      "turns": [
+        {
+          "role_en": "Operator",
+          "role_ja": "担当者",
+          "en": "The Message Server returned app02. Does the accounting program run on the central services host?",
+          "ja": "Message Server が app02 を返しました。会計プログラムは中央サービスのホストで動きますか。"
+        },
+        {
+          "role_en": "Colleague",
+          "role_ja": "同僚",
+          "en": "In this case it runs in a dialog work process on app02. The central services instance supplied the logon target; ERS replicates the lock table in an HA design.",
+          "ja": "この例では app02 の Dialog Work Process が実行します。中央サービスはログオン先を返しました。高可用構成の ERS はロック表を複製します。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "ascs",
+        "pas",
+        "aas",
+        "ers"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "prd-abap",
+        "prd-ers"
+      ]
     }
   ],
   "practice": [
@@ -10848,7 +13122,8 @@
         "glossary-journal-entry",
         "glossary-journal-entry-date",
         "glossary-double-entry-bookkeeping",
-        "dialogue-bank-fee"
+        "dialogue-bank-fee",
+        "glossary-fb01"
       ]
     },
     {
@@ -10857,7 +13132,12 @@
       "articles": [
         "glossary-universal-journal",
         "glossary-line-item",
-        "glossary-general-ledger-account"
+        "glossary-general-ledger-account",
+        "glossary-se16h",
+        "glossary-bkpf",
+        "glossary-acdoca",
+        "glossary-budat",
+        "glossary-bukrs"
       ]
     },
     {
@@ -10967,7 +13247,9 @@
         "glossary-authorization-object",
         "glossary-user-authorization-buffer",
         "case-company-auth-denied",
-        "dialogue-which-company-display"
+        "dialogue-which-company-display",
+        "glossary-su53",
+        "glossary-su56"
       ]
     },
     {

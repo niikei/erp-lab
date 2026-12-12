@@ -15,6 +15,66 @@
 )
 *図 19.1　伝票照会のシステム構成.*　実線は照会要求の向き、破線はグループログオン時の接続先照会を示す。ブラウザ側は Gateway Foundation を組み込んだ embedded deployment とし、ICM に直接接続する例を描いた。応答はそれぞれの入口を通って利用者に戻る。
 
+#link(<aoba-network>)[青葉自転車工業のホスト・ネットワーク配置例]を用いて、接続先を具体的に追う。
+
+#block(sticky: true)[*設例　青葉自転車工業の本社と工場*] <aoba-network>
+
+青葉自転車工業は本社で経理を、組立工場で購買と入庫を担当する架空の企業である。工場の会社コードを `L001`、本番の SAP システム ID を `PRD` とする。会社コードは会計上の単位、システム ID は稼働環境の識別子である。7月31日、本社の担当者は SAP GUI の FB03 から、工場の担当者はブラウザの Fiori から、同じ手数料伝票を照会した。両者の TCP セッションはどのホストで終わるか。
+
+#image(
+  "figures/aoba-prd.svg",
+  width: 100%,
+  alt: "青葉自転車工業の社内構成。GUI は ASCS01 に接続先を問い合わせて PAS 00 へ接続する。ブラウザは DMZ の Web Dispatcher と AAS 02 の ICM を経由する。いずれも Work Process が HANA の業務テナントを読む。",
+)
+#link("https://niikei.github.io/erp-lab/figures/aoba-prd.svg")[社内配置図を拡大]　#link("https://niikei.github.io/erp-lab/figures/aoba-landscape.drawio")[draw.io 編集用原図（2シート）]
+
+*ホストとインスタンス.*　`cs01` は仮想マシンの名前であり、`ASCS01` はそこで動く ABAP SAP Central Services のインスタンスである。Message Server は登録されたアプリケーションインスタンスの情報を持ち、Enqueue Server は SAP の論理ロックを管理する。FB03 の画面を処理するのは `app01` または `app02` の Dialog Work Process である。Primary Application Server（PAS）にも Additional Application Server（AAS）にも Dispatcher、ICM、RFC Gateway、Work Process がある。AAS は平時から要求を処理する。この例では GUI に PAS、今回の Fiori 要求に AAS が選ばれた。次のログオンで同じ接続先が選ばれるとは限らない。#link("https://learning.sap.com/courses/technical-implementation-and-operation-i-of-sap-s-4hana-and-sap-business-suite/explaining-the-basic-architecture-of-as-abap-and-as-java")[SAP Learning · Basic Architecture of AS ABAP]
+
+#matrix(
+  ([接続開始元 → 宛先], [この設例の終点], [照会の際に突き合わせる記録]),
+  (
+    (
+      [GUI → Message Server],
+      [cs01 · TCP 3601],
+      [ログオングループ FI、選択されたホストと番号。固定インスタンス指定ではこの照会を省く。],
+    ),
+    (
+      [GUI → ABAP Dispatcher],
+      [app01 · TCP 3200],
+      [選択先が AAS 02 なら 3202。接続先照会の成功と、その後の DIAG セッション成立を別々に確かめる。],
+    ),
+    (
+      [ブラウザ → Web Dispatcher → ICM],
+      [edge01 · HTTPS 443 → app02 · HTTPS 44302],
+      [外側と内側は別の TLS 接続。到達した仮想ホスト・パスと ICM 側の受信時刻を照合する。],
+    ),
+    (
+      [ABAP Work Process → HANA],
+      [db01 · テナント PRD の SQL ポート],
+      [テナント名と実際に割り当てられた SQL_PORT を運用台帳や M_SERVICES で確認する。],
+    ),
+  ),
+)
+ホスト名、プライベートアドレス、サブネット、待受設定はこの企業の設計例である。番号 00 と 02 はアプリケーションインスタンス、01 は ASCS の番号である。ICM の HTTPS 待受と証明書はここでは構成済みとする。HANA は別の番号体系を持ち、テナントの SQL ポートは生成履歴や設定で異なる。#link("https://help.sap.com/docs/SAP_NETWEAVER_750/864321b9b3dd487d94c70f6a007b0397/4ec26cdc58e968b9e10000000a42189e.html")[SAP Help · AS ABAP Ports] ／ #link("https://help.sap.com/docs/r/6b94445c94ae495c83a19646e7c3fd56/2.0.08/en-US/440f6efe693d4b82ade2d8b182eb1efb.html")[SAP HANA · Port Assignment in Tenant Databases]
+
+*障害票.*　「FI グループでログオンできないが、app02 を指定すると FB03 が開く」と連絡が来た。後者は app02 の Dispatcher、そこでの処理、今回の DB 照会までが成功したという証拠である。まず前者の接続先名・Message Server のサービス・グループ登録を確認する。ASCS の障害を一台の AAS 増設で解消できるか。AAS を増やしても失われた中央サービスは引き継げない。高可用化では ASCS の引継ぎ、Enqueue Replication Server（ERS）によるロック表の複製、HANA のシステムレプリケーションをそれぞれ設計する。二つの可用性ゾーンに展開する実例では、クラスタが ASCS のホスト障害に対処する一方、追加のアプリケーションサーバーは利用者が再接続して業務を続ける経路を提供する。#link("https://aws.amazon.com/blogs/awsforsap/improve-your-sap-business-process-resilience-with-amazon-cloudwatch-application-insights/")[AWS for SAP · SAP business process resilience, 図1]
+
+*運用端末で図を確かめる.*　接続できた app02 から、`SMLG` で FI グループに割り当てたインスタンス名を控える。`SM51` に並ぶのは Message Server に登録したアプリケーションインスタンスである。この設例で期待する行は app01 と app02 であり、中央サービスを置いた cs01 は行数に加えない。app02 の行から `SM50` を開けば、そこで動く Work Process を確かめられる。同じ行から `SMICM` を開けば工場のブラウザ要求を受ける ICM に進める。問い合わせのときは画面名と一緒にホスト名・インスタンス番号・観測時刻を記録する。#link("https://help.sap.com/docs/ABAP_PLATFORM_NEW/e067931e0b0a4b2089f4db327879cd55/47a032c0305e0b3ae10000000a42189d.html")[SAP Help · Application Server Instances] ／ #link("https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611686.html")[SAP · Tcodes for System Maintenance]
+
+*実際の構成図を読む.*　青葉の図で cs01 を囲み、その役割を二つの公開資料で探す。SAP の ERS 教材では、ロック表を持つ側とその複製を保持する側が描き分けられる。Google Cloud の S/4HANA 参照構成では、ASCS と ERS をどのゾーンに配置するかまで追える。どのインスタンスが何を記憶するかと、どのホストを失ってもそれを引き継げるかは別々の設計問題である。#link("https://learning.sap.com/courses/technical-implementation-and-operation-ii-of-sap-s-4hana-and-sap-business-suite/managing-an-enqueue-replication-server-ers--2")[SAP Learning · Managing an ERS] ／ #link("https://docs.cloud.google.com/sap/docs/architectures/sap-s4hana-on-gcp")[Google Cloud · S/4HANA reference architecture]
+
+*同じ会社の BTP 接続.*　工場ポータルを BTP に置いた場合を考える。認証では Identity Authentication が企業 IdP を信頼する。本設例では企業 IdP に Microsoft Entra ID を使い、ポータル側は OIDC でサインインする。伝票を読むとき、ポータルは Destination の接続情報と Connectivity を使う。社内の Cloud Connector が外向きに確立したトンネルの中を、業務要求は BTP から社内へ進む。到達先の公開設定、ABAP ユーザーへの対応付け、会社コードに対する権限検査は各段階の記録で確かめる。#link("https://help.sap.com/docs/connectivity/sap-btp-connectivity-cf/cloud-connector-faq")[SAP Help · Cloud Connector FAQ]
+
+#image(
+  "figures/aoba-cloud.svg",
+  width: 100%,
+  alt: "工場ポータルの信頼関係と通信経路。Cloud Connector から BTP に TLS トンネルを確立し、伝票照会要求を BTP から社内の Web Dispatcher、AS ABAP に渡す。",
+)
+#link(
+  "https://niikei.github.io/erp-lab/figures/aoba-cloud.svg",
+)[クラウド接続図を拡大]
+
+
 #pagebreak()
 == SAP GUI で伝票番号を渡す
 

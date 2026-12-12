@@ -11,6 +11,20 @@ function createDictionaryIndex(data) {
 		for (const entry of data[collection])
 			entries.push({ ...entry, type, anchor: prefix + "-" + entry.key });
 	}
+	const tagsFor = (e) => [
+		...new Set(
+			[
+				...(e.areas || []),
+				e.area,
+				e.domain,
+				e.type === "app"
+					? /^[fw]\d{4}[a-z]?$/.test(e.key)
+						? "Fiori"
+						: "取引コード"
+					: undefined,
+			].filter(Boolean),
+		),
+	];
 	const byAnchor = new Map(entries.map((e) => [e.anchor, e]));
 	const fold = (text) =>
 		text.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
@@ -59,18 +73,32 @@ function createDictionaryIndex(data) {
 			.filter(Boolean)
 			.map(fold)
 			.join("\n");
-		return { entry, titles, aliases, text };
+		return { entry, titles, aliases, text, tags: tagsFor(entry) };
 	});
-	function search(input, type = "all") {
-		const query = fold(input);
+	function search(input, type = "all", tag = "") {
+		const query = fold(input)
+			.replace(/^\/[no](?=[a-z/][a-z0-9_/]*$)/, "")
+			.replace(/^([a-z0-9_]+)\.([a-z0-9_]+)$/, "$1-$2");
+		const words = query.split(" ");
 		const buckets = [[], [], [], [], []];
-		for (const { entry, titles, aliases, text } of indexed) {
-			if (type !== "all" && entry.type !== type) continue;
+		for (const { entry, titles, aliases, text, tags } of indexed) {
+			if (
+				(type !== "all" && entry.type !== type) ||
+				(tag && !tags.includes(tag))
+			)
+				continue;
 			if (!query || titles.includes(query)) buckets[0].push(entry);
 			else if (aliases.includes(query)) buckets[1].push(entry);
 			else if (titles.some((t) => t.includes(query))) buckets[2].push(entry);
 			else if (aliases.some((t) => t.includes(query))) buckets[3].push(entry);
-			else if (text.includes(query)) buckets[4].push(entry);
+			else if (
+				text.includes(query) ||
+				(words.length > 1 &&
+					words.every((w) =>
+						[...titles, ...aliases, text].some((field) => field.includes(w)),
+					))
+			)
+				buckets[4].push(entry);
 		}
 		return buckets.flat();
 	}
@@ -94,5 +122,5 @@ function createDictionaryIndex(data) {
 			station.articles.includes(entry.anchor),
 		);
 	}
-	return { entries, byAnchor, search, related, practice };
+	return { entries, byAnchor, search, related, practice, tagsFor };
 }

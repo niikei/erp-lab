@@ -1,5 +1,8 @@
-// The dictionary, quiz hints and both drill directions share one entry per code.
+// The dictionary, quiz hints and recall drills share the same bilingual entries.
+const pairedRecallTag = "英日 → ドイツ語 → コード";
 const rootDirections = {
+	"meaning-de": "英日 → ドイツ語",
+	"meaning-code": "英日 → コード",
 	"de-code": "ドイツ語 → コード",
 	"code-de": "コード → ドイツ語",
 };
@@ -29,7 +32,8 @@ for (const entry of rootEntries) {
 		definition_ja: entry.parts,
 	});
 	for (const [direction, tag] of Object.entries(rootDirections)) {
-		const germanAnswer = direction === "code-de";
+		const fromMeaning = direction.startsWith("meaning-");
+		const germanAnswer = direction.endsWith("-de");
 		const label = (item) => (germanAnswer ? item.german : item.code);
 		const kind = {
 			表: "テーブル名",
@@ -37,23 +41,52 @@ for (const entry of rootEntries) {
 			値: "項目と値の組",
 			"T-code": "取引コード",
 		}[entry.kind];
-		const question = germanAnswer
-			? entry.code + "（" + entry.english + "）をドイツ語でどう表す？"
-			: "「" +
-				entry.german +
-				"」（" +
-				entry.japanese +
-				"）に対応する" +
-				kind +
-				"は？";
+		const meaning = entry.english + "（" + entry.japanese + "）";
+		const table =
+			fromMeaning &&
+			entry.kind === "列" &&
+			fieldGroups.find((group) =>
+				group.fields.some(([field]) => field === entry.code),
+			);
+		const question = fromMeaning
+			? meaning +
+				(germanAnswer ? " のドイツ語名は？" : " に対応する" + kind + "は？")
+			: germanAnswer
+				? entry.code + "（" + entry.english + "）をドイツ語でどう表す？"
+				: "「" +
+					entry.german +
+					"」（" +
+					entry.japanese +
+					"）に対応する" +
+					kind +
+					"は？";
 		dispatchCards.push({
 			id: direction + "/" + entry.code,
 			rootCode: entry.code,
+			...(table
+				? { tableCode: table.table, context: table.table + " · " + table.title }
+				: {}),
 			direction,
 			desk: "語源辞典",
 			kind: "語源",
-			level: germanAnswer ? 2 : 1,
-			tags: ["語源", tag, entry.kind],
+			level: fromMeaning
+				? entry.german.includes(" ")
+					? 3
+					: entry.kind === "値"
+						? 1
+						: 2
+				: germanAnswer
+					? 2
+					: 1,
+			tags: fromMeaning
+				? [
+						tag,
+						pairedRecallTag,
+						entry.kind,
+						...(quizTerms.get(entry.code.toLowerCase().replace("=", "-"))
+							?.areas || []),
+					]
+				: ["語源", tag, entry.kind],
 			question,
 			answer: label(entry),
 			aliases: germanAnswer
@@ -63,7 +96,9 @@ for (const entry of rootEntries) {
 					]
 				: entry.kind === "値"
 					? [entry.code.split("=")[1]]
-					: [],
+					: table
+						? [table.table + "-" + entry.code]
+						: [],
 			alternatives: plausible(
 				rootEntries,
 				entry,
@@ -75,6 +110,40 @@ for (const entry of rootEntries) {
 			termKeys: [key],
 		});
 	}
+}
+// Code-only recall also covers entries without a documented German name.
+const technicalTerms = quizReference.terms.filter((t) =>
+	technicalDomains.includes(t.domain),
+);
+for (const term of technicalTerms) {
+	const code = term.key.toUpperCase();
+	if (rootsByCode.has(code) || term.domain === "コード値") continue;
+	dispatchCards.push({
+		id: "meaning-code/" + code,
+		technicalCode: code,
+		desk: deskFor(term.areas[0]),
+		kind: term.domain,
+		tags: [rootDirections["meaning-code"], term.domain, ...term.areas],
+		question:
+			term.english.replace(/ \([^()]+\)$/, "") +
+			"（" +
+			term.japanese +
+			"）に対応する" +
+			term.domain +
+			"は？",
+		answer: code,
+		alternatives: plausible(
+			technicalTerms.filter((t) => t.domain === term.domain),
+			term,
+			(t) => t.key.toUpperCase(),
+			(t) => t.areas.includes(term.areas[0]),
+		),
+		explanation: term.definition_ja,
+		example: term.example_en + "　" + term.example_ja,
+		article: "glossary-" + term.key,
+		termKeys: [term.key],
+		level: 2,
+	});
 }
 function rootElement(tag, text) {
 	const node = document.createElement(tag);
