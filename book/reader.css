@@ -172,3 +172,8 @@ header a {
 	max-width: 23rem;
 	justify-self: center;
 }
+@media (max-width: 480px) {
+	main div:has(> span[id^="glossary-"]) > strong:first-of-type {
+		display: block;
+	}
+}

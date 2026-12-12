@@ -1,5 +1,9 @@
 // A placement exercise uses the same components as figure 19.2.
 const landscapeSources = {
+	instances:
+		"https://learning.sap.com/courses/technical-implementation-and-operation-i-of-sap-s-4hana-and-sap-business-suite/explaining-the-basic-architecture-of-as-abap-and-as-java",
+	locks:
+		"https://learning.sap.com/courses/technical-implementation-and-operation-ii-of-sap-s-4hana-and-sap-business-suite/managing-an-enqueue-replication-server-ers--2",
 	destination:
 		"https://help.sap.com/docs/connectivity/sap-btp-connectivity-cf/consuming-destination-service",
 	network:
@@ -21,6 +25,54 @@ const landscapeSources = {
 		"https://help.sap.com/docs/joule/capabilities-guide/manage-journal-entries",
 };
 const landscapeCases = [
+	[
+		"aoba-group-logon",
+		2,
+		"青葉自転車工業",
+		"青葉の経理から、グループログオンが失敗するが app02 を直接指定すると FB03 が開く、と連絡が来た。接続先を紹介する Message Server を収めるインスタンスは？",
+		"ascs",
+		[
+			"Additional Application Server (AAS)",
+			"Primary Application Server (PAS)",
+			"Enqueue Replication Server (ERS)",
+		],
+		"FI グループでは GUI が最初に Message Server に宛先を問い合わせる。app02 の直接指定で省いたのは、この問い合わせである。接続先名、サービス、グループ登録を切り分けよう。",
+		"instances",
+		["aas", "pas"],
+		["ASCS", "ABAP SAP Central Services"],
+	],
+	[
+		"aoba-capacity",
+		1,
+		"青葉自転車工業",
+		"月末だけ、青葉の照会担当者が増える。既存の PAS と並んで普段から Dialog Work Process を動かす、第2のアプリケーションインスタンスの呼び名は？",
+		"aas",
+		[
+			"ABAP SAP Central Services (ASCS)",
+			"Enqueue Replication Server (ERS)",
+			"SAP Web Dispatcher",
+		],
+		"青葉の app02 は平時から伝票照会を受ける。SM51 でその行を選び、SM50 に進むと Work Process の様子が分かる。",
+		"instances",
+		["pas", "dialog-work-process"],
+		["AAS", "Additional Application Server"],
+	],
+	[
+		"aoba-locks",
+		3,
+		"青葉自転車工業",
+		"青葉で ASCS のホスト障害に備える。未完了の受注変更などに対する SAP 論理ロックの表を別ホストに複製するサービスは？",
+		"ers",
+		[
+			"Additional Application Server (AAS)",
+			"SAP Web Dispatcher",
+			"Internet Communication Manager",
+		],
+		"Enqueue Server が競合する変更を制御し、ERS がそのロック表の複製を保持する。HANA が保存する伝票データと、処理中の変更を守るロックは、それぞれ引継ぎを設計する。",
+		"locks",
+		["ascs", "aas"],
+		["ERS", "Enqueue Replication Server"],
+	],
 	[
 		"extension",
 		1,
@@ -233,7 +285,8 @@ for (const [
 		explanation,
 		termKeys: relatedTerms(question, [key, ...terms]),
 		source: landscapeSources[source],
-		figure: true,
+		figure:
+			tag === "青葉自転車工業" ? "aoba-prd.svg" : "sap-hybrid-landscape.svg",
 		article: "glossary-" + key,
 		example: [term.example_en, term.example_ja].join("　"),
 	});

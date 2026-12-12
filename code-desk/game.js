@@ -95,6 +95,21 @@
 		welcomeIntro.textContent = wordsOnly
 			? "一語ずつ意味を覚え、SAP の用語の中で同じ語を見つけます。四択でもタイピングでも答えられます。"
 			: defaultIntro;
+		const paired = el("tag").value === pairedRecallTag;
+		if (paired) {
+			welcomeTitle.textContent = pairedRecallTag;
+			welcomeIntro.textContent =
+				"同じ英語名と日本語訳から、まずドイツ語名を、次に SAP のコードを答えます。1回につき最大4項目です。";
+		} else if (
+			[rootDirections["meaning-de"], rootDirections["meaning-code"]].includes(
+				el("tag").value,
+			)
+		) {
+			welcomeTitle.textContent = el("tag").value;
+			welcomeIntro.textContent =
+				"英語名と日本語訳を読んで、タイピングか四択で答えます。";
+		}
+		el("meaning-game-link").hidden = paired;
 		el("word-game-link").hidden = wordsOnly;
 		const all = range(),
 			weak = all.filter((c) => history.weak(c.id));
@@ -148,6 +163,24 @@
 		function take(test) {
 			const i = all.findIndex(test);
 			if (i >= 0) result.push(all.splice(i, 1)[0]);
+		}
+		if (el("tag").value === pairedRecallTag) {
+			const firstSteps = all.filter((c) => c.direction === "meaning-de");
+			const secondSteps = new Map(
+				all
+					.filter((c) => c.direction === "meaning-code")
+					.map((c) => [c.rootCode, c]),
+			);
+			const selected = [];
+			for (const kind of ["T-code", "表", "列"]) {
+				const i = firstSteps.findIndex(
+					(c) => rootsByCode.get(c.rootCode).kind === kind,
+				);
+				if (i >= 0) selected.push(firstSteps.splice(i, 1)[0]);
+			}
+			return [...selected, ...firstSteps]
+				.slice(0, 4)
+				.flatMap((c) => [c, secondSteps.get(c.rootCode)]);
 		}
 		if (el("tag").value === tableFieldTag) {
 			for (const [kind, field] of [
@@ -214,6 +247,15 @@
 			);
 		}
 		const root = rootForCard(c);
+		if (
+			c.direction === "meaning-de" &&
+			deck[index + 1]?.id === "meaning-code/" + c.rootCode
+		) {
+			add(review, "p", c.explanation);
+			review.append(germanPronunciation.wordButton(root.german));
+			add(review, "p", "次はこの業務名に対応するコードを答えてください。");
+			return;
+		}
 		if (c.tableCode)
 			add(review, "h3", "今回の列").className = "review-section-title";
 		if (root) review.append(rootDetail(root, true));
@@ -276,7 +318,7 @@
 			for (const [label, url] of [
 				[
 					"教科書の構成図を開く",
-					"https://niikei.github.io/erp-lab/figures/sap-hybrid-landscape.svg",
+					"https://niikei.github.io/erp-lab/figures/" + c.figure,
 				],
 				["公式資料で確かめる", c.source],
 			]) {
@@ -306,7 +348,8 @@
 		stats.textContent =
 			stars(c.level) + "　" + el("question-stats").textContent;
 		const review = el("review");
-		review.querySelector("details").open = false;
+		const details = review.querySelector("details");
+		if (details) details.open = false;
 		li.append(label, stats, ...review.childNodes);
 		el("empty").hidden = true;
 		el("log").prepend(li);
@@ -352,7 +395,14 @@
 					: "タイピングで回答";
 		const hint = el("root-hint");
 		hint.hidden = !rootForCard(c);
-		hint.textContent = c.direction ? "意味のヒント" : "ドイツ語ヒント";
+		hint.textContent =
+			c.direction === "meaning-code"
+				? "ドイツ語ヒント"
+				: c.direction === "meaning-de"
+					? "綴りのヒント"
+					: c.direction
+						? "意味のヒント"
+						: "ドイツ語ヒント";
 		hint.setAttribute("aria-expanded", "false");
 		el("root-clue").hidden = true;
 		el("root-clue").replaceChildren();
@@ -558,9 +608,17 @@
 		germanPronunciation.stop();
 		if (clue.hidden) return;
 		clue.replaceChildren();
-		if (card.direction !== "code-de")
+		if (!card.direction?.endsWith("-de"))
 			clue.append(germanPronunciation.wordButton(root.german));
-		if (card.direction)
+		if (card.direction === "meaning-de")
+			clue.append(
+				"先頭は " +
+					root.german[0] +
+					"、" +
+					root.german.split(" ").length +
+					" 語。",
+			);
+		else if (card.direction)
 			clue.append("　" + root.exampleEn + "　" + root.exampleJa);
 	};
 	el("reveal-choices").onclick = () => {
@@ -787,6 +845,7 @@
 	}
 	if (Object.hasOwn(rootDirections, params.get("practice")))
 		el("tag").value = rootDirections[params.get("practice")];
+	if (params.get("practice") === "meaning") el("tag").value = pairedRecallTag;
 	if (params.get("practice") === "table-field") el("tag").value = tableFieldTag;
 	if (params.get("practice") === "words") el("tag").value = wordPracticeTag;
 	el("start").onclick = el("again").onclick = () => start(false);

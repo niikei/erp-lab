@@ -248,7 +248,9 @@ for (const c of dispatchCards) {
 	);
 	if (app) c.article = "app-" + app.key;
 }
+const technicalDomains = ["取引コード", "テーブル", "列名", "コード値"];
 for (const t of quizReference.terms) {
+	if (technicalDomains.includes(t.domain)) continue;
 	const area = t.areas[0] || "FI",
 		desk = deskFor(area);
 	const clue = t.definition_ja.split("。")[0];
@@ -303,6 +305,7 @@ const otherTransactions = {
 };
 
 function choiceMeaning(card, choice) {
+	if (card.technicalCode) return quizTerms.get(choice.toLowerCase())?.japanese;
 	if (card.word) {
 		const read = card.wordTask === "read";
 		const other = sapWords.find(
@@ -311,13 +314,12 @@ function choiceMeaning(card, choice) {
 		return other && (read ? other.german : other.meaning);
 	}
 	if (card.rootCode) {
-		const entry =
-			card.direction === "de-code"
-				? rootsByCode.get(choice)
-				: rootEntries.find((r) => r.german === choice);
+		const entry = card.direction.endsWith("-code")
+			? rootsByCode.get(choice)
+			: rootEntries.find((r) => r.german === choice);
 		if (entry)
 			return [
-				card.direction === "de-code" ? entry.german : entry.code,
+				card.direction.endsWith("-code") ? entry.german : entry.code,
 				entry.japanese,
 			].join(" · ");
 	}
@@ -379,7 +381,13 @@ for (const a of quizReference.apps) {
 			(aliases.length ? " SE09 と SE10 のどちらも正解。" : ""),
 		example: a.lab_ja,
 		termKeys: relatedTerms(a.english + " " + a.japanese, a.term_keys),
-		tags: [...new Set([a.area, kind])],
+		tags: [
+			...new Set([
+				a.area,
+				kind,
+				...(kind === "T-code" ? ["英日 → コード"] : []),
+			]),
+		],
 		level: kind === "Fiori App ID" ? 3 : 2,
 		article: "app-" + a.key,
 	});
