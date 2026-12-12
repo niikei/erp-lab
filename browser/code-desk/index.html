@@ -24,9 +24,10 @@
 <nav aria-label="語源の練習"><a href="?practice=words">ドイツ語の単語で遊ぶ</a><a href="?practice=de-code">ドイツ語 → コードを練習</a><a href="?practice=code-de">コード → ドイツ語を練習</a><a href="?">通常の当番へ</a></nav>
 <p id="root-count" role="status"></p><div id="root-results"></div>
 </main><dialog id="review-dialog" aria-labelledby="feedback">
-<div class="review-gestures"><button id="lower-review" type="button">問題を見返す</button><span id="swipe-label">← 左スワイプで次へ</span></div>
+<div class="swipe-underlay" aria-hidden="true"><div><b>←</b><strong id="swipe-destination">次へ</strong><small id="swipe-position"></small><span class="swipe-meter"></span></div></div>
+<div class="review-sheet"><button class="review-gestures" id="lower-review" type="button"><span>問題を見返す</span><span id="swipe-label">← 左スワイプで次へ</span></button>
 <div class="review-body"><h2 id="feedback"></h2><div id="review"></div></div>
-<div class="review-actions"><button id="next" class="primary" type="button" autofocus>次の問題へ　↵</button></div>
+<div class="review-actions"><button id="next" class="primary" type="button" autofocus>次の問題へ　↵</button></div></div>
 </dialog><audio id="german-player" preload="none"></audio>
 <template id="german-clips">
 <a href="german/buchung.mp3">Buchung</a>

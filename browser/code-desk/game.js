@@ -425,6 +425,10 @@
 			(hit ? "　+" + earned : "");
 		el("feedback").dataset.result = hit ? "hit" : "miss";
 		updateSwipeHint();
+		el("swipe-destination").textContent =
+			index + 1 === deck.length ? "結果へ" : "次へ";
+		el("swipe-position").textContent =
+			index + 1 === deck.length ? "完了" : index + 2 + " / " + deck.length;
 		el("next").textContent =
 			index + 1 === deck.length ? "結果を見る　↵" : "次の問題へ　↵";
 		if (el("read-first").checked) {
@@ -544,6 +548,7 @@
 		focusAnswer();
 	};
 	el("open-review").onclick = openReview;
+	const sheet = dialog.querySelector(".review-sheet");
 	const grip = el("lower-review");
 	const body = dialog.querySelector(".review-body");
 	function lowerReview(preserveScroll) {
@@ -559,7 +564,7 @@
 	});
 	let drag,
 		settling,
-		ignoreGripClick = false;
+		suppressTap = false;
 	const swipeLabel = el("swipe-label");
 	function updateSwipeHint(action) {
 		const last = index + 1 === deck.length;
@@ -580,7 +585,10 @@
 		drag = undefined;
 		settling?.cancel();
 		settling = undefined;
-		dialog.style.removeProperty("transform");
+		sheet.style.removeProperty("transform");
+		delete dialog.dataset.swipe;
+		dialog.removeAttribute("data-ready");
+		dialog.style.removeProperty("--swipe-progress");
 		updateSwipeHint();
 	}
 	function releaseAction(dx, dy) {
@@ -597,11 +605,21 @@
 	function settleDrag(action) {
 		if (!drag) return;
 		drag = undefined;
-		const from = dialog.style.transform;
+		const from = sheet.style.transform;
 		function finish() {
 			clearMotion();
 			if (action === "down") lowerReview(true);
-			if (action === "left") advance();
+			if (action === "left") {
+				advance();
+				if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+					(el("round").hidden ? el("end") : el("round")).animate(
+						[
+							{ transform: "translateX(24px)", opacity: 0.65 },
+							{ transform: "none", opacity: 1 },
+						],
+						{ duration: 190, easing: "ease-out" },
+					);
+			}
 		}
 		if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) {
 			finish();
@@ -613,69 +631,128 @@
 				: action === "down"
 					? "translateY(105%)"
 					: "translate(0, 0)";
-		settling = dialog.animate([{ transform: from }, { transform: to }], {
+		settling = sheet.animate([{ transform: from }, { transform: to }], {
 			duration: action ? 170 : 145,
 			easing: "ease-out",
 			fill: "forwards",
 		});
 		settling.onfinish = finish;
 	}
-	grip.onclick = (event) => {
-		if (!ignoreGripClick || event.detail === 0) lowerReview(true);
-		ignoreGripClick = false;
-	};
-	dialog.addEventListener("pointerdown", (event) => {
-		if (settling) return;
-		if (!event.isPrimary) {
-			settleDrag();
-			return;
-		}
-		ignoreGripClick = false;
-		if (!matchMedia("(max-width: 660px)").matches || event.button !== 0) return;
-		const onGrip = grip.contains(event.target);
+	// The header remains a single keyboard/tap control. A drag starting on any
+	// control belongs to the sheet once its direction has been established.
+	grip.onclick = () => lowerReview(true);
+	dialog.addEventListener(
+		"click",
+		(event) => {
+			if (suppressTap && event.detail !== 0) {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+			}
+		},
+		true,
+	);
+	function beginDrag(id, x, y, target) {
+		suppressTap = false;
 		if (
-			!onGrip &&
-			(event.pointerType === "mouse" ||
-				!event.target.closest(".review-body,.review-gestures") ||
-				event.target.closest("button,a,summary,input,select,textarea,label"))
+			settling ||
+			!sheet.contains(target) ||
+			!matchMedia("(max-width: 660px)").matches
 		)
 			return;
-		// Leave edge gestures to the browser's back/forward navigation.
-		if (!onGrip && (event.clientX < 24 || event.clientX > innerWidth - 24))
-			return;
-		drag = { id: event.pointerId, x: event.clientX, y: event.clientY, onGrip };
-		if (onGrip && event.pointerType === "mouse")
-			grip.setPointerCapture(event.pointerId);
-	});
-	dialog.addEventListener("pointermove", (event) => {
-		if (drag?.id !== event.pointerId) return;
-		const dx = event.clientX - drag.x,
-			dy = event.clientY - drag.y;
-		if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
-		ignoreGripClick = true;
+		drag = {
+			id,
+			x,
+			y,
+			canLower: !body.contains(target) || body.scrollTop <= 1,
+		};
+	}
+	function moveDrag(id, x, y, event) {
+		if (drag?.id !== id) return;
+		const dx = x - drag.x,
+			dy = y - drag.y;
 		if (!drag.axis) {
-			if (drag.onGrip && dy > Math.abs(dx) * 1.4) drag.axis = "down";
-			else if (!drag.onGrip && -dx > Math.abs(dy) * 1.4) drag.axis = "left";
-			else {
-				settleDrag();
+			if (!dx && !dy) return;
+			if (window.getSelection()?.toString()) {
+				drag = undefined;
 				return;
 			}
+			if (drag.canLower && dy > Math.abs(dx) * 1.15) drag.axis = "down";
+			else if (-dx > Math.abs(dy) * 1.15) drag.axis = "left";
+			else if (Math.max(Math.abs(dx), Math.abs(dy)) > 4) {
+				drag = undefined;
+				return;
+			} else return;
+			dialog.dataset.swipe = drag.axis;
 		}
-		dialog.style.transform =
+		if (event.cancelable) event.preventDefault();
+		if (Math.max(Math.abs(dx), Math.abs(dy)) > 6) suppressTap = true;
+		sheet.style.transform =
 			drag.axis === "down"
 				? "translateY(" + Math.max(0, dy) + "px)"
 				: "translateX(" + Math.min(0, dx) + "px)";
-		updateSwipeHint(releaseAction(dx, dy));
-	});
-	dialog.addEventListener("pointerup", (event) => {
-		if (drag?.id !== event.pointerId) return;
-		settleDrag(releaseAction(event.clientX - drag.x, event.clientY - drag.y));
-	});
-	function cancelPointer(event) {
-		if (drag?.id === event.pointerId) settleDrag();
+		if (drag.axis === "left")
+			dialog.style.setProperty(
+				"--swipe-progress",
+				String(Math.min(1, Math.max(0, -dx / 64))),
+			);
+		const action = releaseAction(dx, dy);
+		dialog.toggleAttribute("data-ready", Boolean(action));
+		updateSwipeHint(action);
 	}
-	dialog.addEventListener("pointercancel", cancelPointer);
-	dialog.addEventListener("lostpointercapture", cancelPointer);
+	function endDrag(id, x, y) {
+		if (drag?.id === id) settleDrag(releaseAction(x - drag.x, y - drag.y));
+	}
+	// Claim a downward pull only when it starts at the top. Otherwise the
+	// browser keeps native vertical scrolling, including momentum and pinch zoom.
+	sheet.addEventListener(
+		"touchstart",
+		(event) => {
+			if (event.touches.length !== 1) {
+				settleDrag();
+				return;
+			}
+			const t = event.touches[0];
+			beginDrag(t.identifier, t.clientX, t.clientY, event.target);
+		},
+		{ passive: true },
+	);
+	sheet.addEventListener(
+		"touchmove",
+		(event) => {
+			if (event.touches.length !== 1) return;
+			const t = event.touches[0];
+			moveDrag(t.identifier, t.clientX, t.clientY, event);
+		},
+		{ passive: false },
+	);
+	sheet.addEventListener(
+		"touchend",
+		(event) => {
+			for (const t of event.changedTouches)
+				endDrag(t.identifier, t.clientX, t.clientY);
+		},
+		{ passive: true },
+	);
+	sheet.addEventListener("touchcancel", () => settleDrag(), { passive: true });
+	sheet.addEventListener("pointerdown", (event) => {
+		if (event.pointerType === "touch" || !event.isPrimary || event.button !== 0)
+			return;
+		if (event.pointerType === "mouse" && !grip.contains(event.target)) return;
+		beginDrag(event.pointerId, event.clientX, event.clientY, event.target);
+		if (drag) event.target.setPointerCapture(event.pointerId);
+	});
+	sheet.addEventListener("pointermove", (event) => {
+		if (event.pointerType !== "touch")
+			moveDrag(event.pointerId, event.clientX, event.clientY, event);
+	});
+	sheet.addEventListener("pointerup", (event) => {
+		if (event.pointerType !== "touch")
+			endDrag(event.pointerId, event.clientX, event.clientY);
+	});
+	sheet.addEventListener("lostpointercapture", (event) => {
+		if (event.pointerType !== "touch" && drag?.id === event.pointerId)
+			settleDrag();
+	});
 	dialog.addEventListener("close", () => {
 		if (!dialog.open) clearMotion();
 	});

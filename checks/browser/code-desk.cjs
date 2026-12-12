@@ -27,9 +27,9 @@ async function hearWord(page, container, word, mobile) {
 	);
 }
 
-async function swipe(page, target, dx, dy, whileHeld) {
+async function swipe(page, target, dx, dy, whileHeld, xFraction = 0.5) {
 	const box = await target.boundingBox();
-	const x = box.x + box.width / 2,
+	const x = box.x + box.width * xFraction,
 		y = box.y + box.height / 2;
 	if (page.context().browser().browserType().name() === "chromium") {
 		const cdp = await page.context().newCDPSession(page);
@@ -53,20 +53,27 @@ async function swipe(page, target, dx, dy, whileHeld) {
 		}
 	} else {
 		for (const [type, scale] of [
-			["pointerdown", 0],
-			["pointermove", 0.4],
-			["pointermove", 1],
-			["pointerup", 1],
+			["touchstart", 0],
+			["touchmove", 0.4],
+			["touchmove", 1],
+			["touchend", 1],
 		]) {
-			if (type === "pointerup" && whileHeld) await whileHeld();
-			await target.dispatchEvent(type, {
-				pointerType: "touch",
-				isPrimary: true,
-				pointerId: 33,
-				button: 0,
-				clientX: x + dx * scale,
-				clientY: y + dy * scale,
-			});
+			if (type === "touchend" && whileHeld) await whileHeld();
+			await target.evaluate(
+				(node, { type, x, y }) => {
+					const t = { identifier: 33, clientX: x, clientY: y };
+					node.dispatchEvent(
+						Object.assign(
+							new Event(type, { bubbles: true, cancelable: true }),
+							{
+								touches: type === "touchend" ? [] : [t],
+								changedTouches: [t],
+							},
+						),
+					);
+				},
+				{ type, x: x + dx * scale, y: y + dy * scale },
+			);
 		}
 	}
 }
@@ -237,7 +244,7 @@ async function main() {
 			});
 			if (mobile) {
 				assert.ok(scrolled > 0);
-				await swipe(page, page.locator("#lower-review"), 0, 85);
+				await swipe(page, page.locator("#lower-review"), 0, 85, undefined, 0.9);
 				await page.locator("#open-review").click();
 				assert.ok(
 					await dialog
@@ -249,6 +256,12 @@ async function main() {
 								) < 2,
 						),
 				);
+				const body = dialog.locator(".review-body");
+				if (browser.browserType().name() === "chromium") {
+					await swipe(page, body, 0, 90);
+					assert.ok(await dialog.isVisible());
+					assert.ok((await body.evaluate((node) => node.scrollTop)) < scrolled);
+				}
 			}
 			assert.deepEqual(await next.boundingBox(), initialBox);
 			await page.keyboard.press("Escape");
@@ -259,15 +272,27 @@ async function main() {
 				0,
 			);
 			if (mobile) {
-				await swipe(page, page.locator("#feedback"), -8, 70);
+				for (const fraction of [0.5, 0.85]) {
+					await swipe(
+						page,
+						page.locator("#feedback"),
+						0,
+						85,
+						undefined,
+						fraction,
+					);
+					await page.locator("#open-review").click();
+				}
+				await swipe(page, page.locator("#feedback"), -8, 25);
 				assert.ok(await next.isVisible());
-				const startX = (await dialog.boundingBox()).x;
+				const sheet = dialog.locator(".review-sheet");
+				const startX = (await sheet.boundingBox()).x;
 				await page.emulateMedia({ reducedMotion: "no-preference" });
 				await swipe(page, page.locator("#feedback"), -25, 2, async () => {
 					await page.waitForFunction(
 						(want) =>
 							Math.abs(
-								document.querySelector("#review-dialog").getBoundingClientRect()
+								document.querySelector(".review-sheet").getBoundingClientRect()
 									.x - want,
 							) < 2,
 						startX - 25,
@@ -278,16 +303,33 @@ async function main() {
 					);
 				});
 				await page.waitForFunction(
-					() => !document.querySelector("#review-dialog").style.transform,
+					() => !document.querySelector(".review-sheet").style.transform,
 				);
-				assert.equal((await dialog.boundingBox()).x, startX);
+				assert.equal((await sheet.boundingBox()).x, startX);
 				await page.emulateMedia({ reducedMotion: "reduce" });
 				assert.ok(await next.isVisible());
 				await swipe(page, page.locator("#feedback"), -100, 4, async () => {
 					await page.locator("#swipe-label[data-ready]").waitFor();
-					assert.ok(
-						Math.abs((await dialog.boundingBox()).x - startX + 100) < 2,
+					assert.ok(await page.locator(".swipe-underlay").isVisible());
+					assert.equal(
+						await page.locator("#swipe-position").innerText(),
+						"2 / 8",
 					);
+					assert.equal(
+						await page.evaluate(
+							() =>
+								!!document
+									.elementFromPoint(
+										innerWidth - 18,
+										document
+											.querySelector("#review-dialog")
+											.getBoundingClientRect().y + 100,
+									)
+									?.closest(".review-sheet"),
+						),
+						false,
+					);
+					assert.ok(Math.abs((await sheet.boundingBox()).x - startX + 100) < 2);
 					assert.equal(
 						await page.locator("#swipe-label").innerText(),
 						"離すと次へ",
