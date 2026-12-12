@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b35"><title>コード当番 ｜ ERP Lab</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bsMcs7cvONwjh78RPC91fARtSMNOm8GJllpN6fM3B/Q='; style-src 'sha256-w/3Hs0dkXYfLrrIh2m6QzWeFMLgWIaIcLh5hcwKYTys='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src data:"><style>:root {
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jerj+eepZxD7v0nuq1IKJTtxB0aUbmcJ52Al5bKyOAc='; style-src 'sha256-3enFZGeSMhMIref76ckn7Lx8YYd9jmCNi7Y/99P8ZwU='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src data:"><style>:root {
 	font:
 		16px / 1.6 "Hiragino Sans",
 		"Yu Gothic",
@@ -379,6 +379,13 @@ body:has(#review-dialog[open]) {
 	box-shadow: 0 14px 54px #102f3545;
 }
 #review-dialog[open] {
+	display: block;
+	overflow: hidden;
+}
+.review-sheet {
+	position: relative;
+	height: 100%;
+	background: #fffdf6;
 	display: grid;
 	grid-template-rows: minmax(0, 1fr) auto;
 	overflow: hidden;
@@ -401,11 +408,62 @@ body:has(#review-dialog[open]) {
 	min-height: 48px;
 	margin: 0;
 }
+.swipe-underlay,
 .review-gestures {
 	display: none;
 }
 @media (max-width: 660px) {
-	#review-dialog[open] {
+	#review-dialog {
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+	}
+	.review-sheet {
+		border: 1px solid var(--line);
+		border-radius: inherit;
+	}
+	#review-dialog[data-swipe="left"] .swipe-underlay {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		align-items: center;
+		justify-items: end;
+		border-radius: inherit;
+		background: #214a41;
+		color: white;
+		pointer-events: none;
+	}
+	.swipe-underlay > div {
+		width: 64px;
+		display: grid;
+		justify-items: center;
+		gap: 0.25rem;
+	}
+	.swipe-underlay b {
+		font: 700 1.8rem / 1 system-ui;
+	}
+	.swipe-underlay small {
+		font-variant-numeric: tabular-nums;
+	}
+	.swipe-meter {
+		width: 36px;
+		height: 4px;
+		overflow: hidden;
+		border-radius: 2px;
+		background: #77978d;
+	}
+	.swipe-meter::before {
+		content: "";
+		display: block;
+		height: 100%;
+		background: white;
+		transform-origin: left;
+		transform: scaleX(var(--swipe-progress, 0));
+	}
+	#review-dialog[data-ready] .swipe-underlay {
+		background: #0c6453;
+	}
+	.review-sheet {
 		grid-template-rows: auto minmax(0, 1fr) auto;
 	}
 	.review-gestures {
@@ -422,25 +480,34 @@ body:has(#review-dialog[open]) {
 		font-weight: 700;
 	}
 	#lower-review {
-		display: grid;
-		justify-items: center;
-		gap: 2px;
-		align-content: center;
-		background: transparent;
+		position: relative;
+		width: 100%;
+		margin: 0;
+		min-height: 48px;
+		padding-top: 7px;
 		border: 0;
-		touch-action: none;
+		border-radius: 0;
+		border-bottom: 1px solid var(--line);
+		background: #f6f5ec;
+		touch-action: pinch-zoom;
 		user-select: none;
 	}
 	#lower-review::before {
 		content: "";
+		position: absolute;
+		top: 4px;
+		left: 50%;
+		transform: translateX(-50%);
 		width: 2.3rem;
 		height: 4px;
 		border-radius: 4px;
 		background: #77867c;
 	}
-	.review-body,
-	.review-gestures {
+	.review-body {
 		touch-action: pan-y pinch-zoom;
+	}
+	.review-actions {
+		touch-action: pinch-zoom;
 	}
 	#review-dialog {
 		inset: auto 0 0;
@@ -570,9 +637,10 @@ button.pronunciation[data-playing] {
 <nav aria-label="語源の練習"><a href="?practice=words">ドイツ語の単語で遊ぶ</a><a href="?practice=de-code">ドイツ語 → コードを練習</a><a href="?practice=code-de">コード → ドイツ語を練習</a><a href="?">通常の当番へ</a></nav>
 <p id="root-count" role="status"></p><div id="root-results"></div>
 </main><dialog id="review-dialog" aria-labelledby="feedback">
-<div class="review-gestures"><button id="lower-review" type="button">問題を見返す</button><span id="swipe-label">← 左スワイプで次へ</span></div>
+<div class="swipe-underlay" aria-hidden="true"><div><b>←</b><strong id="swipe-destination">次へ</strong><small id="swipe-position"></small><span class="swipe-meter"></span></div></div>
+<div class="review-sheet"><button class="review-gestures" id="lower-review" type="button"><span>問題を見返す</span><span id="swipe-label">← 左スワイプで次へ</span></button>
 <div class="review-body"><h2 id="feedback"></h2><div id="review"></div></div>
-<div class="review-actions"><button id="next" class="primary" type="button" autofocus>次の問題へ　↵</button></div>
+<div class="review-actions"><button id="next" class="primary" type="button" autofocus>次の問題へ　↵</button></div></div>
 </dialog><audio id="german-player" preload="none"></audio>
 <template id="german-clips">
 <a href="data:audio/mpeg;base64,//OAxAAAAANIAAAAAExBTUU0LjBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FNC4wVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zgsQ7AAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUU0LjBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//OCxDsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTQuMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUKyOFEU3XURIsIMbv/84LEOwAAA0gAAAAAACITsCdkiEHeIDHA2EV4QdhYQn03Z0osIIDmndK8QggwGwj/KmiulMXEDmlBDAAM4lNPJzTw7AaITmEUWe8EBzSkLCEHcITqfTQPCAK6JX0OFXiOZpT4Tm5oW7EZhAYoQBsIoii4W5p6UWEJ2eXSuCGEVzSmT1kBjhFfPI5TRRDmhBzAFETmNTpJpq25J/wsy/L3uwsowe/MPJ4l003coEkiksN2Fi8JfsxO2djQxWR04gDXXlsxTsfOLK+OdfW1In4J+f/zgsTQJSv2BlYYRmEF3o8k64nE4tbSLYhp+qQtgm5Mx2HeK+JAbiFF3MRRM5ih1hVnqXkk6eXZ7gPBfT8LmniabLGyn8Q0XIhzGbh+kgFwVxDGxlIWiEMbbohxV6TjQnTAaDAsPFZFQurmpFaqlLFPdB4ly3qpDFMyQU+5WT7yMj2OOwKdyTKr3Bc6ZYHUmIqMVx9KJWt61BP8yIhbD3OOHHUjWyQ0LQhOOSleIo4nGm2eYvkI71zq9C5zJJc0RkYnapVT4qXcaPh4yblRESK3//OCxP9DTBYpnMGeGsR/PdwXmuDV67vLeeK1VQkarctkkZSZf+ld9dlswOWahwUZlLO+vvRwXJ5RKKV9Ls6MYzglV6cbVwlJFnbUrm8/pk+sHzAZz8RB10N3CsVffotigLpCJ2s/BnqOM1n8px60PPxLKdrbhoIS9fBmH0d5XIYeJYDIQalUiRjnWXJcH8RD0VZxeIun52PjRQhHzAiJDBwfkxgGZI5ypYM3DgvNDu4I6hUeJSorTKiEUxGOySfOtMUP5Hwnk0SzB9HAcUVpjhb/84LEtUBUFiWew9jcslgyHpDXLaFlYPA+8YiR52CZb1ZCRVxEUBQmKnISrD6di6+j8/7pebI6JGrO4eMJKbiSJth0uMlT5jo/r7aPXG62fexqKkMuzF7iqBVv3//qaQNJL6nECYCCJwycykwBjRAYiGSo3FCpe5NGjii7l8NJaaqm/jtoow6u00hdBMj/WDmSRYxNnwmJbRcYodJbT/O5OChLiXhHk8G8aA48nm8Q44SbtB/HsplhOqgnqYOA5FdpCh/FMX1Q6hH4oXCEsnMfvf/zgsR3RDQWFZTL2PiV0lXBQmq4qi6KNEwGXxGMhKPRWOBSEfRPJMjianz3Y6bknh5jLRgepbF5KoVuuKTmxidRQgeGtIXWGljCw8udk5eExVJixSbxJkM7YE8qlfybASjZbo8n0Z2RExybskBeaNNnA8LVB80sfSmqGwSiSv7niTQkolLcMKhhbVh99aWYIpltlxJ6llTBTaK1rB7BV9d93XXFPFtpHrbdkkcjSQxZrWarDonV2eo8uefx+tWe5a78cuf625eSmKhhILOIgTng//OCxCom/A45vmGHOcBECRaxZEaWL5gizWBdIrVBjWgcXCmPIssEKmy5NNnEWoim0bgs0zlgQ5CZHYaRw46Ia035lXBjOXpFSR2OziCl1LZvpogNWtN1KY2dJThqTcYW7+p6GsfpQ+e699nxrITx9ynK3btpOUitIs5A1KmGEAJBa5aQBrE5WmbtHVu16tX52kqObXWI0TRmJhU7MzZeQn+bJhrNA53BnRy5RavYjoSMjEPtcQnhcUmhD1Io2GnXEiGZVpJLxpXNJldGioRComX/84LEUjhEFhGUw9icjyZcrTqjM6owWiDU+N1q02PEmJ1LTwlQlfyQN9bE40dQLHqGYp7J4mEhJrEn9xCeN4DEdzaOA58sOLMffa7nYE93HDpjG+NkIkcrq/ZKcUmrVOc08dX1PVZ/Pa0/U/VLW9fad/6rVG+1uR1rFCcfWrj+rFsJ+br+fvbZWLPTluHT/nz9blbOp2DsnrYJf2Azey1stEyhMBpgOCphOIpnGTpjMqRtEqhqIJBi+fpt7A575Rxr0Nxg6K5iOLJiWFJgmCJgSP/zgsQ1NXP6RlTrBy0GmkEAAjeYNhmYZhCiWCQPGgLdlMO4wAvYXYfKxTpVlp0r29CoAlv1jiGT7sGAlnYTgfEsSzowJA/sKLpDgkLSeDQsOf2UTr2DhzV6984MD8zfiIEEFAAaTPjm7ACIdoGbhvQQeySTKi3d8kS/8V9bXNxciE85FsQsq58iEt/tNMqZ1zqJAiO5g2387kld70z7dSIIhn5O7/c3ypvEQQBmIntta61ECSDgAwNBzMBoUY0Ei8DIZJ1M1k1MxHwmTCjLlM1M//OCxCMyUZ5yWvcYfM5Mewvkzxz7TIdCHNuHQw0FjRTwN/QA18XAMFDN6jNRpMz2mTjNnNlqUziQzG4vMThkw+EzDAMMBBQFCgLhkHB9fb7rnV+uFijOKs3C6d+4fjEog5ujye6TsOApfDy5EwG/cNDwEwrbMyev47jO3nE6tjX5maT973pB252HBgsehMz8QJOSZ96v/tao4QPjk9FGPTqyGH//qG58elgHAiQiH0VSlwgqgBqWqiqa0xUwyHDtJVMdggwAHzHNkHlYYLChjK7/84LEHTK0Fo2U48r4pssAjwFAgRMVBJmggBxjoHojMnMyHYFDEwgHTCBEHg2XmTJHgmojuBvtxciVOL1wVFoTHtmfQNbYHy9diVTacxBBCSbktULm+iTsMCaLFiKVUPDgTcYWhigtsLUeNqltYti1aR8wD/ctrgMFnRdP3////7zsLDRwuIqYSHKMolRR0KJMNRzqp9GQ6f+yp/+1j0RqoYtCnM6HRXdw4RFDFBwQaDizEez1UiKwuc4+gBbqkm90m6yToolFZSFeWSxkYBDpsP/zgsQWKiO2xR7KTz6q3W1kvLnGlRHfJqpzcNz2M7b1avf++5jgbW3GKM+t9XLaaWTyLbbPv7DgsJekNxtN8Ll7+yqFdNZaQgNrJABFmXRbuk7y455Z/CEIMyh8tGtCJppN66RsBFCh4VoigNRsPB5NZC65XupqtkhtZGJIjGmEBYVDJUfHR6aYbWn6f//97kqmPofYy+XUsdDYe9I5QfoIuIvA5LtOOAExI/0m2tmToOZfA7IAoKxK2KRcoqAlCJsxCAjGIBUsXkAQQgTi7Wlp//OCxDEkLBKUduIK9ONlgS2BsiiFY6RRR02bEn3NVx8qOuBi3x208DDboHqd5rr/ZzssKc0NW/X///y0Q6znYXGojijMmiu+qelmlHlJFB7uqo1ff////WfaiGfFpncoiwudRxjsp07Zme+MNcLpLvtb9ft+cBJOUftHpOUIQaxfbG2v3GIqW2uvcHRErYmvnkw34MfZ1pp1v8rrPe7hXDDxwDj+X242jHGiKb3f02bKMI48SoEpzoQSYbUwhMMx///RKrZj5iseVdFNWrJbuib/84LEZCHT5t2+wY7WimKQGwhFTFHKGUR1VP6f//SvtlJ6ujNYxnMIHqZntmDja0pVoCbsjcikmObMCoOQW0RXxijcWSyG6VpwVg5ikiVUuR+kHeqhvklc5qMOvvmvhs5+m7aq5SdJpLqt5KENn7m+HvEk0jLmxWLBZtDBp01XpEDCKbB9cnOaltCcKfGEeqR127m1W+FSryv//+v/n/87rP7tAgRxUpDNq1HV5Z6z//79/r///7/ikay7ftbbH0rLoJGQ2WPSQJUzFYbLiAy56v/zgsSgK0QWvR7Bkn4CExsjBM2HhJNiMpJOAKlAUj9jjo13IvvDpbIIJVUZBEJfh/tLaiyhq0WEt2eVtyEOEzelxZnWbIt6SLdxQ+BaGPv1upqTD5odLuz3VMxuq9K2ate6xwKkoKALBsOQ5YWH/j5Ja5HZrrCmxlPrXcX/PF/9Rc1XzW01x+slPdN5RbmwOi6mtu+v///////+etmv+SRVK5KWrHOPRzRqWNDkgWOeaZSinvdMTEFNRTQuMKqqqqqqqqqqqqqqqqqqqqqqqqqq//OCxLcm+/aIcNJQyaqqqqqqqqqqqqqqqqqqjLcsclssmUdKpgaOYfcGjaFZTQUh10GaZvU/EvIKY0RCRGkxVkEbr3pBnyewfFLGZZPznzhjE6rqx2KEDEBsrzp1cqsmDEna5DPK4pqWmd1bUrFbV6WuvTX/2siU6r2KFE0DIKdqZf6lb////8lTJmcqP4Ji1T5jXf7VTEFNRTQuMFVVVVVVVVVVVVUAgirU2mPIBTD8fzmUEjC0BBgrzDhdBIaiAHjUVgzFQAwMFpg+BwOD1Mj/84LEth6rwrkewkS3MHhQAxPMTAAZGJwOu6h0WgiQwjvGfLXDB+5Xeq2uegWtPQvMbMv+/AsJGskyG/K/tTtrXGndQ0Vt/bzrbnMoFfhYJShEYMHfRjyvzz/zU6HJyWsWV4urkw66y51G4+qM4zBh+qjSFD/n/////l/5cPn5whZGpESBRZwSpiFUAcdAwuYb3cXrrpVMQU1FVVUA5pYWwQxlxc7pMwBBEYCoifKKCYjBuZfQEatpwUCGYAgQZlBmTAyYCBQdq1GNhhgpyZWOj//zgsTuLLPeeF7rBtkUgIHBRVArVorCn8ba0z9s9nT8Otp3IellPRV5R2gtVoh2rNy+jjivlpt+9S/7diArH5azwrfYQGAQFwwpwuw5RIlAY7gIk6Mc2AHFsjHihBnDMd6e/mbJVrtjVob4V3SyCkTRyqcupGVUr22ro3ro1f3pztMdqghLVZRLBRIlyilILGYrmgddKkxBTUU0LjCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//OCxPkve9JkFO7EnAK3G2lbdvv+ZBiURRkLvk0MeEJQtGyUKljRNI9UC3WNvf7IboNQ/CPFh8CJZAg5ZUuc+tJCJvf0h4xaDzMr//2x820kHs8v/I67bLFIhYdSqhkfeEr/tLv3iKtVqFq9NM7zM71V6ceQii3lV1V1JLra0G1e1f/33/pZaOJUGQKFDIoPTlTfC0u6TEFNRTQuMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/84LExCIj1rG+ygTfqgCXVHIprtt/j0LJKJYgSauZQKpaFVZK9rIFcyV2HVyAmkBJtRVD55ZrRX14tUjQo0Wy257/kkqtNwjC5l5Z97rde4tby0ktqCXv6KxzYxyOcXINI0a7BIUcqui9ZtaJrV9aMn/Xt79t5nZG6dyIq/1b7VJt+l6a6Mk6ldRg5ynVhhOkVeTkJmowHgMzA1B0MdpTgyXwpB0DcyPTCjBLATHANDD9BAMBQAkwJwfzBmAzIgGSIDcvsKAABYAdWRfia0jQnP/zgsTDIdPGtl7CSr77Rx/n/l1ubaQx563ig+C4YhT9Osz+UOuwF5J2OYR9xJPJ1LYwkE+qmKwiXpf1HF9UUb9G40Xi1abmcNCrJZIsy1u8wyefpKdZpHnsBsbKFqONqx6sP5sZzhGUOv55wlPFtFvO5IxD3KBfp0kcy+TizHWFSupxFFKW1JC/xdK3AgKgoHxIBXYnSB2JJUxBTUU0LjBVVVVVVVVVVVVVVWBMk3FOQQTjxfSNdDICFM0YqwwkGCwYHLJraaryV4tGgbiQfJWX//OCxP8xuspMAPGHiBdCTT7iTRm7BjGiR1qoZRKO1bN7Q2pCVj5hSJ4+l5cVTIDV06mXq/b6PX8p2bfGa//y9rKo6M13mSrPtL99orM17+zmVsd8drzsrM34a+N/l7r99fHfy353XH/Zl7Ll6t0ar1l1mZbz9aLmYz32drdse/lO8Ok9tyE7zvh0zm/YZcHhBlpQAVpRTEFNRTQuMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/84LE6iuz9lw24wydVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUFuXb7XbbbbeCElB0wXhJ1bjtuYEF82mH2lDyJtaq0rA12u18QxxP1DUM/t+MbqOv0bJm010Sh6r9lJKvVszP1ZldGqUrXojmR28O5zguIFZY9P7b9T8mo2QLZ4MlxdBRT32VK7rra12hR5vgBTmoJkEJMQU1FNC4wqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqv/zgsStHGnOtl56RJ6qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoiWXX7S62221XCac1aHhtM0WlCuHBK25lFql0+1ZPQjmRmrCpOIm1vV8Ib/9/OSt2LAKswjEfCzuxR7gEULBQWnINi6gxeOUTYIxTNzlEbPOLJGionJxUkIBZppQulJTDD32Xvu98UOXjF/zRZLOis3UxBTUU0LjBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVABVsjcTSmZgMsSAohBwUpoos0UgyvG1O//OCxKwcKTaiXmJMcqdWC5KIygmKQLyyqHXlS7QiLI00bPefXtVN2a4kQyRsi6I0bmnqpxVW2dm3N+IMe9ua8NNRpl0qRXBbBJhBiBEaSgAokzGBMg4yAgZIJAQZnEbArwiNS+sl/SZGcm2IMO6kx4pdGC7aSrjEM1LqHlXkKHskt/yy5Iatp6LOuuufwvBU0xKuDmB1TEFNRTQuMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/84LE3CgkBlJceka9VVVVVVVVDUskkkbb/+kieFJWHhbdCHxpWHhi22f7rrDpead9hFzHwgi8k+dyseRZ6zTDcVtpZpcb4zt6EeRE6LZEckxfqakm0IzhmflwRc2vMrHewi2Sp53pPWNeDETfVIBckSnPzKTanf58POg/uVaN/gnedTP3q0TfurEa+oEZ4/RZ92fRd2pMQU1FNC4wqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqv/zgsS+IJruflxhhu+qqqqqqqqqqqoEZXh4eH+9tstpGUhfd8+VqHYrHPITS1/kdJyfIWVpPFIH1YYnRG9WjSOSUbNJun2qPOGN23JYoncl6UlVinfxdVhZ4WdSQY/zQi7MkBI3/xjJ+FJ+9Wr8CLc/a2wRZ1/mC1M//Sn/+zO9brvXPy/Nr4fnV+P2WifPpv5MRayKqhqK4IBgBWP4Y45DeNFwMtCWQ0lYpnTBKf71HpGRCagUWXKkaAhaQuOkzw/SFQVomSOwESQ2Ys2xiaFF//OCxLsf4dZ3HmGGvYft5IHjbyzRwyRzKrmQwszEYFLdSXamXXOIuoM5ITNF2WuQoTuKkSxCinj1PbZgV2cZi9DlpmGLInI+ZRubFEVSPU3FTJkbQpHyB10TbSyAVIxpckUDRhChjV/oA2kiegKMQFKipHqaTCSqCcWtxPU0fRqIoynrtNt6+ctbonpar3pTft662+gc2SsRrUM12nqC6kxBTUU0LjCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/84LE/zNUDjDAy9IVqqqqqqqqqqqqqqqqqqqqqqqqqqoSXbayONuq6XIUSdUoaUODFhSQ9IcgBo2xWGAugizGKLxEHCjhswcGG2p2lbVJaMm9FzUSS5dKTIfYOBpcjFQqCJ0SHgVIEkG3MHJCwQFTowVkWoDbBPKuFrkmCySzqUCqs3ahbKWwmiumq1Q5aTNZjlgyonVMQU1FNC4wVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVDl0223skibjki0Xlp8/PXaVsfv/zgsSwHRlKZlx5hjho47KWxdPEJ1fHfDroIVz7MD6ZuJwpG053u+X8ZofD6igo8UauK0aYDVYx3MSbYpBJnnE8nac5KC2PqqmCYa/rLRSgpaKdVlqc+Nuj3/NWg5ldj+oVM8nJfRGLxa+N3mgMd5OsZffHgWHt2uSpOVkMiaPzn2Gbwy/9nlLbDgrqWxkcFx6u4JCUIkxBTUU0LjCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqha5LZI0//OCxNcm7BZaXmGHcO6T2gjBVG7eC71l3V2KHCCeGnBX0200jYhgoBGHoBbyccU3JIweo4mmaieK2Oxyjnaj8NXhrlEqLNuNdZOqR8cQZUEcDiUoZYLQZjsDI9WdLFNMtgyL0toAgL+sg7Ypc1vCCkfw6vMCwbIvGUa+SnnqCZ9PI7asM0yVvl/bxXE5ix/v94pVgpftTEFNRTQuMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/84LEySNrlkm8YYa9VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ23ZZJJZJJITxVJvTXjef13Sorh38biomTRv3+K6E7/xZlBcitRX8mhoKSfMFf92yT/qf/i4v/zL/8ol/L9S//+7g35eJXRTRsKE/HEmK4NxfKC8Cfhf3/i+d/BoLKC+cdw7wVMQU1FNC4wVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zgsSfGQAGXl4IxgNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV">Buchung</a>
@@ -4122,6 +4190,10 @@ function quizHistory() {
 			(hit ? "　+" + earned : "");
 		el("feedback").dataset.result = hit ? "hit" : "miss";
 		updateSwipeHint();
+		el("swipe-destination").textContent =
+			index + 1 === deck.length ? "結果へ" : "次へ";
+		el("swipe-position").textContent =
+			index + 1 === deck.length ? "完了" : index + 2 + " / " + deck.length;
 		el("next").textContent =
 			index + 1 === deck.length ? "結果を見る　↵" : "次の問題へ　↵";
 		if (el("read-first").checked) {
@@ -4241,6 +4313,7 @@ function quizHistory() {
 		focusAnswer();
 	};
 	el("open-review").onclick = openReview;
+	const sheet = dialog.querySelector(".review-sheet");
 	const grip = el("lower-review");
 	const body = dialog.querySelector(".review-body");
 	function lowerReview(preserveScroll) {
@@ -4256,7 +4329,7 @@ function quizHistory() {
 	});
 	let drag,
 		settling,
-		ignoreGripClick = false;
+		suppressTap = false;
 	const swipeLabel = el("swipe-label");
 	function updateSwipeHint(action) {
 		const last = index + 1 === deck.length;
@@ -4277,7 +4350,10 @@ function quizHistory() {
 		drag = undefined;
 		settling?.cancel();
 		settling = undefined;
-		dialog.style.removeProperty("transform");
+		sheet.style.removeProperty("transform");
+		delete dialog.dataset.swipe;
+		dialog.removeAttribute("data-ready");
+		dialog.style.removeProperty("--swipe-progress");
 		updateSwipeHint();
 	}
 	function releaseAction(dx, dy) {
@@ -4294,11 +4370,21 @@ function quizHistory() {
 	function settleDrag(action) {
 		if (!drag) return;
 		drag = undefined;
-		const from = dialog.style.transform;
+		const from = sheet.style.transform;
 		function finish() {
 			clearMotion();
 			if (action === "down") lowerReview(true);
-			if (action === "left") advance();
+			if (action === "left") {
+				advance();
+				if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+					(el("round").hidden ? el("end") : el("round")).animate(
+						[
+							{ transform: "translateX(24px)", opacity: 0.65 },
+							{ transform: "none", opacity: 1 },
+						],
+						{ duration: 190, easing: "ease-out" },
+					);
+			}
 		}
 		if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) {
 			finish();
@@ -4310,69 +4396,128 @@ function quizHistory() {
 				: action === "down"
 					? "translateY(105%)"
 					: "translate(0, 0)";
-		settling = dialog.animate([{ transform: from }, { transform: to }], {
+		settling = sheet.animate([{ transform: from }, { transform: to }], {
 			duration: action ? 170 : 145,
 			easing: "ease-out",
 			fill: "forwards",
 		});
 		settling.onfinish = finish;
 	}
-	grip.onclick = (event) => {
-		if (!ignoreGripClick || event.detail === 0) lowerReview(true);
-		ignoreGripClick = false;
-	};
-	dialog.addEventListener("pointerdown", (event) => {
-		if (settling) return;
-		if (!event.isPrimary) {
-			settleDrag();
-			return;
-		}
-		ignoreGripClick = false;
-		if (!matchMedia("(max-width: 660px)").matches || event.button !== 0) return;
-		const onGrip = grip.contains(event.target);
+	// The header remains a single keyboard/tap control. A drag starting on any
+	// control belongs to the sheet once its direction has been established.
+	grip.onclick = () => lowerReview(true);
+	dialog.addEventListener(
+		"click",
+		(event) => {
+			if (suppressTap && event.detail !== 0) {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+			}
+		},
+		true,
+	);
+	function beginDrag(id, x, y, target) {
+		suppressTap = false;
 		if (
-			!onGrip &&
-			(event.pointerType === "mouse" ||
-				!event.target.closest(".review-body,.review-gestures") ||
-				event.target.closest("button,a,summary,input,select,textarea,label"))
+			settling ||
+			!sheet.contains(target) ||
+			!matchMedia("(max-width: 660px)").matches
 		)
 			return;
-		// Leave edge gestures to the browser's back/forward navigation.
-		if (!onGrip && (event.clientX < 24 || event.clientX > innerWidth - 24))
-			return;
-		drag = { id: event.pointerId, x: event.clientX, y: event.clientY, onGrip };
-		if (onGrip && event.pointerType === "mouse")
-			grip.setPointerCapture(event.pointerId);
-	});
-	dialog.addEventListener("pointermove", (event) => {
-		if (drag?.id !== event.pointerId) return;
-		const dx = event.clientX - drag.x,
-			dy = event.clientY - drag.y;
-		if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
-		ignoreGripClick = true;
+		drag = {
+			id,
+			x,
+			y,
+			canLower: !body.contains(target) || body.scrollTop <= 1,
+		};
+	}
+	function moveDrag(id, x, y, event) {
+		if (drag?.id !== id) return;
+		const dx = x - drag.x,
+			dy = y - drag.y;
 		if (!drag.axis) {
-			if (drag.onGrip && dy > Math.abs(dx) * 1.4) drag.axis = "down";
-			else if (!drag.onGrip && -dx > Math.abs(dy) * 1.4) drag.axis = "left";
-			else {
-				settleDrag();
+			if (!dx && !dy) return;
+			if (window.getSelection()?.toString()) {
+				drag = undefined;
 				return;
 			}
+			if (drag.canLower && dy > Math.abs(dx) * 1.15) drag.axis = "down";
+			else if (-dx > Math.abs(dy) * 1.15) drag.axis = "left";
+			else if (Math.max(Math.abs(dx), Math.abs(dy)) > 4) {
+				drag = undefined;
+				return;
+			} else return;
+			dialog.dataset.swipe = drag.axis;
 		}
-		dialog.style.transform =
+		if (event.cancelable) event.preventDefault();
+		if (Math.max(Math.abs(dx), Math.abs(dy)) > 6) suppressTap = true;
+		sheet.style.transform =
 			drag.axis === "down"
 				? "translateY(" + Math.max(0, dy) + "px)"
 				: "translateX(" + Math.min(0, dx) + "px)";
-		updateSwipeHint(releaseAction(dx, dy));
-	});
-	dialog.addEventListener("pointerup", (event) => {
-		if (drag?.id !== event.pointerId) return;
-		settleDrag(releaseAction(event.clientX - drag.x, event.clientY - drag.y));
-	});
-	function cancelPointer(event) {
-		if (drag?.id === event.pointerId) settleDrag();
+		if (drag.axis === "left")
+			dialog.style.setProperty(
+				"--swipe-progress",
+				String(Math.min(1, Math.max(0, -dx / 64))),
+			);
+		const action = releaseAction(dx, dy);
+		dialog.toggleAttribute("data-ready", Boolean(action));
+		updateSwipeHint(action);
 	}
-	dialog.addEventListener("pointercancel", cancelPointer);
-	dialog.addEventListener("lostpointercapture", cancelPointer);
+	function endDrag(id, x, y) {
+		if (drag?.id === id) settleDrag(releaseAction(x - drag.x, y - drag.y));
+	}
+	// Claim a downward pull only when it starts at the top. Otherwise the
+	// browser keeps native vertical scrolling, including momentum and pinch zoom.
+	sheet.addEventListener(
+		"touchstart",
+		(event) => {
+			if (event.touches.length !== 1) {
+				settleDrag();
+				return;
+			}
+			const t = event.touches[0];
+			beginDrag(t.identifier, t.clientX, t.clientY, event.target);
+		},
+		{ passive: true },
+	);
+	sheet.addEventListener(
+		"touchmove",
+		(event) => {
+			if (event.touches.length !== 1) return;
+			const t = event.touches[0];
+			moveDrag(t.identifier, t.clientX, t.clientY, event);
+		},
+		{ passive: false },
+	);
+	sheet.addEventListener(
+		"touchend",
+		(event) => {
+			for (const t of event.changedTouches)
+				endDrag(t.identifier, t.clientX, t.clientY);
+		},
+		{ passive: true },
+	);
+	sheet.addEventListener("touchcancel", () => settleDrag(), { passive: true });
+	sheet.addEventListener("pointerdown", (event) => {
+		if (event.pointerType === "touch" || !event.isPrimary || event.button !== 0)
+			return;
+		if (event.pointerType === "mouse" && !grip.contains(event.target)) return;
+		beginDrag(event.pointerId, event.clientX, event.clientY, event.target);
+		if (drag) event.target.setPointerCapture(event.pointerId);
+	});
+	sheet.addEventListener("pointermove", (event) => {
+		if (event.pointerType !== "touch")
+			moveDrag(event.pointerId, event.clientX, event.clientY, event);
+	});
+	sheet.addEventListener("pointerup", (event) => {
+		if (event.pointerType !== "touch")
+			endDrag(event.pointerId, event.clientX, event.clientY);
+	});
+	sheet.addEventListener("lostpointercapture", (event) => {
+		if (event.pointerType !== "touch" && drag?.id === event.pointerId)
+			settleDrag();
+	});
 	dialog.addEventListener("close", () => {
 		if (!dialog.open) clearMotion();
 	});
