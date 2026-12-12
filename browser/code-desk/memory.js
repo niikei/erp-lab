@@ -224,10 +224,6 @@ const memoryNotes = {
 		cue: "最後の N を Nummer（番号）に結び付ける。発注書一枚には共通の番号が一つ。車輪の行もサドルの行も同じ EBELN を持つ。",
 		source: purchasingHeaderSource,
 	},
-	EBELP: {
-		cue: "末尾の P は、購買伝票明細を指す Einkaufsbelegposition の後半と一緒に覚える。発注書を上から読み、10行目と20行目を区別するのが EBELP。発注書そのものは EBELN で探す。",
-		source: purchasingItemSource,
-	},
 	EKGRP: { cue: "GRP を Group に結び付け、「誰が購買を担当する？」と読む。" },
 	EKORG: {
 		cue: "ORG を Organization に結び付け、「どの購買組織が条件を取り決める？」と読む。",

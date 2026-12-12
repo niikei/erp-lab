@@ -66,7 +66,7 @@ async function main() {
 					)
 					.filter(
 						(c) =>
-							!memoryFor(c)?.cue ||
+							(!memoryFor(c)?.cue && !rootForCard(c)?.mnemonic) ||
 							c.alternatives.some((a) => !choiceMeaning(c, a)),
 					)
 					.map((c) => c.id),
@@ -396,6 +396,33 @@ async function main() {
 					card.rootCode,
 				);
 			}
+			// Replay the item-number question through the normal weak-question flow.
+			await page.evaluate(async () => {
+				const history = quizHistory();
+				await history.open();
+				await history.record("de-code/EBELP", false);
+			});
+			await page.goto(new URL("code-desk/?practice=de-code", site).href);
+			await page.locator("#weak:enabled").click();
+			await page.locator('#question[data-card="de-code/EBELP"]').waitFor();
+			await answer.fill("?");
+			await answer.press("Enter");
+			await page.locator("#feedback[data-result=miss]").waitFor();
+			assert.match(
+				await review.locator(".root-mnemonic").innerText(),
+				/E（Einkauf.*BEL（Beleg.*P（Position/,
+			);
+			assert.match(
+				await review.locator(".root-example").innerText(),
+				/00010.*00020/,
+			);
+			await hearWord(
+				page,
+				review,
+				"Positionsnummer des Einkaufsbelegs",
+				mobile,
+			);
+			assert.equal(await review.locator(".memory-note").count(), 0);
 			assert.deepEqual(errors, []);
 			assert.deepEqual(violations, []);
 			await context.close();
