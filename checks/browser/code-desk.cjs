@@ -618,6 +618,40 @@ async function main() {
 			}
 			assert.equal(seenWords.size, 8);
 			assert.equal(seenTasks.size, 3);
+			await page.goto(new URL("code-desk/?practice=table-field", site).href);
+			await page.locator("#start:enabled").click();
+			await page.locator("#question[data-card]").waitFor();
+			const tableCases = new Set();
+			for (let i = 0; i < 8; i++) {
+				const c = await page.evaluate(() =>
+					dispatchCards.find(
+						(card) =>
+							card.id === document.getElementById("question").dataset.card,
+					),
+				);
+				tableCases.add(c.id);
+				const prompt = [
+					await page.locator("#topic").innerText(),
+					await page.locator("#question").getAttribute("aria-label"),
+				].join(" ");
+				assert.ok(!prompt.includes(c.answer));
+				if (c.id === "table-code/EKKO-BUKRS")
+					assert.ok(prompt.includes("□-BUKRS"));
+				await answer.fill(c.answer);
+				await answer.press("Enter");
+				await page.locator("#feedback[data-result=hit]").waitFor();
+				if (c.id.endsWith("EKKO-BUKRS"))
+					assert.match(
+						await review.innerText(),
+						/左側 EKKO は Purchasing Document Header.*右側 BUKRS は Company Code/,
+					);
+				await next.click();
+			}
+			assert.equal(tableCases.size, 8);
+			assert.ok(
+				tableCases.has("table-code/EKKO-BUKRS") &&
+					tableCases.has("table-name/EKKO-BUKRS"),
+			);
 			assert.deepEqual(errors, []);
 			assert.deepEqual(violations, []);
 			await context.close();
