@@ -37,3 +37,23 @@
   if v.len() <= 3 { return v }
   [#ny(v.slice(0, v.len() - 3)),#v.slice(v.len() - 3)]
 }
+
+// Only the completed panels become SVGs. Their labels align within each node.
+#let diagram-pair(first, second, description) = context {
+  if target() == "html" {
+    html.elem("div", attrs: (
+      class: "diagram-pair",
+      role: "img",
+      aria-label: description,
+    ))[
+      #html.frame(first)
+      #html.frame(second)
+    ]
+  } else {
+    align(center, grid(
+      columns: (68mm, 68mm),
+      gutter: 3mm,
+      first, second,
+    ))
+  }
+}

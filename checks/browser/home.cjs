@@ -3,6 +3,46 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { launchBrowser, serve } = require("./public.cjs");
 
+async function checkDiagrams(page, stacked) {
+	const pairs = page.locator(".diagram-pair");
+	assert.equal(await pairs.count(), 2);
+	for (const pair of await pairs.all()) {
+		const panels = pair.locator(":scope > svg");
+		assert.equal(await panels.count(), 2);
+		const first = await panels.first().boundingBox();
+		const second = await panels.last().boundingBox();
+		assert.ok(
+			stacked
+				? second.y >= first.y + first.height - 1
+				: second.x >= first.x + first.width - 1,
+		);
+	}
+	// Typst exports each document box and its label glyphs in the same SVG group.
+	const boxes = pairs.locator('path[fill="#ffffff"]');
+	assert.equal(await boxes.count(), 13);
+	assert.ok(
+		await boxes.evaluateAll((nodes) =>
+			nodes.every((node) => {
+				const box = node.getBoundingClientRect();
+				const glyphs = Array.from(node.parentElement.querySelectorAll("use"));
+				return (
+					glyphs.length > 0 &&
+					glyphs.every((glyph) => {
+						const r = glyph.getBoundingClientRect();
+						return (
+							r.left >= box.left - 1 &&
+							r.right <= box.right + 1 &&
+							r.top >= box.top - 1 &&
+							r.bottom <= box.bottom + 1
+						);
+					})
+				);
+			}),
+		),
+		"a document label escaped its box",
+	);
+}
+
 async function main() {
 	const server = process.env.ERP_LAB_SITE ? null : await serve();
 	const site =
@@ -69,6 +109,7 @@ async function main() {
 			await page.setViewportSize({ width, height: 820 });
 			for (const path of ["book/#architecture", ""]) {
 				await page.goto(new URL(path, site).href);
+				if (path.startsWith("book/")) await checkDiagrams(page, width < 500);
 				assert.ok(
 					await page.evaluate(
 						() => document.documentElement.scrollWidth <= innerWidth,

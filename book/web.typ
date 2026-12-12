@@ -1,11 +1,6 @@
 #set document(title: "取引をたどる ERP", author: "ERP Lab")
 #set text(lang: "ja", font: ("Libertinus Serif", "Noto Serif CJK JP"))
 #set heading(numbering: "1.1")
-// Preserve the dimensions of the account-matching diagrams and step plots.
-#let drawing(it) = html.frame(block(width: 143mm, it))
-#show align: drawing
-#show block.where(height: 22mm): drawing
-#show block.where(height: 13mm): drawing
 #html.header[
   #link("../")[ERP LAB] #link("#contents")[目次] #link(
     "../reference.html",

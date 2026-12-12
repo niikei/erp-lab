@@ -5,7 +5,7 @@
 
 == どの請求を消したか <matching-graph>
 
-得意先 BIRCH への請求を左に、入金を右に置く。消込伝票が一つの請求と一つの入金を含むとき、その二頂点を辺で結ぶ。図の左右は同じ帳簿を二つの基準日で読んだものである。両日とも六万四千円の入金は一件だけである。
+得意先 BIRCH への請求を左に、入金を右に置く。消込伝票が一つの請求と一つの入金を含むとき、その二頂点を辺で結ぶ。二つの図は同じ帳簿を別々の基準日で読んだものである。両日とも六万四千円の入金は一件だけである。
 
 #let panel(key, title) = {
   let notes = figures.edges.filter(e => e.clearing == key)
@@ -42,18 +42,18 @@
     #vertex(43mm, 21mm, receipt.doc, receipt.amount)
   ]
 }
-#align(center, grid(
-  columns: (68mm, 68mm),
-  gutter: 3mm,
-  panel("BAD-MATCH", [送金案内と不一致]), panel("APPLY-B", [取消・再消込の後]),
-))
+#diagram-pair(
+  panel("BAD-MATCH", [送金案内と不一致]),
+  panel("APPLY-B", [取消・再消込の後]),
+  "5月2日は入金 BANK-B が請求 AR-C と結ばれている。5月21日の再消込では同じ入金が請求 AR-B と結ばれている。",
+)
 *図 1.*　頂点は明細、辺は各基準日で有効な消込を表す。辺のない請求が、その日に残る open item である。送金案内には AR-B とある。
 
 *命題.*　得意先ごとの未消込額の合計から、消込の辺は一意に定まらない。
 
 *証明.*　二枚の請求を $b,c$、入金を $p$ とする。辺が $brace.l (c,p) brace.r$ のとき残る明細は $b$、辺が $brace.l (b,p) brace.r$ のときは $c$ である。$b,c$ の額は等しい。したがって残額は等しく、辺は異なる。□
 
-*演習.*　2026-05-21に監査人が2026-05-02現在の明細を照会した。どちらの図を渡すべきか。2026-05-21の訂正後に左図をもう一度取り出し、元伝票が保たれていることを確かめよ。
+*演習.*　2026-05-21に監査人が2026-05-02現在の明細を照会した。どちらの図を渡すべきか。2026-05-21の訂正後に5月2日の図をもう一度取り出し、元伝票が保たれていることを確かめよ。
 
 ```sh
 mise run erp init matching.db
@@ -116,21 +116,28 @@ mise run erp trace matching.db BANK-B 2026-05-02
     }
   ]
 }
-#steps("cash", [入金 $P$])
-#steps("net", [売掛金 $R$])
-#steps("debit_open", [未消込借方 $O$])
-#block(width: 100%, height: 13mm)[
-  #for (i, row) in figures.series.enumerate() {
-    place(top + left, dx: (24 + i * 16) * 1mm, box(width: 14mm, align(
-      center,
-    )[#text(
-        size: 8pt,
-      )[#str(int(row.day.slice(5, 7)))/#str(int(row.day.slice(8, 10)))] \ #text(
-        weight: "bold",
-        size: 7pt,
-      )[#row.event]]))
-  }
+#let timeline = [
+  #steps("cash", [入金 $P$])
+  #steps("net", [売掛金 $R$])
+  #steps("debit_open", [未消込借方 $O$])
+  #block(width: 100%, height: 13mm)[
+    #for (i, row) in figures.series.enumerate() {
+      place(top + left, dx: (24 + i * 16) * 1mm, box(width: 14mm, align(
+        center,
+      )[#text(
+          size: 8pt,
+        )[#str(int(row.day.slice(5, 7)))/#str(int(row.day.slice(8, 10)))] \ #text(
+          weight: "bold",
+          size: 7pt,
+        )[#row.event]]))
+    }
+  ]
 ]
+#context if target() == "html" {
+  html.frame(block(width: 143mm, timeline))
+} else {
+  timeline
+}
 *図 2.*　横軸は基準日、縦軸は円。点は各日の終値である。横線は次の転記まで、同じ値が続くことを表す。2026-05-31の開始残高はいずれも零。
 
 2026-06-03の open items には、INV の借方一万円と BANK の貸方一万円が並ぶ。ゆえに $R=0$ かつ $O=10 000$。5日に APPLY が二件を結ぶと $O$ も零になる。消込の際に、銀行へ新たに一万円入ったわけではない。
