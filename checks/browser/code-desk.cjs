@@ -27,7 +27,7 @@ async function hearWord(page, container, word, mobile) {
 	);
 }
 
-async function swipe(page, target, dx, dy) {
+async function swipe(page, target, dx, dy, whileHeld) {
 	const box = await target.boundingBox();
 	const x = box.x + box.width / 2,
 		y = box.y + box.height / 2;
@@ -43,6 +43,7 @@ async function swipe(page, target, dx, dy) {
 					type: "touchMove",
 					touchPoints: [{ x: x + dx * scale, y: y + dy * scale }],
 				});
+			if (whileHeld) await whileHeld();
 			await cdp.send("Input.dispatchTouchEvent", {
 				type: "touchEnd",
 				touchPoints: [],
@@ -56,7 +57,8 @@ async function swipe(page, target, dx, dy) {
 			["pointermove", 0.4],
 			["pointermove", 1],
 			["pointerup", 1],
-		])
+		]) {
+			if (type === "pointerup" && whileHeld) await whileHeld();
 			await target.dispatchEvent(type, {
 				pointerType: "touch",
 				isPrimary: true,
@@ -65,6 +67,7 @@ async function swipe(page, target, dx, dy) {
 				clientX: x + dx * scale,
 				clientY: y + dy * scale,
 			});
+		}
 	}
 }
 
@@ -258,9 +261,38 @@ async function main() {
 			if (mobile) {
 				await swipe(page, page.locator("#feedback"), -8, 70);
 				assert.ok(await next.isVisible());
-				await swipe(page, page.locator("#feedback"), -25, 2);
+				const startX = (await dialog.boundingBox()).x;
+				await page.emulateMedia({ reducedMotion: "no-preference" });
+				await swipe(page, page.locator("#feedback"), -25, 2, async () => {
+					await page.waitForFunction(
+						(want) =>
+							Math.abs(
+								document.querySelector("#review-dialog").getBoundingClientRect()
+									.x - want,
+							) < 2,
+						startX - 25,
+					);
+					assert.equal(
+						await page.locator("#swipe-label[data-ready]").count(),
+						0,
+					);
+				});
+				await page.waitForFunction(
+					() => !document.querySelector("#review-dialog").style.transform,
+				);
+				assert.equal((await dialog.boundingBox()).x, startX);
+				await page.emulateMedia({ reducedMotion: "reduce" });
 				assert.ok(await next.isVisible());
-				await swipe(page, page.locator("#feedback"), -100, 4);
+				await swipe(page, page.locator("#feedback"), -100, 4, async () => {
+					await page.locator("#swipe-label[data-ready]").waitFor();
+					assert.ok(
+						Math.abs((await dialog.boundingBox()).x - startX + 100) < 2,
+					);
+					assert.equal(
+						await page.locator("#swipe-label").innerText(),
+						"離すと次へ",
+					);
+				});
 			} else await page.keyboard.press("Enter");
 			assert.match(
 				await page.locator("#topic").innerText(),
@@ -300,9 +332,18 @@ async function main() {
 						card.id,
 					);
 				}
-				if (mobile && n === 7)
-					await swipe(page, page.locator("#feedback"), -100, 3);
-				else if (mobile) await next.tap();
+				if (mobile && n === 7) {
+					await page.emulateMedia({ reducedMotion: "no-preference" });
+					await swipe(page, page.locator("#feedback"), -100, 3, async () => {
+						await page.locator("#swipe-label[data-ready]").waitFor();
+						assert.equal(
+							await page.locator("#swipe-label").innerText(),
+							"離すと結果へ",
+						);
+					});
+					await page.locator("#end").waitFor();
+					await page.emulateMedia({ reducedMotion: "reduce" });
+				} else if (mobile) await next.tap();
 				else await next.press("Enter");
 			}
 			assert.equal(kinds.size, 7);

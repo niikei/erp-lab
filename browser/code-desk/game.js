@@ -424,8 +424,7 @@
 			c.answer +
 			(hit ? "　+" + earned : "");
 		el("feedback").dataset.result = hit ? "hit" : "miss";
-		el("swipe-label").textContent =
-			index + 1 === deck.length ? "← 左スワイプで結果へ" : "← 左スワイプで次へ";
+		updateSwipeHint();
 		el("next").textContent =
 			index + 1 === deck.length ? "結果を見る　↵" : "次の問題へ　↵";
 		if (el("read-first").checked) {
@@ -443,7 +442,10 @@
 	function advance() {
 		if (!locked || el("round").hidden || !el("feedback").dataset.result) return;
 		germanPronunciation.stop();
-		if (dialog.open) dialog.close();
+		if (dialog.open) {
+			clearMotion();
+			dialog.close();
+		}
 		archiveExplanation();
 		el("open-review").hidden = true;
 		index++;
@@ -545,6 +547,7 @@
 	const grip = el("lower-review");
 	const body = dialog.querySelector(".review-body");
 	function lowerReview(preserveScroll) {
+		clearMotion();
 		reviewScroll = preserveScroll ? body.scrollTop : 0;
 		germanPronunciation.stop();
 		dialog.close();
@@ -555,18 +558,76 @@
 		lowerReview(false);
 	});
 	let drag,
+		settling,
 		ignoreGripClick = false;
-	function resetDrag() {
+	const swipeLabel = el("swipe-label");
+	function updateSwipeHint(action) {
+		const last = index + 1 === deck.length;
+		const text =
+			action === "down"
+				? "離すと問題に戻る"
+				: action === "left"
+					? last
+						? "離すと結果へ"
+						: "離すと次へ"
+					: last
+						? "← 左スワイプで結果へ"
+						: "← 左スワイプで次へ";
+		if (swipeLabel.textContent !== text) swipeLabel.textContent = text;
+		swipeLabel.toggleAttribute("data-ready", Boolean(action));
+	}
+	function clearMotion() {
 		drag = undefined;
+		settling?.cancel();
+		settling = undefined;
 		dialog.style.removeProperty("transform");
+		updateSwipeHint();
+	}
+	function releaseAction(dx, dy) {
+		if (drag.axis === "down" && dy >= 56 && dy > Math.abs(dx) * 1.4)
+			return "down";
+		if (
+			drag.axis === "left" &&
+			-dx >= 64 &&
+			-dx > Math.abs(dy) * 1.4 &&
+			!window.getSelection()?.toString()
+		)
+			return "left";
+	}
+	function settleDrag(action) {
+		if (!drag) return;
+		drag = undefined;
+		const from = dialog.style.transform;
+		function finish() {
+			clearMotion();
+			if (action === "down") lowerReview(true);
+			if (action === "left") advance();
+		}
+		if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			finish();
+			return;
+		}
+		const to =
+			action === "left"
+				? "translateX(-105%)"
+				: action === "down"
+					? "translateY(105%)"
+					: "translate(0, 0)";
+		settling = dialog.animate([{ transform: from }, { transform: to }], {
+			duration: action ? 170 : 145,
+			easing: "ease-out",
+			fill: "forwards",
+		});
+		settling.onfinish = finish;
 	}
 	grip.onclick = (event) => {
 		if (!ignoreGripClick || event.detail === 0) lowerReview(true);
 		ignoreGripClick = false;
 	};
 	dialog.addEventListener("pointerdown", (event) => {
+		if (settling) return;
 		if (!event.isPrimary) {
-			resetDrag();
+			settleDrag();
 			return;
 		}
 		ignoreGripClick = false;
@@ -590,32 +651,34 @@
 		if (drag?.id !== event.pointerId) return;
 		const dx = event.clientX - drag.x,
 			dy = event.clientY - drag.y;
-		if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+		if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
 		ignoreGripClick = true;
 		if (!drag.axis) {
 			if (drag.onGrip && dy > Math.abs(dx) * 1.4) drag.axis = "down";
 			else if (!drag.onGrip && -dx > Math.abs(dy) * 1.4) drag.axis = "left";
 			else {
-				resetDrag();
+				settleDrag();
 				return;
 			}
 		}
-		if (drag.axis === "down")
-			dialog.style.transform = "translateY(" + Math.max(0, dy) + "px)";
+		dialog.style.transform =
+			drag.axis === "down"
+				? "translateY(" + Math.max(0, dy) + "px)"
+				: "translateX(" + Math.min(0, dx) + "px)";
+		updateSwipeHint(releaseAction(dx, dy));
 	});
 	dialog.addEventListener("pointerup", (event) => {
 		if (drag?.id !== event.pointerId) return;
-		const dx = drag.x - event.clientX,
-			dy = event.clientY - drag.y;
-		const down = drag.axis === "down" && dy >= 56 && dy > Math.abs(dx) * 1.4;
-		const left = drag.axis === "left" && dx >= 64 && dx > Math.abs(dy) * 1.4;
-		resetDrag();
-		if (down) lowerReview(true);
-		else if (left && !window.getSelection()?.toString()) advance();
+		settleDrag(releaseAction(event.clientX - drag.x, event.clientY - drag.y));
 	});
-	dialog.addEventListener("pointercancel", resetDrag);
-	dialog.addEventListener("lostpointercapture", resetDrag);
-	dialog.addEventListener("close", resetDrag);
+	function cancelPointer(event) {
+		if (drag?.id === event.pointerId) settleDrag();
+	}
+	dialog.addEventListener("pointercancel", cancelPointer);
+	dialog.addEventListener("lostpointercapture", cancelPointer);
+	dialog.addEventListener("close", () => {
+		if (!dialog.open) clearMotion();
+	});
 	el("next").onclick = advance;
 	el("next").onkeydown = (event) => {
 		if (event.repeat && (event.key === "Enter" || event.key === " "))
