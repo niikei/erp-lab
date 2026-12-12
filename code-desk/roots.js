@@ -432,11 +432,14 @@ const rootEntries = [
 		english: "G/L Account",
 		japanese: "総勘定元帳勘定",
 		marked: "[S]achkonto",
+		mnemonic:
+			"KOART は Konto（勘定）＋ Art（種類）。この欄の S はドイツ語の Sachkonto の頭文字。",
 		parts:
-			"Sachkonto は総勘定元帳勘定。KOART の S は勘定の種類、SHKZG の S は借方を示す。",
-		exampleEn: "Post the expense to a G/L account.",
-		exampleJa: "費用を総勘定元帳勘定に転記する。",
+			"コピー用紙を買ったら、代金を「消耗品費」に記録する。会社の帳簿でこのように科目ごとに金額を集める勘定が G/L Account（General Ledger Account、総勘定元帳勘定）。消耗品費の明細では、勘定タイプ欄に S が入る。",
+		exampleEn:
+			"Which G/L account should I use for the printer paper? — Office supplies expense.",
+		exampleJa: "「コピー用紙代はどの勘定に入れますか」「消耗品費です」",
 		source:
-			"https://help.sap.com/docs/SAP_ERP/34e83d3c59844048bb8289f00ce23ddd/7460d7531a4d424de10000000a174cb4.html?locale=de-DE",
+			"https://learning.sap.com/courses/customizing-financial-document-control-de/belegarten-in-der-finanzbuchhaltung-erlautern_a54dfcc1-872f-46fa-918a-c667af4f7169_de-DE",
 	},
 ];
