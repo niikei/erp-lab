@@ -1,19 +1,28 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b35"><title>コード当番 ｜ ERP Lab</title>
-<link rel="stylesheet" href="desk.css"><script src="../record-origin.js" defer></script><script src="../composition.js" defer></script><script src="../sound.js" defer></script><script src="cards.js" defer></script><script src="reference-data.js" defer></script><script src="catalog.js" defer></script><script src="landscape.js" defer></script><script src="memory.js" defer></script><script src="pronunciation.js" defer></script><script src="history.js" defer></script><script src="game.js" defer></script></head>
+<link rel="stylesheet" href="desk.css"><script src="../record-origin.js" defer></script><script src="../composition.js" defer></script><script src="../sound.js" defer></script><script src="cards.js" defer></script><script src="reference-data.js" defer></script><script src="catalog.js" defer></script><script src="landscape.js" defer></script><script src="memory.js" defer></script><script src="pronunciation.js" defer></script><script src="roots.js" defer></script><script src="etymology.js" defer></script><script src="history.js" defer></script><script src="game.js" defer></script></head>
 <body>
-<header><a href="../../output/reference.html">ERP LAB</a><nav><a href="../../play/academy.html">業務端末</a><a href="../../output/reference.html">英日辞典</a></nav></header>
-<main><div class="title"><h1>コード当番</h1><details><summary>操作音</summary><div class="sound"><button id="sound-toggle" disabled>操作音 オン</button><label for="sound-volume">音量</label><input id="sound-volume" type="range" min="0" max="100" step="5" value="35" disabled><span id="sound-level">35%</span></div></details></div>
+<header><a href="../../output/reference.html">ERP LAB</a><nav><a href="../../play/academy.html">業務端末</a><a href="?lexicon=">語源辞典</a><a href="../../output/reference.html">英日辞典</a></nav></header>
+<main id="quiz-main"><div class="title"><h1>コード当番</h1><details><summary>操作音</summary><div class="sound"><button id="sound-toggle" disabled>操作音 オン</button><label for="sound-volume">音量</label><input id="sound-volume" type="range" min="0" max="100" step="5" value="35" disabled><span id="sound-level">35%</span></div></details></div>
 <div class="board"><section class="ticket" aria-label="出題">
 <div class="status"><span id="position">早押しクイズ</span><span id="score">0 pts</span></div><progress id="progress" aria-label="解答済みの問題" value="0" max="8"></progress>
 <section id="welcome"><h2>工場の朝礼</h2><p>コードから英語名を読む。英語名からコードを打つ。経理・購買・BASIS の問いが順に届きます。</p><button id="start" class="primary" disabled autofocus>当番を始める　↵</button></section>
 <section id="settings" aria-label="出題範囲"><label>タグ <select id="tag"><option value="">すべて</option></select></label><label>難易度 <select id="difficulty"><option value="">すべて</option><option value="1">★☆☆ 基礎</option><option value="2">★★☆ 実務</option><option value="3">★★★ 応用</option></select></label><label class="review-preference"><input type="checkbox" id="read-first" checked> 解答解説を読んでから進める</label><small>オフにすると解説は当番記録に残り、そのまま次へ進みます。</small><p id="range"></p><button id="weak" disabled>苦手な問題だけ解く</button><small>直近が不正解、または通算正答率が75%未満の問題を出します。</small><details id="records"><summary>問題別の成績</summary><ul id="attempted"></ul></details></section>
 <section id="round" hidden><p id="topic"></p><p id="question-stats"></p><h2 id="question" aria-live="polite"></h2><div id="answer-controls"><form id="form"><label for="answer">タイピングで回答</label><div class="entry"><input type="text" id="answer" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go"><button>回答 ↵</button></div></form>
+<button id="root-hint" type="button" aria-expanded="false" aria-controls="root-clue" hidden>ドイツ語ヒント</button><div id="root-clue" hidden></div>
 <button id="reveal-choices" type="button" hidden>候補を表示</button><div id="choices" aria-label="回答の候補" hidden></div></div><button id="open-review" type="button" hidden>解説をもう一度開く</button></section>
 <section id="end" hidden><h2 id="total"></h2><p id="summary"></p><button id="again" class="primary">もう一度　↵</button></section>
 <fieldset><legend>候補を表示するタイミング（F2 で切替）</legend><label><input type="radio" name="delay" value="now">すぐ</label><label><input type="radio" name="delay" value="delay" checked>2秒後</label><label><input type="radio" name="delay" value="never">表示しない</label><label><input type="radio" name="delay" value="manual">ボタンで表示</label></fieldset>
 </section><aside><h2>当番記録</h2><p id="lifetime" role="status"></p><p id="empty">読み終えた問題の解説は、ここで読み返せます。</p><ol id="log" reversed></ol></aside></div>
 <footer><a href="https://niikei.github.io/erp-lab/play/academy.html?station=study-architecture">教科書演習 · SAP の構造</a><details><summary>出題資料</summary><p>SAP GUI の取引コードは主にオンプレミス環境を想定しています。英語名は SAP の項目説明と短い表示名を使っています。</p><a href="https://help.sap.com/docs/BI_CONTENT_707/8283ab99b2f540c18afbe5cbb34501e3/67ad8953b97a3d58e10000000a174cb4.html">FI の項目</a> · <a href="https://help.sap.com/saphelp_em700_ehp01/helpdata/en/5c/8ea0e626e442efb109232830faded9/content.htm">購買の項目</a> · <a href="https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611716.html">BASIS の運用</a> · <a href="https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/8a57feade137489098f59374c06f1e0e/a806b753128eb44ce10000000a174cb4.html">購買の取引コード</a></details></footer>
+</main>
+<main id="root-dictionary" hidden>
+<h1>SAP 語源辞典</h1>
+<label for="root-search">コード・ドイツ語・英語名・日本語訳で検索</label>
+<input id="root-search" type="search" placeholder="例　EKPO、Kopf、Posting Date、転記日">
+<p>ドイツ語をタップすると発音を聞けます。色の付いた文字は、コードの綴りを思い出す手掛かりです。</p>
+<nav aria-label="語源の練習"><a href="?practice=de-code">ドイツ語 → コードを練習</a><a href="?practice=code-de">コード → ドイツ語を練習</a><a href="?">通常の当番へ</a></nav>
+<p id="root-count" role="status"></p><div id="root-results"></div>
 </main><dialog id="review-dialog" aria-labelledby="feedback">
 <div class="review-body"><h2 id="feedback"></h2><div id="review"></div></div>
 <div class="review-actions"><button id="next" class="primary" type="button" autofocus>次の問題へ　↵</button></div>
@@ -47,5 +56,32 @@
 <a href="german/zeile.mp3">Zeile</a>
 <a href="german/ausgleich.mp3">Ausgleich</a>
 <a href="german/bestellmengeneinheit.mp3">Bestellmengeneinheit</a>
+<a href="german/positionsnummerdeseinkaufsbelegs.mp3">Positionsnummer des Einkaufsbelegs</a>
+<a href="german/einkaufsbelegnummer.mp3">Einkaufsbelegnummer</a>
+<a href="german/einkaufsorganisation.mp3">Einkaufsorganisation</a>
+<a href="german/einkaeufergruppe.mp3">Einkäufergruppe</a>
+<a href="german/bestellmenge.mp3">Bestellmenge</a>
+<a href="german/soll.mp3">Soll</a>
+<a href="german/haben.mp3">Haben</a>
+<a href="german/debitor.mp3">Debitor</a>
+<a href="german/kreditor.mp3">Kreditor</a>
+<a href="german/beleganzeigen.mp3">Beleg anzeigen</a>
+<a href="german/bestellunganzeigen.mp3">Bestellung anzeigen</a>
+<a href="german/bestellunganlegen.mp3">Bestellung anlegen</a>
+<a href="german/buchhaltungsbelegsegment.mp3">Buchhaltungsbelegsegment</a>
+<a href="german/datumdesausgleichs.mp3">Datum des Ausgleichs</a>
+<a href="german/ausgleichsbelegnummer.mp3">Ausgleichsbelegnummer</a>
+<a href="german/belegposition.mp3">Belegposition</a>
+<a href="german/kontonummerdeslieferanten.mp3">Kontonummer des Lieferanten</a>
+<a href="german/waehrungsschluessel.mp3">Währungsschlüssel</a>
+<a href="german/betraginhauswaehrung.mp3">Betrag in Hauswährung</a>
+<a href="german/sachkonto.mp3">Sachkonto</a>
+<a href="german/belegnummerdeseinkaufsbelegs.mp3">Belegnummer des Einkaufsbelegs</a>
+<a href="german/buchungszeile.mp3">Buchungszeile</a>
+<a href="german/buchungszeiledesbuchhaltungsbelegs.mp3">Buchungszeile des Buchhaltungsbelegs</a>
+<a href="german/historiezumeinkaufsbeleg.mp3">Historie zum Einkaufsbeleg</a>
+<a href="german/buchungsdatumimbeleg.mp3">Buchungsdatum im Beleg</a>
+<a href="german/belegdatumimbeleg.mp3">Belegdatum im Beleg</a>
+<a href="german/belegnummerdesausgleichsbelegs.mp3">Belegnummer des Ausgleichsbelegs</a>
 </template>
 </body></html>

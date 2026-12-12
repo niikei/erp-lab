@@ -302,6 +302,18 @@ const otherTransactions = {
 };
 
 function choiceMeaning(card, choice) {
+	if (card.rootCode) {
+		const entry =
+			card.direction === "de-code"
+				? rootsByCode.get(choice)
+				: rootEntries.find((r) => r.german === choice);
+		if (entry)
+			return [
+				card.direction === "de-code" ? entry.german : entry.code,
+				entry.japanese,
+			].join(" · ");
+	}
+
 	if (card.kind === "English name") {
 		return dispatchCards.find(
 			(other) =>

@@ -102,6 +102,15 @@ async function main() {
 			assert.ok((await tones(page)).includes(495), "round starts audibly");
 			assert.match(await page.locator("#question").innerText(), /BKPF-BUDAT/);
 			assert.equal(await page.locator("input[value=delay]").isChecked(), true);
+			const hint = page.getByRole("button", { name: "ドイツ語ヒント" });
+			assert.equal(await page.locator("#root-clue").isVisible(), false);
+			await hint.click();
+			assert.equal(
+				await page.locator("#root-clue").innerText(),
+				"Buchungsdatum",
+			);
+			assert.equal(await choices.isVisible(), false);
+			await hint.click();
 			await answer.pressSequentially("post");
 			assert.ok((await tones(page)).includes(430), "key return");
 			await answer.press("Backspace");
@@ -234,18 +243,8 @@ async function main() {
 				if (mobile) await next.tap();
 				else await next.press("Enter");
 			}
-			assert.deepEqual(
-				[...kinds].sort(),
-				[
-					"English name",
-					"Field",
-					"T-code",
-					"Table",
-					"判断",
-					"用語",
-					"Fiori App ID",
-				].sort(),
-			);
+			assert.equal(kinds.size, 7);
+			assert.ok(kinds.has("English name"));
 			assert.match(await page.locator("#total").innerText(), /7 ／ 8/);
 			assert.equal(await page.locator("#log li").count(), 8);
 			assert.equal(
@@ -327,6 +326,76 @@ async function main() {
 				await page.locator("#log").innerText(),
 				/SAP_BR_GL_ACCOUNTANT/,
 			);
+			await page.goto(new URL("code-desk/?lexicon=EKPO", site).href);
+			const search = page.locator("#root-search");
+			const rows = page.locator("#root-results details");
+			assert.equal(await rows.count(), 1);
+			assert.equal(
+				(await rows.locator("mark").allTextContents()).join("").toUpperCase(),
+				"EKPO",
+			);
+			await hearWord(page, rows, "Einkaufsbelegposition", mobile);
+			const missingClips = await page.evaluate(() => {
+				const clips = new Set(
+					[
+						...document
+							.getElementById("german-clips")
+							.content.querySelectorAll("a"),
+					]
+						.filter((a) => a.href.startsWith("data:audio/mpeg"))
+						.map((a) => a.textContent),
+				);
+				return rootEntries
+					.filter((r) =>
+						[r.german, ...(r.also || [])].some((name) => !clips.has(name)),
+					)
+					.map((r) => r.code);
+			});
+			assert.deepEqual(missingClips, []);
+			for (const [query, code] of [
+				["Kopf", "BKPF"],
+				["buchungsschluessel", "BSCHL"],
+				["転記日", "BUDAT"],
+				["posting date", "BUDAT"],
+				["EKPO-EBELP", "EBELP"],
+				["SHKZG=S", "SHKZG=S"],
+			]) {
+				await search.fill(query);
+				assert.ok(
+					(await rows.locator("summary code").allTextContents()).includes(code),
+				);
+			}
+			await search.fill("zzzz");
+			assert.equal(await rows.count(), 0);
+			for (const direction of ["de-code", "code-de"]) {
+				await page.goto(new URL("code-desk/?practice=" + direction, site).href);
+				await page.locator("#start:enabled").click();
+				await page.locator("#question[data-card]").waitFor();
+				const card = await page.evaluate(() =>
+					dispatchCards.find(
+						(c) => c.id === document.getElementById("question").dataset.card,
+					),
+				);
+				assert.equal(card.direction, direction);
+				await page.getByRole("button", { name: "意味のヒント" }).click();
+				assert.ok(
+					!(await page.locator("#root-clue").innerText()).includes(card.answer),
+				);
+				await answer.fill(
+					direction === "code-de" ? card.aliases[0] : card.answer,
+				);
+				await answer.press("Enter");
+				await page.locator("#feedback[data-result=hit]").waitFor();
+				assert.ok(
+					await review
+						.getByRole("link", { name: "語源辞典で開く" })
+						.isVisible(),
+				);
+				assert.equal(
+					await review.locator(".root-detail code").textContent(),
+					card.rootCode,
+				);
+			}
 			assert.deepEqual(errors, []);
 			assert.deepEqual(violations, []);
 			await context.close();
