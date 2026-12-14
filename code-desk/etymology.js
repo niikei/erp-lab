@@ -43,12 +43,11 @@ for (const entry of rootEntries) {
 		}[entry.kind];
 		const meaning = entry.english + "（" + entry.japanese + "）";
 		const table =
-			fromMeaning &&
 			entry.kind === "列" &&
 			fieldGroups.find((group) =>
 				group.fields.some(([field]) => field === entry.code),
 			);
-		const question = fromMeaning
+		const prompt = fromMeaning
 			? meaning +
 				(germanAnswer ? " のドイツ語名は？" : " に対応する" + kind + "は？")
 			: germanAnswer
@@ -60,10 +59,13 @@ for (const entry of rootEntries) {
 					"）に対応する" +
 					kind +
 					"は？";
+		// Both BKPF-BUKRS and ACDOCA-RBUKRS are called Buchungskreis.
+		const question =
+			table && !germanAnswer ? table.table + " で " + prompt : prompt;
 		dispatchCards.push({
 			id: direction + "/" + entry.code,
 			rootCode: entry.code,
-			...(table
+			...(table && fromMeaning
 				? { tableCode: table.table, context: table.table + " · " + table.title }
 				: {}),
 			direction,
@@ -203,6 +205,15 @@ function rootDetail(entry, review = false) {
 	const links = rootElement("p", "");
 	links.className = "root-links";
 	links.append(rootLink("SAP の資料", entry.source, true));
+	if (entry.journalField) {
+		links.append(
+			rootLink(
+				"元帳の列を比較",
+				"https://niikei.github.io/erp-lab/book/#ledger-fields",
+				true,
+			),
+		);
+	}
 	if (review)
 		links.append(
 			rootLink(
@@ -223,7 +234,10 @@ function openRootDictionary(initial) {
 	search.value = initial;
 	function render() {
 		germanPronunciation.stop();
-		const query = germanAscii(search.value.normalize("NFKC").trim());
+		const query = germanAscii(search.value.normalize("NFKC").trim()).replace(
+			/^([a-z0-9_]+)\.([a-z0-9_]+)$/,
+			"$1-$2",
+		);
 		const terms = query.split(/\s+/).filter(Boolean);
 		const [table, field] = query.toUpperCase().split("-");
 		const qualified = fieldGroups
@@ -238,6 +252,8 @@ function openRootDictionary(initial) {
 					entry.english,
 					entry.japanese,
 					entry.kind,
+					entry.keywords,
+					entry.journalField ? "ACDOCA" : "",
 				].join(" "),
 			);
 			return (

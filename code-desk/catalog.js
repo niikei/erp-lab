@@ -226,6 +226,7 @@ for (const c of dispatchCards) {
 	c.id ??= c.kind + "/" + code;
 	c.tags = [areasForDesk[c.desk], c.kind];
 	if (c.context === tableFieldTag || c.tableCode) c.tags.push(tableFieldTag);
+	if (c.tableCode === "ACDOCA") c.tags.push("ACDOCA");
 	c.level =
 		c.kind === "English name"
 			? 1
