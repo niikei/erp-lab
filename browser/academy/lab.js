@@ -100,7 +100,7 @@ function statement(db, query) {
 	return { grid: result };
 }
 const schemaNote =
-	"BKPF（ヘッダ）: BUKRS・GJAHR・BELNR・BUDAT・BLDAT・XBLNR。ACDOCA（元帳明細）: RLDNR・RBUKRS・GJAHR・BELNR・DOCLN・RACCT・RHCUR・HSL。日本円の HSL は借方を正とする。両表は LAB_ID で教材の元伝票にも戻れる。";
+	"BKPF（ヘッダ）: BUKRS・GJAHR・BELNR・BUDAT・BLDAT・XBLNR。ACDOCA（元帳明細）: RLDNR・RBUKRS・GJAHR・BELNR・DOCLN・RACCT・RHCUR・HSL・RCNTR（原価センタ）・SCNTR（配賦元）。日本円の HSL は借方を正とする。両表は LAB_ID で教材の元伝票にも戻れる。";
 function filtering(text, allowed) {
 	const pairs = tokens(canon(text)).map((t) => t.split("="));
 	must(

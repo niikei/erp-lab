@@ -66,6 +66,8 @@ async function main() {
 			["/oSU01", "su01"],
 			["/nRZ11", "rz11"],
 			["BKPF.BUDAT", "budat"],
+			["acdoca.racct", "racct"],
+			["ACDOCA-RBUKRS", "rbukrs"],
 		]) {
 			await q.fill(query);
 			await q.press("Enter");

@@ -519,6 +519,21 @@ async function main() {
 					(await rows.locator("summary code").allTextContents()).includes(code),
 				);
 			}
+			await search.fill("acdoca.racct");
+			assert.equal(await rows.count(), 1);
+			assert.match(await rows.innerText(), /Receiver.*ACCT.*Account.*SACCT/);
+			await hearWord(page, rows, "Kontonummer", mobile);
+			assert.deepEqual(
+				await page.evaluate(() =>
+					["BUKRS", "RBUKRS"].map(
+						(code) =>
+							dispatchCards
+								.find((c) => c.id === "de-code/" + code)
+								.question.split(" ")[0],
+					),
+				),
+				["BKPF", "ACDOCA"],
+			);
 			await search.fill("zzzz");
 			assert.equal(await rows.count(), 0);
 			for (const direction of ["de-code", "code-de"]) {

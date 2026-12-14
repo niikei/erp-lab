@@ -96,7 +96,11 @@
 			? "一語ずつ意味を覚え、SAP の用語の中で同じ語を見つけます。四択でもタイピングでも答えられます。"
 			: defaultIntro;
 		const paired = el("tag").value === pairedRecallTag;
-		if (paired) {
+		if (el("tag").value === "ACDOCA") {
+			welcomeTitle.textContent = "ACDOCA の列";
+			welcomeIntro.textContent =
+				"元帳明細を開いたつもりで、会社・元帳・勘定・原価センタの列を選びます。";
+		} else if (paired) {
 			welcomeTitle.textContent = pairedRecallTag;
 			welcomeIntro.textContent =
 				"同じ英語名と日本語訳から、まずドイツ語名を、次に SAP のコードを答えます。1回につき最大4項目です。";
@@ -261,7 +265,7 @@
 		if (root) review.append(rootDetail(root, true));
 		if (c.word) review.append(wordDetail(c.word));
 		const note = memoryFor(c);
-		if (note) {
+		if (note && note.cue !== root?.mnemonic) {
 			const aside = add(review, "div", "");
 			aside.className = "memory-note";
 			add(aside, "strong", note.title || "覚え方");
@@ -283,13 +287,14 @@
 				link.rel = "noopener";
 			}
 		}
-		if (!c.direction && !c.word) add(review, "p", c.explanation);
+		if (!c.direction && !c.word && !root?.journalField)
+			add(review, "p", c.explanation);
 		if (c.tableCode) {
 			const table = rootsByCode.get(c.tableCode);
 			const panel = add(review, "section", "");
 			panel.setAttribute("aria-label", "左側のテーブル");
 			add(panel, "h3", "左側のテーブル").className = "review-section-title";
-			add(panel, "p", codeNotes[c.tableCode][1]);
+			if (c.tableCode !== "ACDOCA") add(panel, "p", codeNotes[c.tableCode][1]);
 			panel.append(rootDetail(table, true));
 		}
 		const details = document.createElement("details");
@@ -847,6 +852,7 @@
 		el("tag").value = rootDirections[params.get("practice")];
 	if (params.get("practice") === "meaning") el("tag").value = pairedRecallTag;
 	if (params.get("practice") === "table-field") el("tag").value = tableFieldTag;
+	if (params.get("practice") === "acdoca") el("tag").value = "ACDOCA";
 	if (params.get("practice") === "words") el("tag").value = wordPracticeTag;
 	el("start").onclick = el("again").onclick = () => start(false);
 	el("weak").onclick = () => start(true);

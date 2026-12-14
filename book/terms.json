@@ -1331,6 +1331,60 @@
       "publisher": "SAP",
       "title": "Tcodes for System Maintenance",
       "url": "https://help.sap.com/docs/SUPPORT_CONTENT/basis/3354611686.html"
+    },
+    {
+      "id": "sl-objects",
+      "publisher": "SAP",
+      "title": "Special Purpose Ledgers: Object Tables",
+      "url": "https://help.sap.com/docs/PRODUCT_ID/49fc4b036bc14cceb9bcf1a45e472f20/cabad953189a424de10000000a174cb4.html"
+    },
+    {
+      "id": "sl-summary",
+      "publisher": "SAP",
+      "title": "Special Purpose Ledgers: Summary Tables",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/b6995ca88c524372b0609345b693f8d5/cdbad953189a424de10000000a174cb4.html"
+    },
+    {
+      "id": "uj-account-center",
+      "publisher": "SAP",
+      "title": "SAP S/4HANA 2025: BAdI – Cutback Mapping Adjustment",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/f5d3e1005efd4e86acf9a65abf428082/233bff6aefbc4354930b21b45fc17c02.html?locale=en-US&state=PRODUCTION&version=2025.000"
+    },
+    {
+      "id": "uj-ledger-company",
+      "publisher": "SAP",
+      "title": "Data Archiving in Predictive Accounting",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/5e23dc8fe9be4fd496f8ab556667ea05/fd580cf2e367456c814bb637ff36032c.html"
+    },
+    {
+      "id": "uj-center-pair",
+      "publisher": "SAP",
+      "title": "Scenario in General Ledger Accounting",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/a5f5cc534ff77514e10000000a174cb4.html"
+    },
+    {
+      "id": "uj-centers-de",
+      "publisher": "SAP",
+      "title": "Empfängerbasis – Kostenstelle und Senderkostenstelle",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/1cbcff7ccd35405ab445b223c1ab1588/cb2b3307a05c4d669d04d2bf13c26b38.html?locale=de-DE"
+    },
+    {
+      "id": "uj-labels-de",
+      "publisher": "SAP",
+      "title": "MCA-Verkehrszahlen (neues Hauptbuch)",
+      "url": "https://help.sap.com/docs/SAP_ERP/29e1b7170a344430b27643ca050d4247/6a5eb35f6e98423a8c3d055d52191621.html?locale=de-DE"
+    },
+    {
+      "id": "uj-table-de",
+      "publisher": "SAP",
+      "title": "Central Finance – Einzelposten des umfassenden Buchungsbelegs",
+      "url": "https://help.sap.com/doc/a9616f4a29354fc297c58499b754e3f8/2023.000/de-DE/loio4857c0540cf5ef05e10000000a4450e5.pdf#page=170"
+    },
+    {
+      "id": "pca-line-item",
+      "publisher": "SAP",
+      "title": "Profit Center Accounting: Line Item (0EC_PCA_3)",
+      "url": "https://help.sap.com/docs/BI_CONTENT_757/a8bf810ad0e94bb4a6527e93881dab18/2d508853f65d3d58e10000000a174cb4.html?locale=en-US"
     }
   ],
   "terms": [
@@ -6692,14 +6746,16 @@
       ],
       "aliases": [
         "ACDOCA",
-        "Universal Journal Entry Line Items"
+        "Universal Journal Entry Line Items",
+        "Einzelposten des umfassenden Buchungsbelegs"
       ],
       "definition": "Stores actual journal line items in the Universal Journal.",
-      "definition_ja": "元帳・会社コード・会計年度をそろえて明細を読む。伝票ヘッダは BKPF、入力ビューの会計明細は BSEG と照合する。",
+      "definition_ja": "元帳（RLDNR）・会社コード（RBUKRS）・会計年度（GJAHR）をそろえ、勘定番号（RACCT）ごとに明細を読む。どの原価センタに費用を計上したかは RCNTR で調べる。伝票ヘッダは BKPF、入力ビューの会計明細は BSEG と照合する。",
       "example_en": "Which ledger contains the expense line?",
       "example_ja": "どの元帳に費用明細がありますか。",
       "sources": [
-        "ref-uni"
+        "ref-uni",
+        "uj-table-de"
       ]
     },
     {
@@ -7839,6 +7895,158 @@
       "example_ja": "ロック表が複製されているかを確認してください。",
       "sources": [
         "prd-ers"
+      ]
+    },
+    {
+      "key": "racct",
+      "english": "Account Number (RACCT)",
+      "japanese": "勘定番号",
+      "reading": "かんじょうばんご",
+      "domain": "列名",
+      "areas": [
+        "FI-GL",
+        "CO",
+        "ACDOCA"
+      ],
+      "aliases": [
+        "RACCT",
+        "Account Number",
+        "ACDOCA-RACCT",
+        "Kontonummer",
+        "G/L Account Number",
+        "G/L Account",
+        "勘定コード",
+        "ACCT",
+        "Receiver Account",
+        "SACCT",
+        "Empfängerkonto"
+      ],
+      "definition": "The G/L account number on a Universal Journal line item. In FI-SL, RACCT and SACCT denote the receiver and sender accounts, respectively.",
+      "definition_ja": "ACDOCA で「何の勘定に記帳したか」を示す列。FI-SL（特殊目的元帳）には Account（ACCT）を Receiver 側の RACCT と Sender 側の SACCT に分ける例がある。ACDOCA の RACCT には借方・貸方いずれの勘定番号も入る。",
+      "example_en": "Both lines are in ledger 0L. Which account carries the expense?",
+      "example_ja": "どちらの行も元帳は 0L です。費用を計上した勘定はどれですか。",
+      "sources": [
+        "uj-account-center",
+        "sl-objects",
+        "sl-summary",
+        "uj-labels-de"
+      ]
+    },
+    {
+      "key": "rbukrs",
+      "english": "Company Code (RBUKRS)",
+      "japanese": "会社コード",
+      "reading": "かいしゃこーど",
+      "domain": "列名",
+      "areas": [
+        "FI-GL",
+        "CO",
+        "ACDOCA"
+      ],
+      "aliases": [
+        "RBUKRS",
+        "Company Code",
+        "ACDOCA-RBUKRS",
+        "Buchungskreis",
+        "BUKRS"
+      ],
+      "definition": "The company code to which the Universal Journal line item belongs.",
+      "definition_ja": "同じ会社コード（Buchungskreis）を BKPF では BUKRS、ACDOCA では RBUKRS と書く。旧利益センタ会計の GLPCA には RBUKRS（Company Code）と SBUKRS（Sender Company Code）の対がある。",
+      "example_en": "Match the company code on the header to the company code on the line.",
+      "example_ja": "ヘッダの会社コードと明細の会社コードを照合してください。",
+      "sources": [
+        "uj-ledger-company",
+        "tech-bukrs",
+        "pca-line-item"
+      ]
+    },
+    {
+      "key": "rldnr",
+      "english": "Ledger in General Ledger Accounting (RLDNR)",
+      "japanese": "元帳",
+      "reading": "もとちょう",
+      "domain": "列名",
+      "areas": [
+        "FI-GL",
+        "CO",
+        "ACDOCA"
+      ],
+      "aliases": [
+        "RLDNR",
+        "Ledger in General Ledger Accounting",
+        "ACDOCA-RLDNR",
+        "Ledger",
+        "Ledger in der Hauptbuchhaltung",
+        "LDNR"
+      ],
+      "definition": "The ledger to which the Universal Journal line item belongs.",
+      "definition_ja": "ACDOCA の明細をどの元帳に記録したかを示す。例は 0L。覚え方は「この Record はどの Ledger にあるか」。ここでの Record は語呂であり、R の命名由来は未確認。",
+      "example_en": "Restrict the report to ledger 0L before comparing balances.",
+      "example_ja": "残高を比べる前に、レポートの対象を元帳 0L に絞ってください。",
+      "sources": [
+        "uj-ledger-company",
+        "uj-labels-de"
+      ]
+    },
+    {
+      "key": "rcntr",
+      "english": "Cost Center (RCNTR)",
+      "japanese": "原価センタ",
+      "reading": "げんかせんた",
+      "domain": "列名",
+      "areas": [
+        "FI-GL",
+        "CO",
+        "ACDOCA"
+      ],
+      "aliases": [
+        "RCNTR",
+        "Cost Center",
+        "ACDOCA-RCNTR",
+        "Kostenstelle",
+        "原価センター",
+        "CNTR",
+        "Receiver Cost Center"
+      ],
+      "definition": "The cost center assigned to the line item. On an allocation receiver line it identifies the receiving cost center.",
+      "definition_ja": "費用をどの原価センタに計上したかを示す。FI-SL では Cost Center（CNTR）に Receiver の R と Sender の S を付け分ける。配賦の受け手側の行で、送り手も記録されていれば SCNTR と対で読める。",
+      "example_en": "The assembly cost center received part of the electricity costs.",
+      "example_ja": "組立部門の原価センタが工場共通の電力費の一部を負担しました。",
+      "sources": [
+        "uj-account-center",
+        "sl-objects",
+        "sl-summary",
+        "uj-centers-de"
+      ]
+    },
+    {
+      "key": "scntr",
+      "english": "Sender Cost Center (SCNTR)",
+      "japanese": "送信側原価センタ",
+      "reading": "そうしんがわげんかせんた",
+      "domain": "列名",
+      "areas": [
+        "FI-GL",
+        "CO",
+        "ACDOCA"
+      ],
+      "aliases": [
+        "SCNTR",
+        "Sender Cost Center",
+        "ACDOCA-SCNTR",
+        "Senderkostenstelle",
+        "配賦元原価センタ",
+        "送り手原価センタ",
+        "配賦元"
+      ],
+      "definition": "The sending cost center, when recorded on the line item.",
+      "definition_ja": "配賦元を記録する列。組立部門が負担した電力費の出所を調べるとき、受け手の行に記録された SCNTR を読む。通常の直接転記では空欄のこともある。",
+      "example_en": "Which cost center sent the electricity costs to assembly?",
+      "example_ja": "組立部門に電力費を配賦したのはどの原価センタですか。",
+      "sources": [
+        "uj-center-pair",
+        "uj-centers-de",
+        "sl-summary"
       ]
     }
   ],
@@ -13109,6 +13317,87 @@
       "sources": [
         "prd-abap",
         "prd-ers"
+      ]
+    },
+    {
+      "key": "uj-company-ledger",
+      "english": "Which column belongs to which table?",
+      "japanese": "ヘッダと元帳明細の会社コード",
+      "keywords": [
+        "acdoca",
+        "bkpf",
+        "bukrs",
+        "rbukrs",
+        "rldnr",
+        "racct"
+      ],
+      "turns": [
+        {
+          "role_en": "Analyst",
+          "role_ja": "分析担当",
+          "en": "I used BUKRS on BKPF. Which field should I use on ACDOCA?",
+          "ja": "BKPF では BUKRS を使いました。ACDOCA ではどの列を使いますか。"
+        },
+        {
+          "role_en": "Accountant",
+          "role_ja": "経理担当",
+          "en": "Use RBUKRS for the company code. For this report, select ledger 0L in RLDNR and group the lines by RACCT.",
+          "ja": "会社コードは RBUKRS です。今回の集計では RLDNR で元帳 0L に絞り、RACCT で勘定別にまとめてください。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "acdoca",
+        "bkpf",
+        "bukrs",
+        "rbukrs",
+        "rldnr",
+        "racct"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "uj-ledger-company",
+        "uj-account-center"
+      ]
+    },
+    {
+      "key": "uj-electricity",
+      "english": "Who bears the electricity costs?",
+      "japanese": "電力費の配賦先と配賦元",
+      "keywords": [
+        "rcntr",
+        "scntr",
+        "cost-center",
+        "racct"
+      ],
+      "turns": [
+        {
+          "role_en": "Analyst",
+          "role_ja": "分析担当",
+          "en": "Both lines use the same account. How can I tell which department bears the cost?",
+          "ja": "どちらも同じ勘定です。どの部門の負担かはどう見分けますか。"
+        },
+        {
+          "role_en": "Accountant",
+          "role_ja": "経理担当",
+          "en": "Read the receiver line. RCNTR is ASSY and SCNTR is UTIL, so plant services allocated the cost to assembly.",
+          "ja": "受け手側の明細を見てください。RCNTR が ASSY、SCNTR が UTIL なので、工場共通から組立へ配賦した分です。"
+        }
+      ],
+      "system_messages": [],
+      "term_keys": [
+        "rcntr",
+        "scntr",
+        "cost-center",
+        "racct"
+      ],
+      "case_keys": [],
+      "app_keys": [],
+      "sources": [
+        "uj-center-pair",
+        "uj-centers-de",
+        "sl-summary"
       ]
     }
   ],

@@ -1033,6 +1033,32 @@ fn bank_statement_gaps_bad_balances_or_duplicate_refs_leave_no_rows() {
 fn distribution_preserves_expense_and_historical_assignments() {
     let mut db = fresh();
     replay(&mut db, include_str!("../cases/plant-services.erp"));
+    db.execute_batch(include_str!("training.sql")).unwrap();
+    let mut items = db.prepare(
+        "SELECT LAB_ID,HSL FROM ACDOCA WHERE RACCT='5100' AND RCNTR='ASSY' AND SCNTR='UTIL' ORDER BY BUDAT"
+    ).unwrap();
+    let rows = items
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap();
+    assert_eq!(
+        rows,
+        [
+            ("EST".into(), 6667),
+            ("UNDO".into(), -6667),
+            ("METER".into(), 5000)
+        ]
+    );
+    drop(items);
+    let direct: i64 = db
+        .query_row(
+            "SELECT count(*) FROM ACDOCA WHERE LAB_ID='POWER' AND SCNTR IS NULL",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(direct, 3);
     for (day, expected) in [
         ("25", [6667, 3334, 900, 0]),
         ("29", [0, 0, 900, 10001]),

@@ -922,6 +922,15 @@ async function main() {
 				if (id === "CHECK-3") assert.match(await read("screen"), /CHECK-3.GL/);
 				await next();
 			}
+			if (key === "plant-services") {
+				await enter(
+					"SELECT LAB_ID, RACCT, RCNTR, SCNTR, HSL FROM ACDOCA WHERE RCNTR = 'ASSY' AND SCNTR = 'UTIL' ORDER BY BUDAT",
+				);
+				assert.match(
+					await read("screen"),
+					/EST[\s\S]*UNDO[\s\S]*METER\s+5100\s+ASSY\s+UTIL/,
+				);
+			}
 			await pass("REPORT " + c.dispatch.date + " " + c.dispatch.report);
 			await pass(c.dispatch.answer);
 			if (key === "journal-review") {

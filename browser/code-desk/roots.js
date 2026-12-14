@@ -444,6 +444,74 @@ const rootEntries = [
 	},
 ];
 
+const fiSlObjects =
+	"https://help.sap.com/docs/PRODUCT_ID/49fc4b036bc14cceb9bcf1a45e472f20/cabad953189a424de10000000a174cb4.html";
+const fiSlSummary =
+	"https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/b6995ca88c524372b0609345b693f8d5/cdbad953189a424de10000000a174cb4.html";
+const ledgerFields =
+	"https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/5e23dc8fe9be4fd496f8ab556667ea05/fd580cf2e367456c814bb637ff36032c.html";
+for (const [code, marked, mnemonic, source, keywords] of [
+	[
+		"ACDOCA",
+		"Einzelposten des umfassenden Buchungsbelegs",
+		memoryNotes.ACDOCA.cue,
+		"https://help.sap.com/doc/a9616f4a29354fc297c58499b754e3f8/2023.000/de-DE/loio4857c0540cf5ef05e10000000a4450e5.pdf#page=170",
+	],
+	[
+		"RACCT",
+		"Kontonummer",
+		"R（Receiver）＋ ACCT（Account）。特殊目的元帳（FI-SL）で送り手に替えると SACCT（Sender ＋ Account）。勘定を表す末尾の4文字は同じ。",
+		fiSlObjects,
+		"Receiver Account SACCT Empfängerkonto 勘定コード G/L Account Number",
+	],
+	[
+		"RBUKRS",
+		"[Bu]chungs[kr]ei[s]",
+		"R ＋ BUKRS。帳簿の範囲を表す Buchungskreis は同じ。どの表を開いたかで、先頭に R を付けるかを決める。",
+		"https://help.sap.com/docs/BI_CONTENT_757/a8bf810ad0e94bb4a6527e93881dab18/2d508853f65d3d58e10000000a174cb4.html?locale=en-US",
+		"SBUKRS GLPCA",
+	],
+	[
+		"RLDNR",
+		"Ledger in der Hauptbuchhaltung",
+		"R ＋ LD ＋ NR。LD を Ledger、NR を Nummer（番号）に結び付ける。0L はゼロ・エルと読む。",
+		ledgerFields,
+	],
+	[
+		"RCNTR",
+		"Kostenstelle",
+		"R（Receiver）＋ CNTR（Center）。費用を受ける組立部門の行で、組立を探すなら R、配賦元の工場共通を探すなら S。",
+		fiSlSummary,
+		"Receiver Cost Center 原価センター",
+	],
+	[
+		"SCNTR",
+		"[S]enderkostenstelle",
+		"S（Sender）＋ CNTR（Center）。Senderkostenstelle は Sender（送り手）と Kostenstelle（原価センタ）に分けて読める。",
+		fiSlSummary,
+		"配賦元",
+	],
+]) {
+	const term = quizTerms.get(code.toLowerCase());
+	rootEntries.push({
+		code,
+		kind: code === "ACDOCA" ? "表" : "列",
+		english: term.english.replace(/ \([^()]+\)$/, ""),
+		japanese: term.japanese,
+		marked,
+		mnemonic,
+		source,
+		keywords,
+		journalField: code !== "ACDOCA",
+		parts:
+			code === "RACCT"
+				? "ACDOCA では Account Number（勘定番号）。費用を借方、預金を貸方に記帳すれば、両方の行に RACCT が入る。先頭の R から借方・貸方は判定できない。"
+				: term.definition_ja,
+		exampleEn: term.example_en,
+		exampleJa: term.example_ja,
+	});
+}
+
 // SAP GUI names with a verified German label and an offline pronunciation.
 for (const [code, german, source] of [
 	[

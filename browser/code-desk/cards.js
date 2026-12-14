@@ -247,6 +247,24 @@ const fieldGroups = [
 ];
 fieldGroups.push(
 	{
+		table: "ACDOCA",
+		title: "Universal Journal Entry Line Items",
+		desk: "経理",
+		fields: [
+			[
+				"RACCT",
+				"Account Number",
+				"勘定番号",
+				"G/L Account Number",
+				"G/L Account",
+			],
+			["RBUKRS", "Company Code", "会社コード"],
+			["RLDNR", "Ledger in General Ledger Accounting", "元帳", "Ledger"],
+			["RCNTR", "Cost Center", "原価センタ", "Cost Centre"],
+			["SCNTR", "Sender Cost Center", "送信側原価センタ", "Sender Cost Centre"],
+		],
+	},
+	{
 		table: "BSEG",
 		title: "Accounting Document Segment",
 		desk: "経理",
@@ -338,6 +356,14 @@ for (const { table, title, desk, fields } of fieldGroups) {
 }
 
 const namedCodes = [
+	[
+		"経理",
+		"Table",
+		"ACDOCA",
+		"Universal Journal Entry Line Items",
+		"ユニバーサルジャーナル明細",
+		"Universal Journal",
+	],
 	["経理", "Table", "BKPF", "Accounting Document Header", "会計伝票ヘッダ"],
 	[
 		"購買・製造",
@@ -391,6 +417,7 @@ for (const [desk, type, code, name, japanese, ...aliases] of namedCodes) {
 const tableFieldTag = "テーブルと列";
 // These ID suffixes are retained for learners with existing attempt records.
 const tableRecordKeys = {
+	ACDOCA: "ACDOCA",
 	EKKO: "EKKO-BUKRS",
 	EKPO: "EKPO-MATNR",
 	BKPF: "BKPF-BUDAT",

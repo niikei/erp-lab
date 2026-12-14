@@ -131,6 +131,40 @@ NN は接続先の二桁のインスタンス番号を表す。たとえばア�
 
 *例.*　一つの元帳、会社コード通貨 JPY で、手数料を $+600$、預金の減少を $-600$ と書く。伝票の符号付き合計は零である。両方の行を誤って二度ずつ数えても合計は零のままだが、費用は1,200円と出る。BSEG と ACDOCA を伝票キー $k$ だけで結び、両側に二行ずつある場合、結果は $2 times 2 = 4$ 行になる。照合では、どの元帳のどの明細を一行と数えたかを先に記す。
 
+== 元帳明細の列を読む <ledger-fields>
+
+青葉自転車工業で、#link(<case-plant-distribution>)[工場共通の電力費]を組立・仕上・梱包に配賦した。経理から「どの勘定に、どの部門の負担として記帳したか」と尋ねられた。確定配賦 `METER` の組立部門の明細を一行取り出し、次のように読む。ここでは会社コードと元帳を固定し、金額に関する列は省いた。
+
+#matrix(
+  ([ACDOCA の列], [英語名], [この行から分かること]),
+  (
+    ([`RBUKRS`], [Company Code], [`L001`。どの会社の帳簿か。]),
+    ([`RLDNR`], [Ledger in General Ledger Accounting], [`0L`。どの元帳か。]),
+    ([`RACCT`], [Account Number], [`5100`。どの勘定か。]),
+    ([`RCNTR`], [Cost Center], [`ASSY`。組立部門が負担する。]),
+    ([`SCNTR`], [Sender Cost Center], [`UTIL`。工場共通から配賦した。]),
+  ),
+)
+
+*実習.*　#link("https://niikei.github.io/erp-lab/play/academy.html?station=plant-services")[電力費の配賦演習]で確定配賦を記帳した後、次の SQLite 文を一行で入力せよ。同じ伝票を自由操作の会社に登録してあれば、`SE16H ACDOCA RCNTR=ASSY SCNTR=UTIL` でも同じ条件で抽出できる。
+
+```sqlite
+SELECT LAB_ID, RACCT, RCNTR, SCNTR, HSL
+FROM ACDOCA
+WHERE RCNTR = 'ASSY' AND SCNTR = 'UTIL'
+ORDER BY BUDAT
+```
+
+仮配賦 `EST`、その取消 `UNDO`、確定配賦 `METER` の順に三行が現れる。どの行も勘定は 5100 である。教材では取消行に元の配賦関係を残すため、最初の二行は同じ原価センタの組を持ち、金額の符号が反対になる。
+
+*R と S.*　特殊目的元帳（Special Purpose Ledgers, FI-SL）の設計から始めよう。Account を `ACCT`、Cost Center を `CNTR` と表す。同じ種類の項目を受け手（Receiver）と送り手（Sender）の両方について記録するには、それぞれの先頭に R と S を付ければよい。SAP の例では勘定の対が `RACCT` と `SACCT`、原価センタの対が `RCNTR` と `SCNTR` である。#link("https://help.sap.com/docs/PRODUCT_ID/49fc4b036bc14cceb9bcf1a45e472f20/cabad953189a424de10000000a174cb4.html")[SAP · Object Tables] ／ #link("https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/b6995ca88c524372b0609345b693f8d5/cdbad953189a424de10000000a174cb4.html")[Summary Tables]
+
+この対は綴りを思い出す手掛かりになる。ACDOCA での列の意味は表ごとに確かめる。たとえば、手数料の借方明細にも預金の貸方明細にも `RACCT` がある。R の一文字から借方と貸方を区別することはできない。配賦元が記録されていない明細では `SCNTR` は空欄になりうる。#link("https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/f5d3e1005efd4e86acf9a65abf428082/233bff6aefbc4354930b21b45fc17c02.html?version=2025.000")[SAP · ACDOCA の勘定と原価センタ] ／ #link("https://help.sap.com/docs/SAP_S4HANA_CLOUD/1cbcff7ccd35405ab445b223c1ab1588/cb2b3307a05c4d669d04d2bf13c26b38.html?locale=de-DE")[SAP · Empfängerbasis]
+
+*問.*　伝票ヘッダから会社を読み、その会社の元帳 0L で勘定別に明細を集めたい。どの列を用いるか。
+
+*解.*　会社コード（Buchungskreis）は `BKPF-BUKRS` と `ACDOCA-RBUKRS` で照合する。元帳を `RLDNR` で選び、`RACCT` を集計の軸とする。旧利益センタ会計の表 GLPCA にも `RBUKRS`（Company Code）と `SBUKRS`（Sender Company Code）の対がある。ここから `RLDNR` の R の由来までは決められない。「この Record はどの Ledger にあるか」はこの列を覚えるための語呂である。#link("https://help.sap.com/docs/BI_CONTENT_757/a8bf810ad0e94bb4a6527e93881dab18/2d508853f65d3d58e10000000a174cb4.html?locale=en-US")[SAP · Profit Center Accounting, Line Item] ／ #link("https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/5e23dc8fe9be4fd496f8ab556667ea05/fd580cf2e367456c814bb637ff36032c.html")[SAP · Company Code and Ledger] ／ #link("https://niikei.github.io/erp-lab/code-desk/?practice=acdoca")[ACDOCA の列を練習する]
+
 == 一方の画面だけで読めないとき
 
 *問.*　09:14、同じ利用者が FB03 で工場の伝票を開いた。09:15、Fiori には一覧が表示されたが、同じ伝票の明細を開くとエラーになった。最初にどの記録を突き合わせるか。
